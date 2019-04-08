@@ -1,0 +1,83 @@
+
+
+## ::: DAG PARAMETERS ::: ##
+JOB_SIZE : 20   # number of windows per job
+SEGMENT_FILE : segments/segments-H1L1.txt
+## ::: PREPROC PARAMETERS ::: ##
+VERBOSE       : 3
+MIN_DATA_LOAD : 400.0
+LOG_FILE      : preproc.logs
+
+## ::: DETECTOR PARAMETERS ::: ##
+DET : [ H1, L1 ]
+
+## ::: MATFILES PARAMETERS ::: ##
+SAVE_PREPROC   : true    
+PREPROC_DIR    : preproc 
+PREPROC_FORMAT : gob    # hdf5 | gob
+
+## ::: FRAMES PARAMETERS ::: ##
+FRAMES      : onthefly                 # onthefly | cache
+CACHEFILES  : [ cachefiles/H1.cache,   # only if cache frames option 
+                cachefiles/L1.cache ]
+SAMPLE_RATE : 4096.0
+
+## ::: PARAMETERS SPACE ::: ##
+FMAX    : 2000.0
+FMIN    :   30.0 
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+MAP_DUR : 400.0 # map duration [s]
+BUFFER  : 4.0   # [s]
+OVERLAP_SEGMENTS : true
+
+## ::: MC ::: ##
+DO_MC   : true
+PSD_MODEL : [O2, O2] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+## ::: HIGH PASS FILTER ::: ##
+DO_HP    : true
+HP_FREQ  : 22.0
+HP_ORDER : 6
+
+## ::: PSD ESTIMATION METHODS ::: ##
+PSD_ESTIMATION_METHOD : mmedian # fit | mmedian | mean | null
+
+## ::: PSD FIT PARAMS ::: ##
+PSD_FIT:
+  FUNCTION : pr2o4o # aLIGO, mp30, mp4o, p8o, pr2o4o, pr2o5o
+  ITER     : 1000
+  COEFFS   : []
+
+## ::: PSD MOVING MEDIAN PARAMS ::: ##
+MMEDIAN:
+  WINDOW : 9 # [Hz]
+
+## ::: PSD MEAN PARAMS ::: ##
+MEAN:
+  SEGMENT_SIZE : 8.0 # [Hz]
+
+## ::: INPAINTING OPTIONS ::: ##
+DO_INPAINT : false
+INPAINT:
+  NEIGHBOURS : 5
+
+## ::: LINE REMOVAL OPTIONS ::: ##
+DO_LINE_REMOVAL      : false
+LINE_REMOVAL_METHODS : iwave
+I_WAVE_FILES: [ params/iwave_H1.yml,
+                params/iwave_L1.yml ]
+                
+## ::: FREQUENCY NOTCH ::: ##
+DO_FREQ_NOTCH : false
+FREQ_NOTCH    : [ params/freqs_H1.yml, 
+                  params/freqs_L1.yml ]
+
+## ::: CHI2 CUT ::: ##
+DO_CHI2 : false
+CHI2:
+  THRESHOLD: 5    # sigma
+
+
+
+
