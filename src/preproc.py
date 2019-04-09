@@ -11,7 +11,7 @@ from gwpy.timeseries import TimeSeries
 import yaml
 import numpy as np
 import psd
-
+from utils import copySpectrogram
 
 with open('/home/amacquet/pystampas/config/preproc.yml', 'r') as fp:
     p = yaml.load(fp)
@@ -74,7 +74,17 @@ class MResFTmap :
             - step 2 : implement injection
             - step 3 : loop on resolutions - buildOneResolution
         """
-        print('implement_build')
+        # Filters
+        
+        # Injection
+        
+        # Building
+        for i in range(len(p['DELTA_T'])) :
+            dt = p['DELTA_T'][i]
+            df = p['DELTA_F'][i]
+            self.ftmaps[i] = buildOneResolution(self.data, dt, df, p)
+            self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
+            self.ftmaps[i] = self.ftmaps[i].crop(self.start, self.stop)
         
         
 def buildOneResolution(data, dt, df, p):
@@ -90,24 +100,28 @@ def buildOneResolution(data, dt, df, p):
         overlap = dt / 2
     
     # Compute fft
+    # The method fftgram computes the FFT for each time segment and returns a Spectrogram with frequency range [0 fs/2]
     fft = data.fftgram(dt, overlap = overlap, window = 'hann')
-        
+    fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
         
     Y = fft.value/sigma
-    ftmap = Spectrogram(Y)
-    
+    ftmap = copySpectrogram(fft,Y)
+
     return ftmap
 
 
 
     
+# Tests
 
+preprocList = MResFTmap(10, 20, p)
+preprocList.get_data(p)
+preprocList.build(p)
 
-
-
-
+x = np.abs(preprocList.ftmaps[0].value)
+y = copySpectrogram(preprocList.ftmaps[0],x)
 
 
 

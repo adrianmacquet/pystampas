@@ -22,7 +22,7 @@ def psd_estimation(fftgram, p):
 def medianFilter(fftgram, p):
     
     win_size = p['MMEDIAN']['WINDOW']
-    psd = medfilt(np.abs(fftgram.value),(1, win_size))
+    psd = medfilt(np.abs(fftgram.value),(win_size,1))
         
     return psd
     

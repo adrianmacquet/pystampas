@@ -1,11 +1,3 @@
-
-
-## ::: DAG PARAMETERS ::: ##
-JOB_SIZE : 20   # number of windows per job
-SEGMENT_FILE : segments/segments-H1L1.txt
-## ::: PREPROC PARAMETERS ::: ##
-VERBOSE       : 3
-MIN_DATA_LOAD : 400.0
 LOG_FILE      : preproc.logs
 
 ## ::: DETECTOR PARAMETERS ::: ##
@@ -25,10 +17,11 @@ SAMPLE_RATE : 4096.0
 ## ::: PARAMETERS SPACE ::: ##
 FMAX    : 2000.0
 FMIN    :   30.0 
-DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
-DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+DELTA_F : [ 1.0, 2.0]
+DELTA_T : [1.0, 0.5]
 MAP_DUR : 400.0 # map duration [s]
-BUFFER  : 4.0   # [s]
+TIME_BUFFER  : 4.0   # [s]
+FREQUENCY_BUFFER : 20.0 # [hz]
 OVERLAP_SEGMENTS : true
 
 ## ::: MC ::: ##
