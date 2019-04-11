@@ -1,5 +1,6 @@
 LOG_FILE      : preproc.logs
-
+SEGMENTS_FILE : ../tests/segments-H1L1.txt
+JOB_SIZE : 3
 ## ::: DETECTOR PARAMETERS ::: ##
 DET : [ H1, L1 ]
 

@@ -116,13 +116,6 @@ def buildOneResolution(data, dt, df, p):
     
 # Tests
 
-preprocList = MResFTmap(10, 20, p)
-preprocList.get_data(p)
-preprocList.build(p)
-
-x = np.abs(preprocList.ftmaps[0].value)
-y = copySpectrogram(preprocList.ftmaps[0],x)
-
 
 
 

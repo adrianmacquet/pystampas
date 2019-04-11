@@ -25,8 +25,8 @@ def windows_from_segments(seg_file, win_file, p):
     """
 
     # Check input
-    if not ("MAP_DURATION" in p):
-        raise KeyError("Parameter missing : MAP_DURATION")
+    if not ("MAP_DUR" in p):
+        raise KeyError("Parameter missing : MAP_DUR")
     if not ("OVERLAP" in p):
         raise KeyError("Parameter missing : OVERLAP")
     
@@ -38,13 +38,14 @@ def windows_from_segments(seg_file, win_file, p):
     win_stops = []
     
     for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
-        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DURATION"], p["OVERLAP"])
+        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], p["OVERLAP"])
         win_starts = np.append(win_starts, starts)
         win_stops = np.append(win_stops, stops)
     
-    windows = np.column_stack(win_starts, win_stops)
+    windows = np.column_stack((win_starts, win_stops))
     np.savetxt(win_file, windows, fmt = "%10.0f")
     
+    return len(win_starts)
     
 def divide_segment(seg_start, seg_stop, map_duration, overlap):
     """
