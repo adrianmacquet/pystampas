@@ -18,8 +18,8 @@ SAMPLE_RATE : 4096.0
 ## ::: PARAMETERS SPACE ::: ##
 FMAX    : 2000.0
 FMIN    :   30.0 
-DELTA_F : [ 1.0, 2.0]
-DELTA_T : [1.0, 0.5]
+DELTA_F : [ 1.0]
+DELTA_T : [1.0]
 MAP_DUR : 400.0 # map duration [s]
 TIME_BUFFER  : 4.0   # [s]
 FREQUENCY_BUFFER : 20.0 # [hz]

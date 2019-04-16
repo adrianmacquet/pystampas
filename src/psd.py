@@ -9,8 +9,14 @@ from scipy.signal import medfilt
 import numpy as np
 
 def psd_estimation(fftgram, p):
-    """
-    Call the PSD estimation method specified in the parameters.
+    """Calls the PSD estimation method specified in the parameters.
+    
+    Parameters
+    ----------
+    fftgram : 'Spectrogram'
+        A spectrogram object containing the primary FFT.
+    p : 'dict'
+        A parameters object.
     """
     
     method = p['PSD_ESTIMATION_METHOD']
@@ -18,11 +24,21 @@ def psd_estimation(fftgram, p):
         return fftgram
     elif method == 'mmedian' :
         return medianFilter(fftgram,p)
+    
 
 def medianFilter(fftgram, p):
+    """Evaluates the PSD by median filtering.
+    
+    Parameters
+    ----------
+    fftgram : 'Spectrogram'
+        A spectrogram object containing the primary FFT.
+    p : 'dict'
+        A parameters object.
+    """
+    
     
     win_size = p['MMEDIAN']['WINDOW']
-    psd = medfilt(np.abs(fftgram.value),(win_size,1))
-        
+    psd = medfilt(np.abs(fftgram.value),(1,win_size))
     return psd
     

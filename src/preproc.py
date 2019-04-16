@@ -8,26 +8,24 @@ Created on Mon Apr  8 10:39:58 2019
 
 from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
-import yaml
 import numpy as np
 import psd
 from utils import copySpectrogram
 
-with open('/home/amacquet/pystampas/config/preproc.yml', 'r') as fp:
-    p = yaml.load(fp)
-
 class MResFTmap :
-    """
-    Multi-resolution FT-Map.
+    """Multi-resolution FT-Map.
     
-    Attributes :
-        ftmaps : array of Spectrogram objects (one for each resolution)
-        start, stop, fmin, fmax : boundaries of the FT-Map
-        det : detector
-        data : TimeSeries object
+    Attributes
+    ----------
+    ftmaps : 'Spectrogram'
+        array of Spectrogram objects (one for each resolution)
+    start, stop, fmin, fmax : 'float'
+        boundaries of the FT-Map
+    det : 'str'
+        detector
+    data : 'TimeSeries' 
+        TimeSeries associated to this FT-map
         
-    Instanciation :
-        ftmap = MResFTmap(start, stop, params)
     """
     def __init__(self, start,stop, p):
         
@@ -54,10 +52,11 @@ class MResFTmap :
         self.fmax = p['FMAX']
         self.det = p['DET']
         self.data = TimeSeries(np.zeros(int(duration*p['SAMPLE_RATE'])))
+        self.dt = p['DELTA_T']
+        self.df = p['DELTA_F']
     
     def get_data(self, p):
-        """
-        Get the TimeSeries object associated to the FT-map.
+        """Gets the TimeSeries object associated to the FT-map.
         TODO : 
             - manage the 2 cases MC/Real data
             - manage channels
@@ -67,8 +66,7 @@ class MResFTmap :
         self.data = TimeSeries(data[:,1], sample_rate = 4096)
                 
     def build(self, p):
-        """
-        Build the multi-resolution ft-map from its TimeSeries.
+        """Builds the multi-resolution ft-map from its TimeSeries.
         TODO :
             - step 1 : implement filters
             - step 2 : implement injection
@@ -84,43 +82,48 @@ class MResFTmap :
             df = p['DELTA_F'][i]
             self.ftmaps[i] = buildOneResolution(self.data, dt, df, p)
             self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
-            self.ftmaps[i] = self.ftmaps[i].crop(self.start, self.stop)
-        
+            #self.ftmaps[i] = self.ftmaps[i].crop(self.start, self.stop)
+            
         
 def buildOneResolution(data, dt, df, p):
-    """
-    Build and return a single-resolution ft-map.
-    TODO :
-        - step 1 : FFTW
-        - step 2 : PSD Estimation
-    """
+    """Builds and returns a single-resolution ft-map from a TimeSeries.
+
+    Parameters
+    ----------
+    data : 'TimeSeries'
+        The TimeSeries to build the ft-map
+    dt, df : 'float'
+        Time and frequency resolution of the ft-map
+    p : 'dict'
+        A parameters dictionnary
         
+    Returns
+    ----------
+    ftmap : 'Spectrogram'
+        A Spectrogram object containing the ft-map
+    """
+    
+    # Overlap for FFT segments
     overlap = None    
     if p['OVERLAP_SEGMENTS'] :
         overlap = dt / 2
     
-    # Compute fft
-    # The method fftgram computes the FFT for each time segment and returns a Spectrogram with frequency range [0 fs/2]
+    # Compute FFT
+    # The method fftgram computes the FFT for each time segment and returns a Spectrogram with frequency range [0 fs/2].
     fft = data.fftgram(dt, overlap = overlap, window = 'hann')
     fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
+    
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
-        
-    Y = fft.value/sigma
-    ftmap = copySpectrogram(fft,Y)
+    Y = fft.value/np.sqrt(2*sigma**2)
 
+    ftmap = copySpectrogram(fft,Y)
+    
     return ftmap
 
 
 
     
-# Tests
-
-
-
-
-
-
 
 
 

@@ -10,7 +10,7 @@ import yaml
 import numpy as np
 
 def preprocOneWindow(start, stop, p):
-    """Build a MResFTmap for one window and save it if requested.
+    """Builds a MResFTmap for one window and saves it if requested.
     
     Parameters
     ----------
@@ -20,12 +20,16 @@ def preprocOneWindow(start, stop, p):
         ending time of the map
     p : 'parameters'
         a parameters object 
-    Notes
-    -----"""
+    """
+    
     preprocList = preproc.MResFTmap(start, stop, p)
     preprocList.get_data(p)
     preprocList.build(p)
     
+    # Naming format 
+    # directory : PREPROC_DIR/DET-PREPROC-Start/10000/
+    # file : DET-PREPROC-START-DURATION.h5
+    # Example : analysis_dir/preproc/H1-PREPROC-123456/H1-PREPROC-1234567890-400.h5
     if p['SAVE_PREPROC']:
         folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
@@ -34,7 +38,7 @@ def preprocOneWindow(start, stop, p):
     return preprocList
 
 def dagPreprocJob(det, wstart, wstop):
-    """Preprocess all windows beteen [wstart wstop) listed in a windows file.
+    """Preprocesses all windows beteen [wstart wstop) listed in a windows file.
     
     Parameters
     ----------
@@ -45,13 +49,10 @@ def dagPreprocJob(det, wstart, wstop):
     wstop : 'int'
         index of the last window to process (+1)
     Notes
-    -----"""
+    -----
+    This is the function called by the preproc jobs."""
     
-    det = 'H1'
-    wstart = 0
-    wstop  = 2
-    
-    # Read and parameters
+    # Read and set parameters
     with open('/home/amacquet/pystampas/config/preproc.yml', 'r') as fp:
         p = yaml.load(fp)
         
@@ -66,7 +67,7 @@ def dagPreprocJob(det, wstart, wstop):
     
 
 def dagPreproc(start, stop, p):
-    """Create the dag file for preprocessing.
+    """Creates the preprocessing dag file.
     
     Parameters
     ----------
@@ -76,8 +77,7 @@ def dagPreproc(start, stop, p):
         end of the analysis
     p    :
         a parameters object
-    Notes
-    -----"""
+    """
     
     
     # Create windows file from segments
