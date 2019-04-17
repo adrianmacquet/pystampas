@@ -9,8 +9,8 @@ Created on Mon Apr  8 10:39:58 2019
 from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
 import numpy as np
-import psd
-from utils import copySpectrogram
+from pystampas import psd
+from pystampas.utils import copySpectrogram
 
 class MResFTmap :
     """Multi-resolution FT-Map.
@@ -122,6 +122,36 @@ def buildOneResolution(data, dt, df, p):
     return ftmap
 
 
+def preprocOneWindow(start, stop, p):
+    """Builds a MResFTmap for one window and saves it if requested.
+    
+    Parameters
+    ----------
+    start : `float`
+        starting time of the map
+    stop : `float`
+        ending time of the map
+    p : 'parameters'
+        a parameters object 
+    """
+    if stop - start != p['MAP_DUR']:
+        print("Warning : maps might not have the right duration")
+    
+    
+    preprocList = MResFTmap(start, stop, p)
+    preprocList.get_data(p)
+    preprocList.build(p)
+    
+    # NAMING FORMAT 
+    # directory : PREPROC_DIR/DET-PREPROC-Start/10000/
+    # file : DET-PREPROC-START-DURATION.h5
+    # Example : analysis_dir/preproc/H1-PREPROC-123456/H1-PREPROC-1234567890-400.h5
+    if p['SAVE_PREPROC']:
+        folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
+        fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
+        preprocList.save(fname)
+        
+    return preprocList
 
     
 

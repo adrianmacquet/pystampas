@@ -1,0 +1,28 @@
+# segment.yml
+#
+
+SEGMENTS_QUERY:
+  FOLDER: /usr/bin
+  EXEC: ligolw_segment_query_dqsegdb
+
+SEGMENTS_ADD:
+  FOLDER: /usr/bin
+  EXEC: ligolw_add
+
+SEGMENTS_INTERSECT:
+  FOLDER: /usr/bin
+  EXEC: segexpr
+
+SEGMENTS_PRINT:
+  FOLDER: /usr/bin
+  EXEC: ligolw_print
+
+VETO_DEFINER_QUERY:
+  FOLDER: /usr/bin
+  EXEC: curl
+
+SEGMENTS_VETO_DEFINER_QUERY:
+  FOLDER: /usr/bin
+  EXEC: ligolw_segments_from_cats_dqsegdb
+
+SEGMENT_CONFIG: SEGMENT_CONFIG

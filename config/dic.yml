@@ -1,0 +1,789 @@
+#
+# dic.yml file
+#
+# file summarize all waveform information used in STAMPAS
+# file divide into group. group contain group information and 
+# waveforms.
+# each group is then divide into waveform define by a id.
+# waveforms contain specific information . 
+# the minimal structure are the following :
+# group :
+#   id :
+#     file : 
+#     type : 
+#     legend :
+#
+# Some parameters are used for default plot like 
+#   saturation
+#   dt
+#   df
+#   
+# =========================================================
+# AUTHOR : FREY valentin
+# CONTACT : frey@lal.in2p3.fr
+#
+
+# PT
+pt:
+  info: 
+    xlabel: distance
+
+  ptA: 
+    file: PT_A_tapered.dat
+    legend: PT A
+    fmin: 1200.0
+    fmax: 1500.0
+    distance: 1.0
+    hrss: 2.74841e-21
+    duration: 25.0
+    type: ascii 
+    energy: 0.153517
+
+  ptB: 
+    file: PT_B_tapered.dat
+    legend: PT B
+    fmin: 800.0
+    fmax: 1075.0
+    distance: 1.0
+    hrss: 3.85168e-21
+    duration: 196.9
+    type: ascii 
+    energy: 0.147504
+
+# ADI
+adi:
+  info: 
+    xlabel: distance
+  adiA: 
+    file: adi_A_tapered.dat
+    legend: ADI A
+    fmin: 135.0
+    fmax: 166.0
+    distance: 1.0
+    hrss: 9.221E-21
+    duration: 38.7797851562
+    type: ascii 
+    energy: 0.0213808
+
+  adiB: 
+    file: adi_B_tapered.dat
+    legend: ADI B
+    fmin: 110.0
+    fmax: 209.0
+    distance: 1.0
+    hrss: 2.998E-20
+    duration: 9.43481445312
+    type: ascii 
+    energy: 0.219504
+
+  adiC: 
+    file: adi_C_tapered.dat
+    legend: ADI C
+    fmin: 130.0
+    fmax: 251.0
+    distance: 1.0
+    hrss: 3.117E-20
+    duration: 235.864746094
+    type: ascii 
+    energy: 0.251794
+
+  adiD: 
+    file: adi_D_tapered.dat
+    legend: ADI D
+    fmin: 119.0
+    fmax: 173.0
+    distance: 1.0
+    hrss: 8.692E-21
+    duration: 142.04296875
+    type: ascii 
+    energy: 0.0170162
+
+  adiE: 
+    file: adi_E_tapered.dat
+    legend: ADI E
+    fmin: 111.0
+    fmax: 260.0
+    distance: 1.0
+    hrss: 2.514E-20
+    duration: 76.2575683594
+    type: ascii 
+    energy: 0.171069
+    
+  adiF:
+    file : adi_F_tapered.dat
+    legend: ADI F
+    fmin: 65
+    fmax: 185
+    distance: 1.0
+    hrss: 1.0277e-19
+    duration: 326.698242188
+    type: ascii 
+    energy: 1.27104
+
+# EBBH
+ebbh:
+  info: 
+    xlabel: distance
+
+  ebbhA: 
+    file: ebbh_A_0_0.dat_taper
+    legend: eBBH A
+    fmin: 40.0
+    fmax: 1000.0
+    hrss: 1.0
+    distance: 1.0
+    duration: 100.0
+    type: ascii 
+    deltaT : 2.4414e-04
+    saturation : 10^-43
+    energy: 0.0419055
+
+  ebbhB: 
+    file: ebbh_B_0_0.dat_taper
+    legend: eBBH B
+    fmin: 40.0
+    fmax: 1000.0
+    hrss: 1.0
+    distance: 1.0
+    duration: 100.0
+    type: ascii 
+    deltaT : 2.4414e-04
+    saturation : 10^-42
+    energy: 0.0717242
+
+  ebbhC: 
+    file: ebbh_C_0_0.dat_taper
+    legend: eBBH C
+    fmin: 40.0
+    fmax: 1000.0
+    hrss: 1.0
+    distance: 1.0
+    duration: 100.0
+    type: ascii 
+    deltaT : 2.4414e-04
+    saturation : 10^-42
+    energy: 0.0546964
+
+  ebbhD: 
+    file: ebbh_D_0_0.dat_taper
+    legend: eBBH D
+    fmin: 40.0
+    fmax: 1000.0
+    hrss: 1.0
+    distance: 1.0
+    duration: 43.027832
+    deltaT : 2.4414e-04
+    type: ascii 
+    saturation : 10^-42
+    energy: 0.00461846
+
+  ebbhE: 
+    file: ebbh_E_0_0.dat_taper
+    legend: eBBH E
+    fmin: 40.0
+    fmax: 1000.0
+    hrss: 1.0
+    distance: 1.0
+    duration: 24.1469727
+    deltaT : 2.4414e-04
+    type: ascii 
+    saturation : 10^-42
+    energy: 0.264272
+
+#inspiral
+inspiral:
+  info:
+    xlabel: distance
+
+  inspiralA:
+    file: inspiralA.mat
+    legend: inspiral A
+    fmin: 10.0
+    fmax: 732
+    hrss: 4.1094e-20
+    distance: 1.0
+    duration: 45.3425
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.130584
+
+  inspiralB:
+    file: inspiralB.mat
+    legend: inspiral B
+    fmin: 10.0
+    fmax: 1570
+    hrss: 2.1815e-20
+    distance: 1.0
+    duration: 160.7657
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.0617567
+
+  inspiralC:
+    file: inspiralC.mat
+    legend: inspiral C
+    fmin: 10.0
+    fmax: 1758
+    hrss: 1.9848e-20
+    distance: 1.0
+    duration: 194.0374
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.0546964
+
+  inspiralD:
+    file: inspiralD.mat
+    legend: inspiral D
+    fmin: 10.0
+    fmax: 2198
+    hrss: 1.6476e-20
+    distance: 1.0
+    duration: 281.0206
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.0429402
+
+  inspiralE:
+    file: inspiralE.mat
+    legend: inspiral E
+    fmin: 10.0
+    fmax: 3140
+    hrss: 1.2958e-20
+    distance: 1.0
+    duration: 453.0436
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.0324328
+
+  inspiralF:
+    file: inspiralF.mat
+    legend: inspiral F
+    fmin: 10.0
+    fmax: 4396
+    hrss: 9.2348e-21
+    distance: 1.0
+    duration: 888.2761
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.0203929
+
+  inspiralG:
+    file: inspiralG.mat
+    legend: inspiral G
+    fmin: 10.0
+    fmax: 8792
+    hrss: 5.1748e-21
+    distance: 1.0
+    duration: 2.8102e+03
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.00833582
+
+  inspiralH:
+    file: inspiralH.mat
+    legend: inspiral H
+    fmin: 16.1471
+    fmax: 21980
+    hrss: 1.7505e-21
+    distance: 1.0
+    duration: 3.6000e+03
+    type: onthefly
+    constructor: inspiral_injection
+    energy: 0.00187162
+
+# LINE
+line:
+  info: 
+    xlabel: hrss
+
+  lineA: 
+    file: lineA.dat
+    legend: LINE A
+    fmin: 50.0
+    fmax: 200.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 250.0
+    type: ascii
+    energy: 1.95652e-06
+    
+  lineB: 
+    file: lineB.dat
+    legend: LINE B
+    fmin: 700.0
+    fmax: 900.0
+    distance: 0.0    
+    hrss: 1.0E-20
+    duration: 100.0
+    type: ascii
+    energy: 6.35033e-05
+
+  lineC: 
+    file: lineC.dat
+    legend: LINE C
+    fmin: 100.0
+    fmax: 900.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 1500.0
+    type: ascii
+    energy: 3.09931e-05
+
+  lineD: 
+    file: lineD.dat
+    legend: LINE D
+    fmin: 1000.0
+    fmax: 1800.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 1900.0
+    type: ascii
+    energy: 0.000144497
+
+# MAGNETAR
+magnetar:
+  info: 
+    xlabel: distance
+
+  maXgnetarD:
+    file: maXgnetarD_tapered.dat
+    legend: Magnetar D
+    distance: 1
+    duration: 400
+    fmin: 1598
+    fmax: 1900
+    hrss: 7.06e-22
+    type: ascii
+    energy: 0.00896461
+
+  maXgnetarE:
+    file: maXgnetarE_tapered.dat
+    legend: Magnetar E
+    distance: 1
+    duration: 400
+    fmin: 1171
+    fmax: 1450
+    hrss: 7.86e-22
+    type: ascii
+    energy: 0.00832174
+
+  maXgnetarF:
+    file: maXgnetarF_tapered.dat
+    legend: Magnetar F
+    distance: 1
+    duration: 400
+    fmin: 579
+    fmax: 950
+    hrss: 1.2e-21
+    type: ascii
+    energy: 0.00808606
+
+  maXgnetarG:
+    file: maXgnetarG_tapered.dat
+    legend: Magnetar G
+    distance: 1
+    duration: 400
+    fmin: 405
+    fmax: 490
+    hrss: 7.38e-22
+    type: ascii
+    energy: 0.00117413
+
+  magnetarA: 
+    file: magnetarA.mat
+    legend: Magnetar A
+    distance: 1.0
+    duration: 3500.0
+    fmin: 1616.5596624451457
+    fmax: 1700.0
+    hrss: 3.8148962543884344E-22
+    type: onthefly
+    constructor: magnetar_injection
+    energy: 0.00434826
+
+  magnetarB: 
+    file: magnetarB.mat
+    legend: Magnetar B
+    distance: 1.0
+    duration: 3500.0
+    fmin: 773.7612036042293
+    fmax: 1700.0
+    hrss: 1.508684045806002E-21
+    type: onthefly
+    constructor: magnetar_injection
+    energy: 0.0363755
+
+  magnetarC: 
+    file: magnetarC.mat
+    legend: Magnetar C
+    distance: 1.0
+    duration: 3500.0
+    fmin: 247.3551175874901
+    fmax: 1700.0
+    hrss: 2.3609149530786627E-21
+    type: onthefly
+    constructor: magnetar_injection
+    energy: 0.0382502
+
+# MONO
+mono:
+  info: 
+    xlabel: hrss
+  monoA: 
+    file: monoA.dat
+    legend: MONO A
+    fmin: 87.0
+    fmax: 93.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 150.0
+    type: ascii
+    energy: 9.09439e-07
+
+  monoB: 
+    file: monoB.dat
+    legend: MONO B
+    fmin: 502.0
+    fmax: 508.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 250.0
+    type: ascii
+    energy: 2.7273e-05
+
+  monoC: 
+    file: monoC.dat
+    legend: MONO C
+    fmin: 402.0
+    fmax: 408.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 250.0
+    type: ascii
+    energy: 1.78597e-05
+
+# QUAD
+quad:
+  info: 
+    xlabel: hrss
+  quadA: 
+    file: quadA.dat
+    legend: QUAD A
+    fmin: 50.0
+    fmax: 200.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 30.0
+    type: ascii
+    energy: 1.30242e-06
+
+  quadB: 
+    file: quadB.dat
+    legend: QUAD B
+    fmin: 500.0
+    fmax: 600.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 70.0
+    type: ascii
+    energy: 3.0276e-05
+
+# RMODES
+rmodes:
+  info: 
+    xlabel: distance
+
+#  rXmodesD: 
+#    file: rXmodesD_tapered.dat
+#    legend: rmodes D
+#    distance: 1
+#    duration: 400.0
+#    fmin: 1697.0
+#    fmax: 1700.0
+#    hrss: 7.06e-23
+#    type: ascii
+
+#  rXmodesE: 
+#    file: rXmodesE_tapered.dat
+#    legend: rmodes E
+#    distance: 1
+#    duration: 400.0
+#    fmin: 1335.0
+#    fmax: 1400.0
+#    hrss: 3.68e-22
+#    type: ascii
+
+#  rXmodesF: 
+#    file: rXmodesF_tapered.dat
+#    legend: rmodes F
+#    distance: 1
+#    duration: 450.0
+#    fmin: 1287.0
+#    fmax: 1300.0
+#    hrss: 1.65e-22
+#    type: ascii
+
+  rmodesA: 
+    file: rmodesA.mat
+    legend: rmodes A
+    distance: 1.0
+    duration: 3500.0
+    fmin: 1675.4399799065245
+    fmax: 1700.0
+    hrss: 7.089068659572973E-4
+    type: onthefly
+    constructor: rmodes_injection
+    alphas: 1
+    energy: 1.2958e+03
+
+  rmodesB: 
+    file: rmodesB.mat
+    legend: rmodes B
+    distance: 1.0
+    duration: 3500.0
+    fmin: 1155.8200508779248
+    fmax: 1700.0
+    hrss: 0.002241760245261101
+    type: onthefly
+    constructor: rmodes_injection
+    alphas: 1
+    energy: 2.4496e+04
+
+  rmodesC: 
+    file: rmodesC.mat
+    legend: rmodes C
+    distance: 1.0
+    duration: 3500.0
+    fmin: 545.7646616320804
+    fmax: 1700.0
+    hrss: 0.007089036449937061
+    type: onthefly
+    constructor: rmodes_injection
+    alphas: 1
+    energy: 3.8961e+04
+      
+# SG
+sg:
+  info: 
+    xlabel: hrss
+  sgA: 
+    file: sgA.dat
+    legend: SG A
+    fmin: 87.0
+    fmax: 93.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 150.0
+    type: ascii
+    energy: 9.41537e-07
+    
+  sgB: 
+    file: sgB.dat
+    legend: SG B
+    fmin: 502.0
+    fmax: 508.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 250.0
+    type: ascii
+    energy: 2.82356e-05
+
+  sgC: 
+    file: sgC.dat
+    legend: SG C
+    fmin: 402.0
+    fmax: 408.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 250.0
+    type: ascii
+    energy: 1.78597e-05
+
+# SINUSOID
+sinusoid:
+  info: 
+    xlabel: hrss
+
+  sinusoidA: 
+    file: sinusoidA.mat
+    legend: sinusoid A
+    distance: 0.0
+    duration: 3000.0
+    fmin: 200.0
+    fmax: 366.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    energy: 0.0278203
+
+  sinusoidB: 
+    file: sinusoidB.mat
+    legend: sinusoid B
+    distance: 0.0
+    duration: 3500.0
+    fmin: 1456.9444444444443
+    fmax: 1700.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    energy: 0.952334
+
+  sinusoidC: 
+    file: sinusoidC.mat
+    legend: sinusoid C
+    distance: 0.0
+    duration: 7000.0
+    fmin: 200.0
+    fmax: 977.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    energy: 0.310393
+
+  sinusoidD: 
+    file: sinusoidD.mat
+    legend: sinusoid D
+    distance: 0.0
+    duration: 7500.0
+    fmin: 762.5
+    fmax: 1700.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    energy: 1.3097
+
+  sinusoidE: 
+    file: sinusoidE.mat
+    legend: sinusoid E
+    distance: 0.0
+    duration: 25000.0
+    fmin: 200.0
+    fmax: 860.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    dt: 128
+    df: 1/128
+    energy: 0.898712
+
+  sinusoidF: 
+    file: sinusoidF.mat
+    legend: sinusoid F
+    distance: 0.0
+    duration: 30000.0
+    fmin: 800.0
+    fmax: 1700.0
+    hrss: 1.0E-20
+    type: onthefly
+    constructor: sin_injection
+    dt: 32
+    df: 1/32
+    energy: 5.37267
+
+# VLM
+vlm:
+  info: 
+    xlabel: hrss
+
+  vlmA: 
+    file: vlm_A.dat
+    legend: VLM A
+    fmin: 10.0
+    fmax: 250.0
+    distance: 1.0
+    hrss: 2.32107E-20
+    duration: 416.96679688
+    type: ascii
+    energy: 1.12145e-06
+
+  vlmB: 
+    file: vlm_B.dat
+    legend: VLM B
+    fmin: 10.0 
+    fmax: 250.0
+    distance: 1.0
+    hrss: 1.93562E-20
+    duration: 603.97851562
+    type: ascii
+    energy: 8.14986e-07
+
+  vlmC: 
+    file: vlm_C.dat
+    legend: VLM C
+    fmin: 10.0
+    fmax: 250.0
+    distance: 1.0
+    hrss: 1.53006E-20
+    duration: 973.8984375
+    type: ascii
+    energy: 5.33094e-07
+
+  vlmD: 
+    file: vlm_D.dat
+    legend: VLM D
+    fmin: 10.0
+    fmax: 250.0
+    distance: 1.0
+    hrss: 1.09672E-20
+    duration: 1910.0546875
+    type: ascii
+    energy: 2.88581e-07
+
+  vlmE: 
+    file: vlm_E.dat
+    legend: VLM E
+    fmin: 10.0
+    fmax: 250.0
+    distance: 1.0
+    hrss: 5.0941E-21
+    duration: 2810.390625
+    type: ascii
+    energy: 9.49873e-08
+
+  vlmF: 
+    file: vlm_F.dat
+    legend: VLM F
+    fmin: 10.0
+    fmax: 250.0
+    distance: 1.0
+    hrss: 1.49416E-21
+    duration: 2036.359375
+    type: ascii
+    energy: 1.79718e-08
+
+# WNB     
+wnb:
+  info:
+    xlabel: hrss
+  wnbA: 
+    file: wnbA.dat
+    legend: 'WNB A'
+    fmin: 50.0
+    fmax: 400.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 20.0
+    type: ascii
+    energy: 6.31603e-06
+
+  wnbB:
+    file: wnbB.dat
+    legend: 'WNB B'
+    fmin: 300.0
+    fmax: 350.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 60.0
+    type: ascii
+    energy: 1.16476e-05
+    
+  wnbC: 
+    file: wnbC.dat
+    legend: 'WNB C'
+    fmin: 700.0
+    fmax: 750.0
+    distance: 0.0
+    hrss: 1.0E-20
+    duration: 100.0
+    type: ascii
+    energy: 5.32997e-05

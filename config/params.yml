@@ -1,0 +1,37 @@
+#
+# PARAMS.YML
+#
+PARAMS_FILES:
+  FREQ_NOTCH:
+    - name: freqs_H1.yml
+      src:  freqs_H1.yml
+    - name: freqs_L1.yml
+      src:  freqs_L1.yml
+
+  PREPROC:
+    name: preproc.yml
+    src: preproc.yml  
+    
+  PSD:
+    name: psd.yml
+    src: psd.yml
+      
+  STAGE1:
+    name: stage1.yml
+    src: stage1.yml
+
+  STAGE2:
+    name: stage2.yml
+    src: stage2.yml
+
+  BURSTEGARD:
+    name: burstegard.yml
+    src: burstegard.yml
+
+  DAG:
+    name: dag.yml
+    src: dag.yml
+
+  INJECTIONS:
+    name: injections.yml
+    src: injections.yml

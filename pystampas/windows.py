@@ -45,7 +45,7 @@ def windows_from_segments(seg_file, win_file, p):
     windows = np.column_stack((win_starts, win_stops))
     np.savetxt(win_file, windows, fmt = "%10.0f")
     
-    return len(win_starts)
+    return len(win_starts), windows
     
 def divide_segment(seg_start, seg_stop, map_duration, overlap):
     """

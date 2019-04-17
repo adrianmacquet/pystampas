@@ -1,0 +1,16 @@
+#
+# CONFIG FILE
+#
+
+PARAMS_DIR: params
+LOG_DIR: logs
+REPORT_DIR: report
+DAG_DIR: dag
+SEGMENTS_DIR: segments
+CACHEFILES_DIR: cachefiles
+
+DICTIONARY: dic.yml
+WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
+
+ANALYSIS_FILE: ANALYSIS
+META_FILE: META

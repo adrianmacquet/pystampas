@@ -1,0 +1,42 @@
+#
+#
+#
+DETECTORS:
+  H1:
+    POSITION: 
+      LAT: 0.8108
+      LON: -2.0841
+      HEIGHT: 142.5540
+    XARM:
+      AZ: -0.6283
+      ALT: -6.1950e-04
+    YARM:
+       AZ: 4.0841
+       ALT: 1.2500e-05
+    SAMPLE_RATE: 16384
+
+  L1:
+    POSITION:
+      LAT: 0.5334
+      LON: -1.5843
+      HEIGHT: -6.5740
+    XARM:
+      AZ: 4.4032
+      ALT: -3.1210e-04
+    YARM:
+      AZ: 2.8324
+      ALT: -6.1070e-04
+    SAMPLE_RATE: 16384    
+
+  V1:
+    POSITION:
+      LAT: 0.7615
+      LON: 0.1833
+      HEIGHT: 51.8840
+    XARM:
+      AZ: 0.3392
+      ALT: 0
+    YARM:
+      AZ: -1.2316
+      ALT: 0
+    SAMPLE_RATE: 20000
