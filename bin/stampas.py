@@ -1,5 +1,5 @@
 import argparse
-from pystampas import project2 as project
+from pystampas import project
 from pystampas import dag, jobs
 
 def parse_command_line():

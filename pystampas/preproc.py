@@ -62,7 +62,8 @@ class MResFTmap :
         if not p['DO_MC'] :
             self.data = get_real_data(p)
         else :
-            self.data = TimeSeries.fetch_open_data('L1', 'Sep 14 2015 09:50:29', 'Sep 14 2015 09:51:01')
+            print("MC not implemented yet")
+            exit(1)
 
     
     
@@ -88,8 +89,8 @@ class MResFTmap :
             df = p['DELTA_F'][i]
             self.ftmaps[i] = buildOneResolution(self.data, dt, df, p)
             # Remove buffers
-            #self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
-            #self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
+            self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
+            self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
             
         
 def buildOneResolution(data, dt, df, p):
@@ -118,7 +119,7 @@ def buildOneResolution(data, dt, df, p):
     # Compute FFT
     # The method fftgram computes the FFT for each time segment and returns a Spectrogram with frequency range [0 fs/2].
     fft = data.fftgram(dt, overlap = overlap, window = 'hann')
-    #fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
+    fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
     
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
@@ -156,7 +157,7 @@ def preprocOneWindow(start, stop, p):
     if p['SAVE_PREPROC']:
         folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
-        #preprocList.save(fname)
+        preprocList.save(fname)
         
     return preprocList
 
