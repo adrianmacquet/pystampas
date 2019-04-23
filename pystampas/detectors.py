@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Thu Apr 18 13:31:55 2019
+
+@author: amacquet
+
+"""
+
+import yaml
+import numpy as np
+
+with open('/home/amacquet/pystampas/config/ifo.yml', 'r') as fp:
+    p = yaml.load(fp)
+
+class Detector :
+    
+    def __init__(self, name):
+
+        # Read detector config file
+        with open('/home/amacquet/pystampas/config/ifo.yml', 'r') as fp:
+            p = yaml.load(fp)
+        self.params = p['DETECTORS'][name]
+        
+        x_arm = arm_position(self.params['XARM']['AZ'], self.params['XARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
+        y_arm = arm_position(self.params['YARM']['AZ'], self.params['YARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
+
+        self.response = 0.5 * (np.outer(x_arm, x_arm) - np.outer(y_arm, y_arm))
+
+    def computeAntennaFactor(self, time, ra, dec):
+        """Computes the + and x antenna factors for this detector for a given time and sky position.
+        
+        Parameters
+        ----------
+        time : 'float'
+            time of arrival at the center of the Earth
+        ra : 'float'
+            right ascension of the GW source (in hours)
+        dec : 'float'
+            declination of the GW source (in degrees)
+        
+        Returns
+        ----------
+        F_p : 'float'
+            P-Polarization antenna factor
+        F_x : 'float'
+            X-Polarization antenna factor
+        Notes
+        ----------
+        Tested OK
+        """      
+        psi = np.pi/12*gps_to_sidereal(time) - ra
+        theta = -np.pi/2 + (np.pi/180)*dec
+        
+        cp = np.cos(psi)
+        sp = np.sin(psi)
+        ct = np.cos(theta)
+        st = np.sin(theta)
+        p_p = np.array([[(ct**2)*(cp**2)-sp**2,-(1+ct**2)*cp*sp, ct*cp*st],[0,(ct**2)*(sp**2)-cp**2,-ct*sp*st],[0,0,st**2]])
+        p_x = np.array([[-2*ct*cp*sp, ct*(sp**2-cp**2), -st*sp],[0, 2*ct*cp*sp,-st*cp],[0,0,0]])
+        p_p[1,0] = p_p[0,1]
+        p_p[2,0] = p_p[0,2]
+        p_p[2,1] = p_p[1,2]
+        p_x[1,0] = p_x[0,1]
+        p_x[2,0] = p_x[0,2]
+        p_x[2,1] = p_x[1,2]
+        
+        print(p_x)
+
+        F_p = np.sum(p_p*self.response)
+        F_x = np.sum(p_x*self.response)
+        
+        return F_p, F_x
+        
+    def compute_delay(self, time, ra, dec):
+        """Computes the delay of arrival of a GW between this detector and the center of the Earth.
+        
+        Parameters
+        ----------
+        time : 'float'
+            time of arrival at the center of the Earth
+        ra : 'float'
+            right ascension of the GW source (in hours)
+        dec : 'float'
+            declination of the GW source (in degrees)
+        
+        Returns
+        ----------
+        Delay : 'float'
+            Time delay (in seconds)
+        
+        Notes
+        ----------
+        - The speed of light is hard-coded
+        Tested OK
+        """
+        psi = np.pi/12*gps_to_sidereal(time) - ra
+        theta = -np.pi/2 + (np.pi/180)*dec
+        Omega1 = -np.cos(psi) * np.sin(theta)
+        Omega2 = np.sin(psi) * np.sin(theta)
+        Omega3 = np.cos(theta)
+        
+        det = position(self.params['POSITION']['LAT'],self.params['POSITION']['LON'], self.params['POSITION']['HEIGHT'])
+        Omega = np.array([Omega1, Omega2, Omega3])
+        
+        delay = np.dot(Omega,det)/ 299792458
+        
+        return delay
+        
+
+
+
+# CONVERSION FUNCTIONS
+    
+def arm_position(az, alt, lat, lon):
+    """Computes the coordinates of the unit vector associated to an arm in the Earth-fixed basis.
+    
+    Parameters
+    ----------
+    az : 'float'
+        azimuth of the arm
+    arm : 'float'
+        relative elevation of the arm
+    lat : 'float'
+        latitude of the detector
+    lon :'float' 
+        longitude of the detector
+        
+    Returns :
+    ----------
+    u : 'numpy array'
+        Coordinates of the unit vector in the Earth-fixed basis
+    
+    Notes :
+    ----------
+    Join a link to a document which describes the geometry with more details
+    Tested OK
+    """
+    # Compute the coordinates of the arm in the (East, North, Up) basis of the detector
+    loc = np.array([np.cos(alt)*np.sin(az),np.cos(alt)*np.cos(az), np.sin(alt)] )
+    
+    # Transformation matrix from (E,N,U) to cylindrical basis ()
+    R1 = np.array([[0, -np.sin(lat), np.cos(lat)],[1,0,0],[0, np.cos(lat), np.sin(lat)]])
+     # Transformation matrix from cylindrical basis to cartesian, Earth-fixed basis
+    R2 = np.array([[np.cos(lon), -np.sin(lon), 0],[np.sin(lon),np.cos(lon),0],[0, 0, 1]])
+    
+    # Apply transformation
+    R = np.dot(R2,R1)
+    u = np.dot(R, loc)
+    
+    return u
+
+def position(lat, lon, z):
+    """Computes the position vector of a detector in the Earth-fixed basis .
+   
+    Parameters
+    ----------
+    lat : 'float'
+        latitude of the detector (in radians)   
+    lon : 'float'
+        longitude of the detector (in radians)
+    z : 'float'
+        altitude of the detector (in meters)
+    Returns
+    ----------
+    pos : 'numpy array'
+        Coordinates of the position vector in the Earth-fixed basis
+    
+    Notes
+    ----------
+    - Contains hard-coded values.
+    - TODO : put references for these values
+    Tested OK
+    """  
+    # Semimajor and Semiminor axis of the Earth
+    # Hard-coded or put them in a config file ?
+    a = 6.378137e+6
+    b = 6.356752314e+6
+
+
+    R = np.sqrt((a**2)*np.cos(lat)**2 + (b**2)*np.sin(lat)**2)
+    R1 = (a**2/R + z)*np.cos(lat)
+    R2 = (b**2/R + z)*np.sin(lat)
+    pos = np.array([R1*np.cos(lon), R1*np.sin(lon), R2])
+
+    return pos
+
+
+
+def gps_to_sidereal(gps):
+    """Converts GPS time into sideral time.
+   
+    Parameters
+    ----------
+    gps : 'float'
+        gps time to convert
+    
+    Returns
+    ----------
+    sT : 'float'
+        sidereal time (in hours)
+    
+    Notes
+    ----------
+    - Contains hard-coded values.
+    - TODO : put references for these values
+    Tested OK
+    """
+    
+    wearth = 2.0 * np.pi * (1.0/365.2425 + 1.0) / 86400.0
+    w = wearth * 12 / np.pi # Earth rotation speed in hours/s 
+    gps2000 = 630720013.0 #GPS time for 01/01/2000 00:00:00 UTC
+    sT0  = 6.0 + 39.0/60.0 + 51.251406103947375/3600 # Sideral time at gps2000 (hours)
+
+    sT =  np.mod(w*(gps-gps2000)+sT0,24)
+    
+    return sT
+
+
+
+
+
+
+
+
+
+
+
+

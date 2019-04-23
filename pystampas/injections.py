@@ -9,7 +9,7 @@ Created on Tue Apr 16 14:08:27 2019
 import yaml
 import numpy as np
 
-def NewInjection(p):
+def new_injection(p):
     """Builds the TimeSeries corresponding to an injected waveform.
     
     Notes
@@ -32,11 +32,11 @@ def NewInjection(p):
 
     times = np.linspace(p['INJ']['START'], p['INJ']['START'] + p_inj['DURATION'], len(h[:,0]))
     # Compute time delay between the detector and the center of the Earth
-    dt = 0.01
+    dt = 0
     times = times - dt
     # Compute antenna factor
     
-    # Compute the strain amplitude in the detector
+    # Compute the strain amplitude expected in the detector
     
     h_strain = h[:,0]
     

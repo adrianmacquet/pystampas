@@ -8,7 +8,6 @@ from gwpy.time import tconvert, from_gps
 def newProjectInteractive(folder,run_dict):
    Params=collections.namedtuple('Params', 'folder run start stop calib')
 
-   run = input('test')
    try:
       run = input('Run: ')
       run=run

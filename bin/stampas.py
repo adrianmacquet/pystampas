@@ -19,8 +19,8 @@ def parse_command_line():
 
     # JOB COMMANDS
     group.add_argument("--dag_preproc_job", nargs=3,metavar=('<det>','<wstart>','<wstop>'),help="Preproc job.")
-    #group.add_argument("--dag_bkg-job", nargs=2,metavar=('<Start>','<Stop>'),help="Creates a BKG dag.")
-    #group.add_argument("--dag_inj-job", nargs=2,metavar=('<Start>','<Stop>'),help="Creates an INJ dag.")
+    group.add_argument("--dag_bkg-job", nargs=2,metavar=('<Start>','<Stop>'),help="Creates a BKG dag.")
+    group.add_argument("--dag_inj-job", nargs=2,metavar=('<Start>','<Stop>'),help="Creates an INJ dag.")
 
     parser.add_argument("--verbosity", metavar="<level>",type=int, help="verbose level")
 
@@ -35,7 +35,8 @@ args = parse_command_line()
 if args.project:
     
     folder = args.project
-    print(folder)
+    
+    
     project.new_project(folder)
   
 if args.dag_preproc:

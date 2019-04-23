@@ -4,8 +4,10 @@
 Created on Thu Apr 11 12:15:51 2019
 
 @author: amacquet
+
+Contains functions that create dag files
 """
-from pystampas import preproc, windows
+from pystampas import windows
 import yaml
 import numpy as np
 

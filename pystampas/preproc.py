@@ -10,6 +10,7 @@ from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
 import numpy as np
 from pystampas import psd
+from pystampas import injections as inj
 from pystampas.utils import copySpectrogram
 
 class MResFTmap :
@@ -75,6 +76,10 @@ class MResFTmap :
         # Filters
         
         # Injection
+        #if p['DO_INJ']:
+         #   t, h = inj.new_injection(p)
+        # Interpolate 
+        
         
         # Building
         for i in range(len(p['DELTA_T'])) :
@@ -82,7 +87,7 @@ class MResFTmap :
             df = p['DELTA_F'][i]
             self.ftmaps[i] = buildOneResolution(self.data, dt, df, p)
             self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
-            #self.ftmaps[i] = self.ftmaps[i].crop(self.start, self.stop)
+            self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
             
         
 def buildOneResolution(data, dt, df, p):
@@ -118,6 +123,7 @@ def buildOneResolution(data, dt, df, p):
     Y = fft.value/np.sqrt(2*sigma**2)
 
     ftmap = copySpectrogram(fft,Y)
+    
     
     return ftmap
 
@@ -156,11 +162,16 @@ def preprocOneWindow(start, stop, p):
     
 
 
+def plotFTmap(ftmap):
+    
+    Y = np.abs(ftmap.value)
+    ftmap2 = copySpectrogram(ftmap, Y)
+    plot = ftmap2.plot(vmin=0, vmax=10)
+    ax = plot.gca()
+    ax.set_ylim(30, 2000)
 
-
-
-
-
+    ax.colorbar(label='SNR ratio $Y / \sigma$')
+    plot.show()
 
 
 

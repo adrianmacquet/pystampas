@@ -2,12 +2,28 @@
 # CONFIG FILE
 #
 
-PARAMS_DIR: params
-LOG_DIR: logs
-REPORT_DIR: report
-DAG_DIR: dag
-SEGMENTS_DIR: segments
-CACHEFILES_DIR: cachefiles
+DIRECTORIES :
+  PARAMS_DIR: params
+  LOG_DIR: logs
+  REPORT_DIR: report
+  DAG_DIR: dag
+  SEGMENTS_DIR: segments
+  CACHEFILES_DIR: cachefiles
+
+PARAMS_FILES :
+  PREPROC : preproc.yml
+  BKG     : bkg.yml
+  INJ     : inj.yml
+
+FREQUENCY_NOTCH :
+  H1 : freqs_H1.yml
+  L1 : freqs_L1.yml
+  V1 : freqs_V1.yml
+
+SUB_FILES :
+  PREPROC : stamp_as_preproc.sub
+  INJ     : stamp_as_inj.sub
+  BKG     : stamp_as_bkg.sub
 
 DICTIONARY: dic.yml
 WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
