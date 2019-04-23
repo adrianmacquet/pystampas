@@ -1,5 +1,6 @@
 import argparse
-import project
+import project2 as project
+import dag, jobs
 
 def parse_command_line():
 
@@ -7,15 +8,15 @@ def parse_command_line():
     group = parser.add_mutually_exclusive_group()
 
     group.add_argument("--runtime",nargs=2,metavar=('<Run>', '<W>'),help="get GPS times of the runs (whole run or given week)")
-    group.add_argument("--project",metavar="<Name>",help="create a new project folder")
+    group.add_argument("--project",nargs = 5, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>'),help="create a new project folder")
     group.add_argument("--psd", action="store_true",help="generate a psd")
     group.add_argument("--preproc", nargs=3,metavar=('<Start>','<Stop>','<Calibration>'),help="preprocess single ifo windows")
     group.add_argument("--dag_preproc", nargs=2,metavar=('<Start>','<Stop>'),help="preprocess single ifo windows")
+    group.add_argument("--dag_preproc_job", nargs=3,metavar=('<Det>','<wstart>','<wstop>'),help="preprocess single ifo windows")
 
     parser.add_argument("--verbosity", metavar="<level>",type=int, help="verbose level")
 
     args=parser.parse_args()
-    print(args)
 
     return args
 
@@ -23,7 +24,21 @@ def parse_command_line():
 args = parse_command_line()
 
 if args.project:
-   project.project(args.project)
+    
+    print("Creating project :" + args.project[0] + '\n.')
+    project.new_project(args.project[0],args.project[1],args.project[2],args.project[3],args.project[4])
+    print('Project created.')
 
 if args.dag_preproc:
-    print(args.dag_preproc[0].format())
+    
+    print("Creating preproc dag..." )
+    dag.dag_preproc(args.dag_preproc[0],args.dag_preproc[1])
+    print('Preproc dag created.')
+
+
+if args.dag_preproc_job:
+    
+    wstart = int(args.dag_preproc_job[1])
+    wstop = int(args.dag_preproc_job[2])
+    jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
+

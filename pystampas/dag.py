@@ -8,12 +8,11 @@ Created on Thu Apr 11 12:15:51 2019
 Contains functions that create dag files
 """
 from pystampas import windows
-import yaml
-import numpy as np
+import yaml, os
 
     
 
-def dagPreproc(start, stop):
+def dag_preproc(start, stop):
     """Creates the preprocessing dag file.
     
     Parameters
@@ -25,20 +24,29 @@ def dagPreproc(start, stop):
     p    :
         a parameters object
     """
-    print("OUIIIIII")
+
     # Read parameters
-    with open('/home/amacquet/pystampas/config/preproc.yml', 'r') as fp:
-        p = yaml.load(fp)
+    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+    with open(cfg_file, 'r') as fp:
+        cfg = yaml.load(fp)
+    
+    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
+    with open(params_file, 'r') as f :
+        p = yaml.load(f)
     
     # check preproc params    
     
-    # Create windows file from segments
-    win_file = '/home/amacquet/pystampas/windows/windows-' + p['DET'][0] + p['DET'][1] +'.txt'
-    N_win = windows.windows_from_segments(p['SEGMENTS_FILE'], win_file, p)
+    #
     
+    # Create windows file from segments
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + p['DET'][0] + p['DET'][1] + '.txt'
+    N_win = windows.windows_from_segments(p['SEGMENTS_FILE'], win_file, p)[0]
+    
+    print('Windows file created :' + win_file + '.\n')
     # Create and write the dag file
     jobId = 1
-    with open('/home/amacquet/pystampas/dag/stamp_as_preproc.dag','w') as f:
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_preproc.dag'
+    with open(dag_file,'w') as f:
         for det in p['DET']:
             wstart = 0
             wstop = min(p['JOB_SIZE'], N_win)
@@ -56,6 +64,9 @@ def dagPreproc(start, stop):
                 wstart = wstop
                 wstop = min(wstop + p['JOB_SIZE'], N_win)
     
+    print('Dag file created : ' + dag_file)
+    
+
     
     
     

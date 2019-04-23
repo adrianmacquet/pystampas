@@ -1,5 +1,5 @@
 LOG_FILE      : preproc.logs
-SEGMENTS_FILE : ../tests/segments-H1L1.txt
+SEGMENTS_FILE : ./tests/segments-H1L1.txt
 JOB_SIZE : 3
 ## ::: DETECTOR PARAMETERS ::: ##
 DET : [ H1, L1 ]
@@ -24,7 +24,7 @@ MAP_DUR : 400.0 # map duration [s]
 TIME_BUFFER  : 4.0   # [s]
 FREQUENCY_BUFFER : 20.0 # [hz]
 OVERLAP_SEGMENTS : true
-
+OVERLAP : 200.0
 ## ::: MC ::: ##
 DO_MC   : true
 PSD_MODEL : [O2, O2] # file or run name eg: psd/myPSD.dat | O1 | O2

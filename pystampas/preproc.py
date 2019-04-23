@@ -9,6 +9,7 @@ Created on Mon Apr  8 10:39:58 2019
 from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
 import numpy as np
+import yaml,os
 from pystampas import psd
 from pystampas import injections as inj
 from pystampas.utils import copySpectrogram
@@ -57,14 +58,14 @@ class MResFTmap :
         self.df = p['DELTA_F']
     
     def get_data(self, p):
-        """Gets the TimeSeries object associated to the FT-map.
-        TODO : 
-            - manage the 2 cases MC/Real data
-            - manage channels
-        """
-        #Dummy data for tests
-        data = np.loadtxt('../tests/tsd_H1.dat')
-        self.data = TimeSeries(data[:,1], sample_rate = 4096)
+        
+        if not p['DO_MC'] :
+            self.data = get_real_data(p)
+        else :
+            self.data = TimeSeries.fetch_open_data('L1', 'Sep 14 2015 09:50:29', 'Sep 14 2015 09:51:01')
+
+    
+    
                 
     def build(self, p):
         """Builds the multi-resolution ft-map from its TimeSeries.
@@ -78,16 +79,17 @@ class MResFTmap :
         # Injection
         #if p['DO_INJ']:
          #   t, h = inj.new_injection(p)
-        # Interpolate 
+        # Interpolate injection t-axis with data t-axis
         
         
-        # Building
+        # Build ft-map for each resolution 
         for i in range(len(p['DELTA_T'])) :
             dt = p['DELTA_T'][i]
             df = p['DELTA_F'][i]
             self.ftmaps[i] = buildOneResolution(self.data, dt, df, p)
-            self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
-            self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
+            # Remove buffers
+            #self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
+            #self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
             
         
 def buildOneResolution(data, dt, df, p):
@@ -116,14 +118,14 @@ def buildOneResolution(data, dt, df, p):
     # Compute FFT
     # The method fftgram computes the FFT for each time segment and returns a Spectrogram with frequency range [0 fs/2].
     fft = data.fftgram(dt, overlap = overlap, window = 'hann')
-    fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
+    #fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
     
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
     Y = fft.value/np.sqrt(2*sigma**2)
 
     ftmap = copySpectrogram(fft,Y)
-    
+    #ftmap = fft
     
     return ftmap
 
@@ -142,8 +144,7 @@ def preprocOneWindow(start, stop, p):
     """
     if stop - start != p['MAP_DUR']:
         print("Warning : maps might not have the right duration")
-    
-    
+        
     preprocList = MResFTmap(start, stop, p)
     preprocList.get_data(p)
     preprocList.build(p)
@@ -155,7 +156,7 @@ def preprocOneWindow(start, stop, p):
     if p['SAVE_PREPROC']:
         folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
-        preprocList.save(fname)
+        #preprocList.save(fname)
         
     return preprocList
 
@@ -174,10 +175,35 @@ def plotFTmap(ftmap):
     plot.show()
 
 
+        
+def get_real_data(self, p):
+        """Gets the TimeSeries object associated to the FT-map.
+        TODO : 
+            - manage the 2 cases MC/Real data
+            - manage channels
+        """
+        
+        buffer = np.max(p['DELTA_T'])*p['BUFFER']
+        
+        # Get run configuration
+        with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
+            run_config = yaml.load(f)
+            
+        with open('/home/amacquet/pystampas/analysis.yml') as f:
+            analysis = yaml.load(f)
+            
+        run_config = run_config[analysis['RUN']]
+        
+        
+        i_det = run_config['DET'].index(p['DET'])
+        frames_type = run_config[analysis['CALIBRATION']]['FRAMES_TYPE'][i_det]
+        channel = run_config[analysis['CALIBRATION']]['CHANNEL'][i_det]
+        
+        # Get data
+        data = TimeSeries.find(channel, self.start - buffer, self.stop + buffer, frametype = frames_type)
 
+        # Resample data to the requiref frequency rate
+        resampled_data = data.resample(p['SAMPLE_RATE'])
         
-        
-        
-        
-        
+        return resampled_data
         

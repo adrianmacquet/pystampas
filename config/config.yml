@@ -2,15 +2,18 @@
 # CONFIG FILE
 #
 
-DIRECTORIES :
+DIRECTORIES :   # List of all subdirectories that are created when a project is initialized
   PARAMS_DIR: params
   LOG_DIR: logs
   REPORT_DIR: report
   DAG_DIR: dag
   SEGMENTS_DIR: segments
   CACHEFILES_DIR: cachefiles
+  PREPROC : preproc
+  BKG : bkg
+  INJ : inj
 
-PARAMS_FILES :
+PARAMS_FILES : # Default params file that are copied into the PARAMS_DIR of a project
   PREPROC : preproc.yml
   BKG     : bkg.yml
   INJ     : inj.yml
@@ -18,7 +21,7 @@ PARAMS_FILES :
 FREQUENCY_NOTCH :
   H1 : freqs_H1.yml
   L1 : freqs_L1.yml
-  V1 : freqs_V1.yml
+#  V1 : freqs_V1.yml
 
 SUB_FILES :
   PREPROC : stamp_as_preproc.sub
@@ -28,5 +31,5 @@ SUB_FILES :
 DICTIONARY: dic.yml
 WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
 
-ANALYSIS_FILE: ANALYSIS
+ANALYSIS_FILE: analysis.yml
 META_FILE: META
