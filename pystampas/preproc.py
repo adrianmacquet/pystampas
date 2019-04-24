@@ -158,6 +158,8 @@ def preprocOneWindow(start, stop, p):
     if p['SAVE_PREPROC']:
         folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
+        if not os.path.exists(folder):
+            os.makedirs(folder)
         saveFTmap(preprocList,fname)
         
     return preprocList

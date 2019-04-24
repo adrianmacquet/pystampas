@@ -17,7 +17,7 @@ def parse_command_line():
     parser.add_argument("--verbosity", metavar="<level>",type=int, help="verbose level")
 
     args=parser.parse_args()
-
+    
     return args
 
 
