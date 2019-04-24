@@ -9,9 +9,6 @@ DIRECTORIES :   # List of all subdirectories that are created when a project is 
   DAG_DIR: dag
   SEGMENTS_DIR: segments
   CACHEFILES_DIR: cachefiles
-  PREPROC : preproc
-  BKG : bkg
-  INJ : inj
 
 PARAMS_FILES : # Default params file that are copied into the PARAMS_DIR of a project
   PREPROC : preproc.yml

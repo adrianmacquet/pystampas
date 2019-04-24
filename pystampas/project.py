@@ -85,7 +85,7 @@ def new_project(folder, run, start, stop, calib):
         #f.write("HOSTNAME : {}\n".format(os.environ["HOSTNAME"]))
         f.write("DATE : {}\n".format(datetime.datetime.now()))
    
-    print ('META file created.')
+    print ('META file created.\n')
 
     print ("Please check all created files and customize the segment file if need be (cat definer file)")
 

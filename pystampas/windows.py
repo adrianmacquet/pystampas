@@ -5,31 +5,26 @@ Created on Wed Apr 10 13:57:13 2019
 
 @author: amacquet
 """
-import yaml
+
 import numpy as np
 
-with open('/home/amacquet/pystampas/config/preproc.yml', 'r') as fp:
-    p = yaml.load(fp)
 
-p["MAP_DURATION"] = 400
-p["OVERLAP"] = 200
-
-
-def windows_from_segments(seg_file, win_file, p):
+def windows_from_segments(seg_file, win_file, p , start = np.NINF, stop = np.inf):
     """
     Builds a windows file from a segments file.
-    Arguments :
-        - seg_file : segments file 
-        - win_file : windows file
-        - p        : a parameters dictionnary where MAP_DURATION and OVERLAP are defined
+    Parameters 
+    ----------
+    seg_file : 'str'
+        segments file 
+    win_file : 'str' 
+        windows file
+    p : 'dict'
+        a parameters dictionnary
+    start : 'float', optional
+    
+    stop : 'float', optional
     """
 
-    # Check input
-    if not ("MAP_DUR" in p):
-        raise KeyError("Parameter missing : MAP_DUR")
-    if not ("OVERLAP" in p):
-        raise KeyError("Parameter missing : OVERLAP")
-    
     # Read segments file
     segments = np.loadtxt(seg_file)
     
@@ -43,6 +38,11 @@ def windows_from_segments(seg_file, win_file, p):
         win_stops = np.append(win_stops, stops)
     
     windows = np.column_stack((win_starts, win_stops))
+    
+    # Select windows that overlap [start stop]
+    mask = np.where((win_starts >= start) & (win_stops <= stop))
+    windows = windows[mask]
+    
     np.savetxt(win_file, windows, fmt = "%10.0f")
     
     return len(win_starts), windows

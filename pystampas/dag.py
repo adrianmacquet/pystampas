@@ -12,7 +12,7 @@ import yaml, os
 
     
 
-def dag_preproc(start, stop):
+def dag_preproc():
     """Creates the preprocessing dag file.
     
     Parameters
@@ -42,7 +42,7 @@ def dag_preproc(start, stop):
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + p['DET'][0] + p['DET'][1] + '.txt'
     N_win = windows.windows_from_segments(p['SEGMENTS_FILE'], win_file, p)[0]
     
-    print('Windows file created :' + win_file + '.\n')
+    print('Windows file created :' + win_file)
     # Create and write the dag file
     jobId = 1
     dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_preproc.dag'
@@ -64,7 +64,7 @@ def dag_preproc(start, stop):
                 wstart = wstop
                 wstop = min(wstop + p['JOB_SIZE'], N_win)
     
-    print('Dag file created : ' + dag_file)
+    print('Dag file created : ' + dag_file + '\n')
     
 
     

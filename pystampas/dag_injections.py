@@ -5,27 +5,24 @@ Created on Wed Apr 17 14:49:07 2019
 
 @author: amacquet
 """
-import yaml
+import yaml, os
 import numpy as np
-from pystampas import preproc, windows
+from pystampas import windows
 
-def dagInjections(start, stop):
+def dag_injections():
     """Creates the injections dag file.
-    
-    Parameters
-    ----------
-    start : `float`
-        beggining of the analysis
-    stop : `float`
-        end of the analysis
-    p    :
-        a parameters object
+
     """
     # Read parameters
-    with open('/home/amacquet/pystampas/config/injections.yml', 'r') as fp:
-        p = yaml.load(fp)
+    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+    with open(cfg_file, 'r') as fp:
+        cfg = yaml.load(fp)
     
-    # check injections params    
+    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
+    with open(params_file, 'r') as f :
+        p = yaml.load(f)
+        
+    # Check injections parameters    
     
     # Create windows file from segments
     win_file = '/home/amacquet/pystampas/windows/windows-' + p['DET'][0] + p['DET'][1] +'.txt'
@@ -54,11 +51,55 @@ def dagInjections(start, stop):
                 wstop = min(wstop + p['JOB_SIZE'], N_win)
     
     
-def generate_injection_times(start, stop, N_inj, max_duration):
+def generate_injection_times(segments, N_inj, max_duration):
+    """Picks random starting times for injections
     
-    times = start + np.random.random()*(stop-start)
+    """
+    
+    start = windows[0,0]
+    stop = windows[-1,1]
+    
+    N = 0
+    times = []
+    
+    while N < N_inj :
+        # pick a random time between start and stop and verify it is a valid time for an injection
+        t = np.random.random()*(stop-start) + start
+        if valid_time(t, segments, max_duration) :
+            times = np.append(times, t)
+    
     return times
+    
+def valid_time(t, segments, duration):
         
+    # Loop over segments
+    for seg in segments :
+        if t >= seg[0] and t + duration <= seg[1] :
+            return True
+    
+    return False
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
         
         
         

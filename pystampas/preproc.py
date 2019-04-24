@@ -13,6 +13,7 @@ import yaml,os
 from pystampas import psd
 from pystampas import injections as inj
 from pystampas.utils import copySpectrogram
+from pystampas.io_management import saveFTmap
 
 class MResFTmap :
     """Multi-resolution FT-Map.
@@ -60,7 +61,7 @@ class MResFTmap :
     def get_data(self, p):
         
         if not p['DO_MC'] :
-            self.data = get_real_data(p)
+            self.data = get_real_data(p, self.start, self.stop)
         else :
             print("MC not implemented yet")
             exit(1)
@@ -157,7 +158,7 @@ def preprocOneWindow(start, stop, p):
     if p['SAVE_PREPROC']:
         folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
-        preprocList.save(fname)
+        saveFTmap(preprocList,fname)
         
     return preprocList
 
@@ -177,7 +178,7 @@ def plotFTmap(ftmap):
 
 
         
-def get_real_data(self, p):
+def get_real_data(p, start, stop):
         """Gets the TimeSeries object associated to the FT-map.
         TODO : 
             - manage the 2 cases MC/Real data
@@ -189,8 +190,9 @@ def get_real_data(self, p):
         # Get run configuration
         with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
             run_config = yaml.load(f)
-            
-        with open('/home/amacquet/pystampas/analysis.yml') as f:
+        
+        
+        with open(os.getcwd() + '/' + 'analysis.yml') as f:
             analysis = yaml.load(f)
             
         run_config = run_config[analysis['RUN']]
@@ -198,10 +200,10 @@ def get_real_data(self, p):
         
         i_det = run_config['DET'].index(p['DET'])
         frames_type = run_config[analysis['CALIBRATION']]['FRAMES_TYPE'][i_det]
-        channel = run_config[analysis['CALIBRATION']]['CHANNEL'][i_det]
+        channel = run_config[analysis['CALIBRATION']]['CHANNELS'][i_det]
         
         # Get data
-        data = TimeSeries.find(channel, self.start - buffer, self.stop + buffer, frametype = frames_type)
+        data = TimeSeries.find(channel, start - buffer, stop + buffer, frametype = frames_type)
 
         # Resample data to the requiref frequency rate
         resampled_data = data.resample(p['SAMPLE_RATE'])
