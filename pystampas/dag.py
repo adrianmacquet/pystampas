@@ -54,7 +54,7 @@ def dag_preproc():
                 f.write('JOB '+ str(jobId) + ' dag/stamp_as_preproc.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + '\n')
-                f.write('CMD=\"dagPreprocJob\" ')
+                f.write('CMD=\"dag_preproc_job\" ')
                 f.write('DET=\"' + str(det) + '\" ')
                 f.write('WSTART=\"' + str(wstart) + '\" ')
                 f.write('WSTOP=\"' + str(wstop) + '\" ')

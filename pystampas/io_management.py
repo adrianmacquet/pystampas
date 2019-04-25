@@ -31,7 +31,7 @@ def saveFTmap(ftmaps, filename):
         grp.attrs['start'] = ftmaps.start
         grp.attrs['stop'] = ftmaps.stop
         grp.attrs['fmin'] = ftmaps.fmax
-        grep.attrs['Nres'] = len(ftmaps.dr)
+        grp.attrs['Nres'] = len(ftmaps.dr)
 
         for i in range(len(ftmaps.dt)):
             dset = grp.create_dataset("ft-map "+ str(i), data = ftmaps.ftmaps[i].value)
@@ -40,13 +40,3 @@ def saveFTmap(ftmaps, filename):
             
 
 
-def readFTmap(filename, params):
-    
-    with open(params, 'r') as f :
-        p = yaml.load(params)
-    
-    
-    
-    with h5py.File(filename,'r') as f :
-            
-        
