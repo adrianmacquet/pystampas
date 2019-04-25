@@ -1,7 +1,7 @@
 executable = $ENV(STAMPASDIR)/bin/stampas
 output = dag/logs/preproc/out.$(cluster)
 error = dag/logs/preproc/err.$(cluster)
-arguments = $(CMD) $(DET) $(START_WIN) $(STOP_WIN) $(CALIB) $(PARAMS)
+arguments = $(CMD) $(DET) $(WSTART) $(WSTOP) 
 requirements = OpSys == "LINUX"
 request_memory = 4086
 accounting_group = ligo.prod.o1.burst.allsky.stamp

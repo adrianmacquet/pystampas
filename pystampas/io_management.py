@@ -10,7 +10,7 @@ Contains all useful functions to manage reading and writing data in hdf5 files
 
 import h5py
 #import preproc
-#import yaml
+import yaml
 
 # PREPROC FUNCTIONS
 
@@ -26,18 +26,27 @@ def saveFTmap(ftmaps, filename):
     -----"""
 
     with h5py.File(filename, 'w') as f :
+        
+        grp = f.create_group("preproc")
+        grp.attrs['start'] = ftmaps.start
+        grp.attrs['stop'] = ftmaps.stop
+        grp.attrs['fmin'] = ftmaps.fmax
+        grep.attrs['Nres'] = len(ftmaps.dr)
+
         for i in range(len(ftmaps.dt)):
-            dset = f.create_dataset("ft-map "+ str(i), data = ftmaps.ftmaps[i].value)
-            dset.attrs['start'] = ftmaps.start
-            dset.attrs['stop'] = ftmaps.stop
-            dset.attrs['fmin'] = ftmaps.fmin
-            dset.attrs['fmax'] = ftmaps.fmax
-            #dset.attrs['det'] = ftmaps.det
+            dset = grp.create_dataset("ft-map "+ str(i), data = ftmaps.ftmaps[i].value)
             dset.attrs['dt'] = ftmaps.dt[i]
             dset.attrs['df'] = ftmaps.df[i]
+            
 
 
-
-        
-        
+def readFTmap(filename, params):
+    
+    with open(params, 'r') as f :
+        p = yaml.load(params)
+    
+    
+    
+    with h5py.File(filename,'r') as f :
+            
         
