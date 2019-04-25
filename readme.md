@@ -41,7 +41,7 @@ git clone git@git.ligo.org:adrian.macquet/pystampas.git
 
 + If necessary modify the header of bin/stampas to ensure that it corresponds to your python interpreter (if you use a virtual environment, give the path to the python interpreter that is inside this environment).
 ```
-\#!path/to/env/bin/python3.6
+#!path/to/env/bin/python3.6
 ```
 
 + Set environment variables
