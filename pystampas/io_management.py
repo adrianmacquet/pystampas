@@ -31,7 +31,7 @@ def saveFTmap(ftmaps, filename):
         grp.attrs['start'] = ftmaps.start
         grp.attrs['stop'] = ftmaps.stop
         grp.attrs['fmin'] = ftmaps.fmax
-        grp.attrs['Nres'] = len(ftmaps.dr)
+        grp.attrs['Nres'] = len(ftmaps.dt)
 
         for i in range(len(ftmaps.dt)):
             dset = grp.create_dataset("ft-map "+ str(i), data = ftmaps.ftmaps[i].value)
