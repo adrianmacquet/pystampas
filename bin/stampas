@@ -1,3 +1,5 @@
+#!usr/bin/python3.6
+
 import argparse
 from pystampas import project
 from pystampas import dag, jobs

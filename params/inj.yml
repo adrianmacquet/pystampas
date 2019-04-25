@@ -1,0 +1,112 @@
+
+## ::: GENERAL PARAMETERS ::: ##
+VERBOSE : 3
+DET 	: [ H1, L1 ]
+N_DET   : 2
+SEGMENT_FILE : segments/segments-H1L1.txt
+INJ_DAG : dag/stamp_as_inj.dag
+
+DO_MC 	  : true
+PSD_MODEL : [O2 , O2] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+FMAX    : 2000.0
+FMIN    : 30.0 
+DELTA_F : [1.0]
+DELTA_T : [1.0]
+MAP_DUR : 200.0 # map duration [s]
+
+DO_OFFSET : true  # Set an offset of 1 map between ifo1 and ifo2 in order not to consider real signal
+OVERLAP   : 100.0
+
+## ::: PREPROC PARAMETERS ::: ##
+
+MIN_DATA_LOAD : 200.0
+BUFFER        : 4.0   # [s]
+LOG_FILE      : preproc.logs
+
+# Frames
+FRAMES      : onthefly                 # onthefly | cache
+CACHEFILES  : [cachefiles/H1.cache, cachefiles/L1.cache]
+SAMPLE_RATE : 4096.0
+
+# High pass filter
+DO_HP    : true
+HP_FREQ  : 22.0
+HP_ORDER : 6
+
+# PSD estimation
+PSD_ESTIMATION_METHODS : mmedian # fit | mmedian | mean | null
+
+PSD_FIT:
+  FUNCTION : pr2o4o # aLIGO, mp30, mp4o, p8o, pr2o4o, pr2o5o
+  ITER     : 1000
+  COEFFS   : []
+
+MMEDIAN:
+  WINDOW : 20.0 # [Hz]
+
+MEAN:
+  SEGMENT_SIZE : 8.0 # [Hz]
+
+# Inpainting
+DO_INPAINT : false
+INPAINT:
+  NEIGHBOURS : 5
+
+# Line removal
+DO_LINE_REMOVAL      : false
+LINE_REMOVAL_METHODS : iwave
+I_WAVE_FILES: [ params/iwave_H1.yml,
+                params/iwave_L1.yml ]
+                
+# Frequency notch
+DO_FREQ_NOTCH : false
+FREQ_NOTCH    : [ params/freqs_H1.yml, 
+                  params/freqs_L1.yml ]
+
+# Chi2 cut
+DO_CHI2 : false
+CHI2:
+  THRESHOLD: 5    # sigma
+
+
+## ::: INJECTION PARAMETERS ::: ##
+DO_INJ : true
+INJ:
+  FILES  : [adiA.yml]
+  ALPHAS : [0.001     , 0.00163789, 0.0026827 , 0.00439397, 0.00719686, 0.01178769, 0.01930698, 0.03162278, 0.05179475, 0.08483429, 0.13894955, 0.22758459, 0.37275937, 0.61054023, 1. ]
+  N_INJ  : 50     # Number of injections per alpha factor and waveform
+  RA     : random    # random or a number 
+  DEC    : random    # random or a number
+  IOTA   : random    # random or a number 
+  PSI    : random    # random or a number
+ 
+## ::: STAGE 1 PARAMETERS ::: ##
+
+LOG_FILE : stage1.logs
+ALGO_PARAMS_FILE : params/burstegard.yml # file for the algo params
+
+
+## ::: STAGE 2 PARAMETERS ::: ##
+LOG_FILE : stage2.logs
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+
+## ::: SAVING PARAMETERS ::: ##
+
+SAVE_TRIGGER   : true         
+TRIGGER_DIR    : inj/results    # path to the triggers save
+TRIGGER_FORMAT : hdf5       # hdf5 | gob | ascii 
+
+SAVE_CLUSTER   : false         
+CLUSTER_DIR    : inj/clusters    # path to the triggers save
+CLUSTER_FORMAT : hdf5       # hdf5 | gob | ascii 
+
+SAVE_PREPROC   : false         
+PREPROC_DIR    : inj/preproc    # path to the triggers save
+PREPROC_FORMAT : hdf5       # hdf5 | gob | ascii 
+
+
+

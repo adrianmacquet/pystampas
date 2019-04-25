@@ -1,0 +1,11 @@
+executable = $ENV(STAMPASDIR)/bin/stampas
+output = dag/logs/inj/out.$(cluster)
+error = dag/logs/inj/err.$(cluster)
+arguments = $(CMD) $(CALIB) $(WAVEFORM) $(ALPHA) $(DET1) $(DET2)
+requirements = OpSys == "LINUX"
+request_memory = 4086
+accounting_group = ligo.prod.o1.burst.allsky.stamp
+notification = never
+getenv = true
++MaxHours = 24
+queue 1

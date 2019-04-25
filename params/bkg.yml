@@ -1,0 +1,103 @@
+## ::: DAG PARAMETERS ::: ##
+SEGMENT_FILE : segments/segments-H1L1.txt
+N_WIN_GRP    : 10 # Number of windows per job
+BKG_DAG      : dag/stamp_as_bkg.dag
+VERBOSE      : 1
+LOG_FILE : bkg.logs
+
+## ::: DETECTOR PARAMETERS ::: ##
+DET   : [ H1, L1 ]
+
+## ::: PREPROC PARAMETERS ::: ##
+
+SAVE_PREPROC   : true    # if mapfiles are generated do we save them?
+PREPROC_DIR    : preproc # path to load and/or save the matfiles
+PREPROC_FORMAT : hdf5     # hdf5 | gob
+PREPROC_PARAMS : params/preproc.yml
+# FT-Maps
+FMAX    : 2000.0
+FMIN    :   30.0
+#DELTA_F : [0.125]
+#DELTA_T : [8.0]
+DELTA_F : [ 0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+MAP_DUR : 400
+MIN_DATA_LOAD : 400.0 
+
+# Frames
+FRAMES      : onthefly                 # onthefly | cache
+CACHEFILES  : [ cachefiles/H1.cache,   # only if cache frames option 
+                cachefiles/L1.cache ]
+SAMPLE_RATE : 4096.0
+DO_MC       : true
+PSD_MODEL   : [O2, O2] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+# High pass filter
+DO_HP    : true
+HP_FREQ  : 22.0
+HP_ORDER : 6
+
+# PSD estimation
+PSD_ESTIMATION_METHODS : mmedian # fit | mmedian | mean | null
+
+PSD_FIT:
+  FUNCTION : pr2o4o # aLIGO, mp30, mp4o, p8o, pr2o4o, pr2o5o
+  ITER     : 1000
+  COEFFS   : []
+
+MMEDIAN:
+  WINDOW : 20.0 # [Hz]
+
+MEAN:
+  SEGMENT_SIZE : 8.0 # [Hz]
+
+## Frequency notch
+DO_FREQ_NOTCH : false
+FREQ_NOTCH    : [ params/freqs_H1.yml, 
+                  params/freqs_L1.yml ]
+
+# Other options
+DO_INPAINT : false
+INPAINT:
+  NEIGHBOURS : 5
+
+DO_LINE_REMOVAL      : false
+LINE_REMOVAL_METHODS : iwave
+I_WAVE_FILES: [ params/iwave_H1.yml,
+                params/iwave_L1.yml ]
+
+DO_HP    : true
+HP_FREQ  : 22.0
+HP_ORDER : 6         
+
+DO_CHI2 : false
+CHI2:
+  THRESHOLD: 5    # sigma
+
+
+
+## ::: CLUSTER PARAMETERS ::: ##
+
+ALGO_PARAMS_FILE : params/burstegard.yml # file for the algo params
+
+SAVE_CLUSTER  : true        # save triggers in matfiles
+CLUSTERS_DIR   : bkg/clusters  # path to the triggers save
+CLUSTER_FORMAT : hdf5   # hdf5 | gob 
+
+## ::: TRIGGER PARAMETERS::: ##
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+
+SAVE_TRIGGER : true         
+TRIGGER_DIR : bkg/raw    # path to the triggers save
+TRIGGER_FORMAT : hdf5       # hdf5 | gob | ascii 
+
+## ::: BKG PARAMETERS ::: ##
+MAX_LAG     : 1    # zero-lag -> 1
+START_LAG   : 0    # zero-lag -> 0
+DO_MINI_LAG : false  
+
+OVERLAP_SEGMENTS : false
+
