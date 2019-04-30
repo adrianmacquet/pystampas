@@ -10,8 +10,9 @@ import yaml, os
 from pystampas.preproc import preprocOneWindow
 
 def dag_preproc_job(det, wstart, wstop):
-    """Preprocesses all windows beteen [wstart wstop) listed in a windows file.
-    
+    """Preprocesses all windows beteen [wstart wstop) listed in a windows file.    
+
+
     Parameters
     ----------
     det : `str`
@@ -23,6 +24,7 @@ def dag_preproc_job(det, wstart, wstop):
     Notes
     -----
     This is the function called by the preproc jobs."""
+
     
     # Read and set parameters
     with open(os.environ.get("STAMPASDIR") + '/config/config.yml', 'r') as fp:
@@ -39,5 +41,5 @@ def dag_preproc_job(det, wstart, wstop):
     p['DET'] = det
 
     # Loop over windows to analyze
-    for start, stop in zip(wins[wstart:wstop,0], wins[wstart:wstop,1]) :
+    for start, stop in zip(wins[wstart:wstop, 0], wins[wstart:wstop, 1]):
         preprocOneWindow(start, stop, p)

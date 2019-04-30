@@ -5,11 +5,16 @@
 
 ### Prerequisites
 
-Prerequisites packages are listed in requirements.txt.
+Prerequisites python packages are listed in requirements.txt.
 
 ```
 python 3.6
 requirements.txt
+```
+To install python packages just run
+
+```
+pip3 install -r requirements.txt
 ```
 
 ### Setting a virtual environment

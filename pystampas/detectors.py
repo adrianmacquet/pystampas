@@ -27,7 +27,7 @@ class Detector :
 
         self.response = 0.5 * (np.outer(x_arm, x_arm) - np.outer(y_arm, y_arm))
 
-    def computeAntennaFactor(self, time, ra, dec):
+    def compute_antenna_factor(self, time, ra, dec):
         """Computes the + and x antenna factors for this detector for a given time and sky position.
         
         Parameters
