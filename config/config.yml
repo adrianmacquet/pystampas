@@ -25,6 +25,8 @@ SUB_FILES :
   INJ     : stamp_as_inj.sub
   BKG     : stamp_as_bkg.sub
 
+RUN_FILE: run.yml
+
 DICTIONARY: dic.yml
 WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
 
