@@ -18,7 +18,7 @@ def new_project(folder, run, start, stop, calib):
         sys.exit(1)
         
     # Read config files
-    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'))
+    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.FullLoader)
 
     # Check that the parameters are coherent 
 
