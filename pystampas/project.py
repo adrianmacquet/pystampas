@@ -8,7 +8,7 @@ Created on Fri Apr 19 14:11:11 2019
 
 import sys, os, yaml, datetime
 
-def new_project(folder, run, start, stop, calib):
+def new_project(folder, run, start, stop, calib, det1, det2):
     
     # Create analysis directory
     try:
@@ -18,7 +18,7 @@ def new_project(folder, run, start, stop, calib):
         sys.exit(1)
         
     # Read config files
-    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.FullLoader)
+    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.CLoader)
 
     # Check that the parameters are coherent 
 
@@ -81,6 +81,7 @@ def new_project(folder, run, start, stop, calib):
         f.write("START : {}\n".format(start))
         f.write("STOP : {}\n".format(stop))
         f.write("CALIBRATION : {}\n".format(calib))
+        f.write("IFO_PAIR : [" + det1 + " , " + det2 + "]\n")
 
     print ('ANALYSIS file created.')
 
