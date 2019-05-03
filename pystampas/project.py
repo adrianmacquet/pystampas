@@ -38,6 +38,14 @@ def new_project(folder, run, start, stop, calib, det1, det2):
     
     src = os.environ["STAMPASDIR"] + '/bin/stampas.py'
     os.popen('cp ' + src + ' ./')
+
+    # Copy LVC runs information file
+    f=gcfg_dict.get('RUN_FILE')
+    src = os.environ["STAMPASDIR"] + '/config/' + f
+    dest = gcfg_dict['DIRECTORIES']['PARAMS_DIR'] + '/' + f
+    os.popen('cp ' + src + ' ' + dest)           
+   
+    print('Run information file copied.')
     
     # Copy default params files
     for f in gcfg_dict['PARAMS_FILES'].values() :
@@ -62,6 +70,8 @@ def new_project(folder, run, start, stop, calib, det1, det2):
         os.popen('cp ' + src + ' ' + dest)           
    
     print('Condor sub files copied.')
+
+
     
     # Create ANALYSIS file
     with open(gcfg_dict.get('ANALYSIS_FILE'),'w') as f :
