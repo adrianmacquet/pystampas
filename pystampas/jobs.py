@@ -41,5 +41,5 @@ def dag_preproc_job(det, wstart, wstop):
     p['DET'] = det
 
     # Loop over windows to analyze
-    for start, stop in zip(wins[wstart:wstop, 0], wins[wstart:wstop, 1]):
+    for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
         preprocOneWindow(start, stop, p)

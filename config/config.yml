@@ -7,7 +7,6 @@ DIRECTORIES :   # List of all subdirectories that are created when a project is 
   LOG_DIR: logs
   REPORT_DIR: report
   DAG_DIR: dag
-  SEGMENTS_DIR: segments
   CACHEFILES_DIR: cachefiles
 
 PARAMS_FILES : # Default params file that are copied into the PARAMS_DIR of a project
@@ -25,8 +24,12 @@ SUB_FILES :
   INJ     : stamp_as_inj.sub
   BKG     : stamp_as_bkg.sub
 
-DICTIONARY: dic.yml
-WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
 
 ANALYSIS_FILE: analysis.yml
 META_FILE: META
+
+WAVEFORMS: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
+SEGMENTS_FILES :
+  H1 : /home/amacquet/pystampas/segments/segments-H1.txt
+  L1 : /home/amacquet/pystampas/segments/segments-L1.txt
+  V1 : /home/amacquet/pystampas/segments/segments-V1.txt

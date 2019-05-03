@@ -12,6 +12,7 @@ def parse_command_line():
 
     group.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group.add_argument("--project", nargs=7, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>', '<Det1>', '<Det2>'), help="create a new project folder")
+    group.add_argument("--project_preproc", nargs=6, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>', '<Det>'), help="create a new project folder")
     group.add_argument("--psd", action="store_true", help="generate a psd")
     group.add_argument("--preproc", nargs=3, metavar=('<Start>','<Stop>','<Calibration>'), help="preprocess single ifo windows")
     group.add_argument("--dag_preproc", action = 'store_true', help="preprocess single ifo windows")
@@ -25,6 +26,12 @@ def parse_command_line():
 
 
 args = parse_command_line()
+
+if args.project_preproc:
+    
+    print("Creating preproc project : " + args.project_preproc[0] + '\n')
+    project.new_preproc_project(args.project_preproc[0],args.project_preproc[1],args.project_preproc[2],args.project_preproc[3],args.project_preproc[4], args.project_preproc[5])
+    print('Project created.')
 
 if args.project:
     

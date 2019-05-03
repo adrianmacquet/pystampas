@@ -2,15 +2,10 @@
 
 ## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 20   # number of windows per job
-SEGMENTS_FILE : segments/segments-H1L1.txt
-
-## ::: DETECTOR PARAMETERS ::: ##
-DET : [ H1, L1 ]
 
 ## ::: MATFILES PARAMETERS ::: ##
 SAVE_PREPROC   : true    
 PREPROC_DIR    : preproc 
-
 
 ## ::: FRAMES PARAMETERS ::: ##
 FRAMES      : onthefly                 # onthefly | cache
@@ -23,56 +18,32 @@ FMAX    : 2000.0
 FMIN    :   30.0 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
-MAP_DUR : 400.0 # map duration [s]
-BUFFER  : 4.0   # [s]
-OVERLAP_SEGMENTS : true
-OVERLAP : 200.0
-## ::: MC ::: ##
-DO_MC   : true
-PSD_MODEL : [O2, O2] # file or run name eg: psd/myPSD.dat | O1 | O2
+MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
+OVERLAP : 0.0
+TIME_BUFFER      : 4.0   # [s]
+FREQUENCY_BUFFER : 10.0  # [Hz] 
+OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
 
-## ::: HIGH PASS FILTER ::: ##
+## ::: MC ::: ##
+DO_MC   : false
+PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
 DO_HP    : true
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
-## ::: PSD ESTIMATION METHODS ::: ##
-PSD_ESTIMATION_METHODS : mmedian # fit | mmedian | mean | null
+## ::: PSD ESTIMATION ::: ##
+PSD_ESTIMATION_METHODS : mmedian # mmedian | null
 
-## ::: PSD FIT PARAMS ::: ##
-PSD_FIT:
-  FUNCTION : pr2o4o # aLIGO, mp30, mp4o, p8o, pr2o4o, pr2o5o
-  ITER     : 1000
-  COEFFS   : []
-
-## ::: PSD MOVING MEDIAN PARAMS ::: ##
 MMEDIAN:
-  WINDOW : 20.0 # [Hz]
-
-## ::: PSD MEAN PARAMS ::: ##
-MEAN:
-  SEGMENT_SIZE : 8.0 # [Hz]
-
-## ::: INPAINTING OPTIONS ::: ##
-DO_INPAINT : false
-INPAINT:
-  NEIGHBOURS : 5
-
-## ::: LINE REMOVAL OPTIONS ::: ##
-DO_LINE_REMOVAL      : false
-LINE_REMOVAL_METHODS : iwave
-I_WAVE_FILES: [ params/iwave_H1.yml,
-                params/iwave_L1.yml ]
+  WINDOW : 9.0 # [Hz]
                 
 ## ::: FREQUENCY NOTCH ::: ##
 DO_FREQ_NOTCH : false
 FREQ_NOTCH    : [ params/freqs_H1.yml, 
                   params/freqs_L1.yml ]
 
-## ::: CHI2 CUT ::: ##
-DO_CHI2 : false
-CHI2:
-  THRESHOLD: 5    # sigma
 
 
 

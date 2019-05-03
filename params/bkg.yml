@@ -75,6 +75,13 @@ CHI2:
   THRESHOLD: 5    # sigma
 
 
+CLUSTERING_ALGORITHM : burstegard
+
+BURSTEGARD :
+  MIN_PIXEL : 80
+  RADIUS : 2
+  THR : 2.0
+
 
 ## ::: CLUSTER PARAMETERS ::: ##
 
