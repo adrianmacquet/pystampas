@@ -162,6 +162,13 @@ def new_preproc_project(folder, run, start, stop, calib, det):
    
     print('Condor sub files copied.')
     
+    # Copy segments file
+    src = gcfg_dict['SEGMENTS_FILES'][det]
+    dest = gcfg_dict['DIRECTORIES']['SEGMENTS_DIR'] + '/' 
+    os.popen('cp ' + src + ' ' + dest)           
+   
+    print('Condor sub files copied.')
+    
     # Create ANALYSIS file
     with open(gcfg_dict.get('ANALYSIS_FILE'),'w') as f :
         f.write("# Analysis config file\n")
