@@ -34,10 +34,10 @@ HP_FREQ  : 22.0
 HP_ORDER : 6
 
 ## ::: PSD ESTIMATION ::: ##
-PSD_ESTIMATION_METHODS : mmedian # mmedian | null
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 
 MMEDIAN:
-  WINDOW : 9.0 # [Hz]
+  WINDOW : 9 # [Hz]
                 
 ## ::: FREQUENCY NOTCH ::: ##
 DO_FREQ_NOTCH : false

@@ -132,7 +132,7 @@ def buildOneResolution(data, dt, df, p):
     return ftmap
 
 
-def preprocOneWindow(start, stop, p):
+def preprocOneWindow(det, start, stop, p):
     """Builds a MResFTmap for one window and saves it if requested.
     
     Parameters
@@ -147,6 +147,7 @@ def preprocOneWindow(start, stop, p):
     if stop - start != p['MAP_DUR']:
         print("Warning : maps might not have the right duration")
         
+    p['DET'] = det 
     preprocList = MResFTmap(start, stop, p)
     preprocList.get_data(p)
     preprocList.build(p)
@@ -156,7 +157,7 @@ def preprocOneWindow(start, stop, p):
     # file : DET-PREPROC-START-DURATION.h5
     # Example : analysis_dir/preproc/H1-PREPROC-123456/H1-PREPROC-1234567890-400.h5
     if p['SAVE_PREPROC']:
-        folder = p['PREPROC_DIR'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
+        folder = p['PREPROC_DIR'] + '/' + det + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
         if not os.path.exists(folder):
             os.makedirs(folder)
@@ -187,7 +188,7 @@ def get_real_data(p, start, stop):
             - manage channels
         """
         
-        buffer = np.max(p['DELTA_T'])*p['BUFFER']
+        buffer = np.max(p['DELTA_T'])*p['TIME_BUFFER']
         
         # Get run configuration
         with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:

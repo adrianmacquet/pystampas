@@ -35,11 +35,11 @@ def dag_preproc_job(det, wstart, wstop):
         p = yaml.load(f)
            
     # Read windows file
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + p['DET'][0] + p['DET'][1] + '.txt'
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
     wins = np.loadtxt(win_file)
     
-    p['DET'] = det
+    
 
     # Loop over windows to analyze
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
-        preprocOneWindow(start, stop, p)
+        preprocOneWindow(det, start, stop, p)
