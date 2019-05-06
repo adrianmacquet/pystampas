@@ -1,4 +1,4 @@
-#!/home/mabizoua/virtualenv/env/bin/python
+#!/home/adrian.macquet/venv/myvirtualenv/bin/python36
 
 import argparse
 from pystampas import project
