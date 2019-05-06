@@ -18,7 +18,7 @@ def new_project(folder, run, start, stop, calib, det1, det2):
         sys.exit(1)
         
     # Read config files
-    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.CLoader)
+    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.FullLoader)
 
     # Check that the parameters are coherent 
 
@@ -117,7 +117,7 @@ def new_preproc_project(folder, run, start, stop, calib, det):
         sys.exit(1)
         
     # Read config files
-    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.CLoader)
+    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'),Loader=yaml.FullLoader)
 
     # Check that the parameters are coherent 
 

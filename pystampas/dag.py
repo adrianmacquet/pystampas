@@ -19,15 +19,15 @@ def dag_preproc():
     # Read parameters
     cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
     with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.CLoader)
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
     
     params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
     with open(params_file, 'r') as f :
-        p = yaml.load(f, Loader=yaml.CLoader)
+        p = yaml.load(f, Loader=yaml.FullLoader)
     
     analysis_file = os.getcwd() + '/' + cfg['ANALYSIS_FILE']
     with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.CLoader)
+        analysis = yaml.load(f, Loader=yaml.FullLoader)
     
     det = analysis['DET']
     # check preproc params    
@@ -71,11 +71,11 @@ def dag_bkg():
     
     cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
     with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.CLoader)
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
     
     params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['BKG']
     with open(params_file, 'r') as f :
-        p = yaml.load(f, Loader=yaml.CLoader)
+        p = yaml.load(f, Loader=yaml.FullLoader)
     
     # Create windows file from segments
     # Note : use the same segments file for bkg and preproc
