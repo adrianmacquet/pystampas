@@ -36,7 +36,7 @@ def dag_preproc():
     # Create windows file from segments    
     
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
-    segments_file = cfg['SEGMENTS_FILES'][det] 
+    segments_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det + '.txt'
     wins = windows.windows_from_segments(segments_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
     N_win = len(wins)
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess

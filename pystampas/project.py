@@ -9,7 +9,7 @@ Created on Fri Apr 19 14:11:11 2019
 import sys, os, yaml, datetime
 
 def new_project(folder, run, start, stop, calib, det1, det2):
-    
+
     # Create analysis directory
     try:
         os.mkdir(folder)
@@ -103,9 +103,7 @@ def new_project(folder, run, start, stop, calib, det1, det2):
     print ("Please check all created files and customize the segment file if need be (cat definer file)")
 
     
-    
-    
-
+# preproc projects differ from other types of project because it takes only one detector
     
 def new_preproc_project(folder, run, start, stop, calib, det):
     
@@ -162,12 +160,6 @@ def new_preproc_project(folder, run, start, stop, calib, det):
    
     print('Condor sub files copied.')
     
-    # Copy segments file
-    src = gcfg_dict['SEGMENTS_FILES'][det]
-    dest = gcfg_dict['DIRECTORIES']['SEGMENTS_DIR'] + '/' 
-    os.popen('cp ' + src + ' ' + dest)           
-   
-    print('Condor sub files copied.')
     
     # Create ANALYSIS file
     with open(gcfg_dict.get('ANALYSIS_FILE'),'w') as f :

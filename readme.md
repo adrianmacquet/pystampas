@@ -59,10 +59,55 @@ export PATH=$PATH:path/to/pystampas/bin
 
 ### Create a new project
 
+There are four different types of project : PREPROC, BKG, INJ and ZERO-LAG (or put zero-lag in bkg ?). To create a new project of a certain type use the following commands.
 
+PREPROC Project :
 ```
-stampas --project path/to/project run start stop calibration
+stampas --project_preproc path/to/project run start stop calibration det
 ```
+
+BKG Project :
+```
+stampas --project_bkg path/to/project run start stop calibration det1 det2
+```
+
+INJ Project :
+```
+stampas --project_inj path/to/project run start stop calibration det1 det2
+```
+
+At the creation of a new project several files are copied into the project directory :
+
+
+
+
+## Perform an analysis
+
+### Preprocessing
+
+### Background analysis (BKG)
+
+### Efficiency analysis (INJ)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

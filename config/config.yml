@@ -29,8 +29,6 @@ RUN_FILE: run.yml
 
 DICTIONARY: dic.yml
 WVF_FOLDER: /home/valentin.frey/Developpement/Mres/2.2/waveforms/
-SEGMENTS_FILES : 
-  H1 : /home/adrian.macquet/pystampas/segments/segments-H1.txt
 
 ANALYSIS_FILE: analysis.yml
 META_FILE: META
