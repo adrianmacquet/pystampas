@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
 Created on Mon Apr  8 10:39:58 2019
@@ -9,13 +8,13 @@ Created on Mon Apr  8 10:39:58 2019
 from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
 import numpy as np
-import yaml,os
+import yaml,os, h5py
 from pystampas import psd
 from pystampas import injections as inj
 from pystampas.utils import copySpectrogram
-from pystampas.io_management import saveFTmap
 
-class MResFTmap :
+
+class MResFTmap:
     """Multi-resolution FT-Map.
     
     Attributes
@@ -30,34 +29,15 @@ class MResFTmap :
         TimeSeries associated to this FT-map
         
     """
-    def __init__(self, start,stop, p):
-        
-        duration = stop - start
-        frequency_band = p['FMAX'] - p['FMIN']
-        N_res = len(p['DELTA_T'])
-        ftmaps = [Spectrogram]*N_res
-        
-        for i in range(N_res):
-            dt = p['DELTA_T'][i]
-            df = p['DELTA_F'][i]
+    def __init__(self):
+        self.start = 0.0
+        self.stop = 0.0
+        self.fmin = 0.0
+        self.fmax = 0.0
+        self.dt = []
+        self.df = []
+       
 
-            data = np.zeros((int(duration/ dt) , int(frequency_band / df)))
-            t = np.arange(start, stop, dt)
-            f = np.arange(p['FMIN'], p['FMAX'], df)
-            
-            ftmaps[i] = Spectrogram(data, times = t, frequencies = f)
-           
-            
-        self.ftmaps = ftmaps
-        self.start = start
-        self.stop = stop
-        self.fmin = p['FMIN']
-        self.fmax = p['FMAX']
-        self.det = p['DET']
-        self.data = TimeSeries(np.zeros(int(duration*p['SAMPLE_RATE'])))
-        self.dt = p['DELTA_T']
-        self.df = p['DELTA_F']
-    
     def get_data(self, p):
         
         if not p['DO_MC'] :
@@ -92,7 +72,36 @@ class MResFTmap :
             # Remove buffers
             self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
             self.ftmaps[i] = self.ftmaps[i].crop(start = self.start, end = self.stop)
+
+
+    def save(self, filename):
+        """Saves a MResFTmap in a hdf5 file.
             
+        Parameters
+        ----------
+        filename : `str`
+            name of hdf5 file
+       
+        Notes
+        -----"""
+
+        with h5py.File(filename, 'w') as f :
+            
+            grp = f.create_group("preproc")
+            grp.attrs['start'] = self.start
+            grp.attrs['stop'] = self.stop
+            grp.attrs['fmin'] = self.fmin
+            grp.attrs['fmax'] = self.fmax
+            grp.attrs['Nres'] = len(self.dt)
+
+            for i in range(len(ftmaps.dt)):
+                dset = grp.create_dataset("ft-map "+ str(i), data = self.ftmaps[i].value)
+                dset.attrs['dt'] = self.dt[i]
+                dset.attrs['df'] = self.df[i]
+   
+    
+   
+          
         
 def buildOneResolution(data, dt, df, p):
     """Builds and returns a single-resolution ft-map from a TimeSeries.
@@ -148,9 +157,9 @@ def preprocOneWindow(det, start, stop, p):
         print("Warning : maps might not have the right duration")
         
     p['DET'] = det 
-    preprocList = MResFTmap(start, stop, p)
-    preprocList.get_data(p)
-    preprocList.build(p)
+    preproc = new_MResFTmap_from_params(start, stop, p)
+    preproc.get_data(p)
+    preproc.build(p)
     
     # NAMING FORMAT 
     # directory : PREPROC_DIR/DET-PREPROC-Start/10000/
@@ -161,9 +170,9 @@ def preprocOneWindow(det, start, stop, p):
         fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
         if not os.path.exists(folder):
             os.makedirs(folder)
-        saveFTmap(preprocList,fname)
+        preproc.save(fname)
         
-    return preprocList
+    return preproc
 
     
 
@@ -212,4 +221,69 @@ def get_real_data(p, start, stop):
         resampled_data = data.resample(p['SAMPLE_RATE'])
         
         return resampled_data
+
+def new_MResFTmap_from_params(start, stop, p):
+    duration = stop - start
+    frequency_band = p['FMAX'] - p['FMIN']
+    N_res = len(p['DELTA_T'])
+    ftmaps = [Spectrogram]*N_res
+    
+    for i in range(N_res):
+        dt = p['DELTA_T'][i]
+        df = p['DELTA_F'][i]
+
+        data = np.zeros((int(duration/ dt) , int(frequency_band / df)))
+        t = np.arange(start, stop, dt)
+        f = np.arange(p['FMIN'], p['FMAX'], df)
+        
+        ftmaps[i] = Spectrogram(data, times = t, frequencies = f)
+    
+    preprocList = MResFTmap()   
+     
+    preprocList.ftmaps = ftmaps
+    preprocList.start = start
+    preprocList.stop = stop
+    preprocList.fmin = p['FMIN']
+    preprocList.fmax = p['FMAX']
+    preprocList.det = p['DET']
+    preprocList.data = TimeSeries(np.zeros(int(duration*p['SAMPLE_RATE'])))
+    preprocList.dt = p['DELTA_T']
+    preprocList.df = p['DELTA_F']
+
+    return preprocList
+
+def load_MResFTmap(filename): 
+
+    preprocList = MResFTmap()
+    
+    with h5py.File(filename, 'r') as f :
+        metadata = f['preproc'].attrs
+        preprocList.start = metadata['start']
+        preprocList.stop = metadata['stop']
+        preprocList.fmin = metadata['fmin']
+        preprocList.fmax = metadata['fmax']
+
+        NRes = metadata['Nres']
+        preprocList.ftmaps = [Spectrogram]*NRes
+        preprocList.dt = [float]*NRes
+        preprocList.df = [float]*NRes
+
+        for i in range(NRes):
+
+            dt = f['preproc']['ft-map ' + str(i)].attrs['dt']
+            df = f['preproc']['ft-map ' + str(i)].attrs['df']
+            t = np.arange(preprocList.start, preprocList.stop, dt)
+            fr = np.arange(preprocList.start, preprocList.stop, df)
+            data = f['preproc']['ft-map ' + str(i)][:]
+            preprocList.ftmaps[i] = Spectrogram(data, times = t, frequencies = fr)
+            preprocList.dt[i] = dt
+            preprocList.df[i] = df
+
+
+    return preprocList
+             
+
+
+
+
         

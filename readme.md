@@ -1,21 +1,7 @@
 # pystampas
 
+
 ## Getting Started
-
-
-### Prerequisites
-
-Prerequisites python packages are listed in requirements.txt.
-
-```
-python 3.6
-requirements.txt
-```
-To install python packages just run
-
-```
-pip3 install -r requirements.txt
-```
 
 ### Setting a virtual environment
 
@@ -34,6 +20,22 @@ source path/to/env/bin/activate
 Leave a virtual environment :
 ```
 deactivate
+
+### Prerequisites
+
+Prerequisites python packages are listed in requirements.txt.
+
+```
+python 3.6
+requirements.txt
+```
+To install python packages just run
+
+```
+pip3 install -r requirements.txt
+```
+
+
 ```
 
 ### Installation
