@@ -94,7 +94,7 @@ class MResFTmap:
             grp.attrs['fmax'] = self.fmax
             grp.attrs['Nres'] = len(self.dt)
 
-            for i in range(len(ftmaps.dt)):
+            for i in range(len(self.dt)):
                 dset = grp.create_dataset("ft-map "+ str(i), data = self.ftmaps[i].value)
                 dset.attrs['dt'] = self.dt[i]
                 dset.attrs['df'] = self.df[i]
