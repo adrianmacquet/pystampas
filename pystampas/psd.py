@@ -21,7 +21,7 @@ def psd_estimation(fftgram, p):
     
     method = p['PSD_ESTIMATION_METHOD']
     if method == 'null' :        
-        return fftgram
+        return fftgram.value
     elif method == 'mmedian' :
         return medianFilter(fftgram,p)
     
