@@ -105,9 +105,8 @@ class MResFTmap:
         """
         print('append:')
         print(self.start,self.stop, other.start,other.stop)
-        for ftmap1, ftmap2 in zip(self.ftmaps, other.ftmaps):
-            print(ftmap1.xspan, ftmap2.xspan)
-            ftmap1.append(ftmap2, inplace = False, gap = 'raise')
+        for i in range(len(self.ftmaps)):
+            self.ftmaps[i] = self.ftmaps[i].append(other.ftmaps[i], inplace = False, gap = 'raise')
             
         self.stop = other.stop
     
@@ -148,7 +147,7 @@ class MResFTmap:
                 dt = f['preproc']['ft-map ' + str(i)].attrs['dt']
                 df = f['preproc']['ft-map ' + str(i)].attrs['df']
                 t = np.arange(preprocList.start, preprocList.stop, dt)
-                fr = np.arange(preprocList.start, preprocList.stop, df)
+                fr = np.arange(preprocList.fmin, preprocList.fmax, df)
                 data = f['preproc']['ft-map ' + str(i)][:]
                 preprocList.ftmaps[i] = Spectrogram(data, times = t, frequencies = fr)
                 preprocList.dt[i] = dt
@@ -159,21 +158,34 @@ class MResFTmap:
 
     @classmethod
     def concatenate(cls, MResFTmap_array):
-        print('concatenate:')
-        print(len(MResFTmap_array))
-        for t in MResFTmap_array:
-            print(t.start, t.stop)
+        
 
         final_MResFtmap = MResFTmap_array[0]
-        print('0:')
-        print(final_MResFtmap.start,final_MResFtmap.stop)
+       
         for i in range(1, len(MResFTmap_array)):
-            print(i)
-            print(MResFTmap_array[i].start, MResFTmap_array[i].stop)
+
             final_MResFtmap.append(MResFTmap_array[i])
             
         return final_MResFtmap
 
+    def crop_time(self, start, stop):
+        
+        if start < self.start:
+            print('WARNING in MResFtmap.crop_time : start time is lower that the current map start time.')
+            start = self.start
+        
+        if stop > self.stop:
+            print('WARNING in MResFtmap.crop_time : end time is higher that the current map end time.')
+            stop = self.stop
+            
+        self.start = start
+        self.stop = stop
+        
+        for i in range(len(self.ftmaps)):
+            self.ftmaps[i] = self.ftmaps[i].crop(start,stop)
+                       
+            
+        
 
 
 def buildOneResolution(data, dt, df, p):

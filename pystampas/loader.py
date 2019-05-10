@@ -49,13 +49,11 @@ def load_preproc(preproc_dir, det, start, stop):
     for f in files:
         ftmap = MResFTmap.load(f)
         ftmaps.append(ftmap)
-        
     # Concatenate data into a single MResFTmap
-    
-    final_ftmap = MResFTmap.concatenate(ftmaps)
 
-    for ftmap in final_ftmap.ftmaps:
-        ftmap.crop(start, stop)
+        
+    final_ftmap = MResFTmap.concatenate(ftmaps)
+    final_ftmap.crop_time(start,stop)
     
     return final_ftmap
     
