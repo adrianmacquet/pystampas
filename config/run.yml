@@ -92,7 +92,7 @@ O3:
     VETO_DEFINER: 
       - burst/O3/H1L1-HOFT_C00_O3_BURST.xml
     IFOS_SCIENCE_FLAG: ['H1:DMT-ANALYSIS_READY:1','L1:DMT-ANALYSIS_READY:1', 'V1:DQ_ANALYSIS_STATE_VECTOR'] # Check science flags
-    FRAMES_TYPE: ['H1_HOFT_C00','L1_HOFT_C00']  # Check frames
+    FRAMES_TYPE: ['H1_HOFT_C00','L1_HOFT_C00', 'V1_?']  # Check frames
     CHANNELS: ['H1:GDS-CALIB_STRAIN','L1:GDS-CALIB_STRAIN','V1:h_Hrec_hoft_16384Hz'] # Check channels
 
 
