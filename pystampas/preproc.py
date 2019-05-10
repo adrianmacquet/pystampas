@@ -99,10 +99,73 @@ class MResFTmap:
                 dset.attrs['dt'] = self.dt[i]
                 dset.attrs['df'] = self.df[i]
    
+    def append(self, other):    
+        """Connects another MResFtmap onto the end of the current one.
+        Raises a ValueError if maps are not contiguous.
+        """
+            
+        for ftmap1, ftmap2 in zip(self.ftmaps, other.ftmaps):
+            ftmap1.append(ftmap2, inplace = False, gap = 'raise')
+            
+        self.stop = other.stop
     
-   
-          
+    @classmethod
+    def load(cls, filename): 
+        """Loads a MResFTmap from a hdf5 file
         
+        Parameters
+        ----------
+        filename : 'str'
+            path to the file
+            
+        Returns
+        ----------
+        preprocList : 'MResFTmap'
+        
+        Example
+        ----------
+        myFtmap = MResFTmap.load('file.h5')
+        """
+        
+        preprocList = MResFTmap()
+        
+        with h5py.File(filename, 'r') as f :
+            metadata = f['preproc'].attrs
+            preprocList.start = metadata['start']
+            preprocList.stop = metadata['stop']
+            preprocList.fmin = metadata['fmin']
+            preprocList.fmax = metadata['fmax']
+    
+            NRes = metadata['Nres']
+            preprocList.ftmaps = [Spectrogram]*NRes
+            preprocList.dt = [float]*NRes
+            preprocList.df = [float]*NRes
+    
+            for i in range(NRes):
+    
+                dt = f['preproc']['ft-map ' + str(i)].attrs['dt']
+                df = f['preproc']['ft-map ' + str(i)].attrs['df']
+                t = np.arange(preprocList.start, preprocList.stop, dt)
+                fr = np.arange(preprocList.start, preprocList.stop, df)
+                data = f['preproc']['ft-map ' + str(i)][:]
+                preprocList.ftmaps[i] = Spectrogram(data, times = t, frequencies = fr)
+                preprocList.dt[i] = dt
+                preprocList.df[i] = df
+    
+    
+        return preprocList
+
+    @classmethod
+    def concatenate(MResFTmap_array):
+        
+        final_MResFtmap = MResFTmap_array[0]
+        for i in range(1, len(MResFTmap_array)):
+            final_MResFtmap.append(MResFTmap_array[i])
+
+        return final_MResFtmap
+
+
+
 def buildOneResolution(data, dt, df, p):
     """Builds and returns a single-resolution ft-map from a TimeSeries.
 
@@ -162,12 +225,12 @@ def preprocOneWindow(det, start, stop, p):
     preproc.build(p)
     
     # NAMING FORMAT 
-    # directory : PREPROC_DIR/DET-PREPROC-Start/10000/
+    # directory : PREPROC_DIR/DET/DET-PREPROC-Start/10000/
     # file : DET-PREPROC-START-DURATION.h5
-    # Example : analysis_dir/preproc/H1-PREPROC-123456/H1-PREPROC-1234567890-400.h5
+    # Example : analysis_dir/preproc/H1/H1-PREPROC-123456/H1-PREPROC-1234567890-1234567891.h5
     if p['SAVE_PREPROC']:
-        folder = p['PREPROC_DIR'] + '/' + det + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
-        fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start) + '-' + '{:.0f}'.format(p['MAP_DUR']) + '.h5'
+        folder = p['PREPROC_DIR'] + '/' + det + '/' + det + '-PREPROC-' + '{:6.0f}'.format(start//10000) 
+        fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
         if not os.path.exists(folder):
             os.makedirs(folder)
         preproc.save(fname)
@@ -252,35 +315,7 @@ def new_MResFTmap_from_params(start, stop, p):
 
     return preprocList
 
-def load_MResFTmap(filename): 
 
-    preprocList = MResFTmap()
-    
-    with h5py.File(filename, 'r') as f :
-        metadata = f['preproc'].attrs
-        preprocList.start = metadata['start']
-        preprocList.stop = metadata['stop']
-        preprocList.fmin = metadata['fmin']
-        preprocList.fmax = metadata['fmax']
-
-        NRes = metadata['Nres']
-        preprocList.ftmaps = [Spectrogram]*NRes
-        preprocList.dt = [float]*NRes
-        preprocList.df = [float]*NRes
-
-        for i in range(NRes):
-
-            dt = f['preproc']['ft-map ' + str(i)].attrs['dt']
-            df = f['preproc']['ft-map ' + str(i)].attrs['df']
-            t = np.arange(preprocList.start, preprocList.stop, dt)
-            fr = np.arange(preprocList.start, preprocList.stop, df)
-            data = f['preproc']['ft-map ' + str(i)][:]
-            preprocList.ftmaps[i] = Spectrogram(data, times = t, frequencies = fr)
-            preprocList.dt[i] = dt
-            preprocList.df[i] = df
-
-
-    return preprocList
              
 
 
