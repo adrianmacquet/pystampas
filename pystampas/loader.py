@@ -37,8 +37,9 @@ def load_preproc(preproc_dir, det, start, stop):
         
         # 'windows.txt' contains the list of windows [start stop] that are stored in the directory
         wins = np.loadtxt(folder + '/windows.txt')
-        good_wins = np.where((wins[:,1] >= start) & (wins[:,0] <= stop))
-        
+        good_wins = wins[np.where((wins[:,1] >= start) & (wins[:,0] <= stop))]
+        print(wins)
+        print(good_wins)
         for wstart, wstop in zip(good_wins[:,0], good_wins[:,1]):
             fname = folder + '/' + det + '-PREPROC-' + '{:10.0f}'.format(wstart) + '-' + '{:.0f}'.format(wstop) + '.h5'        
             files.append(fname)
@@ -52,7 +53,9 @@ def load_preproc(preproc_dir, det, start, stop):
     # Concatenate data into a single MResFTmap
     
     final_ftmap = MResFTmap.concatenate(ftmaps)
-    final_ftmap.crop(start, stop)
+
+    for ftmap in final_ftmap.ftmaps:
+        ftmap.crop(start, stop)
     
     return final_ftmap
     

@@ -96,15 +96,17 @@ class MResFTmap:
 
             for i in range(len(self.dt)):
                 dset = grp.create_dataset("ft-map "+ str(i), data = self.ftmaps[i].value)
-                dset.attrs['dt'] = self.dt[i]
-                dset.attrs['df'] = self.df[i]
+                dset.attrs['dt'] = self.ftmaps[i].dt
+                dset.attrs['df'] = self.ftmaps[i].df
    
     def append(self, other):    
         """Connects another MResFtmap onto the end of the current one.
         Raises a ValueError if maps are not contiguous.
         """
-            
+        print('append:')
+        print(self.start,self.stop, other.start,other.stop)
         for ftmap1, ftmap2 in zip(self.ftmaps, other.ftmaps):
+            print(ftmap1.xspan, ftmap2.xspan)
             ftmap1.append(ftmap2, inplace = False, gap = 'raise')
             
         self.stop = other.stop
@@ -128,7 +130,7 @@ class MResFTmap:
         """
         
         preprocList = MResFTmap()
-        
+    
         with h5py.File(filename, 'r') as f :
             metadata = f['preproc'].attrs
             preprocList.start = metadata['start']
@@ -156,12 +158,20 @@ class MResFTmap:
         return preprocList
 
     @classmethod
-    def concatenate(MResFTmap_array):
-        
-        final_MResFtmap = MResFTmap_array[0]
-        for i in range(1, len(MResFTmap_array)):
-            final_MResFtmap.append(MResFTmap_array[i])
+    def concatenate(cls, MResFTmap_array):
+        print('concatenate:')
+        print(len(MResFTmap_array))
+        for t in MResFTmap_array:
+            print(t.start, t.stop)
 
+        final_MResFtmap = MResFTmap_array[0]
+        print('0:')
+        print(final_MResFtmap.start,final_MResFtmap.stop)
+        for i in range(1, len(MResFTmap_array)):
+            print(i)
+            print(MResFTmap_array[i].start, MResFTmap_array[i].stop)
+            final_MResFtmap.append(MResFTmap_array[i])
+            
         return final_MResFtmap
 
 
