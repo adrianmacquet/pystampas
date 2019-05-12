@@ -217,13 +217,13 @@ def buildOneResolution(data, dt, df, p):
     fft = fft.crop_frequencies(p['FMIN'] - p['FREQUENCY_BUFFER'], p['FMAX']+ p['FREQUENCY_BUFFER'])
     
     # Estimate PSD
-    #sigma = psd.psd_estimation(fft, p)
-    #Y = fft.value/np.sqrt(2*sigma**2)
+    sigma = psd.psd_estimation(fft, p)
+    Y = fft.value/np.sqrt(2*sigma**2)
 
-    #ftmap = copySpectrogram(fft,Y)
+    ftmap = copySpectrogram(fft,Y)
     #ftmap = fft
     
-    return fft
+    return ftmap
 
 
 def preprocOneWindow(det, start, stop, p):
