@@ -2,7 +2,7 @@
 FLAGS = -fPIC
 
 # the python interface through swig
-PYTHONI = -I/home/amacquet/anaconda3/include/python3.7m
+PYTHONI = -I/usr/include/python3.6m
 PYTHONL = -Xlinker -export-dynamic
 
 # default super-target

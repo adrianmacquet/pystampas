@@ -12,6 +12,7 @@ DIRECTORIES :   # List of all subdirectories that are created when a project is 
 
 PARAMS_FILES : # Default params file that are copied into the PARAMS_DIR of a project
   PREPROC : preproc.yml
+  STAGE1  : stage1.yml
   BKG     : bkg.yml
   INJ     : inj.yml
 
@@ -22,6 +23,7 @@ FREQUENCY_NOTCH :
 
 SUB_FILES :
   PREPROC : stamp_as_preproc.sub
+  STAGE1  : stamp_as_stage1.sub
   INJ     : stamp_as_inj.sub
   BKG     : stamp_as_bkg.sub
 

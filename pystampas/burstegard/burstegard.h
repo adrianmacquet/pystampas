@@ -3,7 +3,6 @@
 #include <complex>
 
 
-
 class Seed 
 {
     public :

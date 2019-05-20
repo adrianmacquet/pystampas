@@ -11,7 +11,16 @@ from pystampas.burstegard.burstegard import Seed
 import numpy as np
 
 def run_burstegard(ftmaps, thr, r, min_pix):
+    """
+    Parameters
+    ----------
     
+    
+    Returns
+    ----------
+    clusters :
+        list of clusters
+    """
     # Select pixels above threshold for all resolutions :
     pixels = []
     for ftmap in ftmaps.ftmaps:

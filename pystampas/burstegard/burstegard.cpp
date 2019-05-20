@@ -10,6 +10,9 @@ int main()
     return 0;
 }
 
+
+//---- CLASS SEED ----//
+
 Seed::Seed(double t, double f, double dt, double df, double r, double i)
 {
     time = t;
@@ -47,9 +50,20 @@ double Seed::GetStop()
     return time + deltaT;
 }
 
+//---- MAIN FUNCTION ----//
 
+/* burstegard
+input :
+----------
+seeds   : array of all seeds that have been selected by pixelselect()
+r       : clustering radius
+min_pix : minimum number of pixels for one cluster
 
+Output
+----------
+cluster_list : array of clusters (a cluster is represented by an array of Seed)
 
+*/
 vector<vector<Seed>> burstegard(vector<Seed> seeds, int r, int min_pix, double dt, double df)
 {
 

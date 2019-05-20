@@ -11,16 +11,29 @@ from pystampas.preproc import MResFTmap
 
 def load_preproc(preproc_dir, det, start, stop):
     """
-    Notes
+    Parameters
+    ---------
+    preproc_dir : 'str'
+        root directory where preproc files are stored
+    det : 'str'
+        detector
+    start : 'float'
+    stop : 'float'
+
+    Returns
     ----------
-    This function is intended to be used to load preproc data for a single window (i.e : duration ~500s).
+    final_ftmap : 'MResFtmap'
+        Multi-resolution ft-map with boundaries [start stop]
     """
     
-    if (stop - start) > 2000: #Max duration for windows
+    if (stop - start) > 2000: 
         print('WARNING : load_preproc is loading more than 2000s of data all at once.')
     
-    # Find the right folders
-    
+    # Find good folders
+    # NAMING FORMAT 
+    # directory : PREPROC_DIR/DET/DET-PREPROC-Start/10000/
+    # file : DET-PREPROC-START-DURATION.h5
+    # Example : analysis_dir/preproc/H1/H1-PREPROC-123456/H1-PREPROC-1234567890-1234567891.h5
     start_dir = start // 10000
     stop_dir = stop // 10000
     dir_times = np.arange(start_dir, stop_dir + 1, 1)
@@ -38,14 +51,12 @@ def load_preproc(preproc_dir, det, start, stop):
         # 'windows.txt' contains the list of windows [start stop] that are stored in the directory
         wins = np.loadtxt(folder + '/windows.txt')
         good_wins = wins[np.where((wins[:,1] >= start) & (wins[:,0] <= stop))]
-        print(wins)
-        print(good_wins)
+        
         for wstart, wstop in zip(good_wins[:,0], good_wins[:,1]):
             fname = folder + '/' + det + '-PREPROC-' + '{:10.0f}'.format(wstart) + '-' + '{:.0f}'.format(wstop) + '.h5'        
             files.append(fname)
             
     # Open files
-        
     for f in files:
         ftmap = MResFTmap.load(f)
         ftmaps.append(ftmap)
@@ -57,7 +68,16 @@ def load_preproc(preproc_dir, det, start, stop):
     
     return final_ftmap
     
+#TESTSuet
     
+preproc_dir = '/home/amacquet/PyStampas/validation/loader/preproc'
+
+ftmap = load_preproc(preproc_dir, 'H1', 1238178000, 1238178531)
+print('Results')
+print(ftmap.start, ftmap.stop)
+print(ftmap.ftmaps[4].xspan)
+    
+
     
     
     
