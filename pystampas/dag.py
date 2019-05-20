@@ -112,9 +112,59 @@ def dag_stage1():
     print('Dag file created : ' + dag_file + '\n')
 
     
+def dag_bkg():
+    """Creates the bkg dag file.
+    """
+
+    # Read parameters
+    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+    with open(cfg_file, 'r') as fp:
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
     
+    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['STAGE1']
+    with open(params_file, 'r') as f :
+        p = yaml.load(f, Loader=yaml.FullLoader)
     
+    analysis_file = os.getcwd() + '/' + cfg['ANALYSIS_FILE']
+    with open(analysis_file, 'r') as f :
+        analysis = yaml.load(f, Loader=yaml.FullLoader)
     
+    start_lag = p['START_LAG']
+    stop_lag = p['STOP_LAG']
+    det = analysis['DET']
+    
+    # TODO : Generate segment file (intersection of both ifos segments)
+    
+    # Create windows file from segments, accounting for overlap
+    
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '.txt'
+    segments_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det[0] + det[1] + '.txt'
+    wins = windows.windows_from_segments(segments_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
+    N_win = len(wins)
+    
+    # Create and write the dag file : 1 job = JOB_SIZE windows to process and one lag
+    jobId = 1
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1.dag'
+    with open(dag_file,'w') as f:
+        wstart = 0
+        wstop = -1
+        for lag in range(start_lag, stop_lag + 1):
+            while wstop < N_win :
+                wstop = min(wstop + p['JOB_SIZE'], N_win)
+    
+                print(wstop,N_win)
+                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('VARS '+ str(jobId) + ' ')
+                f.write('CMD=\"--dag_stage1_job\" ')
+                f.write('LAG=\"' + str(lag) + '\" ')
+                f.write('WSTART=\"' + str(wstart) + '\" ')
+                f.write('WSTOP=\"' + str(wstop) + '\" ')
+                f.write('\n \n')
+                jobId = jobId + 1
+                wstart = wstop + 1
+    
+    print('Dag file created : ' + dag_file + '\n')
     
     
     

@@ -184,7 +184,8 @@ class MResFTmap:
         for i in range(len(self.ftmaps)):
             self.ftmaps[i] = self.ftmaps[i].crop(start,stop)
                        
-            
+    def cat_map(self):
+        print('todo')
         
 
 
@@ -226,7 +227,7 @@ def buildOneResolution(data, dt, df, p):
     return ftmap
 
 
-def preprocOneWindow(det, start, stop, p):
+def preproc_for_one_window(det, start, stop, p):
     """Builds a MResFTmap for one window and saves it if requested.
     
     Parameters

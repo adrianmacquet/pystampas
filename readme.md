@@ -1,7 +1,7 @@
 # pystampas
 
 
-## Getting Started
+## Installation
 
 ### Setting a virtual environment
 
@@ -59,37 +59,43 @@ export PATH=$PATH:path/to/pystampas/bin
 ```
 (or source the init.sh script from the pystampas directory)
 
+
+
+## Utilisation
+
 ### Create a new project
 
-There are four different types of project : PREPROC, BKG, INJ and ZERO-LAG (or put zero-lag in bkg ?). To create a new project of a certain type use the following commands.
+There are different types of project : PREPROC, STAGE1, BKG and INJ.
 
-PREPROC Project :
++ PREPROC : build ft-maps for a single detector
++ STAGE 1 : generate clusters for a single detector - requires ft-maps
++ BKG     : background analysis - requires ft-maps and clusters for two detectors
++ INJ     : injections and efficiency estimation
+
+Command :
 ```
-stampas --project_preproc path/to/project run start stop calibration det
+stampas --project $NAME $TYPE $RUN $START $STOP $CALIBRATION $DET $DET2 (only for BKG and INJ)
 ```
+The program will create a directory for the project and copy several useful files inside it.
 
-BKG Project :
-```
-stampas --project_bkg path/to/project run start stop calibration det1 det2
-```
+#### Structure of the project directory
++ ***Analysis.yml*** : contains high-level information about the project : type, start, stop, detectors, calibration...
++ ***META*** : meta-data (user, host, date...)
++ **params** : contains parameter files
++ **dag** : *.dag* and *.sub* files for Condor
++ **segments** : segment files
++ **results** : contains the output of processing - in most case a list of triggers
 
-INJ Project :
-```
-stampas --project_inj path/to/project run start stop calibration det1 det2
-```
+### Customize parameters
 
-At the creation of a new project several files are copied into the project directory :
+### Manage segments
+
+###  Create and run a dag
+
+### Post-Processing
 
 
 
-
-## Perform an analysis
-
-### Preprocessing
-
-### Background analysis (BKG)
-
-### Efficiency analysis (INJ)
 
 
 
