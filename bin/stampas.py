@@ -16,6 +16,8 @@ def parse_command_line():
     group.add_argument("--psd", action="store_true", help="generate a psd")
     group.add_argument("--preproc", nargs=3, metavar=('<Start>','<Stop>','<Calibration>'), help="preprocess single ifo windows")
     group.add_argument("--dag_preproc", action = 'store_true', help="preprocess single ifo windows")
+    group.add_argument("--dag_stage1", action = 'store_true', help="clustering on single ifo")
+
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preprocess single ifo windows")
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
@@ -44,6 +46,13 @@ if args.dag_preproc:
     print("Creating preproc dag... \n" )
     dag.dag_preproc()
     print('Preproc dag created.')
+    
+if args.dag_stage1:
+    
+    print("Creating stage1 dag... \n" )
+    dag.dag_stage1()
+    print('Stage 1 dag created.')
+
 
 
 if args.dag_preproc_job:
