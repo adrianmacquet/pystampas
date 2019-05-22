@@ -15,9 +15,14 @@ def parse_command_line():
     group.add_argument("--project_preproc", nargs=6, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>', '<Det>'), help="create a new project folder")
     group.add_argument("--psd", action="store_true", help="generate a psd")
     group.add_argument("--preproc", nargs=3, metavar=('<Start>','<Stop>','<Calibration>'), help="preprocess single ifo windows")
-    group.add_argument("--dag_preproc", action = 'store_true', help="preprocess single ifo windows")
-    group.add_argument("--dag_stage1", action = 'store_true', help="clustering on single ifo")
 
+    # Dags
+    group.add_argument("--dag_preproc", action = 'store_true', help="preproc dag")
+    group.add_argument("--dag_stage1", action = 'store_true', help="clustering dag")
+    group.add_argument("--dag_bkg", action = 'store_true', help="background dag")
+
+
+    # Jobs
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preprocess single ifo windows")
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
@@ -53,12 +58,25 @@ if args.dag_stage1:
     dag.dag_stage1()
     print('Stage 1 dag created.')
 
+if args.dag_bkg:
+    
+    print("Creating BKG dag... \n" )
+    dag.dag_bkg()
+    print('BKG dag created.')
 
+#-- JOBS --#
 
 if args.dag_preproc_job:
     
     wstart = int(args.dag_preproc_job[1])
     wstop = int(args.dag_preproc_job[2])
+    jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
+
+if args.dag_bkg_job:
+    
+    lag = int(args.dag_bkg_job[0])
+    wstart = int(args.dag_bkg_job[1])
+    wstop = int(args.dag_bkg_job[2])
     jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
 
 
