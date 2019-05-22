@@ -34,10 +34,12 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     
     N_pos = p['N_SKY_POSITION']
 
-    # Pick random ra and dec
-    #TODO : manage fixed sky position case    
-    ra = np.random.random(N_pos) * 24
-    dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
+    if p['FIXED_SKY_POSITION'] == True:
+        ra = p['RA']
+        dec = p['DEC']
+    else:
+        ra = np.random.random(N_pos) * 24
+        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
 
     snr_max = 0
     p_lambda = 0
@@ -62,11 +64,11 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     det1 : 'Detector'
         Detector from which the cluster was built.
     det2 : 'Detector'
-        Detector with which the coherence will be computed
+        Detector with which the coherence will be computed.
     ra : 'float'
         Right ascension (in hours).
     dec : 'float'
-        Declination (in degrees)
+        Declination (in degrees).
     
     """
     Y1 = ftmap1.value
@@ -102,7 +104,35 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     return snr, p_lambda    
 
 
+def stage2_for_one_window(start, stop, p, offset = 0):
+    """Performs stage2 (coherent analysis) for one window.
+    
+    Parameters
+    ----------
+    start : 'float'
+        start time
+    stop : 'float'
+        end time
+    offset : 'float'
+        offset time between the two detectors
+    p : 'dict'
+        parameters
+    """
+    
+    # Loop on detector pairs
+    
+        # Load clusters from det1 - Loop over clusters
+        
+            # Reconstruct ft-map for that cluster
+            
+            # Load the corresponding ft-map from det2 and set fake GPS times if necessary
+            
+            # Build coherent trigger from cluster
+            
 
+        
+        
+    
 
           
 
