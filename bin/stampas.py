@@ -1,4 +1,4 @@
-#!/home/adrian.macquet/venv/myvirtualenv/bin/python3
+#!/home/amacquet/PyStampas/pystampas/env/bin/python3
 
 import argparse
 from pystampas import project
@@ -10,6 +10,7 @@ def parse_command_line():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group()
 
+    # Tools
     group.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group.add_argument("--project", nargs=7, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>', '<Det1>', '<Det2>'), help="create a new project folder")
     group.add_argument("--project_preproc", nargs=6, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>', '<Det>'), help="create a new project folder")
@@ -23,8 +24,10 @@ def parse_command_line():
 
 
     # Jobs
-    group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preprocess single ifo windows")
+    group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
+    group.add_argument("--dag_bkg_job", nargs=3, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
 
+    
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
 
     args=parser.parse_args()
@@ -77,7 +80,7 @@ if args.dag_bkg_job:
     lag = int(args.dag_bkg_job[0])
     wstart = int(args.dag_bkg_job[1])
     wstop = int(args.dag_bkg_job[2])
-    jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
+    jobs.dag_bkg_job(lag,wstart,wstop)
 
 
 if args.runtime:

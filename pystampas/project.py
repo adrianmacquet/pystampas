@@ -32,7 +32,7 @@ def new_project(folder, run, start, stop, calib, det1, det2):
     # Create subdirectories
     for d in gcfg_dict['DIRECTORIES'].values() :
         os.mkdir(d)
-      
+    os.mkdir('dag/logs')
     print('Subdirectories created.')
     #Copy the executable
     
@@ -81,7 +81,7 @@ def new_project(folder, run, start, stop, calib, det1, det2):
         f.write("START : {}\n".format(start))
         f.write("STOP : {}\n".format(stop))
         f.write("CALIBRATION : {}\n".format(calib))
-        f.write("IFO_PAIR : [" + det1 + " , " + det2 + "]\n")
+        f.write("DET : [" + det1 + " , " + det2 + "]\n")
         f.write("SEGMENTS_FILE : " + gcfg_dict["DIRECTORIES"]["SEGMENTS_DIR"] + "/segments-" + det1 + det2 + ".txt\n")
 
 
