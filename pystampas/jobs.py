@@ -4,16 +4,20 @@
 Created on Wed Apr 17 16:13:56 2019
 
 @author: amacquet
+
+This module contains the functions that are called by the Condor jobs.
 """
 import numpy as np
-import yaml, os
+import yaml
+import os
+
 from pystampas.preproc import preproc_for_one_window
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_window
 
 def dag_preproc_job(det, wstart, wstop):
-    """Builds single-ifo multi-resolution ft-maps for windows between wstart and wstop.
-
+    """Job for preproc dag.
+    
     Parameters
     ----------
     det : `str`
@@ -22,10 +26,7 @@ def dag_preproc_job(det, wstart, wstop):
         index of the first window to process
     wstop : 'int'
         index of the last window to process (+1)
-    Notes
-    -----
-    This is the function called by the preproc jobs."""
-
+    """
     
     # Read and set parameters
     with open(os.environ.get("STAMPASDIR") + '/config/config.yml', 'r') as fp:
@@ -39,15 +40,13 @@ def dag_preproc_job(det, wstart, wstop):
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
     wins = np.loadtxt(win_file)
     
-    
-
-    # Loop over windows to analyze
+    # Loop over windows to analyze and call main preproc function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
         preproc_for_one_window(det, start, stop, p)
 
 def dag_stage1_job(det, wstart, wstop):
-    """Preprocesses all windows beteen [wstart wstop) listed in a windows file.    
-
+    """Job for stage 1 dag.    
+    Single-detector clustering
 
     Parameters
     ----------
@@ -57,9 +56,7 @@ def dag_stage1_job(det, wstart, wstop):
         index of the first window to process
     wstop : 'int'
         index of the last window to process (+1)
-    Notes
-    -----
-    This is the function called by the preproc jobs."""
+    """
     
     # Read and set parameters
     with open(os.environ.get("STAMPASDIR") + '/config/config.yml', 'r') as fp:
@@ -73,9 +70,7 @@ def dag_stage1_job(det, wstart, wstop):
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
     wins = np.loadtxt(win_file)
     
-    
-
-    # Loop over windows to analyze
+    # Loop over windows to analyze and call clustering function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
         stage1_for_one_window(det, start, stop, p)    
 
@@ -111,6 +106,7 @@ def dag_bkg_job(lag, wstart, wstop):
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '.txt'
     wins = np.loadtxt(win_file)
     
+    # Loop over windows to analyze, set offset and call stage2 function
     for i in range(len(wins)):
         current_win = wins[i]
         lag_win = wins[(i + lag) % len(wins)]

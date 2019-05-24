@@ -44,4 +44,34 @@ def new_injection(p):
 
 
 
+def generate_injection_times(windows, N_inj, max_duration):
+    """Picks random starting times for injections, accounting for segments."""
+    
+    start = windows[0,0]
+    stop = windows[-1,1]
+    
+    N = 0
+    times = []
+    
+    while N < N_inj :
+        # pick a random time between start and stop and verify it is a valid time for an injection
+        t = np.random.random()*(stop-start) + start
+        if valid_time(t, segments, max_duration) :
+            times = np.append(times, t)
+    
+    return times
+    
+def valid_time(t, segments, duration):
+        
+    # Loop over segments
+    for seg in segments :
+        if t >= seg[0] and t + duration <= seg[1] :
+            return True
+    
+    return False
+
+
+
+
+
     

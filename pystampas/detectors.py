@@ -5,23 +5,25 @@ Created on Thu Apr 18 13:31:55 2019
 
 @author: amacquet
 
+This modules contains class and functions related to detectors :
+response, time delay, antenna factors...
 """
 
 import yaml
+import os
 import numpy as np
 
-with open('/home/amacquet/pystampas/config/ifo.yml', 'r') as fp:
-    p = yaml.load(fp)
-
 class Detector :
-    
+    """Represents a GW detector."""
     def __init__(self, name):
 
         # Read detector config file
-        with open('/home/amacquet/pystampas/config/ifo.yml', 'r') as fp:
-            p = yaml.load(fp)
+        cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+        with open(cfg_file, 'r') as fp:
+            p = yaml.load(fp, Loader=yaml.FullLoader)
         self.params = p['DETECTORS'][name]
         
+        # Compute the response tensor of the detector
         x_arm = arm_position(self.params['XARM']['AZ'], self.params['XARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
         y_arm = arm_position(self.params['YARM']['AZ'], self.params['YARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
 

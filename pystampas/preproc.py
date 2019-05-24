@@ -340,7 +340,26 @@ def new_MResFTmap_from_params(start, stop, p):
 
 
              
-
+def randomftmap():
+    
+    res = MResFTmap()
+    res.start = 0.0
+    res.stop = 400.0
+    res.fmin = 30.0
+    res.fmax = 2000.0
+    res.dt = [1.0,2.0]
+    res.df = [1.0,0.5]
+    
+    ftmaps = [Spectrogram]*2
+    for i in range(2):
+        t = np.arange(0,400,res.dt[i])
+        f = np.arange(30,2000, res.dt[i])
+        data = np.random.random((len(t), len(f)))*3.0
+        ftmaps[i] = Spectrogram(data,times = t, frequencies = f)
+    
+    res.ftmaps = ftmaps
+    return res
+        
 
 
 
