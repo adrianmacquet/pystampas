@@ -44,31 +44,53 @@ def new_injection(p):
 
 
 
-def generate_injection_times(windows, N_inj, max_duration):
-    """Picks random starting times for injections, accounting for segments."""
+def generate_injection_times(windows, N_inj, duration):
+    """Picks random starting times for injections, accounting for segments.
+    
+    Parameters
+    ----------
+    windows : 'numpy.ndarray'
+        list of windows in the analysis
+    N_inj : 'int'
+        Number of injections per waveform and amplitude
+    duration : 'flot'
+        duration of the waveform
+        
+    Returns
+    ----------
+    times : 'numpy float array'
+        injection starting times
+    good_windows_index : 'numpy int array'
+        index of windows containing injections
+    """
     
     start = windows[0,0]
     stop = windows[-1,1]
     
     N = 0
-    times = []
+    times = np.empty(0)
+    good_windows_index = np.empty(0, dtype = int)
     
     while N < N_inj :
-        # pick a random time between start and stop and verify it is a valid time for an injection
         t = np.random.random()*(stop-start) + start
-        if valid_time(t, segments, max_duration) :
+        good_time, iwin = valid_time(t, windows, duration)
+        if  good_time == True:
             times = np.append(times, t)
+            good_windows_index = np.append(good_windows_index, iwin)
+            N = N + 1
+            
+    return times, good_windows_index
+
+
     
-    return times
-    
-def valid_time(t, segments, duration):
-        
+def valid_time(t, windows, duration):
+    """Checks if an injection can be performed at a given time without being cut."""
     # Loop over segments
-    for seg in segments :
-        if t >= seg[0] and t + duration <= seg[1] :
-            return True
+    for i, w in enumerate(windows) :
+        if t >= w[0] and t + duration <= w[1] :
+            return True, int(i)
     
-    return False
+    return False, -1
 
 
 
