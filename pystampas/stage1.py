@@ -9,6 +9,10 @@ import numpy as np
 import h5py
 from gwpy.spectrogram import Spectrogram
 
+    
+
+
+
 class Pixel:
     """Represents a pixel of a ft-map.
     a Pixel is defined by the coordinates (t,f) of their bottom-left corner and their (dt, df) resolution.
