@@ -14,6 +14,7 @@ import os
 from pystampas.preproc import preproc_for_one_window
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_window
+from pystampas.injections import perform_one_injection
 
 def dag_preproc_job(det, wstart, wstop):
     """Job for preproc dag.
@@ -115,11 +116,40 @@ def dag_bkg_job(lag, wstart, wstop):
         
         stage2_for_one_window(current_win[0], current_win[1], p, offset = offset)
 
+def dag_inj_job(wvf, alpha, istart, istop):
+    
+    # Read parameters
+    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+    with open(cfg_file, 'r') as fp:
+        cfg = yaml.load(fp)
+    
+    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['INJ']
+    print(params_file)
+    with open(params_file, 'r') as f :
+        p = yaml.load(f)
+    
+    analysis_file = os.getcwd() + '/' + cfg['ANALYSIS_FILE']
+    with open(analysis_file, 'r') as f :
+        analysis = yaml.load(f, Loader=yaml.FullLoader)   
+        
+    det = analysis['DET']
+    
+    # Read windows and injection times files
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '-' + wvf + '.txt'
+    wins = np.loadtxt(win_file)
 
+    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times-' + wvf + '.txt' # ex :dag/injection_times-adiA.txt
+    times = np.loadtxt(inj_times_file)
 
+    # Loop over injections to perform
 
-
-
+    p['INJ']['ALPHA'] = alpha
+    p['INJ']['WVF'] = wvf
+    
+    for i_inj in range(istart, istop):
+        p['INJ']['START'] = times[i_inj]
+        win = wins[i_inj]
+        perform_one_injection(p, win)
 
 
 

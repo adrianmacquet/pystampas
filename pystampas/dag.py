@@ -9,6 +9,7 @@ This module contains the functions that create dag files for PREPROC, STAGE1, BK
 """
 import yaml
 import os
+import numpy as np
 
 from pystampas.windows import windows_from_segments
 from pystampas import injections as inj
@@ -207,9 +208,17 @@ def dag_inj(waveform):
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '.txt' # ex :dag/windows-H1L1.txt
     wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
     
-    # Generate injection times and select windows to analyze
-    times, good_wins = inj.generate_injection_times(wins,N_inj,duration)
-    wins = wins[good_wins]
+    # Generate injection times and select windows to analyze - write in file
+    times, i_good_wins = inj.generate_injection_times(wins,N_inj,duration)
+    good_wins = wins[i_good_wins]
+    
+    
+    good_win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '-' + waveform + '.txt' # ex :dag/windows-H1L1-adiA.txt
+    np.savetxt(good_win_file, good_wins, fmt = "%10.0f")
+
+    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times-' + waveform + '.txt' # ex :dag/injection_times-adiA.txt
+    np.savetxt(inj_times_file, times, fmt = "%10.0f")
+
     
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform

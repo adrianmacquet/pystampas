@@ -9,6 +9,15 @@ Created on Tue Apr 16 14:08:27 2019
 import yaml
 import numpy as np
 
+def perform_one_injection(p, win):
+    """Performs and analyzes one injection."""
+    print('todo')
+    
+    # Computes strain h(t) in both ifos
+    
+    
+    
+
 def new_injection(p):
     """Builds the TimeSeries corresponding to an injected waveform.
     
@@ -78,6 +87,9 @@ def generate_injection_times(windows, N_inj, duration):
             times = np.append(times, t)
             good_windows_index = np.append(good_windows_index, iwin)
             N = N + 1
+                
+    
+    
             
     return times, good_windows_index
 
