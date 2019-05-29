@@ -134,6 +134,8 @@ class MResFTmap:
             grp.attrs['fmin'] = self.fmin
             grp.attrs['fmax'] = self.fmax
             grp.attrs['Nres'] = len(self.dt)
+            grp.attrs['context'] = self.context
+            print('frf')
 
             for i in range(len(self.dt)):
                 dset = grp.create_dataset("ft-map "+ str(i), data=self.ftmaps[i].value)
@@ -177,6 +179,7 @@ class MResFTmap:
             preprocList.stop = metadata['stop']
             preprocList.fmin = metadata['fmin']
             preprocList.fmax = metadata['fmax']
+            preprocList.context = metadata['context']
 
             NRes = metadata['Nres']
             preprocList.ftmaps = [Spectrogram]*NRes
@@ -194,6 +197,8 @@ class MResFTmap:
                 preprocList.dt[i] = dt
                 preprocList.df[i] = df
 
+        if preprocList.context == True:
+            preprocList.dt = [dt*2 for dt in preprocList.dt]
 
         return preprocList
 
