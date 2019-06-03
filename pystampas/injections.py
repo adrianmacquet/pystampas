@@ -30,7 +30,7 @@ def perform_one_injection(p, start, stop):
     f = interp1d(inj_t, inj_h, bounds_error=False, fill_value=0)
     new_h = f(tsd.times.value)
 
-    inj_tsd = TimeSeries(new_h, times = tsd.times.values)
+    inj_tsd = TimeSeries(new_h, times = tsd.times.value)
 
     # Perform injection
     tsd = tsd.inject(inj_tsd)
@@ -95,7 +95,7 @@ def new_injection(p):
 
 
     # Get injection data : h_p, h_x
-    data_file = cfg['WVF_FOLDER'] + inj_params['DATA']
+    data_file = cfg['WVF_FOLDER'] + '/' +inj_params['DATA']
     h = np.loadtxt(data_file)
 
     # Compute h_p and h_x in the equatorial basis

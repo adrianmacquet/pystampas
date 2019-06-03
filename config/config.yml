@@ -30,7 +30,7 @@ SUB_FILES :
 RUN_FILE: run.yml
 
 DICTIONARY: dic.yml
-WVF_FOLDER: /home/amacquet/PyStampas/waveforms #/home/adrian.macquet/pystampas/waveforms 
+WVF_FOLDER: /home/adrian.macquet/pystampas/waveforms 
 
 ANALYSIS_FILE: analysis.yml
 META_FILE: META

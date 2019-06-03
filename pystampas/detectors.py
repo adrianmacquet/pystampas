@@ -18,7 +18,7 @@ class Detector :
     def __init__(self, name):
 
         # Read detector config file
-        cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+        cfg_file = os.environ.get("STAMPASDIR") + '/config/ifo.yml'
         with open(cfg_file, 'r') as fp:
             p = yaml.load(fp, Loader=yaml.FullLoader)
         self.params = p['DETECTORS'][name]
