@@ -367,7 +367,7 @@ def buildOneResolution(data, dt, df, p): #TODO change function name in order to 
     ftmap = copySpectrogram(fft, Y)
     #ftmap = fft
 
-    return ftmap
+    return fft
 
 def plotFTmap(ftmap):
 
