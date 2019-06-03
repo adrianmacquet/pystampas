@@ -15,7 +15,6 @@ from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
 
 from pystampas import psd
-from pystampas import injections as inj
 from pystampas.utils import copySpectrogram
 
 class MResFTmap:

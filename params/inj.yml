@@ -1,28 +1,24 @@
 
-## ::: GENERAL PARAMETERS ::: ##
-VERBOSE : 3
-DET 	: [ H1, L1 ]
-N_DET   : 2
-SEGMENT_FILE : segments/segments-H1L1.txt
-INJ_DAG : dag/stamp_as_inj.dag
+## ::: DAG PARAMETERS ::: ##
 
-DO_MC 	  : true
-PSD_MODEL : [O2 , O2] # file or run name eg: psd/myPSD.dat | O1 | O2
-
-FMAX    : 2000.0
-FMIN    : 30.0 
-DELTA_F : [1.0]
-DELTA_T : [1.0]
-MAP_DUR : 200.0 # map duration [s]
-
-DO_OFFSET : true  # Set an offset of 1 map between ifo1 and ifo2 in order not to consider real signal
-OVERLAP   : 100.0
+JOB_SIZE : 20
+OVERLAP : 200.0 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
 
-MIN_DATA_LOAD : 200.0
-BUFFER        : 4.0   # [s]
-LOG_FILE      : preproc.logs
+DO_MC 	  : false
+#PSD_MODEL : [O2 , O2] # only for simulated data
+
+FMIN    : 30.0 
+FMAX    : 2000.0
+DELTA_F : [0.0625, 0.125, 0.25, 0.5, 1.0, 2.0]
+DELTA_T : [16.0, 8.0, 4.0, 2.0, 1.0, 0.5]
+MAP_DUR : 400.0 
+
+OVERLAP_SEGMENTS : 200.0
+
+
+BUFFER        : 4 # [pixels]
 
 # Frames
 FRAMES      : onthefly                 # onthefly | cache
@@ -48,26 +44,13 @@ MMEDIAN:
 MEAN:
   SEGMENT_SIZE : 8.0 # [Hz]
 
-# Inpainting
-DO_INPAINT : false
-INPAINT:
-  NEIGHBOURS : 5
-
-# Line removal
-DO_LINE_REMOVAL      : false
-LINE_REMOVAL_METHODS : iwave
-I_WAVE_FILES: [ params/iwave_H1.yml,
-                params/iwave_L1.yml ]
-                
 # Frequency notch
 DO_FREQ_NOTCH : false
 FREQ_NOTCH    : [ params/freqs_H1.yml, 
                   params/freqs_L1.yml ]
 
-# Chi2 cut
-DO_CHI2 : false
-CHI2:
-  THRESHOLD: 5    # sigma
+SAVE_PREPROC : true
+PREPROC_DIR  : preproc
 
 
 ## ::: INJECTION PARAMETERS ::: ##
@@ -83,12 +66,15 @@ INJ:
  
 ## ::: STAGE 1 PARAMETERS ::: ##
 
-LOG_FILE : stage1.logs
-ALGO_PARAMS_FILE : params/burstegard.yml # file for the algo params
+ALGORITHM : burstegard
 
+BURSTEGARD:
+  THR     : 2.0
+  R       : 3
+  MIN_PIX : 80 
 
 ## ::: STAGE 2 PARAMETERS ::: ##
-LOG_FILE : stage2.logs
+
 
 N_SKY_POSITION : 100 # number of sky position to test
 RA  : random
