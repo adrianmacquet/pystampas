@@ -6,7 +6,7 @@ OVERLAP : 200.0 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
 
-DO_MC 	  : false
+DO_MC : false
 #PSD_MODEL : [O2 , O2] # only for simulated data
 
 FMIN    : 30.0 

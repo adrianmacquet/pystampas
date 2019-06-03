@@ -1,4 +1,5 @@
-#!/home/adrian.macquet/venv/myvirtualenv/bin/python3
+#!/home/amacquet/PyStampas/pystampas/env/bin/python3
+#/home/adrian.macquet/venv/myvirtualenv/bin/python3
 
 import argparse
 from pystampas import project
@@ -27,49 +28,50 @@ def parse_command_line():
     # Jobs
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
     group.add_argument("--dag_bkg_job", nargs=3, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
+    group.add_argument("--dag_inj_job", nargs=4, metavar=('<waveform>','<alpha>','<istart>','<istop>'), help="injection job")
 
-    
+
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
 
     args=parser.parse_args()
-    
+
     return args
 
 
 args = parse_command_line()
 
 if args.project_preproc:
-    
+
     print("Creating preproc project : " + args.project_preproc[0] + '\n')
     project.new_preproc_project(args.project_preproc[0],args.project_preproc[1],args.project_preproc[2],args.project_preproc[3],args.project_preproc[4], args.project_preproc[5])
     print('Project created.')
 
 if args.project:
-    
+
     print("Creating project : " + args.project[0] + '\n')
     project.new_project(args.project[0],args.project[1],args.project[2],args.project[3],args.project[4], args.project[5], args.project[6])
     print('Project created.')
 
 if args.dag_preproc:
-    
+
     print("Creating preproc dag... \n" )
     dag.dag_preproc()
     print('Preproc dag created.')
-    
+
 if args.dag_stage1:
-    
+
     print("Creating stage1 dag... \n" )
     dag.dag_stage1()
     print('Stage 1 dag created.')
 
 if args.dag_bkg:
-    
+
     print("Creating BKG dag... \n" )
     dag.dag_bkg()
     print('BKG dag created.')
-    
+
 if args.dag_inj:
-    
+
     print("Creating INJ dag... \n" )
     dag.dag_inj(args.dag_inj[0])
     print('INJ dag created.')
@@ -77,19 +79,26 @@ if args.dag_inj:
 #-- JOBS --#
 
 if args.dag_preproc_job:
-    
+
     wstart = int(args.dag_preproc_job[1])
     wstop = int(args.dag_preproc_job[2])
     jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
 
 if args.dag_bkg_job:
-    
+
     lag = int(args.dag_bkg_job[0])
     wstart = int(args.dag_bkg_job[1])
     wstop = int(args.dag_bkg_job[2])
     jobs.dag_bkg_job(lag,wstart,wstop)
 
+if args.dag_inj_job:
+
+    wvf = args.dag_inj_job[0]
+    alpha = float(args.dag_inj_job[1])
+    istart = int(args.dag_inj_job[2])
+    istop = int(args.dag_inj_job[3])
+    jobs.dag_inj_job(wvf,alpha, istart, istop)
 
 if args.runtime:
-    
+
     runtime.runtime(args.runtime[0], args.runtime[1])
