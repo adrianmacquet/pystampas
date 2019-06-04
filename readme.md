@@ -3,80 +3,59 @@
 
 ## Installation
 
-### Setting a virtual environment
-
-It is easier to run the program from a python virtual environment.
-To create a virtual environment :
-
-```
-python36 -m venv path/to/venv
-```
-
-To enter a virtual environment :
-```
-source path/to/env/bin/activate
-```
-
-Leave a virtual environment :
-```
-deactivate
-
-### Prerequisites
-
-Prerequisites python packages are listed in requirements.txt.
-
-```
-python 3.6
-requirements.txt
-```
-To install python packages just run
-
-```
-pip3 install -r requirements.txt
-```
-
-
-```
-
-### Installation
-
-+ **From outside the virtual environment,** copy the git repository :
-
+First clone the git repository
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
 
-+ If necessary modify the header of bin/stampas to ensure that it corresponds to your python interpreter (if you use a virtual environment, give the path to the python interpreter that is inside this environment).
+####  Virtual environment
+It is easier to use a virtual environment in order to avoid dependencies issues.
+To set up a virtual environment :
 ```
-#!path/to/env/bin/python3.6
+python36 -m venv path/to/venv
+```
+#### Dependencies:
++ Python 3.6+
+Packages required are listed in *requirements.txt*
+```
+pip3 install -r requirements.txt
+```
+#### Set up environment variables
+
+The first line of the python executable *stampas* must specify the path to the python interpreter. If necessary modify it so that in points to the python interpreter in your virtual environment.
+
+```
+in stampas : #!path_to_virtualenv/bin/python3.6
 ```
 
-+ Set environment variables
+To set up environment variables, either add the following in *.bachrc*
+
+
 ```
-export PYTHONPATH="${PYTHONPATH}:"path/to/pystampas
 export STAMPASDIR=path/to/pystampas
 export PATH=$PATH:path/to/pystampas/bin
 ```
-(or source the init.sh script from the pystampas directory)
-
-
+or source *init.sh* from the pystampas directory
+```
+source init.sh
+```
 
 ## Utilisation
 
 ### Create a new project
 
-There are different types of project : PREPROC, STAGE1, BKG and INJ.
+There are two main types of project : single-detector and multi-detector.
 
-+ PREPROC : build ft-maps for a single detector
-+ STAGE 1 : generate clusters for a single detector - requires ft-maps
-+ BKG     : background analysis - requires ft-maps and clusters for two detectors
-+ INJ     : injections and efficiency estimation
 
-Command :
+Single-detector projects should be used for PREPROC and STAGE1 steps, which are performed on single-interferometer data.
 ```
-stampas --project $NAME $TYPE $RUN $START $STOP $CALIBRATION $DET $DET2 (only for BKG and INJ)
+stampas --project_single $NAME $RUN $START $STOP $CALIBRATION $DET 
 ```
-The program will create a directory for the project and copy several useful files inside it.
+Multi-detector projects are used for background and efficiency estimations, which require coherent analysis.
+```
+stampas --project_multi $NAME $RUN $START $STOP $CALIBRATION $DET 
+```
+In both cases the program will create a directory for the project and copy several useful files inside.
 
 #### Structure of the project directory
 + ***Analysis.yml*** : contains high-level information about the project : type, start, stop, detectors, calibration...
@@ -84,13 +63,17 @@ The program will create a directory for the project and copy several useful file
 + **params** : contains parameter files
 + **dag** : *.dag* and *.sub* files for Condor
 + **segments** : segment files
-+ **results** : contains the output of processing - in most case a list of triggers
 
-### Customize parameters
 
-### Manage segments
+### Perform an analysis
 
-###  Create and run a dag
+**1 -  Customize parameters**
+
+
+**2 - Fetch segments**
+
+**3 - Create and run a dag**
+
 
 ### Post-Processing
 
