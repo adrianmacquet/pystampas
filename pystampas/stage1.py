@@ -5,16 +5,19 @@ Created on Mon May 20 11:15:34 2019
 
 @author: amacquet
 """
-import numpy as np
-import h5py
+
 import os
 import hickle
+import numpy as np
 
 from gwpy.spectrogram import Spectrogram
-from pystampas.loader import load_preproc
+
 from pystampas.algorithms import burstegard as b
+from pystampas.loader import load_preproc
 
 class Pixel:
+    """Represents a single pixel of a ft-map."""
+
     def __init__(self, t, f, dt, df, v):
         self.t = t
         self.f = f
@@ -23,12 +26,13 @@ class Pixel:
         self.v = v
 
 class PixelMap:
-    """Represents an map of pixels from ft-maps with possibly different resolutions.
-    """
+    """Represents a map of pixels from ft-maps with different resolutions."""
+
     def __init__(self, times, freqs, dt, df, values):
 
-        if not(len(times) == len(freqs)):
-            print('ERROR : trying to instanciate a PixelMap with incoherent arguments.')
+        # times, freq and values : numpy 1d arrays of same length and resp. type 'float', 'float', 'complex'
+        # dt and df : numpy 1d array of same length than times, freq and values OR single 'float'
+        #TODO add verifications for parameters format
 
         self.t = times
         self.f = freqs
@@ -42,6 +46,8 @@ class PixelMap:
             self.df = df
 
     def append(self, other):
+        """Merges two PixelMap"""
+
         self.t = np.append(self.t, other.t)
         self.f = np.append(self.f, other.f)
         self.dt = np.append(self.dt, other.dt)
@@ -49,13 +55,38 @@ class PixelMap:
         self.v = np.append(self.v, other.v)
 
     def select(self, index):
-        """Returns the PixelMap object that corresponds to this index."""
+        """Returns the PixelMap object that corresponds to this index.
+        Parameters
+        ----------
+        index : 'numpy.ndarray'
+            indexes of the pixels to return
+        Returns
+        ----------
+        PixelMap
+        """
+        # Could be optimized
         return PixelMap(self.t[index], self.f[index], self.dt[index], self.df[index], self.v[index])
     def select_pixel(self,index):
+        """Returns a Pixel object corresponding to this index.
+        Parameters
+        ----------
+        index : 'int'
+            index of the pixel to return
+        Returns
+        ----------
+        Pixel
+        """
+        # Could be optimized
         return Pixel(self.t[index], self.f[index], self.dt[index], self.df[index], self.v[index])
 
     def delete(self, index):
-        """Deletes a specific seed from the SeedMap."""
+        """Deletes a specific seed from the SeedMap.
+        Parameters
+        ----------
+        index : 'int' or 'numpy.ndarray'
+            index or indexes of seed(s) to remove
+        """
+
         self.t = np.delete(self.t, index)
         self.f = np.delete(self.f, index)
         self.dt = np.delete(self.dt, index)
@@ -66,7 +97,12 @@ class PixelMap:
 
     @classmethod
     def concatenate(cls, pixelmap_array):
-
+        """Concatenates several PixelMap into a single one.
+        Parameters
+        ---------
+        pixelmap_array : 'numpy.ndarray'
+            array of PixelMap
+        """
         res = pixelmap_array[0]
         for pixs in pixelmap_array[1:]:
             res.append(pixs)
@@ -79,7 +115,7 @@ class Cluster:
     A Cluster consists in an array of Pixels plus other informations such are t_start, t_stop,
     fmin, fmax...
     """
-
+    # Could inherit from PixelMap (Cluster is basically a PixelMap + boundaries)
     def __init__(self, seeds):
         self.start = np.min(seeds.t)
         self.stop = np.max(seeds.t + seeds.dt)
@@ -91,7 +127,6 @@ class Cluster:
 
     def reconstruct_ftmap(self):
         """Reconstructs a ft-map from that cluster.
-
         Returns
         ----------
         ft-map : 'gwpy.spectrogram.Spectrogram'
@@ -108,9 +143,10 @@ class Cluster:
         return cl
 
 
-
 def stage1_for_one_window(det, start, stop, p):
     """Performs stage 1 (clustering step) for one window.
+    Builds and saves single-detector clusters using the clustering algorithm specifed in parameters.
+
     Parameters
     ----------
     det : 'str'
@@ -125,7 +161,11 @@ def stage1_for_one_window(det, start, stop, p):
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Load preproc
-    preproc = load_preproc(p['PREPROC_DIR'], start, stop)
+    preproc = load_preproc(p['PREPROC_DIR'], det, start, stop)
+
+    # Frequency notch
+    if p['DO_FREQUENCY_NOTCH'] == True:
+        print('todo')
 
     # Call clustering algorithm
     cluster_method = p['ALGORITHM']
@@ -152,25 +192,6 @@ def stage1_for_one_window(det, start, stop, p):
 
             cl.save(fname)
 
-
-
-def save_cluster_list(clusters, filename):
-
-    with h5py.File(filename, 'w') as f:
-        for i, cl in enumerate(clusters):
-            grp = f.create_group('cluster ' + str(i))
-            pix = convert_pixels(cl.seeds)
-            grp.create_dataset("seeds", data = pix)
-
-
-def convert_pixels(pixels):
-
-    pixs = np.empty((len(pixels), 6))
-    for i, p in enumerate(pixels):
-        pix = np.array([p.t, p.f, p.dt, p.df, p.r, p.i])
-        pixs[i]=pix
-
-    return pixs
 
 
 

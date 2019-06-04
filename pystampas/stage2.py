@@ -6,7 +6,9 @@ Created on Mon May 20 11:49:36 2019
 @author: amacquet
 """
 import numpy as np
-from pystampas.stage1 import Cluster
+
+from pystampas.classes import Cluster
+from pystampas.loader import load_cluster, load_preproc
 
 class Trigger(Cluster):
     """Represents a coherent trigger.
@@ -120,18 +122,25 @@ def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
     """
     print('Stage 2 for window [' + str(start) + ' ' + str(stop) + ']')
 
+    triggers = np.empty(0)
 
+    # Load clusters from det1 - Loop over clusters
+    clusters = load_cluster(p['CLUSTER_DIR'], det1, start, stop)
 
-        # Load clusters from det1 - Loop over clusters
+    for cl in clusters:
+        # Reconstruct ft-map for that cluster
+        ft_map1 = cl.reconsruct_ftmap()
 
-            # Reconstruct ft-map for that cluster
+        # Load the corresponding ft-map from det2 and set fake GPS times if necessary
+        preproc2 = load_preproc(p['PREPROC_DIR'], det2, cl.start, cl.stop)
+        ft_map2 = preproc2.cat_map()
+        ft_map2.crop_frequencies(cl.fmin, cl.fmax)
 
-            # Load the corresponding ft-map from det2 and set fake GPS times if necessary
+        # Build coherent trigger from cluster
+        trig = build_coherent_trigger(ftmap1, ftmap2, det1, det2, p)
+        triggers = np.append(trig)
 
-            # Build coherent trigger from cluster
-
-
-
+    # Save triggers
 
 
 
