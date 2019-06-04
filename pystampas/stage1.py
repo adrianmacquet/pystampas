@@ -12,20 +12,67 @@ import hickle
 
 from gwpy.spectrogram import Spectrogram
 from pystampas.loader import load_preproc
-from pystampas.algorithms import burstegard
-
-
+from pystampas.algorithms import burstegard as b
 
 class Pixel:
-    """Represents a pixel of a ft-map.
-    a Pixel is defined by the coordinates (t,f) of their bottom-left corner and their (dt, df) resolution.
-    """
     def __init__(self, t, f, dt, df, v):
         self.t = t
         self.f = f
         self.dt = dt
         self.df = df
         self.v = v
+
+class PixelMap:
+    """Represents an map of pixels from ft-maps with possibly different resolutions.
+    """
+    def __init__(self, times, freqs, dt, df, values):
+
+        if not(len(times) == len(freqs)):
+            print('ERROR : trying to instanciate a PixelMap with incoherent arguments.')
+
+        self.t = times
+        self.f = freqs
+        self.v = values
+
+        if type(dt) == type(df) == float:
+            self.dt = np.full(len(times), dt)
+            self.df = np.full(len(times), df)
+        else:
+            self.dt = dt
+            self.df = df
+
+    def append(self, other):
+        self.t = np.append(self.t, other.t)
+        self.f = np.append(self.f, other.f)
+        self.dt = np.append(self.dt, other.dt)
+        self.df = np.append(self.df, other.df)
+        self.v = np.append(self.v, other.v)
+
+    def select(self, index):
+        """Returns the PixelMap object that corresponds to this index."""
+        return PixelMap(self.t[index], self.f[index], self.dt[index], self.df[index], self.v[index])
+    def select_pixel(self,index):
+        return Pixel(self.t[index], self.f[index], self.dt[index], self.df[index], self.v[index])
+
+    def delete(self, index):
+        """Deletes a specific seed from the SeedMap."""
+        self.t = np.delete(self.t, index)
+        self.f = np.delete(self.f, index)
+        self.dt = np.delete(self.dt, index)
+        self.df = np.delete(self.df, index)
+        self.v = np.delete(self.v, index)
+
+
+
+    @classmethod
+    def concatenate(cls, pixelmap_array):
+
+        res = pixelmap_array[0]
+        for pixs in pixelmap_array[1:]:
+            res.append(pixs)
+
+        return res
+
 
 class Cluster:
     """Represents a (single-ifo) cluster.
@@ -34,12 +81,12 @@ class Cluster:
     """
 
     def __init__(self, seeds):
-        self.start = np.min(list(p.t for p in seeds))
-        self.stop = np.max(list(p.t + p.dt for p in seeds))
-        self.fmin = np.min(list(p.f for p in seeds))
-        self.fmax = np.max(list(p.f + p.df for p in seeds))
-        self.dt = np.min(list(p.dt for p in seeds))
-        self.df = np.min(list(p.df for p in seeds))
+        self.start = np.min(seeds.t)
+        self.stop = np.max(seeds.t + seeds.dt)
+        self.fmin = np.min(seeds.f)
+        self.fmax = np.max(seeds.f + seeds.df)
+        self.dt = np.min(seeds.dt)
+        self.df = np.min(seeds.df)
         self.seeds = seeds
 
     def reconstruct_ftmap(self):
@@ -88,7 +135,7 @@ def stage1_for_one_window(det, start, stop, p):
         radius = p['BURSTEGARD']['R']
         min_pix = p['BURSTEGARD']['MIN_PIX']
 
-        clusters = burstegard(preproc, thr, radius, radius, min_pix)
+        clusters = b.burstegard(preproc, thr, radius, radius, min_pix)
 
     # Save clusters
 

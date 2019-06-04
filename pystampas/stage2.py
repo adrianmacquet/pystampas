@@ -13,10 +13,10 @@ class Trigger(Cluster):
     """
     def test(self):
         print('ccd')
-        
+
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
-    
+
     Parameters
     ----------
     ftmap1 : 'Spectrogram'
@@ -29,9 +29,9 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
         Detector with which the coherence will be computed
     p : 'dict'
         Parameters dictionnary.
-    
+
     """
-    
+
     N_pos = p['N_SKY_POSITION']
 
     if p['FIXED_SKY_POSITION'] == True:
@@ -43,18 +43,18 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
 
     snr_max = 0
     p_lambda = 0
-    
+
     for r, d in zip(ra, dec):
         snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
             p_lambda = l
-            
+
     return snr, p_lambda
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
-    
+
     Parameters
     ----------
     ftmap1 : 'Spectrogram'
@@ -69,14 +69,14 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
         Right ascension (in hours).
     dec : 'float'
         Declination (in degrees).
-    
+
     """
     Y1 = ftmap1.value
     Y2 = ftmap2.value
-        
+
     t = ftmap1.times
     f = ftmap1.frequencies
-    
+
     # Compute the filter function Q using vectorially to avoid loops
     Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec) # Check result
     F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
@@ -87,26 +87,26 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
 
     Q = (1 / Epsilon) * np.exp(2  * np.pi * phase * 1j) #Check result
 
-    
+
     Y = np.real(Q*Y1*np.conj(Y2))
     P1 = np.abs(Y1)
 
     Y2[np.where(Y1 == 0)] = 0
     P2 = np.abs(Y2)
-    
+
     En1 = P1 - Y
     En2 = P2 - Y
-    
+
     snr = np.sum(Y)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
     p_lambda = -np.log10(1-snr/(snr+remaining_power))
 
-    return snr, p_lambda    
+    return snr, p_lambda
 
 
-def stage2_for_one_window(start, stop, p, offset = 0):
-    """Performs stage2 (coherent analysis) for one window.
-    
+def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
+    """Performs stage2 (coherent analysis) for one window and one detector pair.
+
     Parameters
     ----------
     start : 'float'
@@ -118,29 +118,30 @@ def stage2_for_one_window(start, stop, p, offset = 0):
     p : 'dict'
         parameters
     """
-    
-    # Loop on detector pairs
-    
+    print('Stage 2 for window [' + str(start) + ' ' + str(stop) + ']')
+
+
+
         # Load clusters from det1 - Loop over clusters
-        
+
             # Reconstruct ft-map for that cluster
-            
+
             # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-            
+
             # Build coherent trigger from cluster
-            
 
-        
-        
-    
 
-          
 
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
