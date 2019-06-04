@@ -12,7 +12,7 @@ import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.algorithms import burstegard as b
+from pystampas.algorithms.burstegard import burstegard as b
 from pystampas.loader import load_preproc
 
 class Pixel:
