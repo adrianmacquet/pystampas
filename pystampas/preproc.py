@@ -8,15 +8,18 @@ Created on Mon Apr  8 10:39:58 2019
 
 import numpy as np
 import yaml
-import os
 import h5py
-from scipy.interpolate import interp1d
+import os
 
-from gwpy.spectrogram import Spectrogram
+
+from scipy.interpolate import interp1d
 from gwpy.timeseries import TimeSeries
+from gwpy.spectrogram import Spectrogram
 
 from pystampas import psd
-from pystampas.utils import copySpectrogram
+
+
+
 
 class MResFTmap:
     """Multi-resolution FT-Map.
@@ -85,7 +88,7 @@ class MResFTmap:
         if not p['DO_MC']:
             data = get_real_data(p, self.start, self.stop)
         else:
-            data = get_simulated_data(p, self.start, self.stop)
+            data = get_dummy_data(p, self.start, self.stop)
 
         return data
 
@@ -109,7 +112,7 @@ class MResFTmap:
         for i in range(len(p['DELTA_T'])):
             dt = p['DELTA_T'][i]
             df = p['DELTA_F'][i]
-            self.ftmaps[i] = buildOneResolution(tsd, dt, df, p)
+            self.ftmaps[i] = build_one_resolution(tsd, dt, df, p)
             # Remove buffers
             self.ftmaps[i] = self.ftmaps[i].crop_frequencies(p['FMIN'], p['FMAX'])
             self.ftmaps[i] = self.ftmaps[i].crop(start=self.start, end=self.stop)
@@ -351,8 +354,24 @@ def get_simulated_data(p, start, stop):
 
     return tsd
 
+def get_dummy_data(p, start, stop):
+    """Returns a TimeSeries containing simulated data.
+    """
 
-def buildOneResolution(data, dt, df, p): #TODO change function name in order to respect naming conventions
+    buffer = np.max(p['DELTA_T'])*p['TIME_BUFFER']
+
+    f_s = p['SAMPLE_RATE']
+    duration = stop - start + 2 * buffer
+    N = int(duration * f_s)
+
+    data = np.random.normal(size=N)
+
+    tsd = TimeSeries(data, t0=start - buffer, sample_rate=f_s)
+
+    return tsd
+
+
+def build_one_resolution(data, dt, df, p):
     """Builds and returns a single-resolution ft-map from a TimeSeries.
 
     Parameters
@@ -382,20 +401,8 @@ def buildOneResolution(data, dt, df, p): #TODO change function name in order to 
 
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
-    #Y = fft.value/np.sqrt(2*sigma**2)
-
-    #ftmap = copySpectrogram(fft, Y)
-    #ftmap = fft
+    fft[:] = fft[:]/np.sqrt(2*sigma**2)
 
     return fft
 
-def plotFTmap(ftmap):
 
-    Y = np.abs(ftmap.value)
-    ftmap2 = copySpectrogram(ftmap, Y)
-    plot = ftmap2.plot(vmin=0, vmax=10)
-    ax = plot.gca()
-    ax.set_ylim(30, 2000)
-
-    ax.colorbar(label='SNR ratio $Y / \sigma$')
-    plot.show()

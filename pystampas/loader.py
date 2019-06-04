@@ -8,7 +8,7 @@ Created on Fri May 10 10:34:24 2019
 
 import numpy as np
 from pystampas.preproc import MResFTmap
-from pystampas.classes import Cluster
+from pystampas.cluster import Cluster
 
 def load_preproc(preproc_dir, det, start, stop):
     """

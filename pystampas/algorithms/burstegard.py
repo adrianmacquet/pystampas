@@ -6,9 +6,8 @@ Created on Thu May 23 13:38:17 2019
 @author: amacquet
 """
 import numpy as np
-import time
 
-from pystampas.stage1 import PixelMap, Cluster, Pixel
+from pystampas.cluster import PixelMap, Cluster
 
 
 def select_pixels_above_threshold(mresftmap, thr):
@@ -46,6 +45,7 @@ def select_pixels_above_threshold(mresftmap, thr):
 
     good_pixels = PixelMap.concatenate(pixs)
 
+
     return good_pixels
 
 def burstegard(mres_ftmap, thr, r, min_pix):
@@ -59,6 +59,8 @@ def burstegard(mres_ftmap, thr, r, min_pix):
 
     # Select pixels above threshold
     seeds = select_pixels_above_threshold(mres_ftmap, thr) # PixelMap
+    lseed = len(seeds.t)
+
     # Loop over seeds
     while len(seeds.t) > min_pix:
 
@@ -66,6 +68,9 @@ def burstegard(mres_ftmap, thr, r, min_pix):
         i_current_seed = 0
         candidate_cluster = seeds.select(np.array([0])) # PixelMap
         seeds.delete(0)
+
+        count +=1
+        print('Burstegard is running, seed number ' + str(count) + ' / ' + str(lseed))
 
         # Try to cluster other seeds to that potential cluster
         while i_current_seed < len(candidate_cluster.t):
@@ -76,8 +81,8 @@ def burstegard(mres_ftmap, thr, r, min_pix):
             seeds.delete(i)
 
             i_current_seed += 1 # Go to next seed in the potential cluster
-            count = count +1
         # No more seeds to add to that cluster :
+        print(len(candidate_cluster.t))
         if len(candidate_cluster.t) >= min_pix:
             cluster = Cluster(candidate_cluster)
             clusters = np.append(clusters, cluster)

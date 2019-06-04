@@ -1,4 +1,4 @@
-#!/home/adrian.macquet/venv/myvirtualenv/bin/python3
+#!/home/amacquet/PyStampas/pystampas/env/bin/python3
 
 import argparse
 from pystampas import project
@@ -26,6 +26,7 @@ def parse_command_line():
 
     # Jobs
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
+    group.add_argument("--dag_stage1_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="stage1 job")
     group.add_argument("--dag_bkg_job", nargs=3, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
     group.add_argument("--dag_inj_job", nargs=4, metavar=('<waveform>','<alpha>','<istart>','<istop>'), help="injection job")
 
@@ -82,6 +83,12 @@ if args.dag_preproc_job:
     wstart = int(args.dag_preproc_job[1])
     wstop = int(args.dag_preproc_job[2])
     jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
+
+if args.dag_stage1_job:
+
+    wstart = int(args.dag_stage1_job[1])
+    wstop = int(args.dag_stage1_job[2])
+    jobs.dag_stage1_job(args.dag_stage1_job[0],wstart,wstop)
 
 if args.dag_bkg_job:
 

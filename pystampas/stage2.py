@@ -7,7 +7,7 @@ Created on Mon May 20 11:49:36 2019
 """
 import numpy as np
 
-from pystampas.classes import Cluster
+from pystampas.cluster import Cluster
 from pystampas.loader import load_cluster, load_preproc
 
 class Trigger(Cluster):
