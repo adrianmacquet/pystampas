@@ -10,6 +10,7 @@ import numpy as np
 import yaml
 import os
 import h5py
+from scipy.interpolate import interp1d
 
 from gwpy.spectrogram import Spectrogram
 from gwpy.timeseries import TimeSeries
@@ -248,7 +249,8 @@ def preproc_for_one_window(det, start, stop, p):
     p : 'parameters'
         a parameters object
     Notes
-    ----------
+    ----------    with open(os.getcwd() + '/' + 'analysis.yml') as f:
+
     Start and end times do not take account of buffer.
     """
     if stop - start != p['MAP_DUR']:
@@ -319,15 +321,33 @@ def get_simulated_data(p, start, stop):
     """Returns a TimeSeries containing simulated data.
     """
 
+    # Read PSD file
+    psd_file = os.environ['STAMPASDIR'] + '/' + p['PSD_MODEL'][0]
+    asd = np.loadtxt(psd_file)
+
+    psd_func = interp1d(asd[:,0], np.sqrt(asd[:,1]), bounds_error=False, fill_value=0)
+
+    #
     buffer = np.max(p['DELTA_T'])*p['TIME_BUFFER']
 
-    fs = p['SAMPLE_RATE']
+    f_s = p['SAMPLE_RATE']
     duration = stop - start + 2 * buffer
 
-    #TODO make "realistic" simulated data from PSD file
-    data = np.random.random(int(duration * fs))
+    freq = np.arange(0, duration, 1/f_s)
 
-    tsd = TimeSeries(data, t0=start - buffer, sample_rate=fs)
+    psd = psd_func(freq)
+
+    amp = np.random.normal(loc = 0.0, scale = psd)
+    phase = np.random.random(len(amp)) * 2 * np.pi
+    norm = 0.5 * np.sqrt(1 / f_s)
+
+    res = norm* amp*np.exp(phase * 1j)
+
+    # Back to time domain
+
+    h = np.fft.ifft(res)
+
+    tsd = TimeSeries(h, t0=start - buffer, sample_rate=f_s)
 
     return tsd
 
@@ -362,9 +382,9 @@ def buildOneResolution(data, dt, df, p): #TODO change function name in order to 
 
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
-    Y = fft.value/np.sqrt(2*sigma**2)
+    #Y = fft.value/np.sqrt(2*sigma**2)
 
-    ftmap = copySpectrogram(fft, Y)
+    #ftmap = copySpectrogram(fft, Y)
     #ftmap = fft
 
     return fft

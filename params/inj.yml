@@ -7,7 +7,7 @@ OVERLAP : 200.0 # Overlap between windows
 ## ::: PREPROC PARAMETERS ::: ##
 
 DO_MC : false
-#PSD_MODEL : [O2 , O2] # only for simulated data
+PSD_MODEL : [psd/O2_H1.dat , psd/O2_L1.dat] # only for simulated data
 
 FMIN    : 30.0 
 FMAX    : 2000.0
@@ -18,7 +18,8 @@ MAP_DUR : 400.0
 OVERLAP_SEGMENTS : 200.0
 
 
-BUFFER        : 4 # [pixels]
+TIME_BUFFER : 4 # [pixels]
+FREQUENCY_BUFFER : 20
 
 # Frames
 FRAMES      : onthefly                 # onthefly | cache
@@ -81,18 +82,5 @@ RA  : random
 DEC : random
 
 ## ::: SAVING PARAMETERS ::: ##
-
-SAVE_TRIGGER   : true         
-TRIGGER_DIR    : inj/results    # path to the triggers save
-TRIGGER_FORMAT : hdf5       # hdf5 | gob | ascii 
-
-SAVE_CLUSTER   : false         
-CLUSTER_DIR    : inj/clusters    # path to the triggers save
-CLUSTER_FORMAT : hdf5       # hdf5 | gob | ascii 
-
-SAVE_PREPROC   : false         
-PREPROC_DIR    : inj/preproc    # path to the triggers save
-PREPROC_FORMAT : hdf5       # hdf5 | gob | ascii 
-
 
 

@@ -25,12 +25,12 @@ def load_preproc(preproc_dir, det, start, stop):
     final_ftmap : 'MResFtmap'
         Multi-resolution ft-map with boundaries [start stop]
     """
-    
-    if (stop - start) > 2000: 
+
+    if (stop - start) > 2000:
         print('WARNING : load_preproc is loading more than 2000s of data all at once.')
-    
+
     # Find good folders
-    # NAMING FORMAT 
+    # NAMING FORMAT
     # directory : PREPROC_DIR/DET/DET-PREPROC-Start/10000/
     # file : DET-PREPROC-START-DURATION.h5
     # Example : analysis_dir/preproc/H1/H1-PREPROC-123456/H1-PREPROC-1234567890-1234567891.h5
@@ -40,53 +40,42 @@ def load_preproc(preproc_dir, det, start, stop):
     dirs = []
 
     for t in dir_times:
-        path = preproc_dir + '/' + det + '/' + det + '-PREPROC-' + '{:6.0f}'.format(t) 
+        path = preproc_dir + '/' + det + '/' + det + '-PREPROC-' + '{:6.0f}'.format(t)
         dirs.append(path)
-        
+
     # Find the right files
     files = []
     ftmaps = []
     for folder in dirs:
-        
+
         # 'windows.txt' contains the list of windows [start stop] that are stored in the directory
         wins = np.loadtxt(folder + '/windows.txt')
         good_wins = wins[np.where((wins[:,1] >= start) & (wins[:,0] <= stop))]
-        
+
         for wstart, wstop in zip(good_wins[:,0], good_wins[:,1]):
-            fname = folder + '/' + det + '-PREPROC-' + '{:10.0f}'.format(wstart) + '-' + '{:.0f}'.format(wstop) + '.h5'        
+            fname = folder + '/' + det + '-PREPROC-' + '{:10.0f}'.format(wstart) + '-' + '{:.0f}'.format(wstop) + '.h5'
             files.append(fname)
-            
+
     # Open files
     for f in files:
         ftmap = MResFTmap.load(f)
         ftmaps.append(ftmap)
     # Concatenate data into a single MResFTmap
 
-        
+
     final_ftmap = MResFTmap.concatenate(ftmaps)
     final_ftmap.crop_time(start,stop)
-    
+
     return final_ftmap
-    
-#TESTSuet
-    
-preproc_dir = '/home/amacquet/PyStampas/validation/loader/preproc'
 
-ftmap = load_preproc(preproc_dir, 'H1', 1238178000, 1238178531)
-print('Results')
-print(ftmap.start, ftmap.stop)
-print(ftmap.ftmaps[4].xspan)
-    
 
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
+
+
+
+
+
+
+
+
+
