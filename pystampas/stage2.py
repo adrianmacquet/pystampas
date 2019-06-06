@@ -6,15 +6,26 @@ Created on Mon May 20 11:49:36 2019
 @author: amacquet
 """
 import numpy as np
+import hickle
+import os
 
 from pystampas.cluster import Cluster
 from pystampas.loader import load_cluster, load_preproc
+from pystampas.detectors import Detector
 
 class Trigger(Cluster):
-    """Represents a coherent trigger.
-    """
-    def test(self):
-        print('ccd')
+    def __init__(self, snr, p_lambda):
+        self.snr = snr
+        self.p_lambda = p_lambda
+
+    def save(self, fname):
+        hickle.dump(self, fname)
+
+    @classmethod
+    def load(cls, fname):
+        cl = hickle.load(fname)
+        return cl
+
 
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
@@ -52,7 +63,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
             snr_max = snr
             p_lambda = l
 
-    return snr, p_lambda
+    return Trigger(snr_max, p_lambda)
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
@@ -122,6 +133,9 @@ def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
     """
     print('Stage 2 for window [' + str(start) + ' ' + str(stop) + ']')
 
+    ifo1 = Detector(det1)
+    ifo2 = Detector(det2)
+
     triggers = np.empty(0)
 
     # Load clusters from det1 - Loop over clusters
@@ -132,15 +146,23 @@ def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
         ft_map1 = cl.reconsruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-        preproc2 = load_preproc(p['PREPROC_DIR'], det2, cl.start, cl.stop)
+        preproc2 = load_preproc(p['PREPROC_DIR'], det2, cl.start + offset, cl.stop + offset)
         ft_map2 = preproc2.cat_map()
         ft_map2.crop_frequencies(cl.fmin, cl.fmax)
 
         # Build coherent trigger from cluster
-        trig = build_coherent_trigger(ftmap1, ftmap2, det1, det2, p)
+        trig = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(trig)
 
     # Save triggers
+    if p['SAVE_TRIGGER'] == True:
+        for tr in triggers:
+            folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
+            fname = folder + '/' + det1 + det2 + '-CLUSTER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
+            if not os.path.exists(folder):
+                os.makedirs(folder)
+
+            tr.save(fname)
 
 
 

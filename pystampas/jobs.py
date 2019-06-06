@@ -114,7 +114,9 @@ def dag_bkg_job(lag, wstart, wstop):
 
         offset = lag_win[0] - current_win[0]
 
-        stage2_for_one_window(current_win[0], current_win[1], p, offset = offset)
+        stage2_for_one_window(current_win[0], current_win[1], p, det[0], det[1], offset = offset)
+        stage2_for_one_window(current_win[0], current_win[1], p, det[1], det[0], offset = offset)
+
 
 def dag_inj_job(wvf, alpha, istart, istop):
 
