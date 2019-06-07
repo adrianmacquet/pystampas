@@ -156,6 +156,22 @@ class MResFTmap:
 
         self.stop = other.stop
 
+    def get_max_value(self, t, f):
+
+        max_value = 0+0j
+
+        for spec in self.ftmaps:
+            tt = t - spec.times.value
+            time = spec.times[np.argmin(tt)]
+
+            ff = f - spec.frequencies.value
+            freq = spec.frequencies[np.argmin(ff)]
+            v = spec.value_at(time, freq).value
+            if np.abs(v) > max_value:
+                max_value = v
+        return max_value
+
+
     @classmethod
     def load(cls, filename):
         """Loads a MResFTmap from a hdf5 file
@@ -233,8 +249,35 @@ class MResFTmap:
             self.ftmaps[i] = self.ftmaps[i].crop(start, stop)
 
     def cat_map(self):
-        print('todo')
 
+        # Build Spectrogram
+        start = self.start
+        fmin = self.fmin
+        delta_t = np.min(self.dt)
+        delta_f = np.min(self.df)
+        if self.context == True:
+            delta_t = delta_t / 2
+
+        data_cube = np.empty(0)
+        for i in range(len(self.dt)):
+            data_cube[i] = increase_resolution(self.ftmaps[i], delta_t, delta_f)
+
+        final_data = np.max(data_cube, axis=0)
+
+        ft_map = Spectrogram(final_data, t0=start, dt=delta_t, f0=fmin, df=delta_f)
+
+        return ft_map
+
+
+def value(spec, t, f):
+
+    tt = t - spec.times.value
+    time = spec.times[np.argmin(tt[tt>=0])]
+
+    ff = f - spec.frequencies.value
+    freq = spec.frequencies[np.argmin(ff[ff>=0])]
+
+    return spec.value_at(time, freq).value
 
 #-- MAIN PREPROC FUNCTION --##
 
@@ -404,5 +447,34 @@ def build_one_resolution(data, dt, df, p):
     fft[:] = fft[:]/np.sqrt(2*sigma**2)
 
     return fft
+
+def increase_resolution(ft_map, new_dt, new_df):
+
+    t_mult = int(ft_map.dt.value / new_dt)
+    f_mult = int(ft_map.df.value / new_df)
+    data = ft_map[:].value
+
+    new_data = np.repeat(data, repeats=t_mult, axis = 1)
+    new_data = np.repeat(new_data, repeats=f_mult, axis = 0)
+
+    new_ftmap = Spectrogram(new_data, t0=ft_map.t0, dt=new_dt, f0=ft_map.f0, df=new_df)
+
+    return new_ftmap
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
