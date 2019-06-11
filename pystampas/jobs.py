@@ -31,11 +31,11 @@ def dag_preproc_job(det, wstart, wstop):
 
     # Read and set parameters
     with open(os.environ.get("STAMPASDIR") + '/config/config.yml', 'r') as fp:
-        cfg = yaml.load(fp)
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
     params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
     with open(params_file, 'r') as f :
-        p = yaml.load(f)
+        p = yaml.load(f, Loader=yaml.FullLoader)
 
     # Read windows file
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'

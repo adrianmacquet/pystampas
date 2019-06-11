@@ -1,5 +1,3 @@
-
-
 ## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 20   # number of windows per job
 
@@ -8,9 +6,7 @@ SAVE_PREPROC   : true
 PREPROC_DIR    : preproc 
 
 ## ::: FRAMES PARAMETERS ::: ##
-FRAMES      : onthefly                 # onthefly | cache
-CACHEFILES  : [ cachefiles/H1.cache,   # only if cache frames option 
-                cachefiles/L1.cache ]
+
 SAMPLE_RATE : 4096.0
 
 ## ::: PARAMETERS SPACE ::: ##
@@ -19,13 +15,13 @@ FMIN    :   30.0
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
-OVERLAP : 0.0
+
 TIME_BUFFER      : 4.0   # [s]
 FREQUENCY_BUFFER : 10.0  # [Hz] 
 OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
 
 ## ::: MC ::: ##
-DO_MC   : false
+DO_MC   : false      # Use MC data or real data
 PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
 
 ## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
@@ -40,11 +36,11 @@ MMEDIAN:
   WINDOW : 9 # [Hz]
                 
 ## ::: FREQUENCY NOTCH ::: ##
-DO_FREQ_NOTCH : false
+DO_FREQ_NOTCH : false # (not implemented yet)
 FREQ_NOTCH    : [ params/freqs_H1.yml, 
                   params/freqs_L1.yml ]
 
 
 
 
-
+OVERLAP : 0.0   # overlap between windows - not necessary for preproc (keep 0.0)

@@ -342,11 +342,11 @@ def get_real_data(p, start, stop):
 
     # Get run configuration
     with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
-        run_config = yaml.load(f)
+        run_config = yaml.load(f, Loader=yaml.FullLoader)
 
 
     with open(os.getcwd() + '/' + 'analysis.yml') as f:
-        analysis = yaml.load(f)
+        analysis = yaml.load(f, Loader=yaml.FullLoader)
 
     run_config = run_config[analysis['RUN']]
 
