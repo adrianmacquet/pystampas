@@ -1,0 +1,52 @@
+
+
+
+## ::: MATFILES PARAMETERS ::: ##
+SAVE_PREPROC   : true    
+PREPROC_DIR    : preproc 
+
+SAMPLE_RATE : 4096.0
+
+## ::: FT-MAPS PARAMETERS ::: ##
+FMAX    : 2000.0
+FMIN    :   30.0 
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every DELTA_T
+
+
+TIME_BUFFER      : 4
+FREQUENCY_BUFFER : 10   
+OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
+
+## ::: MC ::: ##
+DO_MC   : true
+PSD_MODEL : [O2, O2] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
+DO_HP    : true
+HP_FREQ  : 22.0
+HP_ORDER : 6
+
+## ::: PSD ESTIMATION ::: ##
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null
+
+MMEDIAN:
+  WINDOW : 9 # [Hz]
+                
+## ::: FREQUENCY NOTCH ::: ##
+DO_FREQ_NOTCH : false
+FREQ_NOTCH    : [ params/freqs_H1.yml, 
+                  params/freqs_L1.yml ]
+
+
+## ::: INJECTION ::: ##
+DO_INJ : true
+INJ:
+  WVF      : adiA
+  ALPHA    : 1.0
+  RA       : random
+  DEC      : random
+  IOTA     : random
+  PSI      : random
+  START    : random

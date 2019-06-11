@@ -63,7 +63,7 @@ def new_injection(p):
     # Read parameters
     cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
     with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp)
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
     inj_file = cfg['WVF_FOLDER'] + '/' + p['INJ']['WVF'] + '.yml'
     with open(inj_file, 'r') as f:

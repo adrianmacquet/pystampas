@@ -138,7 +138,6 @@ class MResFTmap:
             grp.attrs['fmax'] = self.fmax
             grp.attrs['Nres'] = len(self.dt)
             grp.attrs['context'] = self.context
-            print('frf')
 
             for i in range(len(self.dt)):
                 dset = grp.create_dataset("ft-map "+ str(i), data=self.ftmaps[i].value)
@@ -269,6 +268,7 @@ class MResFTmap:
         return ft_map
 
 
+
 def value(spec, t, f):
 
     tt = t - spec.times.value
@@ -295,7 +295,7 @@ def preproc_for_one_window(det, start, stop, p):
     p : 'parameters'
         a parameters object
     Notes
-    ----------    with open(os.getcwd() + '/' + 'analysis.yml') as f:
+    ----------
 
     Start and end times do not take account of buffer.
     """

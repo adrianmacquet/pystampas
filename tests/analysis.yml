@@ -1,0 +1,9 @@
+# Analysis config file
+# syntax : yaml
+
+RUN : 03
+START : 1234567890
+STOP : 1234570000
+CALIBRATION : C00
+DET : [H1 , L1]
+SEGMENTS_FILE : segments/segments-H1L1.txt
