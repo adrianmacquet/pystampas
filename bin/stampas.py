@@ -1,4 +1,6 @@
-#!/home/amacquet/PyStampas/pystampas/env/bin/python3
+#!/usr/bin/env python
+
+######!/home/amacquet/PyStampas/pystampas/env/bin/python3
 
 import argparse
 from pystampas import project

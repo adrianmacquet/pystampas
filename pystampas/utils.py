@@ -44,7 +44,5 @@ def preproc_debug(start, stop, det):
         fname = 'preproc_' + str(start) + '-' + str(stop) + '-' + det + '.h5'
         maps.save(fname)
 
-    if p['PLOT_PREPROC'] == True:
-        maps.plot()
 
     return maps
