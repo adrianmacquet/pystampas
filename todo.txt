@@ -1,0 +1,44 @@
+Multi-Resolution issues :
+
+Needs to be done
+----------
+if H1 and L1 segments do not coincide, maps can be shifted by an amount of time which is not a multiple of all time resolutions, then pixels won't coincide during coherent analysis
+    ex : H1 segment starts at 119...000, L1 at 119...005 then H1 16s pixels will be [000 016], [016, 032]... and L1 [005, 021]...
+
+-> define an 'absolute' reference for windows starts to ensure this problem cannot appear
+ex : windows GPS start time must be a multiple of 16 (if max resolution is 16s)
+
+
+Improvement idea
+----------
+For now multi-resolution ft-maps are saved, ie : objects that contains several ft-maps of different resolution.
+However it may be more flexible to use one file per resolution, 
+ex : preproc has been done for resolutions [16, 8, 4, 2, 1, 0.5] are saved on disk but user only needs resolutions [4, 2, 1]
+
+
+
+Background :
+
+Needs to be done
+----------
+Cythonize burstegard (for now it takes ~60s for a 400s map of simulated data, and much longer if there is signal, lines or glitches)
+
+
+Add possibility to save all pixels of coherent triggers (not just basic infos such as snr, start, stop, fmin, fmax...)
+
+Improvement idea
+---------
+Currently stage 1 and stage 2 are separated : stage 1 is done on single detectors and clusters are saved, then are loaded during stage 2.
+It may be more natural to do them in a row.
+Drawback : stage1 will be done twice for each detector (H1 done for H1L1 and H1V1...)
+
+
+
+
+Preprocessing
+
+
+Stochtrack
+
+
+
