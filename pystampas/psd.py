@@ -10,7 +10,7 @@ import numpy as np
 
 def psd_estimation(fftgram, p):
     """Calls the PSD estimation method specified in the parameters.
-    
+
     Parameters
     ----------
     fftgram : 'Spectrogram'
@@ -18,27 +18,18 @@ def psd_estimation(fftgram, p):
     p : 'dict'
         A parameters object.
     """
-    
+
     method = p['PSD_ESTIMATION_METHOD']
-    if method == 'null' :        
+    if method == 'null' :
         return 1.0
     elif method == 'mmedian' :
-        return medianFilter(fftgram,p)
-    
+        return median_filter(fftgram[:],p['MMEDIAN']['WINDOW'])
 
-def medianFilter(fftgram, p):
-    """Evaluates the PSD by median filtering.
-    
-    Parameters
-    ----------
-    fftgram : 'Spectrogram'
-        A spectrogram object containing the primary FFT.
-    p : 'dict'
-        A parameters object.
+
+def median_filter(data, window):
+    """Evaluates the PSD by median filtering over frequency axis.
     """
-    
-    
-    win_size = p['MMEDIAN']['WINDOW']
-    psd = medfilt(np.abs(fftgram.value),(1,win_size))
+    win_size = window
+    psd = medfilt(np.abs(data),(1,win_size))
     return psd
-    
+

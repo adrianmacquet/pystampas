@@ -48,22 +48,22 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     N_pos = p['N_SKY_POSITION']
 
     if p['FIXED_SKY_POSITION'] == True:
-        ra = p['RA']
-        dec = p['DEC']
+        ra = np.array([p['RA']])
+        dec = np.array([p['DEC']])
     else:
         ra = np.random.random(N_pos) * 24
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
 
     snr_max = 0
-    p_lambda = 0
+    Lambda = np.NINF
 
     for r, d in zip(ra, dec):
         snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
-            p_lambda = l
+            Lambda = l
 
-    return Trigger(snr_max, p_lambda)
+    return snr_max, -np.log(np.abs(1-Lambda))
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
@@ -87,8 +87,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     Y1 = ftmap1.value
     Y2 = ftmap2.value
 
-    t = ftmap1.times
-    f = ftmap1.frequencies
+    t = ftmap1.times.value
+    f = ftmap1.frequencies.value
 
     # Compute the filter function Q using vectorially to avoid loops
     Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec) # Check result
@@ -96,10 +96,11 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
     Epsilon = 0.5 * (F1_p * F2_p + F1_x * F2_x)
-    phase = np.outer(f * Tau) #2d array
 
-    Q = (1 / Epsilon) * np.exp(2  * np.pi * phase * 1j) #Check result
+    Epsilon = np.diag(1/Epsilon)
+    phase = np.outer(Tau , f) #2d array
 
+    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j)) #Check result
 
     Y = np.real(Q*Y1*np.conj(Y2))
     P1 = np.abs(Y1)
@@ -112,9 +113,9 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
 
     snr = np.sum(Y)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
-    p_lambda = -np.log10(1-snr/(snr+remaining_power))
+    Lambda = snr/(snr+remaining_power)
 
-    return snr, p_lambda
+    return snr, Lambda
 
 
 def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):

@@ -22,20 +22,15 @@ pip3 install -r requirements.txt
 ```
 #### Set up environment variables
 
-The first line of the python executable *stampas* must specify the path to the python interpreter. If necessary modify it so that in points to the python interpreter in your virtual environment.
-
-```
-in stampas : #!path_to_virtualenv/bin/python3.6
-```
 
 To set up environment variables, either add the following in *.bachrc*
 
-
 ```
+export PYTHONPATH=$PYTHONPATH:path/to/pystampas
 export STAMPASDIR=path/to/pystampas
 export PATH=$PATH:path/to/pystampas/bin
 ```
-or source *init.sh* from the pystampas directory
+or source *init.sh* from the pystampas root directory
 ```
 source init.sh
 ```
@@ -44,18 +39,21 @@ source init.sh
 
 ### Create a new project
 
-There are two main types of project : single-detector and multi-detector.
+#### Standart project
+To create a new project you need to specify a name, the run and time boundaries, calibration and detector pair you want to analyze :
+```
+stampas --project $NAME $RUN $START $STOP $CALIBRATION $DET1 $DET2 
+```
+The program will create a directory for the project and copy default parameters and configuration files in it.
 
+#### Preprocessing project
 
-Single-detector projects should be used for PREPROC and STAGE1 steps, which are performed on single-interferometer data.
+Background estimation and zero-lag analysis require preprocessing files.
+
 ```
-stampas --project_single $NAME $RUN $START $STOP $CALIBRATION $DET 
+stampas --project_preproc $NAME $RUN $START $STOP $CALIBRATION $DET 
 ```
-Multi-detector projects are used for background and efficiency estimations, which require coherent analysis.
-```
-stampas --project_multi $NAME $RUN $START $STOP $CALIBRATION $DET 
-```
-In both cases the program will create a directory for the project and copy several useful files inside.
+
 
 #### Structure of the project directory
 + ***Analysis.yml*** : contains high-level information about the project : type, start, stop, detectors, calibration...

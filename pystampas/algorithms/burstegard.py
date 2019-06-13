@@ -7,7 +7,10 @@ Created on Thu May 23 13:38:17 2019
 """
 import numpy as np
 
-from pystampas.cluster import PixelMap, Cluster
+from pystampas.cluster import Cluster
+from pystampas.preproc import MResFTmap
+
+seed = np.dtype([('t','float64'), ('f','float64'),('dt','float64'),('df','float64'),('v','complex128')])
 
 
 def select_pixels_above_threshold(mresftmap, thr):
@@ -30,23 +33,32 @@ def select_pixels_above_threshold(mresftmap, thr):
     ----------
     Tested OK
     """
-    pixs = np.empty(0)
+    t = np.empty(0)
+    f = np.empty(0)
+    dt = np.empty(0)
+    df = np.empty(0)
+    v = np.empty(0, dtype=complex)
 
     for ftmap in mresftmap.ftmaps:
         data = ftmap.value
         good_x, good_y = np.where(np.abs(data) > thr)
 
-        starts = ftmap.times[good_x].value
-        fmins = ftmap.frequencies[good_y].value
-        v = ftmap[good_x,good_y].value
+        t = np.hstack((t, ftmap.times[good_x].value))
+        f = np.hstack((f, ftmap.frequencies[good_y].value))
+        v = np.hstack((v,ftmap[good_x,good_y].value))
+        dt = np.hstack((dt, np.full(len(good_x), ftmap.dt.value)))
+        df = np.hstack((df, np.full(len(good_x), ftmap.df.value)))
 
-        pix = PixelMap(starts, fmins, ftmap.dt.value, ftmap.df.value,v)
-        pixs = np.append(pixs, pix)
-
-    good_pixels = PixelMap.concatenate(pixs)
+    good_pixels = np.zeros(len(t), dtype=seed)
+    good_pixels['t'] = t
+    good_pixels['f'] = f
+    good_pixels['dt'] = dt
+    good_pixels['df'] = df
+    good_pixels['v'] = v
 
 
     return good_pixels
+
 
 def burstegard(mres_ftmap, thr, r, min_pix):
 
@@ -59,34 +71,30 @@ def burstegard(mres_ftmap, thr, r, min_pix):
 
     # Select pixels above threshold
     seeds = select_pixels_above_threshold(mres_ftmap, thr) # PixelMap
-    lseed = len(seeds.t)
 
-    # Loop over seeds
-    while len(seeds.t) > min_pix:
+
+    # Loop over seed
+    while len(seeds) > min_pix:
+        if len(seeds) % 1000 == 0:
+            print(str(len(seeds)) + 'remaining')
 
         # Take the first pixel in the list as seed for a potential cluster
         i_current_seed = 0
-        candidate_cluster = seeds.select(np.array([0])) # PixelMap
-        seeds.delete(0)
-
-        count +=1
-        print('Burstegard is running, seed number ' + str(count) + ' / ' + str(lseed))
+        candidate_cluster = np.array([seeds[0]])
+        seeds = np.delete(seeds, 0, axis=0)
 
         # Try to cluster other seeds to that potential cluster
-        while i_current_seed < len(candidate_cluster.t):
-            current_seed = candidate_cluster.select_pixel(i_current_seed) # Pixel
-
+        while i_current_seed < len(candidate_cluster):
+            current_seed = candidate_cluster[i_current_seed]
             i, seeds_in_range = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r) # PixelMap
-            candidate_cluster.append(seeds_in_range)
-            seeds.delete(i)
-
+            candidate_cluster = np.hstack((candidate_cluster, seeds_in_range))
+            seeds = np.delete(seeds, i)
             i_current_seed += 1 # Go to next seed in the potential cluster
+
         # No more seeds to add to that cluster :
-        print(len(candidate_cluster.t))
-        if len(candidate_cluster.t) >= min_pix:
+        if len(candidate_cluster) >= min_pix:
             cluster = Cluster(candidate_cluster)
             clusters = np.append(clusters, cluster)
-
     return clusters
 
 def distance(pix1, pix2, x_metric, y_metric):
@@ -96,18 +104,22 @@ def distance(pix1, pix2, x_metric, y_metric):
 
 
 def cluster_around_seed(pixel, pixelmap, x_metric, y_metric, radius):
+        # 1 ms
+        t = pixel[0]
+        f = pixel[1]
 
-        t = pixel.t
-        f = pixel.f
-
-        t_dist = np.abs(pixelmap.t - t)/x_metric
-        f_dist = np.abs(pixelmap.f - f)/y_metric
+        t_dist = np.abs(pixelmap['t'] - t) / x_metric
+        f_dist = np.abs(pixelmap['f'] - f) / y_metric
         dist = np.sqrt(t_dist**2 + f_dist **2)
 
         mask = np.where(dist <= radius)
-        pixs_in_range = pixelmap.select(mask[0])
+        pixs_in_range = pixelmap[mask]
+
 
         return mask, pixs_in_range
+
+filename = '/home/amacquet/PyStampas/pystampas/tests/preproc.h5'
+maps = MResFTmap.load(filename)
 
 
 

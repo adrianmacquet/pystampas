@@ -463,12 +463,16 @@ def increase_resolution(ft_map, new_dt, new_df):
 
 
 
+def random_ftmap():
 
+    with open('/home/amacquet/PyStampas/pystampas/params/preproc.yml') as f:
+        p = yaml.load(f, Loader=yaml.FullLoader)
+    p['DO_MC'] == True
+    f = MResFTmap(start=400, stop=800, params=p)
+    tsd = f.get_data(p,'H1')
+    f.build(p,tsd)
 
-
-
-
-
+    return f
 
 
 
