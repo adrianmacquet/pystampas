@@ -170,6 +170,9 @@ class MResFTmap:
                 max_value = v
         return max_value
 
+    def notch_frequencies(self, freqs):
+        for ft_map in self.ftmaps:
+            notch_frequency_segment(ft_map, freqs, fill_value = 1000)
 
     @classmethod
     def load(cls, filename):
@@ -474,11 +477,13 @@ def random_ftmap():
 
     return f
 
+def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
 
+    i_start = int(np.floor((freqs[0] - specgram.f0.value) / specgram.df.value))
+    i_stop = int(np.ceil((freqs[1] - specgram.f0.value) / specgram.df.value))
+    i_notch = np.arange(i_start, i_stop, 1, dtype=int)
 
-
-
-
+    specgram[:, i_notch] = fill_value
 
 
 

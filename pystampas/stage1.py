@@ -8,6 +8,8 @@ Created on Mon May 20 11:15:34 2019
 
 import os
 
+import numpy as np
+
 from pystampas.loader import load_preproc
 from pystampas.algorithms import burstegard as b
 
@@ -30,6 +32,14 @@ def stage1_for_one_window(det, start, stop, p):
 
     # Load preproc
     preproc = load_preproc(p['PREPROC_DIR'], det, start, stop)
+
+    # Notch freauencies if requested
+
+    freq_file = os.getcwd() + '/' + p['FREQ_NOTCH_FILE']
+    freqs_to_notch = np.loadtxt(freq_file)
+
+    for freq_segment in freqs_to_notch:
+        preproc.notch_frequencies(freq_segment)
 
     # Frequency notch
     if p['DO_FREQUENCY_NOTCH'] == True:

@@ -13,20 +13,21 @@ from pystampas.cluster import Cluster
 from pystampas.loader import load_cluster, load_preproc
 from pystampas.detectors import Detector
 
-class Trigger(Cluster):
-    def __init__(self, snr, p_lambda):
-        self.snr = snr
-        self.p_lambda = p_lambda
+#class Trigger(Cluster):
+#    def __init__(self, snr, p_lambda):
+#        self.snr = snr
+#        self.p_lambda = p_lambda
+#
+#    def save(self, fname):
+#        hickle.dump(self, fname)
+#
+#    @classmethod
+#    def load(cls, fname):
+#        cl = hickle.load(fname)
+#        return cl
 
-    def save(self, fname):
-        hickle.dump(self, fname)
 
-    @classmethod
-    def load(cls, fname):
-        cl = hickle.load(fname)
-        return cl
-
-
+# TESTED OK
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
@@ -41,7 +42,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     det2 : 'Detector'
         Detector with which the coherence will be computed
     p : 'dict'
-        Parameters dictionnary.
+        Parameters
 
     """
 
@@ -65,6 +66,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
 
     return snr_max, -np.log(np.abs(1-Lambda))
 
+# TESTED OK
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
@@ -90,7 +92,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
 
-    # Compute the filter function Q using vectorially to avoid loops
+    # Compute the filter function Q
     Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec) # Check result
     F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
     F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
