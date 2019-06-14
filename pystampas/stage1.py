@@ -53,7 +53,7 @@ def stage1_for_one_window(det, start, stop, p):
         radius = p['BURSTEGARD']['R']
         min_pix = p['BURSTEGARD']['MIN_PIX']
 
-        clusters = b.burstegard(preproc, thr, radius, min_pix)
+        clusters = b.burstegard_dummy(preproc, thr, radius, min_pix)
 
     # Save clusters
 

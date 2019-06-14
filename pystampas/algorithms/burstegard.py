@@ -75,8 +75,7 @@ def burstegard(mres_ftmap, thr, r, min_pix):
 
     # Loop over seed
     while len(seeds) > min_pix:
-        if len(seeds) % 1000 == 0:
-            print(str(len(seeds)) + 'remaining')
+
 
         # Take the first pixel in the list as seed for a potential cluster
         i_current_seed = 0
@@ -104,35 +103,41 @@ def distance(pix1, pix2, x_metric, y_metric):
 
 
 def cluster_around_seed(pixel, pixelmap, x_metric, y_metric, radius):
-        # 1 ms
-        t = pixel[0]
-        f = pixel[1]
+    # 1 ms
+    t = pixel[0]
+    f = pixel[1]
 
-        t_dist = np.abs(pixelmap['t'] - t) / x_metric
-        f_dist = np.abs(pixelmap['f'] - f) / y_metric
-        dist = np.sqrt(t_dist**2 + f_dist **2)
+    t_dist = np.abs(pixelmap['t'] - t) / x_metric
+    f_dist = np.abs(pixelmap['f'] - f) / y_metric
+    dist = np.sqrt(t_dist**2 + f_dist **2)
 
-        mask = np.where(dist <= radius)
-        pixs_in_range = pixelmap[mask]
+    mask = np.where(dist <= radius)
+    pixs_in_range = pixelmap[mask]
 
 
-        return mask, pixs_in_range
+    return mask, pixs_in_range
+
 
 filename = '/home/amacquet/PyStampas/pystampas/tests/preproc.h5'
 maps = MResFTmap.load(filename)
 
 
+def burstegard_dummy(mres_ftmap, thr, r, min_pix):
 
+    # Select pixels above threshold
+    seeds = select_pixels_above_threshold(mres_ftmap, thr) # PixelMap
+    N = len(seeds)
 
+    cl_1 = np.random.randint(0, N - 1, 100)
+    cl_1 = np.random.randint(0, N - 1, 150)
+    cl_1 = np.random.randint(0, N - 1, 200)
 
+    cluster_1 = Cluster(seeds[cl_1])
+    cluster_2 = Cluster(seeds[cl_1])
+    cluster_3 = Cluster(seeds[cl_1])
 
-
-
-
-
-
-
-
+    clusters = np.array([cluster_1, cluster_2, cluster_3])
+    return clusters
 
 
 

@@ -6,7 +6,6 @@ Created on Mon May 20 11:49:36 2019
 @author: amacquet
 """
 import numpy as np
-import hickle
 import os
 
 from pystampas.cluster import Cluster
@@ -139,14 +138,16 @@ def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
-    triggers = np.empty(0)
-
+    snrs = np.empty(0)
+    lambdas = np.empty(0)
     # Load clusters from det1 - Loop over clusters
     clusters = load_cluster(p['CLUSTER_DIR'], det1, start, stop)
 
+
+
     for cl in clusters:
         # Reconstruct ft-map for that cluster
-        ft_map1 = cl.reconsruct_ftmap()
+        ft_map1 = cl.reconstruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
         preproc2 = load_preproc(p['PREPROC_DIR'], det2, cl.start + offset, cl.stop + offset)
@@ -154,20 +155,23 @@ def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
         ft_map2.crop_frequencies(cl.fmin, cl.fmax)
 
         # Build coherent trigger from cluster
-        trig = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
-        triggers = np.append(trig)
+        snr, l = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
+        snrs = np.append(snrs, snr)
+        lambdas = np.append(lambdas, l)
 
     # Save triggers
     if p['SAVE_TRIGGER'] == True:
-        for tr in triggers:
-            folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
-            fname = folder + '/' + det1 + det2 + '-CLUSTER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
-            if not os.path.exists(folder):
-                os.makedirs(folder)
+#        for tr in triggers:
+#            folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
+#            fname = folder + '/' + det1 + det2 + '-CLUSTER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
+#            if not os.path.exists(folder):
+#                os.makedirs(folder)
 
-            tr.save(fname)
-
-
+            #tr.save(fname)
+        data = np.column_stack((snrs, lambdas))
+        folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
+        name = folder + '/' + det1 + det2 + '-TRIGGERS-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.txt'
+        np.savetxt(name, data)
 
 
 

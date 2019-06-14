@@ -7,10 +7,13 @@ Created on Fri May 10 10:34:24 2019
 """
 
 import numpy as np
+
+from gwpy.spectrogram import Spectrogram
+
 from pystampas.preproc import MResFTmap
 from pystampas.cluster import Cluster
 
-def load_preproc(preproc_dir, det, start, stop):
+def load_preproc(preproc_dir, det, start, stop, delta_t):
     """
     Parameters
     ---------
@@ -27,8 +30,12 @@ def load_preproc(preproc_dir, det, start, stop):
         Multi-resolution ft-map with boundaries [start stop]
     """
 
-    if (stop - start) > 2000:
-        print('WARNING : load_preproc is loading more than 2000s of data all at once.')
+    dt_max = int(np.max(delta_t))
+    start = start - start % dt_max
+    stop = stop  - stop % dt_max + dt_max
+
+    print('Borders of the map have been modified to ensure pixel correspondance')
+
 
     # Find good folders
     # NAMING FORMAT
@@ -71,7 +78,7 @@ def load_preproc(preproc_dir, det, start, stop):
 
 def load_cluster(cluster_dir, det, start, stop):
 
-    print('Load clusters for ' + det + ' [' + start + ' ' + stop +']')
+    print('Load clusters for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
 
     clusters = np.empty(0)
 
@@ -111,7 +118,61 @@ def load_cluster(cluster_dir, det, start, stop):
     return clusters
 
 
+def load_preproc2(preproc_dir, det, start, stop , delta_t, delta_f):
+    """
+    Loads a gwpy Spectrogram object (single-resolution ft-map)
+    """
 
+    ft_maps = np.zeros(len(delta_t), dtype=Spectrogram)
+    folder = preproc_dir + '/' + det
+
+    # Readjust start and stop to ensure no pixel is cut
+
+    dt_max = int(np.max(delta_t))
+    new_start = start - start % dt_max
+    new_stop = stop  - stop % dt_max + dt_max
+
+    print('Borders of the map have been modified to ensure pixel correspondance')
+
+    # Get good directories
+    start_dir = new_start // 10000
+    stop_dir = new_stop // 10000
+    dir_times = np.arange(start_dir, stop_dir + 1, 1)
+    dirs = []
+
+
+    for i in range(len(delta_t)):
+
+        for t in dir_times:
+            path = preproc_dir + '/' + det + '/' + 'RES-' + delta_t[i] + 's-' + delta_f[i] + 'Hz/' + '{:6.0f}'.format(t)
+            dirs.append(path)
+
+        files = []
+        ftmaps = []
+        for folder in dirs:
+            # 'windows.txt' contains the list of windows [start stop] that are stored in the directory
+            # We could use regular expressions instead
+            wins = np.loadtxt(folder + '/windows.txt')
+            good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
+
+            # ex : preproc/H1/RES-1s-1Hz/123456/PREPROC-H1-1s-1Hz-1234560000-1234560400.h5
+            for wstart, wstop in zip(good_wins[:,0], good_wins[:,1]):
+                fname = folder + '/PREPROC-' + det + delta_t[i] + 's-' + delta_f[i] + 'Hz-' + '{:10.0f}'.format(wstart) + '-' + '{:.0f}'.format(wstop) + '.h5'
+                files.append(fname)
+
+        # Open files
+        ft_map = Spectrogram.read(files[0], path='ABSOLUTE')
+
+        for f in files[1:]:
+            ftmap = Spectrogram.read(f, path='ABSOLUTE')
+            ft_map = ft_map.append(ft_map, ftmap)
+
+        ft_map = ft_map.crop(start=new_start, end=new_stop)
+        ft_maps[i] = ft_map
+
+    final_ftmap = MResFTmap.concatenate(ft_maps)
+
+    return final_ftmap
 
 
 

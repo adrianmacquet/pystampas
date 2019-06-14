@@ -260,8 +260,11 @@ class MResFTmap:
         if self.context == True:
             delta_t = delta_t / 2
 
-        data_cube = np.empty(0)
+
+
+        data_cube = np.zeros((len(self.dt), int(400/delta_t), int(1970 / delta_f)))
         for i in range(len(self.dt)):
+            print(self.ftmaps[i])
             data_cube[i] = increase_resolution(self.ftmaps[i], delta_t, delta_f)
 
         final_data = np.max(data_cube, axis=0)
@@ -462,7 +465,7 @@ def increase_resolution(ft_map, new_dt, new_df):
 
     new_ftmap = Spectrogram(new_data, t0=ft_map.t0, dt=new_dt, f0=ft_map.f0, df=new_df)
 
-    return new_ftmap
+    return new_data
 
 
 
