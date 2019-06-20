@@ -1,37 +1,40 @@
-#
-# CONFIG FILE
-#
 
-DIRECTORIES :   # List of all subdirectories that are created when a project is initialized
+## ::: PROJECT DIRECTORY STRUCTURE ::: ##
+
+# Subdirectories of a project directory
+DIRECTORIES :   
   PARAMS_DIR: params
   LOG_DIR: logs
   REPORT_DIR: report
   DAG_DIR: dag
   SEGMENTS_DIR: segments
-  CACHEFILES_DIR: cachefiles
 
-PARAMS_FILES : # Default params file that are copied into the PARAMS_DIR of a project
+# Default parameters files and frequency notch files - copied into the params subdirectory
+PARAMS_FILES :
   PREPROC : preproc.yml
-  STAGE1  : stage1.yml
   BKG     : bkg.yml
   INJ     : inj.yml
 
 FREQUENCY_NOTCH :
-  H1 : freqs_H1.yml
-  L1 : freqs_L1.yml
-#  V1 : freqs_V1.yml
+  H1 : freqs_H1.txt
+  L1 : freqs_L1.txt
+  V1 : freqs_V1.txt
 
+# Condor sub files - copied into the dag directory
 SUB_FILES :
   PREPROC : stamp_as_preproc.sub
-  STAGE1  : stamp_as_stage1.sub
   INJ     : stamp_as_inj.sub
   BKG     : stamp_as_bkg.sub
 
-RUN_FILE: run.yml
+## ::: LOCATION OF IMPORTANT FILES ::: ##
 
-DICTIONARY: dic.yml
+RUN_FILE : run.yml
+IFO_FILE : ifo.yml
+PSD_FILES:
+  H1: f
+  L1: f
+  V1: f
+
 WVF_FOLDER: /home/amacquet/PyStampas/waveforms  #/home/adrian.macquet/pystampas/waveforms 
 
-ANALYSIS_FILE: analysis.yml
-META_FILE: META
 

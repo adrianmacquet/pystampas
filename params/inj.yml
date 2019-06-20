@@ -1,63 +1,77 @@
+## ::: ANALYSIS PARAMETERS ::: ##
+START : 1238198418
+STOP  : 1238284818
+CALIB : C00
+DET   : [H1 , L1]
 
 ## ::: DAG PARAMETERS ::: ##
-
-JOB_SIZE : 20
-OVERLAP : 200.0 # Overlap between windows
+JOB_SIZE : 10  # Number of injections per job
+MAP_DUR  : 400 
+OVERLAP  : 200 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
-
-DO_MC : false
-PSD_MODEL : [psd/O2_H1.dat , psd/O2_L1.dat] # only for simulated data
-
-FMIN    : 30.0 
-FMAX    : 2000.0
-DELTA_F : [0.0625, 0.125, 0.25, 0.5, 1.0, 2.0]
-DELTA_T : [16.0, 8.0, 4.0, 2.0, 1.0, 0.5]
-MAP_DUR : 400.0 
-
-OVERLAP_SEGMENTS : 200.0
-
-
-TIME_BUFFER : 4 # [pixels]
-FREQUENCY_BUFFER : 20
-
-# Frames
-FRAMES      : onthefly                 # onthefly | cache
-CACHEFILES  : [cachefiles/H1.cache, cachefiles/L1.cache]
 SAMPLE_RATE : 4096.0
 
-# High pass filter
+## ::: PARAMETERS SPACE ::: ##
+FMAX    : 2000.0
+FMIN    :   30.0 
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
+
+TIME_BUFFER      : 4.0  # [s]
+FREQUENCY_BUFFER : 10.0  # [Hz] 
+OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
+
+## ::: MC ::: ##
+DO_MC   : true       # Use MC data or real data
+PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
+
+## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
 DO_HP    : true
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
-# PSD estimation
-PSD_ESTIMATION_METHODS : mmedian # fit | mmedian | mean | null
-
-PSD_FIT:
-  FUNCTION : pr2o4o # aLIGO, mp30, mp4o, p8o, pr2o4o, pr2o5o
-  ITER     : 1000
-  COEFFS   : []
+## ::: PSD ESTIMATION ::: ##
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 
 MMEDIAN:
-  WINDOW : 20.0 # [Hz]
+  WINDOW : 9 # [Hz]
+                
+SAVE_PREPROC   : false    
+PREPROC_DIR    : preproc 
 
-MEAN:
-  SEGMENT_SIZE : 8.0 # [Hz]
-
-# Frequency notch
+## ::: STAGE 1 PARAMETERS ::: ##
 DO_FREQ_NOTCH : false
-FREQ_NOTCH    : [ params/freqs_H1.yml, 
-                  params/freqs_L1.yml ]
+FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
 
-SAVE_PREPROC : true
-PREPROC_DIR  : preproc
+CLUSTERING_ALGORITHM : burstegard
 
+BURSTEGARD :
+  MIN_PIXEL : 80
+  RADIUS : 2
+  THR : 2.0
+
+SAVE_CLUSTER : true    # save clusters on the disk
+CLUSTERS_DIR : stage1  
+
+## ::: STAGE 2 PARAMETERS::: ##
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+
+OFFSET : 200
+
+SAVE_TRIGGER          : true    # Save basic caracteristics of triggers (sufficient to compute FAR and efficiency)
+SAVE_TRIGGER_EXTENDED : false   # Save all pixels of triggers
+TRIGGER_DIR           : stage2 
 
 ## ::: INJECTION PARAMETERS ::: ##
 DO_INJ : true
+WVF_FOLDER: /home/amacquet/PyStampas/waveforms
 INJ:
-  FILES  : [adiA.yml]
+  WVF  : [adiA, adiB]
   ALPHAS : [0.001     , 0.00163789, 0.0026827 , 0.00439397, 0.00719686, 0.01178769, 0.01930698, 0.03162278, 0.05179475, 0.08483429, 0.13894955, 0.22758459, 0.37275937, 0.61054023, 1. ]
   N_INJ  : 50     # Number of injections per alpha factor and waveform
   RA     : random    # random or a number 
@@ -65,22 +79,5 @@ INJ:
   IOTA   : random    # random or a number 
   PSI    : random    # random or a number
  
-## ::: STAGE 1 PARAMETERS ::: ##
-
-ALGORITHM : burstegard
-
-BURSTEGARD:
-  THR     : 2.0
-  R       : 3
-  MIN_PIX : 80 
-
-## ::: STAGE 2 PARAMETERS ::: ##
-
-
-N_SKY_POSITION : 100 # number of sky position to test
-RA  : random
-DEC : random
-
-## ::: SAVING PARAMETERS ::: ##
 
 

@@ -5,8 +5,10 @@
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
-from pystampas import runtime
-from pystampas import utils
+#from pystampas import runtime
+#from pystampas import utils
+
+print('STAMPAS')
 
 def parse_command_line():
 
@@ -34,7 +36,7 @@ def parse_command_line():
     # Jobs
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
     group.add_argument("--dag_stage1_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="stage1 job")
-    group.add_argument("--dag_bkg_job", nargs=3, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
+    group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
     group.add_argument("--dag_inj_job", nargs=4, metavar=('<waveform>','<alpha>','<istart>','<istop>'), help="injection job")
 
 
@@ -50,7 +52,7 @@ args = parse_command_line()
 if args.project_preproc:
 
     print("Creating preproc project : " + args.project_preproc[0] + '\n')
-    project.new_preproc_project(args.project_preproc[0],args.project_preproc[1],args.project_preproc[2],args.project_preproc[3],args.project_preproc[4], args.project_preproc[5])
+    project.new_project(args.project_preproc[0],args.project_preproc[1],args.project_preproc[2],args.project_preproc[3],args.project_preproc[4], args.project_preproc[5], preproc=True)
     print('Project created.')
 
 if args.project:
@@ -109,10 +111,9 @@ if args.dag_stage1_job:
 
 if args.dag_bkg_job:
 
-    lag = int(args.dag_bkg_job[0])
-    wstart = int(args.dag_bkg_job[1])
-    wstop = int(args.dag_bkg_job[2])
-    jobs.dag_bkg_job(lag,wstart,wstop)
+    wstart = int(args.dag_bkg_job[2])
+    wstop = int(args.dag_bkg_job[3])
+    jobs.dag_bkg_job(args.dag_bkg_job[0], args.dag_bkg_job[1], wstart,wstop)
 
 if args.dag_inj_job:
 

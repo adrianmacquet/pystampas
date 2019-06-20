@@ -8,12 +8,11 @@ Created on Thu May 23 13:38:17 2019
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import MResFTmap
 
 seed = np.dtype([('t','float64'), ('f','float64'),('dt','float64'),('df','float64'),('v','complex128')])
 
 
-def select_pixels_above_threshold(mresftmap, thr):
+def select_pixels_above_threshold(ft_maps, thr):
     """Selects all pixels from a multi-resolution ft-map with an absolute value
     above a threshold.
 
@@ -39,7 +38,7 @@ def select_pixels_above_threshold(mresftmap, thr):
     df = np.empty(0)
     v = np.empty(0, dtype=complex)
 
-    for ftmap in mresftmap.ftmaps:
+    for ftmap in ft_maps:
         data = ftmap.value
         good_x, good_y = np.where(np.abs(data) > thr)
 
@@ -118,14 +117,11 @@ def cluster_around_seed(pixel, pixelmap, x_metric, y_metric, radius):
     return mask, pixs_in_range
 
 
-filename = '/home/amacquet/PyStampas/pystampas/tests/preproc.h5'
-maps = MResFTmap.load(filename)
 
-
-def burstegard_dummy(mres_ftmap, thr, r, min_pix):
+def burstegard_dummy(ft_maps, thr, r, min_pix):
 
     # Select pixels above threshold
-    seeds = select_pixels_above_threshold(mres_ftmap, thr) # PixelMap
+    seeds = select_pixels_above_threshold(ft_maps, thr) # PixelMap
     N = len(seeds)
 
     cl_1 = np.random.randint(0, N - 1, 100)
@@ -138,6 +134,20 @@ def burstegard_dummy(mres_ftmap, thr, r, min_pix):
 
     clusters = np.array([cluster_1, cluster_2, cluster_3])
     return clusters
+
+
+from gwpy.timeseries import TimeSeries
+
+data = np.random.normal(size=4096 * 60)
+tsd = TimeSeries(data, t0 = 100.0, sample_rate = 4096)
+ft_gram = tsd.spectrogram2(1.0, overlap=0.5)
+ft_gram2 = tsd.fftgram(1.0, overlap=0.5)
+
+
+
+
+
+
 
 
 

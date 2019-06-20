@@ -8,25 +8,11 @@ Created on Mon May 20 11:49:36 2019
 import numpy as np
 import os
 
+import pystampas.preproc as preproc
 from pystampas.cluster import Cluster
-from pystampas.loader import load_cluster, load_preproc
+from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
-#class Trigger(Cluster):
-#    def __init__(self, snr, p_lambda):
-#        self.snr = snr
-#        self.p_lambda = p_lambda
-#
-#    def save(self, fname):
-#        hickle.dump(self, fname)
-#
-#    @classmethod
-#    def load(cls, fname):
-#        cl = hickle.load(fname)
-#        return cl
-
-
-# TESTED OK
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
@@ -56,8 +42,10 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
 
     snr_max = 0
     Lambda = np.NINF
-
+    i=0
     for r, d in zip(ra, dec):
+        i+=1
+        print(i)
         snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
@@ -102,7 +90,6 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     phase = np.outer(Tau , f) #2d array
 
     Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j)) #Check result
-
     Y = np.real(Q*Y1*np.conj(Y2))
     P1 = np.abs(Y1)
 
@@ -119,59 +106,32 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     return snr, Lambda
 
 
-def stage2_for_one_window(start, stop, p, det1, det2, offset = 0):
-    """Performs stage2 (coherent analysis) for one window and one detector pair.
-
-    Parameters
-    ----------
-    start : 'float'
-        start time
-    stop : 'float'
-        end time
-    offset : 'float'
-        offset time between the two detectors
-    p : 'dict'
-        parameters
-    """
-    print('Stage 2 for window [' + str(start) + ' ' + str(stop) + ']')
+def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
+    """Performs stage2 (coherent analysis) for one window and one detector pair."""
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
     snrs = np.empty(0)
     lambdas = np.empty(0)
-    # Load clusters from det1 - Loop over clusters
-    clusters = load_cluster(p['CLUSTER_DIR'], det1, start, stop)
 
-
-
+    # Perform coherent analysis for each cluster
     for cl in clusters:
         # Reconstruct ft-map for that cluster
         ft_map1 = cl.reconstruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-        preproc2 = load_preproc(p['PREPROC_DIR'], det2, cl.start + offset, cl.stop + offset)
-        ft_map2 = preproc2.cat_map()
-        ft_map2.crop_frequencies(cl.fmin, cl.fmax)
-
+        preproc2 = load_preproc(det2, cl.start + offset, cl.stop + offset, p)
+        ft_map2 = preproc.concatenate_ftmaps(preproc2)
+        ft_map2 = ft_map2.crop(start=cl.start, end=cl.stop)
+        ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
+        print(ft_map2.yspan)
         # Build coherent trigger from cluster
         snr, l = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         snrs = np.append(snrs, snr)
         lambdas = np.append(lambdas, l)
 
-    # Save triggers
-    if p['SAVE_TRIGGER'] == True:
-#        for tr in triggers:
-#            folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
-#            fname = folder + '/' + det1 + det2 + '-CLUSTER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
-#            if not os.path.exists(folder):
-#                os.makedirs(folder)
-
-            #tr.save(fname)
-        data = np.column_stack((snrs, lambdas))
-        folder = p['TRIGGER_DIR'] + '/' + det1 + det2 + '/' + det1 + det2 + '-STAGE2-' + '{:6.0f}'.format(start//10000)
-        name = folder + '/' + det1 + det2 + '-TRIGGERS-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.txt'
-        np.savetxt(name, data)
+    print(snrs, lambdas)
 
 
 

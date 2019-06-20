@@ -9,76 +9,72 @@ Created on Wed Apr 10 13:57:13 2019
 import numpy as np
 
 
-def windows_from_segments(seg_file, win_file, p , start = np.NINF, stop = np.inf):
-    """
-    Builds a windows file from a segments file.
-    Parameters 
-    ----------
-    seg_file : 'str'
-        segments file 
-    win_file : 'str' 
-        windows file
-    p : 'dict'
-        a parameters dictionnary
-    start : 'float', optional
-    
-    stop : 'float', optional
-    """
+def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0):
+
+    dt_max = np.max(p['DELTA_T'])
+    buffer = dt_max * p['TIME_BUFFER']
+
     # Read segments file
     try:
         segments = np.loadtxt(seg_file)
     except OSError:
         print('Warning : no segments file found. Will assume continuous data.')
-        segments = np.array([[start, stop]])
+        segments = np.array([[start - buffer, stop + buffer]])
+
+
     # Divide segments into windows
     win_starts = []
     win_stops = []
     for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
-        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], p["OVERLAP"])
+        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], buffer=buffer, dt_max=dt_max, overlap=overlap)
         win_starts = np.append(win_starts, starts)
         win_stops = np.append(win_stops, stops)
-    
+
     windows = np.column_stack((win_starts, win_stops))
-    
+
     # Select windows that overlap [start stop]
     mask = np.where((win_starts >= start) & (win_stops <= stop))
     windows = windows[mask]
     np.savetxt(win_file, windows, fmt = "%10.0f")
-    
+
     return windows
-    
-def divide_segment(seg_start, seg_stop, map_duration, overlap):
+
+def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, overlap=0.0):
     """
     Divides a segment [seg_start seg_stop] into windows of duration map_duration. Manages overlap.
+    - Buffer
+    - %
     """
-    win_start = seg_start
-    win_stop = min(seg_start + map_duration, seg_stop)
+    start = seg_start + buffer
+    start = np.ceil(start / dt_max) * dt_max
+    win_start = start
+    win_stop = min(start + map_duration, seg_stop)
     starts = []
     stops = []
     if win_stop == seg_stop:
         return starts, stops
-       
+
     while win_stop <= seg_stop:
         starts = np.append(starts,win_start)
         stops = np.append(stops,win_stop)
-        
+
         win_start = win_stop - overlap
         win_stop = win_start + map_duration
-        
+
     return starts, stops
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
