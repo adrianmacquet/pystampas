@@ -13,27 +13,17 @@ from itertools import permutations
 
 import numpy as np
 
-
+from pystampas.params import read_params
 from pystampas.windows import windows_from_segments
-#from pystampas import injections as inj
+from pystampas import injections as inj
 
 def dag_preproc():
-    """Creates a PREPROC dag file and the windows file associated."""
+    """Sets up a preproc dag."""
 
-    # Read parameters
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.FullLoader)
+    print('Creating preproc dag... \n')
+    # Read and check parameters
+    cfg, analysis, p = read_params('preproc')
 
-    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
-    with open(params_file, 'r') as f :
-        p = yaml.load(f, Loader=yaml.FullLoader)
-
-    analysis_file = os.getcwd() + '/analysis.yml'
-    with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.FullLoader)
-
-    #TODO add a check params options that verify if all parameters are properly set
     det = analysis['DET']
 
     # Create windows file from segments
@@ -42,7 +32,7 @@ def dag_preproc():
     wins = windows_from_segments(segments_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
     N_win = len(wins)
 
-    print('Windows file created : ' + win_file + '.\n' + str(len(wins)) + ' window(s) to preprocess.')
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     jobId = 1
@@ -65,24 +55,13 @@ def dag_preproc():
             jobId = jobId + 1
             wstart = wstop + 1
 
-    print('Dag file created : ' + dag_file + '.\nDag contains ' + str(jobId) + ' jobs.')
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 def dag_bkg():
-    """Creates the background dag and windows file.
-    """
+    """Sets up a background dag."""
 
     # Read parameters
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.FullLoader)
-
-    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['BKG']
-    with open(params_file, 'r') as f :
-        p = yaml.load(f, Loader=yaml.FullLoader)
-
-    analysis_file = os.getcwd() + '/analysis.yml'
-    with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.FullLoader)
+    cfg, analysis, p = read_params('background')
 
     dets = analysis['DET']
 
@@ -93,9 +72,9 @@ def dag_bkg():
     wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
     N_win = len(wins)
 
-    print('Windows file created : ' + win_file + '.\n' + str(len(wins)) + ' window(s) to process.')
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
 
-    # Create and write the dag file : 1 job = JOB_SIZE windows to process
+    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     jobId = 1
     dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_bkg.dag'
     with open(dag_file,'w') as f:
@@ -118,48 +97,34 @@ def dag_bkg():
                 jobId = jobId + 1
                 wstart = wstop + 1
 
-    print('BKG dag file created : ' + dag_file + '.\nDag contains ' + str(jobId) + ' jobs.')
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
-def dag_inj(waveform):
-    """Creates the injections dag file."""
+
+
+def dag_inj():
+    """Sets up an injection dag"""
 
     # Read parameters
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp)
+    cfg, analysis, p = read_params('injections')
 
-    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['INJ']
-    print(params_file)
-    with open(params_file, 'r') as f :
-        p = yaml.load(f)
-
-    analysis_file = os.getcwd() + '/' + cfg['ANALYSIS_FILE']
-    with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.FullLoader)
-
-    inj_file = cfg['WVF_FOLDER'] + '/' + waveform + '.yml'
-    with open(inj_file, 'r') as f:
-        inj_params = yaml.load(f, Loader=yaml.FullLoader)
 
     det = analysis['DET']
     N_inj = p['INJ']['N_INJ']
-    duration = inj_params['DURATION']
+    max_duration = p['INJ']['MAX_DURATION']
     alphas = p['INJ']['ALPHAS']
-
-    #TODO Check injections parameters
-
 
 
     # Create windows file from segments
     segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det[0] + det[1] + '.txt'
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '.txt' # ex :dag/windows-H1L1.txt
-    wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '.txt'
+    wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
+
 
     # Generate injection times and select windows to analyze - write in file
-    times, i_good_wins = inj.generate_injection_times(wins,N_inj,duration)
+    #TODO change this function (bias)
+    times, i_good_wins = inj.generate_injection_times(wins,N_inj, max_duration)
     good_wins = wins[i_good_wins]
-
 
     good_win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '-' + waveform + '.txt' # ex :dag/windows-H1L1-adiA.txt
     np.savetxt(good_win_file, good_wins, fmt = "%10.0f")

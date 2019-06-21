@@ -6,20 +6,17 @@ Created on Mon May 20 11:15:34 2019
 @author: amacquet
 """
 
-import os
-
-import numpy as np
 
 from pystampas.loader import load_preproc
-from pystampas.algorithms import burstegard as b
+from pystampas.algorithms.burstegard import burstegard
 
 def stage1_for_one_window(det, start, stop, p):
     """Performs stage 1 (clustering step) for one window."""
 
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
-    print
+
     # Load preproc
-    preproc = load_preproc(det, start, stop, p)
+    ft_maps = load_preproc(det, start, stop, p)
 
     # Notch freauencies if requested
 
@@ -34,7 +31,7 @@ def stage1_for_one_window(det, start, stop, p):
         radius = p['BURSTEGARD']['RADIUS']
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
 
-        clusters = b.burstegard_dummy(preproc, thr, radius, min_pix)
+        clusters = burstegard(ft_maps, thr, radius, min_pix)
 
     return clusters
 

@@ -86,24 +86,7 @@ def new_injection(p):
 
 
 def generate_injection_times(windows, N_inj, duration):
-    """Picks random starting times for injections, accounting for segments.
-
-    Parameters
-    ----------
-    windows : 'numpy.ndarray'
-        list of windows in the analysis
-    N_inj : 'int'
-        Number of injections per waveform and amplitude
-    duration : 'flot'
-        duration of the waveform
-
-    Returns
-    ----------
-    times : 'numpy float array'
-        injection starting times
-    good_windows_index : 'numpy int array'
-        index of windows containing injections
-    """
+    """Picks random starting times for injections, accounting for segments."""
 
     start = windows[0,0]
     stop = windows[-1,1]
@@ -135,6 +118,8 @@ def valid_time(t, windows, duration):
             return True, int(i)
 
     return False, -1
+
+
 
 
 

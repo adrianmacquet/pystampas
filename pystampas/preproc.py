@@ -42,13 +42,12 @@ def preproc_for_one_window(det, start, stop, params):
     if params['DO_INJ'] == True:
         t_inj, h_inj = new_injection(params)
     # interpolate with tsd times
-    f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
-    new_h = f(tsd.times.value)
+        f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
+        new_h = f(tsd.times.value)
 
-    tsd_inj = TimeSeries(new_h, times = tsd.times.value)
-    tsd = tsd.inject(tsd_inj)
-    data = np.column_stack((tsd.times.value, tsd.value))
-    np.savetxt('/home/amacquet/tsd_inj.txt', data)
+        tsd_inj = TimeSeries(new_h, times = tsd.times.value)
+        tsd = tsd.inject(tsd_inj)
+
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 

@@ -55,6 +55,9 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     if context == True:
         x_metric *= 2
 
+    x_metric = 1
+    y_metric = 1
+
     # Select pixels above threshold
     seeds = select_pixels_above_threshold(ft_maps, thr) # PixelMap
     print(len(seeds))
@@ -66,17 +69,13 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
         seeds[i,6] = 1
         candidate_cluster = np.array([seed])
         i_current_seed = 0
-        continue_clustering = True
-        count = 0
-        while continue_clustering == True:
-            count += 1
+
+        while i_current_seed < len(candidate_cluster):
             current_seed  = candidate_cluster[i_current_seed]
             new_seeds,tim = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r)
             cluster_time += tim
             candidate_cluster = np.append(candidate_cluster, new_seeds, axis=0)
-            if len(new_seeds) == 0:
-                continue_clustering = False
-
+            i_current_seed += 1
         # No more seeds to add to that cluster :
         if len(candidate_cluster) >= min_pix:
             cluster = Cluster(candidate_cluster)
@@ -112,13 +111,13 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     return pixs_in_range, t2-t1
 
 
-#import yaml
 #p = yaml.load(open('/home/amacquet/PyStampas/tests/burstegard/inj.yml', 'r'), Loader=yaml.FullLoader)
 #p['SAVE_PREPROC'] = False
+#p['DO_INJ'] = False
 #ft_maps = preproc_for_one_window('H1', 1240704018, 1240704418, p)
-
-
-
+#
+#
+#
 
 
 
