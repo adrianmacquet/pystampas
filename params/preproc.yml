@@ -1,36 +1,40 @@
-## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 20   # number of windows per job
 
-## ::: FRAMES PARAMETERS ::: ##
-SAMPLE_RATE : 4096.0
 
-## ::: PARAMETERS SPACE ::: ##
-FMAX    : 2000.0
-FMIN    :   30.0 
+SAMPLE_RATE : 4096.0 # sample rate of the time-series data
+
+#-Frequency domain-#
+FMAX    : 2000.0    
+FMIN    :   10.0 
+
+#-Time and frequency resolutions-#
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
-MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
 
-TIME_BUFFER      : 4.0  # [s]
-FREQUENCY_BUFFER : 10.0  # [Hz] 
-OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
+#-Map duration-#
+MAP_DUR : 400.0 # WARNING : map duration must be a multiple of each time resolution used to avoid cutting pixels 
 
-## ::: MC ::: ##
+#-FFT parameters-#
+TIME_BUFFER      : 4  # Number of time bins before and after each map for which the PSD is computed (to avoid boundary problems) 
+OVERLAP_SEGMENTS : true  # Overlap of 50% between time segments when computing FFT 
+
+#-Data-#
 DO_MC   : true       # Use MC data or real data
 PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
 
-## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
+#-High-pass filter -# (Not implemented yet)
 DO_HP    : true
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
-## ::: PSD ESTIMATION ::: ##
+#-PSD estimation-#
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 
 MMEDIAN:
   WINDOW : 9 # [Hz]
                 
+#-Saving data-#
 SAVE_PREPROC   : true    
-PREPROC_DIR    : preproc 
+PREPROC_DIR    : /home/adiran.macquet/preproc # use absolute path 
 
 

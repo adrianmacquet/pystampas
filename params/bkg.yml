@@ -1,8 +1,3 @@
-## ::: ANALYSIS PARAMETERS ::: ##
-START : 1238198418
-STOP  : 1238284818
-CALIB : C00
-DET   : [H1 , L1]
 
 ## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 10  # Number of windows per job
