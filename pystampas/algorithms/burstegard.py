@@ -111,12 +111,12 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     return pixs_in_range, t2-t1
 
 import yaml
-p = yaml.load(open('/home/amacquet/PyStampas/tests/burstegard/inj.yml', 'r'), Loader=yaml.FullLoader)
-p['SAVE_PREPROC'] = False
-#p['DO_INJ'] = False
-ft_maps = preproc_for_one_window('H1', 1240704018, 1240704418, p)
-
-
+#p = yaml.load(open('/home/amacquet/PyStampas/tests/burstegard/inj.yml', 'r'), Loader=yaml.FullLoader)
+#p['SAVE_PREPROC'] = False
+##p['DO_INJ'] = False
+#ft_maps = preproc_for_one_window('H1', 1240704018, 1240704418, p)
+#
+#
 
 
 

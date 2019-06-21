@@ -188,3 +188,32 @@ def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
 
     specgram[:, i_notch] = fill_value
 
+
+def generate_noise():
+
+    T = 10
+    f_s = 4096
+    N = T*f_s
+
+    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_H1.dat'
+    asd = np.loadtxt(psd_file)
+    f = asd[:,0]
+    psd = np.sqrt(asd[:,1])
+
+    from scipy.interpolate import interp1d
+    psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
+
+    i = np.arange(0, N -1, 1)
+    x_i = i / T
+    amp = psd_of_f(x_i)
+    phase = np.random.random(len(amp))
+
+    t = np.arange(0, T, 1/f_s)
+
+    h_f = amp*np.exp(2 * np.pi * phase * 1j)
+    h_t = np.fft.ifft(h_f)
+
+
+    return t, h_t
+
+

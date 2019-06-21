@@ -5,10 +5,13 @@ Created on Mon May 20 11:15:34 2019
 
 @author: amacquet
 """
+import os
 
+import numpy as np
 
 from pystampas.loader import load_preproc
 from pystampas.algorithms.burstegard import burstegard
+from pystampas.preproc import notch_frequency_segment
 
 def stage1_for_one_window(det, start, stop, p):
     """Performs stage 1 (clustering step) for one window."""
@@ -21,7 +24,15 @@ def stage1_for_one_window(det, start, stop, p):
     # Notch freauencies if requested
 
     if p['DO_FREQUENCY_NOTCH'] == True:
-        print('todo')
+        freq_file = os.getcwd() + '/freqs_' + det +'.txt'
+        try:
+            freqs = np.loadtxt(freq_file)
+        except OSError:
+            print('Warning : no frequency notch file found.')
+            freqs = []
+        for f_seg in freqs:
+            for ft_map in ft_maps:
+                notch_frequency_segment(ft_map, f_seg)
 
     # Call clustering algorithm
     cluster_method = p['ALGORITHM']
