@@ -20,12 +20,12 @@ class Cluster:
     """
     # Could inherit from PixelMap (Cluster is basically a PixelMap + boundaries)
     def __init__(self, seeds):
-        self.start = np.min(seeds['t'])
-        self.stop = np.max(seeds['t'] + seeds['dt'])
-        self.fmin = np.min(seeds['f'])
-        self.fmax = np.max(seeds['f'] + seeds['df'])
-        self.dt = np.min(seeds['dt'])
-        self.df = np.min(seeds['df'])
+        self.start = np.min(seeds[:,0])
+        self.stop = np.max(seeds[:,0] + seeds[:,2])
+        self.fmin = np.min(seeds[:,1])
+        self.fmax = np.max(seeds[:,1] + seeds[:,3])
+        self.dt = np.min(seeds[:,2])
+        self.df = np.min(seeds[:,3])
         self.seeds = seeds
         self.nb_pix = len(seeds)
 

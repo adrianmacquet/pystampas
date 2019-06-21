@@ -10,47 +10,9 @@ import yaml
 import os
 
 import numpy as np
-from scipy.interpolate import interp1d
 
-
-from gwpy.timeseries import TimeSeries
 from pystampas.detectors import Detector
-from pystampas.preproc import MResFTmap
 
-def perform_one_injection(p, start, stop):
-    """Performs and analyzes one injection."""
-
-    # Get background data
-    preproc = MResFTmap(start=start, stop=stop, params=p)
-    tsd = preproc.get_data(p, p['DET'])
-
-    # Get injection data - resample and interpolate to make it compatible with background data
-    inj_t, inj_h = new_injection(p)
-
-    f = interp1d(inj_t, inj_h, bounds_error=False, fill_value=0)
-    new_h = f(tsd.times.value)
-
-    inj_tsd = TimeSeries(new_h, times = tsd.times.value)
-
-    # Perform injection
-    tsd = tsd.inject(inj_tsd)
-
-    # PREPROC
-    preproc.build(p, tsd)
-    if p['SAVE_PREPROC']:
-        folder = p['PREPROC_DIR'] + '/' + p['DET'] + '/' + p['DET'] + '-PREPROC-' + '{:6.0f}'.format(start//10000)
-        fname = folder + '/' + p['DET'] + '-PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-        if not os.path.exists(folder):
-            os.makedirs(folder)
-        preproc.save(fname)
-
-    # STAGE1
-    clusters = 'todo'
-
-    # STAGE2
-    triggers = 'todo'
-
-    # Save triggers and injection parameters
 
 def new_injection(p):
     """Builds the TimeSeries corresponding to an injected waveform.

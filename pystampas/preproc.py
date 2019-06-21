@@ -6,16 +6,16 @@ Created on Mon Apr  8 10:39:58 2019
 """
 
 
-import numpy as np
 import yaml
 import os
 
-
+import numpy as np
+from scipy.interpolate import interp1d
 from gwpy.timeseries import TimeSeries
 from gwpy.spectrogram import Spectrogram
 
 from pystampas import psd
-
+from pystampas.injections import new_injection
 
 def preproc_for_one_window(det, start, stop, params):
     """Builds and saves ft-maps for one window and several resolutions.
@@ -36,6 +36,19 @@ def preproc_for_one_window(det, start, stop, params):
 
     # TODO add time-domain data processing (HP filter, line removal...)
 
+
+    # Injection
+
+    if params['DO_INJ'] == True:
+        t_inj, h_inj = new_injection(params)
+    # interpolate with tsd times
+    f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
+    new_h = f(tsd.times.value)
+
+    tsd_inj = TimeSeries(new_h, times = tsd.times.value)
+    tsd = tsd.inject(tsd_inj)
+    data = np.column_stack((tsd.times.value, tsd.value))
+    np.savetxt('/home/amacquet/tsd_inj.txt', data)
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
@@ -96,7 +109,7 @@ def get_simulated_data(start, stop, p):
     duration = stop - start
     N = int(duration * f_s)
 
-    data = np.random.normal(size=N)
+    data = np.random.normal(scale=1e-23,size=N)
 
     tsd = TimeSeries(data, t0=start, sample_rate=f_s)
 
