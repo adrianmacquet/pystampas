@@ -55,7 +55,7 @@ def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False)
 
     # Copy frequency notch files
     for f in gcfg_dict['FREQUENCY_NOTCH'].values() :
-        src = os.environ["STAMPASDIR"] + 'params/' + f
+        src = os.environ["STAMPASDIR"] + '/params/' + f
         dest = gcfg_dict['DIRECTORIES']['PARAMS_DIR'] + '/' + f
         os.popen('cp ' + src + ' ' + dest)
 

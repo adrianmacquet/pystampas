@@ -9,7 +9,7 @@ Created on Wed Apr 10 13:57:13 2019
 import numpy as np
 
 
-def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0):
+def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
 
     dt_max = np.max(p['DELTA_T'])
     buffer = dt_max * p['TIME_BUFFER']
