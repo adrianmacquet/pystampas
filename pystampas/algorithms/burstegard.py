@@ -55,14 +55,14 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     if context == True:
         x_metric *= 2
 
-    x_metric = 1
-    y_metric = 1
-
     # Select pixels above threshold
     seeds = select_pixels_above_threshold(ft_maps, thr) # PixelMap
     print(len(seeds))
 
     for i in range(len(seeds)):
+        if i % 100 == 0:
+            print(i, len(seeds))
+
         if seeds[i,6] == 1:
             continue
         seed = seeds[i]

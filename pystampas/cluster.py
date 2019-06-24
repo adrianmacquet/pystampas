@@ -46,11 +46,11 @@ class Cluster:
 
         # Fill the spectrogram
         for i in range(self.nb_pix):
-            start = self.seeds[i]['t']
-            stop = self.seeds[i]['t'] + self.seeds[i]['dt']
-            fmin = self.seeds[i]['f']
-            fmax = self.seeds[i]['f'] + self.seeds[i]['df']
-            value = self.seeds[i]['v']
+            start = self.seeds[i,0]
+            stop = self.seeds[i,0]+ self.seeds[i,2]
+            fmin = self.seeds[i,1]
+            fmax = self.seeds[i,1] + self.seeds[i,3]
+            value = np.complex(self.seeds[i,4], self.seeds[i,5])
 
             # Get index of pixels that correspond to that seed
             x_0 = int((start - self.start) / self.dt)
