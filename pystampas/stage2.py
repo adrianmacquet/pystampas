@@ -48,13 +48,16 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     i=0
     for r, d in zip(ra, dec):
         i+=1
-        print(i)
+        
         snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
             Lambda = l
-
-    return snr_max, -np.log(np.abs(1-Lambda))
+            RA = r
+            DEC = d
+    ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
+    trigger = Trigger(ft_map, snr_max, Lambda, RA, DEC)
+    return trigger
 
 # TESTED OK
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
@@ -107,14 +110,15 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     Lambda = snr / (snr+remaining_power)
 
     if return_trigger == True:
-        trigger = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
-        return trigger
+        trig = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
+        return trig
     return snr, Lambda
 
 
 def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
     """Performs stage2 (coherent analysis) for one window and one detector pair."""
 
+    print('Stage 2 for ' + str(len(clusters)) + ' clusters.')
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
@@ -122,6 +126,7 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
 
     # Perform coherent analysis for each cluster
     for cl in clusters:
+        print('new cluster')
         # Reconstruct ft-map for that cluster
         ft_map1 = cl.reconstruct_ftmap()
 
@@ -135,7 +140,7 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         # Build coherent trigger from cluster
         trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
-
+        print(trigger.Lambda)
     if p['SAVE_TRIGGER'] == True:
         for tr in triggers:
             folder = p['TRIGGER_DIR'] + '/' + 'TIME-' + '{:.0f}'.format(tr.start//10000)
@@ -154,8 +159,8 @@ class Trigger:
         self.Lambda = Lambda
         self.ra = ra
         self.dec = dec
-        self.start = ft_map.t0
-        self.stop = ft_map.t0 + len(ft_map.times) * ft_map.dt
+        self.start = ft_map.t0.value
+        self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
 
     def save(self, fname):
         hickle.dump(self, fname)
