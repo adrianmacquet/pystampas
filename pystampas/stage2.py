@@ -7,6 +7,9 @@ Created on Mon May 20 11:49:36 2019
 """
 import numpy as np
 import os
+import hickle
+
+from gwpy.spectrogram import Spectrogram
 
 import pystampas.preproc as preproc
 from pystampas.cluster import Cluster
@@ -54,7 +57,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     return snr_max, -np.log(np.abs(1-Lambda))
 
 # TESTED OK
-def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters
@@ -101,8 +104,11 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
 
     snr = np.sum(Y)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
-    Lambda = snr/(snr+remaining_power)
+    Lambda = snr / (snr+remaining_power)
 
+    if return_trigger == True:
+        trigger = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
+        return trigger
     return snr, Lambda
 
 
@@ -112,8 +118,7 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
-    snrs = np.empty(0)
-    lambdas = np.empty(0)
+    triggers = np.empty(0)
 
     # Perform coherent analysis for each cluster
     for cl in clusters:
@@ -128,14 +133,37 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
         print(cl.start, cl.stop, ft_map1.xspan, ft_map2.xspan)
         # Build coherent trigger from cluster
-        snr, l = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
-        snrs = np.append(snrs, snr)
-        lambdas = np.append(lambdas, l)
+        trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
+        triggers = np.append(triggers, trigger)
 
-    print(snrs, lambdas)
+    if p['SAVE_TRIGGER'] == True:
+        for tr in triggers:
+            folder = p['TRIGGER_DIR'] + '/' + 'TIME-' + '{:.0f}'.format(tr.start//10000)
+            os.makedirs(folder, exist_ok=True)
+            fname = folder + '/TRIGGER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
+            tr.save(fname)
 
 
+    return triggers
 
+
+class Trigger:
+    def __init__(self, ft_map, snr, Lambda, ra, dec):
+        self.ft_map = ft_map
+        self.snr =snr
+        self.Lambda = Lambda
+        self.ra = ra
+        self.dec = dec
+        self.start = ft_map.t0
+        self.stop = ft_map.t0 + len(ft_map.times) * ft_map.dt
+
+    def save(self, fname):
+        hickle.dump(self, fname)
+
+    @classmethod
+    def load(cls, fname):
+        tr = hickle.load(fname)
+        return tr
 
 
 

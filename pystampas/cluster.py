@@ -11,8 +11,6 @@ import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
-seed = np.dtype([('t','float64'), ('f','float64'),('dt','float64'),('df','float64'),('v','complex128')])
-
 class Cluster:
     """Represents a (single-ifo) cluster.
     A Cluster consists in an array of Pixels plus other informations such are t_start, t_stop,
@@ -72,3 +70,5 @@ class Cluster:
     def load(cls, fname):
         cl = hickle.load(fname)
         return cl
+
+
