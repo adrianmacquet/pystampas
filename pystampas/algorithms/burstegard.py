@@ -87,14 +87,17 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     return clusters
 
 
-def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
+def cluster_around_seed2(pixel, pixelmap,  x_metric,  y_metric,  radius):
 
     t2 = time.clock()
 
-    t = pixel[0]
-    f = pixel[1]
+    # Get center of pixel
+    t = pixel[0] + pixel[2] / 2
+    f = pixel[1] + pixel[3] / 2
 
-    t_dist = np.abs(pixelmap[:,0] - t) / (x_metric)
+
+    t_dist = np.abs(pixelmap[:,0] + pixelmap[:,2] / 2 - t) / (x_metric)
+
     good_t_seeds = np.where((t_dist <= radius) & (pixelmap[:,6] == 0))
     t_candidates = pixelmap[good_t_seeds]
 
@@ -110,13 +113,44 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
 
     return pixs_in_range, t2-t1
 
-import yaml
+#import yaml
 #p = yaml.load(open('/home/amacquet/PyStampas/tests/burstegard/inj.yml', 'r'), Loader=yaml.FullLoader)
 #p['SAVE_PREPROC'] = False
 ##p['DO_INJ'] = False
 #ft_maps = preproc_for_one_window('H1', 1240704018, 1240704418, p)
 #
 #
+
+def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
+
+    t2 = time.clock()
+
+    # Get center of pixel
+    start =pixel[0]
+    stop = pixel[0] + pixel[2]
+    fmin = pixel[1]
+    fmax = pixel[1] + pixel[3]
+
+    good_t_seeds = np.where((pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric) & (pixelmap[:,6] ==0))
+
+    t_candidates = pixelmap[good_t_seeds]
+    good_f_seeds = np.where((t_candidates[:,1] < fmax + radius * y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - radius * y_metric) & (t_candidates[:,6] ==0))
+
+    pixs_in_range = t_candidates[good_f_seeds]
+    good_seeds = good_t_seeds[0][good_f_seeds[0]]
+    pixelmap[good_seeds, 6] = 1
+
+    pixs_in_range = pixelmap[good_seeds]
+    t1 = time.clock()
+
+    return pixs_in_range, t2-t1
+
+
+
+
+
+
+
 
 
 
