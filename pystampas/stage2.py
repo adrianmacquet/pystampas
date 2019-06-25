@@ -121,11 +121,12 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         ft_map1 = cl.reconstruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
+        print('load preproc')
         preproc2 = load_preproc(det2, cl.start + offset, cl.stop + offset, p)
         ft_map2 = preproc.concatenate_ftmaps(preproc2)
-        ft_map2 = ft_map2.crop(start=cl.start, end=cl.stop)
+        ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
         ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
-        print(ft_map2.yspan)
+        print(cl.start, cl.stop, ft_map1.xspan, ft_map2.xspan)
         # Build coherent trigger from cluster
         snr, l = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         snrs = np.append(snrs, snr)
