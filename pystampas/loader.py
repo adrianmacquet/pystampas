@@ -60,6 +60,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
                     good_files.append(f)
 
     # Open files
+
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
     for f in good_files[1:]:
         ftmap = Spectrogram.read(f, path='ABSOLUTE')

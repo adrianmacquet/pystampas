@@ -57,7 +57,7 @@ def dag_bkg_job(det1, det2, wstart, wstop):
     wins = np.loadtxt(win_file)
 
     # Loop over windows to analyze
-    for i in range(len(wins)):
+    for i in np.arange(wstart, wstop + 1, 1):
         # STAGE 1
         current_win = wins[i]
         clusters = stage1_for_one_window(det1, current_win[0], current_win[1], p)
@@ -68,7 +68,7 @@ def dag_bkg_job(det1, det2, wstart, wstop):
 
             offset = lag_win[0] - current_win[0]
 
-            stage2_for_one_window(clusters, det1, det2, p, offset = offset)
+            stage2_for_one_window(clusters, det1, det2, p, i, lag, offset = offset)
 
 
 def dag_inj_job(wvf, alpha, istart, istop):
