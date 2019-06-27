@@ -12,7 +12,6 @@ import hickle
 from gwpy.spectrogram import Spectrogram
 
 import pystampas.preproc as preproc
-from pystampas.cluster import Cluster
 from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
@@ -43,21 +42,24 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
         ra = np.random.random(N_pos) * 24
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
 
-    snr_max = 0
+    snr_max = np.NINF
     Lambda = np.NINF
     i=0
     for r, d in zip(ra, dec):
         i+=1
-        
+
         snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
             Lambda = l
             RA = r
             DEC = d
-    ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
-    trigger = Trigger(ft_map, snr_max, Lambda, RA, DEC)
-    return trigger
+    if snr_max > 0:
+        ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
+        trigger = Trigger(ft_map, np.sqrt(snr_max), -np.log10(np.abs(1-Lambda)), RA, DEC)
+        return trigger
+
+    return
 
 # TESTED OK
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
@@ -142,10 +144,10 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         triggers = np.append(triggers, trigger)
         print(trigger.Lambda)
     if p['SAVE_TRIGGER'] == True:
-        for tr in triggers:
+        for i, tr in enumerate(triggers):
             folder = p['TRIGGER_DIR'] + '/' + 'TIME-' + '{:.0f}'.format(tr.start//10000)
             os.makedirs(folder, exist_ok=True)
-            fname = folder + '/TRIGGER-' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
+            fname = folder + '/TRIGGER-' + str(i) + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
             tr.save(fname)
 
 
@@ -163,7 +165,7 @@ class Trigger:
         self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
 
     def save(self, fname):
-        hickle.dump(self, fname)
+        hickle.dump(self, fname, mode = 'w')
 
     @classmethod
     def load(cls, fname):
