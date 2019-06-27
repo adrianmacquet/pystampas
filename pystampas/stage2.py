@@ -138,16 +138,15 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         ft_map2 = preproc.concatenate_ftmaps(preproc2)
         ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
         ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
-        print(cl.start, cl.stop, ft_map1.xspan, ft_map2.xspan)
         # Build coherent trigger from cluster
         trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
-        print(trigger.Lambda)
     if p['SAVE_TRIGGER'] == True:
         for i, tr in enumerate(triggers):
             folder = p['TRIGGER_DIR'] + '/' + 'TIME-' + '{:.0f}'.format(tr.start//10000)
             os.makedirs(folder, exist_ok=True)
-            fname = folder + '/TRIGGER-' + str(i) + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.h5'
+            fname = folder + '/TRIGGER-' + str(i) + '_' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.txt'
+            print(fname)
             tr.save(fname)
 
 
@@ -163,10 +162,14 @@ class Trigger:
         self.dec = dec
         self.start = ft_map.t0.value
         self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
+        self.fmin = ft_map.f0.value
+        self.fmax = ft_map.f0.value + len(ft_map.frequencies) * ft_map.df.value
+
 
     def save(self, fname):
-        hickle.dump(self, fname, mode = 'w')
-
+        #hickle.dump(self, fname, mode = 'w')
+        data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
+        np.savetxt(fname, data)
     @classmethod
     def load(cls, fname):
         tr = hickle.load(fname)
