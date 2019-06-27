@@ -117,7 +117,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     return snr, Lambda
 
 
-def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
+def stage2_for_one_window(clusters, det1, det2, p, window_index, lag, offset = 0):
     """Performs stage2 (coherent analysis) for one window and one detector pair."""
 
     print('Stage 2 for ' + str(len(clusters)) + ' clusters.')
@@ -142,13 +142,23 @@ def stage2_for_one_window(clusters, det1, det2, p, offset = 0):
         trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
     if p['SAVE_TRIGGER'] == True:
-        for i, tr in enumerate(triggers):
-            folder = p['TRIGGER_DIR'] + '/' + 'TIME-' + '{:.0f}'.format(tr.start//10000)
-            os.makedirs(folder, exist_ok=True)
-            fname = folder + '/TRIGGER-' + str(i) + '_' + '{:10.0f}'.format(tr.start) + '-' + '{:10.0f}'.format(tr.stop) + '.txt'
-            print(fname)
-            tr.save(fname)
 
+        folder = p['TRIGGER_DIR'] + '/' + 'LAG-' + str(lag)
+        os.makedirs(folder, exist_ok=True)
+        fname = folder + '/TRIGGERS-' + str(window_index) + '_' + str(lag) + '.txt'
+
+        snrs = list(t.snr for t in triggers)
+        lambdas = list(t.Lambda for t in triggers)
+        starts = list(t.start for t in triggers)
+        stops = list(t.stop for t in triggers)
+        fmin = list(t.fmin for t in triggers)
+        fmax = list(t.fmax for t in triggers)
+        ras = list(t.ra for t in triggers)
+        decs = list(t.dec for t in triggers)
+
+        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
+        data = np.transpose(data)
+        np.savetxt(fname, data)
 
     return triggers
 
