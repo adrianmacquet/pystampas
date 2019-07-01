@@ -62,10 +62,9 @@ def dag_bkg_job(det1, det2, wstart, wstop):
         current_win = wins[i]
         clusters = stage1_for_one_window(det1, current_win[0], current_win[1], p)
 
-        # STAGE 2
+        # STAGE 2 for each lag
         for lag in range(p['START_LAG'], p['END_LAG'] + 1):
             lag_win = wins[(i + lag) % len(wins)]
-
             offset = lag_win[0] - current_win[0]
 
             stage2_for_one_window(clusters, det1, det2, p, i, lag, offset = offset)

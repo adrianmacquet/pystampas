@@ -22,9 +22,8 @@ def stage1_for_one_window(det, start, stop, p):
     ft_maps = load_preproc(det, start, stop, p)
 
     # Notch freauencies if requested
-
     if p['DO_FREQUENCY_NOTCH'] == True:
-        freq_file = os.getcwd() + '/freqs_' + det +'.txt'
+        freq_file = os.getcwd() + '/freqs_' + det + '.txt'
         try:
             freqs = np.loadtxt(freq_file)
         except OSError:

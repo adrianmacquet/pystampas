@@ -101,19 +101,31 @@ def get_real_data(start, stop, p):
 
 
 def get_simulated_data(start, stop, p):
-    """Returns a TimeSeries containing simulated data.
-    """
 
-    f_s = int(p['SAMPLE_RATE'])
-    duration = stop - start
-    N = int(duration * f_s)
+    print('start')
+    T = stop - start
+    f_s = p['SAMPLE_RATE']
+    N = int(T*f_s)
 
-    data = np.random.normal(scale=1e-23,size=N)
+    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_H1.dat'
+    asd = np.loadtxt(psd_file)
+    f = asd[:,0]
+    psd = np.sqrt(asd[:,1])
 
-    tsd = TimeSeries(data, t0=start, sample_rate=f_s)
+    psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
 
+    i = np.arange(0, N -1, 1)
+    x_i = i / T
+    amp = psd_of_f(x_i)
+    phase = np.random.random(len(amp))
+
+    h_f = amp*np.exp(2 * np.pi * phase * 1j)
+    h_t = np.fft.ifft(h_f)
+
+    tsd = TimeSeries(h_t, t0=start, sample_rate=f_s)
+
+    print('stop')
     return tsd
-
 
 def build_ftmap(tsd, start, stop, d_t, d_f, p):
 
@@ -214,6 +226,10 @@ def generate_noise():
     h_t = np.fft.ifft(h_f)
 
 
-    return t, h_t
+    return t, h_t, psd_of_f
+
+
+
+
 
 

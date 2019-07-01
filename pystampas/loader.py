@@ -12,9 +12,13 @@ import re
 
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.cluster import Cluster
-
 def load_preproc(det, start, stop, params):
+    """Loads preproc files.
+
+    Returns
+    ----------
+    ft_maps : array of Spectrogram
+    """
 
     # Adjust start and stop to ensure pixel correspondance
     dt_max = int(np.max(params['DELTA_T']))
@@ -23,12 +27,12 @@ def load_preproc(det, start, stop, params):
     if stop % dt_max > 0:
         stop = stop  - stop % dt_max + dt_max
 
-
     n_res = len(params['DELTA_T'])
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
+
+    # Load ft-map for each resolution
     for i in range(n_res):
         ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
-
 
     return ft_maps
 
