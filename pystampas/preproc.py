@@ -22,12 +22,12 @@ def preproc_for_one_window(det, start, stop, params):
     """
 
     print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
-
+    
     d_t = params['DELTA_T']
     d_f = params['DELTA_F']
     buffer = params['TIME_BUFFER'] * np.max(d_t)
     n_res = len(d_t)
-
+    params['DET'] = det
     # Get time-domain data
     if params['DO_MC'] == True:
         tsd = get_simulated_data(start - buffer, stop + buffer, params)
