@@ -13,7 +13,7 @@ from pystampas.loader import load_preproc
 from pystampas.algorithms.burstegard import burstegard
 from pystampas.preproc import notch_frequency_segment
 
-def stage1_for_one_window(det, start, stop, p):
+def stage1_bkg(det, start, stop, p):
     """Performs stage 1 (clustering step) for one window."""
 
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
@@ -45,6 +45,35 @@ def stage1_for_one_window(det, start, stop, p):
 
     return clusters
 
+def stage1_inj(ft_maps, det, start, stop, p):
+    """Performs stage 1 (clustering step) for one window."""
+
+    print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
+
+
+    # Notch freauencies if requested
+    if p['DO_FREQUENCY_NOTCH'] == True:
+        freq_file = os.getcwd() + '/freqs_' + det + '.txt'
+        try:
+            freqs = np.loadtxt(freq_file)
+        except OSError:
+            print('Warning : no frequency notch file found.')
+            freqs = []
+        for f_seg in freqs:
+            for ft_map in ft_maps:
+                notch_frequency_segment(ft_map, f_seg)
+
+    # Call clustering algorithm
+    cluster_method = p['ALGORITHM']
+
+    if cluster_method == 'burstegard':
+        thr = p['BURSTEGARD']['THR']
+        radius = p['BURSTEGARD']['RADIUS']
+        min_pix = p['BURSTEGARD']['MIN_PIXEL']
+
+        clusters = burstegard(ft_maps, thr, radius, min_pix)
+
+    return clusters
 
 
 

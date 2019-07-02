@@ -95,6 +95,7 @@ class Detector :
         - The speed of light is hard-coded
         Tested OK
         """
+
         psi = np.pi/12*gps_to_sidereal(time) - ra
         theta = -np.pi/2 + (np.pi/180)*dec
         Omega1 = -np.cos(psi) * np.sin(theta)

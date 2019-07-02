@@ -99,16 +99,17 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
     Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j)) #Check result
     Y = np.real(Q*Y1*np.conj(Y2))
-    P1 = np.abs(Y1)
+    P1 = np.abs(Y1)**2
 
     Y2[np.where(Y1 == 0)] = 0
-    P2 = np.abs(Y2)
+    P2 = np.abs(Y2)**2
 
     En1 = P1 - Y
     En2 = P2 - Y
 
     snr = np.sum(Y)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+    print(snr, remaining_power, np.max(np.abs(Q)))
     Lambda = snr / (snr+remaining_power)
 
     if return_trigger == True:
@@ -117,7 +118,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     return snr, Lambda
 
 
-def stage2_for_one_window(clusters, det1, det2, p, window_index, lag, offset = 0):
+def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
     """Performs stage2 (coherent analysis) for one window and one detector pair."""
 
     print('Stage 2 for ' + str(len(clusters)) + ' clusters.')
@@ -146,6 +147,50 @@ def stage2_for_one_window(clusters, det1, det2, p, window_index, lag, offset = 0
         folder = p['TRIGGER_DIR'] + '/' + 'LAG-' + str(lag)
         os.makedirs(folder, exist_ok=True)
         fname = folder + '/TRIGGERS-' + str(window_index) + '_' + str(lag) + '.txt'
+
+        snrs = list(t.snr for t in triggers)
+        lambdas = list(t.Lambda for t in triggers)
+        starts = list(t.start for t in triggers)
+        stops = list(t.stop for t in triggers)
+        fmin = list(t.fmin for t in triggers)
+        fmax = list(t.fmax for t in triggers)
+        ras = list(t.ra for t in triggers)
+        decs = list(t.dec for t in triggers)
+
+        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
+        data = np.transpose(data)
+        np.savetxt(fname, data)
+
+    return triggers
+
+def stage2_inj(clusters, ft_maps, dets, p, offset=0.0):
+    """Performs stage2 (coherent analysis) for one window and one detector pair."""
+
+    print('Stage 2 for ' + str(len(clusters)) + ' clusters.')
+    ifo1 = Detector(dets[0])
+    ifo2 = Detector(dets[1])
+
+    triggers = np.empty(0)
+
+    # Perform coherent analysis for each cluster
+    for cl in clusters:
+        print('new cluster')
+        # Reconstruct ft-map for that cluster
+        ft_map1 = cl.reconstruct_ftmap()
+
+        ft_map2 = preproc.concatenate_ftmaps(ft_maps)
+        print(ft_map2)
+        print(cl.start, cl.stop, offset)
+        ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
+        ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
+        # Build coherent trigger from cluster
+        trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
+        triggers = np.append(triggers, trigger)
+    if p['SAVE_TRIGGER'] == True:
+
+        folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+        os.makedirs(folder, exist_ok=True)
+        fname = folder + '/TRIGGERS-' +str( p['INJ']['START']) + '.txt'
 
         snrs = list(t.snr for t in triggers)
         lambdas = list(t.Lambda for t in triggers)

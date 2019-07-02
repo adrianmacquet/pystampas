@@ -10,12 +10,14 @@ This module contains the functions that are called by the Condor jobs.
 import numpy as np
 import yaml
 import os
+from itertools import permutations
+
 
 from pystampas.preproc import preproc_for_one_window
-from pystampas.stage1 import stage1_for_one_window
-from pystampas.stage2 import stage2_for_one_window
+from pystampas.stage1 import stage1_bkg, stage1_inj
+from pystampas.stage2 import stage2_bkg, stage2_inj
 from pystampas.params import read_params
-#from pystampas.injections import perform_one_injection
+from pystampas.windows import select_windows
 
 def dag_preproc_job(det, wstart, wstop):
     """Job for preproc dag.
@@ -60,62 +62,56 @@ def dag_bkg_job(det1, det2, wstart, wstop):
     for i in np.arange(wstart, wstop + 1, 1):
         # STAGE 1
         current_win = wins[i]
-        clusters = stage1_for_one_window(det1, current_win[0], current_win[1], p)
+        clusters = stage1_bkg(det1, current_win[0], current_win[1], p)
 
         # STAGE 2 for each lag
         for lag in range(p['START_LAG'], p['END_LAG'] + 1):
             lag_win = wins[(i + lag) % len(wins)]
             offset = lag_win[0] - current_win[0]
 
-            stage2_for_one_window(clusters, det1, det2, p, i, lag, offset = offset)
+            stage2_bkg(clusters, det1, det2, p, i, lag, offset = offset)
 
 
 def dag_inj_job(wvf, alpha, istart, istop):
 
     # Read parameters
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp)
+    cfg, analysis, p, p_inj = read_params('injections', waveform=wvf)
 
-    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['INJ']
-    print(params_file)
-    with open(params_file, 'r') as f :
-        p = yaml.load(f)
-
-    analysis_file = os.getcwd() + '/' + cfg['ANALYSIS_FILE']
-    with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.FullLoader)
-
-    inj_file = cfg['WVF_FOLDER'] + '/' + wvf + '.yml'
-    with open(inj_file, 'r') as f:
-        inj_params = yaml.load(f, Loader=yaml.FullLoader)
-
-
-    det = analysis['DET']
-    p['INJ']['ALPHA'] = alpha
-    p['INJ']['WVF'] = wvf
-    p['DET'] = det
-
-    # Read windows and injection times files
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '-' + wvf + '.txt'
-    wins = np.loadtxt(win_file)
-
-    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times-' + wvf + '.txt' # ex :dag/injection_times-adiA.txt
+    # Read injection times file
+    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times.txt'
     times = np.loadtxt(inj_times_file)
 
+    # Read windows
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + analysis['DET'][0] + analysis['DET'][1] + '.txt'
+    wins = np.loadtxt(win_file)
+
+    p['INJ']['WVF'] = wvf
+    p['INJ']['ALPHA'] = alpha
+
     # Loop over injections to perform
-
-
-
     for i_inj in range(istart, istop):
-        p['INJ']['START'] = times[i_inj]
-        win = wins[i_inj]
-        perform_one_injection(p, win[0], win[1])
+        start = times[i_inj]
+        p['INJ']['START'] = start
 
+        # Select windows to analyze
+        i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
+        good_wins = wins[i_good_wins]
 
+        for ifo in permutations(analysis['DET']):
 
-
-
+            for i, current_win in enumerate(good_wins):
+                start = current_win[0]
+                stop = current_win[1]
+                ft_maps_1 = preproc_for_one_window(ifo[0], start, stop, p)
+                clusters_1 = stage1_inj(ft_maps_1, ifo[0], start, stop, p)
+                if p['DO_OFFSET'] == True:
+                    lag_win = wins[(i + 1) % len(wins)]
+                    offset = lag_win[0] - start
+                else:
+                    offset = 0.0
+                p['INJ']['START'] += offset
+                ft_maps_2 = preproc_for_one_window(ifo[1], start + offset, stop + offset, p)
+                stage2_inj(clusters_1, ft_maps_2, ifo, p, offset = offset)
 
 
 

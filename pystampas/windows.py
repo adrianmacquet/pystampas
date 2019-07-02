@@ -45,8 +45,8 @@ def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, 
     - Buffer
     - %
     """
-    start = seg_start + buffer
-    start = np.ceil(start / dt_max) * dt_max
+    start = np.ceil(seg_start / dt_max) * dt_max
+    start = start + buffer
     win_start = start
     win_stop = min(start + map_duration, seg_stop)
     starts = []
@@ -64,8 +64,11 @@ def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, 
     return starts, stops
 
 
+def select_windows(wins, start, stop):
+    "Returns indexes off all windows that overlap [start, stop]."""
+    i_good_wins = np.where((wins[:,0] <= stop) & (wins[:,1] >= start))
 
-
+    return i_good_wins
 
 
 

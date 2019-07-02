@@ -40,6 +40,7 @@ def preproc_for_one_window(det, start, stop, params):
     # Injection
 
     if params['DO_INJ'] == True:
+        params['DET'] = det
         t_inj, h_inj = new_injection(params)
     # interpolate with tsd times
         f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
@@ -99,8 +100,20 @@ def get_real_data(start, stop, p):
     return resampled_tsd
 
 
-
 def get_simulated_data(start, stop, p):
+
+    T = stop - start
+    f_s = p['SAMPLE_RATE']
+    N = int(T*f_s)
+
+    data = np.random.normal(scale=1e-23, size=N)
+
+    tsd = TimeSeries(data, t0=start, sample_rate=f_s)
+
+    return tsd
+
+
+def get_simulated_data2(start, stop, p):
 
     print('start')
     T = stop - start

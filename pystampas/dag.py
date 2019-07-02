@@ -110,6 +110,7 @@ def dag_inj():
 
 
     det = analysis['DET']
+    waveforms = p['INJ']['WVF']
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']
     alphas = p['INJ']['ALPHAS']
@@ -121,43 +122,38 @@ def dag_inj():
     wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
 
 
-    # Generate injection times and select windows to analyze - write in file
-    #TODO change this function (bias)
-    times, i_good_wins = inj.generate_injection_times(wins,N_inj, max_duration)
-    good_wins = wins[i_good_wins]
+    # Generate injection times
+    times = inj.generate_injection_times(wins, N_inj, max_duration)
 
-    good_win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det[0] + det[1] + '-' + waveform + '.txt' # ex :dag/windows-H1L1-adiA.txt
-    np.savetxt(good_win_file, good_wins, fmt = "%10.0f")
-
-    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times-' + waveform + '.txt' # ex :dag/injection_times-adiA.txt
+    inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times.txt'
     np.savetxt(inj_times_file, times, fmt = "%10.0f")
-
 
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     jobId = 1
     dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_inj.dag'
     with open(dag_file,'w') as f:
-        for alpha in alphas:
-            istart = 0
-            istop = -1
-            while istop < N_inj :
-                istop = min(istop + p['JOB_SIZE'], N_inj)
+        for wvf in waveforms:
+            for alpha in alphas:
+                istart = 0
+                istop = -1
+                while istop < N_inj :
+                    istop = min(istop + p['JOB_SIZE'], N_inj)
 
-                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
-                f.write('RETRY ' + str(jobId) + ' 1 \n')
-                f.write('VARS '+ str(jobId) + ' ')
-                f.write('CMD=\"--dag_inj_job\" ')
-                f.write('WVF=\"' + waveform + '\" ')
-                f.write('ALPHA=\"' + str(alpha) + '\" ')
-                f.write('ISTART=\"' + str(istart) + '\" ')
-                f.write('ISTOP=\"' + str(istop) + '\" ')
+                    f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                    f.write('RETRY ' + str(jobId) + ' 1 \n')
+                    f.write('VARS '+ str(jobId) + ' ')
+                    f.write('CMD=\"--dag_inj_job\" ')
+                    f.write('WVF=\"' + wvf + '\" ')
+                    f.write('ALPHA=\"' + str(alpha) + '\" ')
+                    f.write('ISTART=\"' + str(istart) + '\" ')
+                    f.write('ISTOP=\"' + str(istop) + '\" ')
 
-                f.write('\n \n')
-                jobId = jobId + 1
-                istart = istop + 1
+                    f.write('\n \n')
+                    jobId = jobId + 1
+                    istart = istop + 1
 
-    print('Dag file created : ' + dag_file + '.\nDag contains ' + str(jobId) + ' jobs.')
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
 

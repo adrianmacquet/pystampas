@@ -30,7 +30,7 @@ def parse_command_line():
     group.add_argument("--dag_preproc", action = 'store_true', help="preproc dag")
     group.add_argument("--dag_stage1", action = 'store_true', help="clustering dag")
     group.add_argument("--dag_bkg", action = 'store_true', help="background dag")
-    group.add_argument("--dag_inj", nargs=1, metavar=('<wvf>'), help='creates injection dag')
+    group.add_argument("--dag_inj",action ='store_true', help='creates injection dag')
 
 
     # Jobs
@@ -92,7 +92,7 @@ if args.dag_bkg:
 if args.dag_inj:
 
     print("Creating INJ dag... \n" )
-    dag.dag_inj(args.dag_inj[0])
+    dag.dag_inj()
     print('INJ dag created.')
 
 #-- JOBS --#

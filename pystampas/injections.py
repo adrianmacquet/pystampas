@@ -93,31 +93,33 @@ def generate_injection_times(windows, N_inj, duration):
 
     N = 0
     times = np.empty(0)
-    good_windows_index = np.empty(0, dtype = int)
 
     while N < N_inj :
         t = np.random.random()*(stop-start) + start
-        good_time, iwin = valid_time(t, windows, duration)
-        if  good_time == True:
+        good_time = valid_time(t, windows, duration)
+        if good_time == True:
             times = np.append(times, t)
-            good_windows_index = np.append(good_windows_index, iwin)
             N = N + 1
 
-
-
-
-    return times, good_windows_index
+    return times
 
 
 
 def valid_time(t, windows, duration):
     """Checks if an injection can be performed at a given time without being cut."""
+
+    start_ok = False
+    stop_ok = False
     # Loop over segments
     for i, w in enumerate(windows) :
-        if t >= w[0] and t + duration <= w[1] :
-            return True, int(i)
+        if t >= w[0] and t <= w[1] :
+            start_ok = True
+        if t + duration >= w[0] and t + duration <= w[1] :
+            stop_ok = True
+    if start_ok == True and stop_ok == True:
+        return True
 
-    return False, -1
+    return False
 
 
 
