@@ -81,6 +81,8 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
             i_current_seed += 1
         # No more seeds to add to that cluster :
         if len(candidate_cluster) >= min_pix:
+            if context == True:
+                candidate_cluster[:,2] /= 2.0
             cluster = Cluster(candidate_cluster, x_metric_1, y_metric)
             clusters = np.append(clusters, cluster)
     total_time = time.clock() - total_time

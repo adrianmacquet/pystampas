@@ -35,6 +35,6 @@ PSD_FILES:
   L1: f
   V1: f
 
-WVF_FOLDER: /home/adrian.macquet/pystampas/waveforms  #/home/adrian.macquet/pystampas/waveforms 
+WVF_FOLDER: /home/amacquet/PyStampas/waveforms  #/home/adrian.macquet/pystampas/waveforms 
 
 
