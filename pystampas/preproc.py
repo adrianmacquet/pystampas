@@ -17,8 +17,23 @@ from gwpy.spectrogram import Spectrogram
 from pystampas import psd
 from pystampas.injections import new_injection
 
+# Main function
 def preproc_for_one_window(det, start, stop, params):
     """Builds and saves ft-maps for one window and several resolutions.
+    Parameters
+    ----------
+    det : 'str'
+        Detector ['H1', 'L1', 'V1']
+    start : 'float'
+        start time
+    stop : 'float'
+        end time
+    params : 'dict'
+        parameters for preprocessing
+    Returns
+    ----------
+    ft_maps : '[gwpy.spectrogram.Spectrogram]'
+        array of gwpy Spectrogram representing ft-maps for each resolution
     """
 
     print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
@@ -28,6 +43,7 @@ def preproc_for_one_window(det, start, stop, params):
     buffer = params['TIME_BUFFER'] * np.max(d_t)
     n_res = len(d_t)
     params['DET'] = det
+
     # Get time-domain data
     if params['DO_MC'] == True:
         tsd = get_simulated_data(start - buffer, stop + buffer, params)
@@ -38,11 +54,10 @@ def preproc_for_one_window(det, start, stop, params):
 
 
     # Injection
-
     if params['DO_INJ'] == True:
         params['DET'] = det
         t_inj, h_inj = new_injection(params)
-    # interpolate with tsd times
+    # interpolate injection times with tsd times
         f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
         new_h = f(tsd.times.value)
 
@@ -62,28 +77,26 @@ def preproc_for_one_window(det, start, stop, params):
 
     return ft_maps
 
-#-- FETCH DATA FUNCTIONS --##
-
+# Functions to get time series data
 def get_real_data(start, stop, p):
     """Returns a TimeSeries containing real data.
     Parameters
     ----------
-    p : 'dict'
-        parameters dictionnary
     start : 'float'
         start time
     stop : 'float'
         end time
-    Notes
-    -----------
-    Calibration and detector are set in 'analysis.yml', in the project directory.
-    Run, frames type and channels are defined in 'run.yml' in the STAMPAS /config directory.
+    p : 'dict'
+        parameters dictionnary
+
+    Returns
+    ----------
+    tsd : 'gwpy.timeseries.TimeSeries'
     """
 
     # Get run configuration
     with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
         run_config = yaml.load(f, Loader=yaml.FullLoader)
-
 
     run_config = run_config[p['RUN']]
 
@@ -140,20 +153,37 @@ def get_simulated_data2(start, stop, p):
     print('stop')
     return tsd
 
-def build_ftmap(tsd, start, stop, d_t, d_f, p):
+
+def build_ftmap(tsd, start, stop, dt, df, p):
+    """Builds a ft-map from a time series.
+    Parameters
+    ----------
+    tsd : 'gwpy.timeseries.TimeSeries'
+        Time series
+    start : 'float'
+        start time of the ft-map
+    stop : 'float'
+        end time of the ft-map
+    dt : 'float'
+        time resolution of the ft-map
+    df : 'float'
+        frequency resolution of the ft-map
+    p : 'dict'
+        parameters
+    """
 
     # Overlap for FFT segments
     overlap = None
     if p['OVERLAP_SEGMENTS']:
-        overlap = d_t / 2
+        overlap = dt / 2
 
     # Compute FFT
     # The method fftgram computes the FFT for each time segment and returns a Spectrogram with
     # frequency range [0, fs/2] and frequency resolution 1/d_t
-    fft = tsd.fftgram(d_t, overlap=overlap, window='hann')
+    fft = tsd.fftgram(dt, overlap=overlap, window='hann')
 
     # TODO Resample to the right d_f if necessary (not necessary if df = 1/d_t)
-    if fft.df.value != d_f:
+    if fft.df.value != df:
         todo = 1
 
     # Estimate PSD
@@ -166,8 +196,20 @@ def build_ftmap(tsd, start, stop, d_t, d_f, p):
 
     return fft
 
-
+# Multi-resolution related functions
 def concatenate_ftmaps(ft_maps):
+    """Concatenates ft-maps of different resolution into a single ft-map.
+    For each time and frequency bin the value is the one of the pixel with the highest statistic.
+    Parameters
+    ----------
+    ft_maps : '[gwpy.spectrogram.Spectrogram]'
+        array of Spectrogram that will be concatenated
+
+    Returns
+    ----------
+    ft_map : 'gwpy.spectrogram.Spectrogram'
+        Concatenated ft-map
+    """
 
     start = np.min(list(ft_map.t0.value for ft_map in ft_maps))
     fmin = np.min(list(ft_map.f0.value for ft_map in ft_maps))
@@ -214,32 +256,7 @@ def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
     specgram[:, i_notch] = fill_value
 
 
-def generate_noise():
 
-    T = 10
-    f_s = 4096
-    N = T*f_s
-
-    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_H1.dat'
-    asd = np.loadtxt(psd_file)
-    f = asd[:,0]
-    psd = np.sqrt(asd[:,1])
-
-    from scipy.interpolate import interp1d
-    psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
-
-    i = np.arange(0, N -1, 1)
-    x_i = i / T
-    amp = psd_of_f(x_i)
-    phase = np.random.random(len(amp))
-
-    t = np.arange(0, T, 1/f_s)
-
-    h_f = amp*np.exp(2 * np.pi * phase * 1j)
-    h_t = np.fft.ifft(h_f)
-
-
-    return t, h_t, psd_of_f
 
 
 

@@ -73,13 +73,17 @@ def new_injection(p):
     time_delay = det.compute_delay(start, ra, dec)
     start = start - time_delay
     times = np.linspace(start, start + inj_params['DURATION'], len(h))
-    print(start)
+    print(time_delay)
 
     # Compute antenna factors
     f_p, f_x = det.compute_antenna_factor(times, ra, dec)
 
+
     # Compute the strain amplitude expected in the detector
     h_strain = alpha * (h_p * f_p + h_x * f_x)
+
+    # DEBUG
+    #h_strain = h[:,0]
 
     return times, h_strain
 

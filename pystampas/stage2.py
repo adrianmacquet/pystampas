@@ -54,9 +54,9 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
             Lambda = l
             RA = r
             DEC = d
-    if snr_max > 0:
+    if snr_max > np.NINF:
         ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
-        trigger = Trigger(ft_map, np.sqrt(snr_max), -np.log10(np.abs(1-Lambda)), RA, DEC)
+        trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC)
         return trigger
 
     return
@@ -92,7 +92,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
     F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
-    Epsilon = 0.5 * (F1_p * F2_p + F1_x * F2_x)
+    Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
 
     # Polarization
@@ -109,10 +109,12 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
     eta = np.angle(term1+term2+term3+term4*1j)/(a_p**2 + a_x**2)
     eps = np.abs(term1+term2+term3+term4*1j)/(a_p**2 + a_x**2)
-    Epsilon = np.diag(1/eps)
+    #Epsilon = np.diag(1/eps)
     phase = np.outer(Tau , f) #2d array
     phase2 = np.outer(eta, np.ones(len(f)))
-    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j + phase2*1j)) #Check result
+    #Epsilon = Epsilon*0+1
+    #Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j + phase2*1j)) #Check result
+    Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
     Y = np.real(Q*Y1*np.conj(Y2))
     sigma = np.abs(Q)
 
@@ -123,8 +125,18 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
     En1 = P1 - Y
     En2 = P2 - Y
-
     snr = np.sum(Y/sigma)
+#    #DEBUG
+#
+#    tau = np.full(len(Tau), Tau[0])
+#
+#    phase = np.outer(tau , f) #2d array
+#    print(tau[0])
+#    Q = np.exp(-2  * np.pi * phase * 1j)
+#    Y = np.real(Q*Y1*np.conj(Y2))
+#    snr = np.sum(Y)
+
+
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
     Lambda = snr / (snr+remaining_power)
 
