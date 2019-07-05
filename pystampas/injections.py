@@ -73,7 +73,7 @@ def new_injection(p):
     time_delay = det.compute_delay(start, ra, dec)
     start = start - time_delay
     times = np.linspace(start, start + inj_params['DURATION'], len(h))
-
+    print(start)
 
     # Compute antenna factors
     f_p, f_x = det.compute_antenna_factor(times, ra, dec)

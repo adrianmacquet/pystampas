@@ -88,17 +88,34 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     f = ftmap1.frequencies.value
 
     # Compute the filter function Q
-    Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec) # Check result
+    Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec)
     F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
     F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
     Epsilon = 0.5 * (F1_p * F2_p + F1_x * F2_x)
-
     Epsilon = np.diag(1/Epsilon)
-    phase = np.outer(Tau , f) #2d array
 
-    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j)) #Check result
+    # Polarization
+    psi = 0.0
+    iota = 0.0
+
+    a_p = (1 + np.cos(iota)**2) / 2
+    a_x = np.cos(iota)
+
+    term1 = (F1_p * F2_p) * (a_p**2 * np.cos(2*psi)**2 + a_x**2 * np.sin(2*psi)**2)
+    term2 = (F1_p * F2_x + F1_x * F2_p)*(a_p**2 - a_x**2) * np.cos(2*psi)*np.sin(2*psi)
+    term3 = (F1_x*F2_x) * (a_p**2 * np.sin(2*psi)**2 + a_x**2 * np.cos(2*psi)**2)
+    term4 = a_p * a_x *(F1_x * F2_p - F1_p* F2_x)
+
+    eta = np.angle(term1+term2+term3+term4*1j)/(a_p**2 + a_x**2)
+    eps = np.abs(term1+term2+term3+term4*1j)/(a_p**2 + a_x**2)
+    Epsilon = np.diag(1/eps)
+    phase = np.outer(Tau , f) #2d array
+    phase2 = np.outer(eta, np.ones(len(f)))
+    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase * 1j + phase2*1j)) #Check result
     Y = np.real(Q*Y1*np.conj(Y2))
+    sigma = np.abs(Q)
+
     P1 = np.abs(Y1)**2
 
     Y2[np.where(Y1 == 0)] = 0
@@ -107,9 +124,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     En1 = P1 - Y
     En2 = P2 - Y
 
-    snr = np.sum(Y)
+    snr = np.sum(Y/sigma)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
-    print(snr, remaining_power, np.max(np.abs(Q)))
     Lambda = snr / (snr+remaining_power)
 
     if return_trigger == True:

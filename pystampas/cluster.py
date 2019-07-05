@@ -43,23 +43,36 @@ class Cluster:
         ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df, dtype=np.complex)
 
         # Fill the spectrogram
-        for i in range(self.nb_pix):
-            start = self.seeds[i,0]
-            stop = self.seeds[i,0]+ self.seeds[i,2]
-            fmin = self.seeds[i,1]
-            fmax = self.seeds[i,1] + self.seeds[i,3]
-            value = np.complex(self.seeds[i,4], self.seeds[i,5])
+#        for i in range(self.nb_pix):
+#            start = self.seeds[i,0]
+#            stop = self.seeds[i,0]+ self.seeds[i,2]
+#            fmin = self.seeds[i,1]
+#            fmax = self.seeds[i,1] + self.seeds[i,3]
+#            value = np.complex(self.seeds[i,4], self.seeds[i,5])
+#
+#            # Get index of pixels that correspond to that seed
+#            x_0 = int((start - self.start) / self.dt)
+#            y_0 = int((fmin - self.fmin) / self.df)
+#            x_1 = int((stop - self.start) / self.dt)
+#            y_1 = int((fmax - self.fmin) / self.df)
 
-            # Get index of pixels that correspond to that seed
-            x_0 = int((start - self.start) / self.dt)
-            y_0 = int((fmin - self.fmin) / self.df)
-            x_1 = int((stop - self.start) / self.dt)
-            y_1 = int((fmax - self.fmin) / self.df)
 
 
+#            ft_map[x_0:x_1,y_0:y_1] = value
 
-            ft_map[x_0:x_1,y_0:y_1] = value
-
+        times = np.arange(self.start, self.stop, self.dt)
+        freqs = np.arange(self.fmin, self.fmax, self.df)
+        seeds = self.seeds
+        for i, t in enumerate(times):
+            for j, f in enumerate(freqs):
+                # Get all seeds that correspond to that time and frequency
+                i_good_seeds = np.where((self.seeds[:,0] <= t) & (self.seeds[:,0] + self.seeds[:,2] >= t + self.dt) & (self.seeds[:,1] <= f) & (self.seeds[:,1] + seeds[:,3] >= f + self.df))
+                good_seeds = self.seeds[i_good_seeds]
+                value = good_seeds[:,4] + good_seeds[:,5] *1j
+                if len(value) == 0:
+                    ft_map[i,j] = 0
+                else:
+                    ft_map[i,j] = np.max(value)
 
         return ft_map
 
