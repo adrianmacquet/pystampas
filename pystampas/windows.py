@@ -21,7 +21,7 @@ def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf,
         print('Warning : no segments file found. Will assume continuous data.')
         segments = np.array([[start - buffer, stop + buffer]])
 
-
+    print(buffer)
     # Divide segments into windows
     win_starts = []
     win_stops = []

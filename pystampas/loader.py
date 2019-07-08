@@ -41,7 +41,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
-
+    print(preproc_dir, det, start, stop,delta_t, delta_f)
     # Get good directories
     start_dir = start // 10000
     stop_dir = stop // 10000
@@ -60,17 +60,17 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
             files= sorted(glob.glob(folder + '/PREPROC*'))
             for f in files:
                 t_1, t_2 = re.findall('[0-9]{10}', f)
-                if float(t_1) <= stop and float(t_2) >= start:
+                if float(t_1) < stop and float(t_2) > start:
                     good_files.append(f)
 
     # Open files
-
+    print(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
     for f in good_files[1:]:
         ftmap = Spectrogram.read(f, path='ABSOLUTE')
 
         ft_map = ft_map.append(ftmap)
-
+        
     ft_map = ft_map.crop(start=start, end=stop)
 
     return ft_map
