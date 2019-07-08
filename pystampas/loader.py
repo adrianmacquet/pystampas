@@ -21,7 +21,7 @@ def load_preproc(det, start, stop, params):
     """
 
     # Adjust start and stop to ensure pixel correspondance
-    dt_max = int(np.max(params['DELTA_T']))
+    dt_max = int(np.max(params['DELTA_T']))/2
     if start % dt_max > 0:
         start = start - start % dt_max
     if stop % dt_max > 0:
@@ -64,6 +64,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
                     good_files.append(f)
 
     # Open files
+    good_files = np.unique(good_files)
     print(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
     for f in good_files[1:]:
