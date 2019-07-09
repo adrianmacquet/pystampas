@@ -10,6 +10,7 @@ This module contains the functions that are called by the Condor jobs.
 import numpy as np
 import yaml
 import os
+import sys
 from itertools import permutations
 
 
@@ -18,6 +19,7 @@ from pystampas.stage1 import stage1_bkg, stage1_inj
 from pystampas.stage2 import stage2_bkg, stage2_inj
 from pystampas.params import read_params
 from pystampas.windows import select_windows
+from pystampas import injections as inj
 
 def dag_preproc_job(det, wstart, wstop):
     """Job for preproc dag.
@@ -63,7 +65,8 @@ def dag_bkg_job(det1, det2, wstart, wstop):
         # STAGE 1
         current_win = wins[i]
         clusters = stage1_bkg(det1, current_win[0], current_win[1], p)
-
+        if len(clusters) == 0:
+            continue
         # STAGE 2 for each lag
         for lag in range(p['START_LAG'], p['END_LAG'] + 1):
             lag_win = wins[(i + lag) % len(wins)]
@@ -72,48 +75,115 @@ def dag_bkg_job(det1, det2, wstart, wstop):
             stage2_bkg(clusters, det1, det2, p, i, lag, offset = offset)
 
 
-def dag_inj_job(wvf, alpha, istart, istop):
+def dag_inj_job(wvf, alpha, istart):
+    """Injection job.
+    One injection job consists in performing several injections for a given waveform and amplitude factor.
+
+    Parameters
+    ----------
+    wvf : 'str'
+        waveform
+    alpha : 'float'
+        amplitude factor
+    istart : 'int'
+        index of first injection to perform in the injections list
+    """
 
     # Read parameters
     cfg, analysis, p, p_inj = read_params('injections', waveform=wvf)
 
     # Read injection times file
     inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times.txt'
-    times = np.loadtxt(inj_times_file)
+    try:
+        times = np.loadtxt(inj_times_file)
+    except OSError:
+        print('Failed to read injection_times.txt... Aborting')
+        sys.exit(1)
 
-    # Read windows
+    # Read windows file
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + analysis['DET'][0] + analysis['DET'][1] + '.txt'
-    wins = np.loadtxt(win_file)
+    try:
+        wins = np.loadtxt(win_file)
+    except OSError:
+        print('Failed to read windows file (' + win_file + ')... Aborting')
+        sys.exit(1)
 
     p['INJ']['WVF'] = wvf
     p['INJ']['ALPHA'] = alpha
+    ifo = analysis['DET']
 
     # Loop over injections to perform
-    for i_inj in range(istart, istop):
+    for i_inj in range(istart, istart + p['JOB_SIZE']):
+        print('Performing injection number ' + str(i_inj) + ' for waveform ' + wvf + ' and alpha = ' + str(alpha))
+
         start = times[i_inj]
         p['INJ']['START'] = start
 
-        # Select windows to analyze
+        # Generate injection parameters (position and polarization)
+        inj_params = inj.generate_parameters(p)
+
+        # Select window(s) that overlap the injection
         i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
         good_wins = wins[i_good_wins]
 
-        for ifo in permutations(analysis['DET']):
+        if len(good_wins) == 0:
+            print('Warning : no window has been found for an injection at time ' + str(start) + '.')
 
-            for i, current_win in enumerate(good_wins):
-                start = current_win[0]
-                stop = current_win[1]
-                ft_maps_1 = preproc_for_one_window(ifo[0], start, stop, p)
-                clusters_1 = stage1_inj(ft_maps_1, ifo[0], start, stop, p)
-                if p['DO_OFFSET'] == True:
-                    lag_win = wins[(i + 1) % len(wins)]
-                    offset = lag_win[0] - start
-                else:
-                    offset = 0.0
-                p['INJ']['START'] += offset
-                ft_maps_2 = preproc_for_one_window(ifo[1], start + offset, stop + offset, p)
-                stage2_inj(clusters_1, ft_maps_2, ifo, p, offset = offset)
+        triggers_1 = []
+        triggers_2 = []
+        for i, current_win in enumerate(good_wins):
+            start = current_win[0]
+            stop = current_win[1]
 
+            # Manage offset
+            if p['DO_OFFSET'] == True:
+                lag_win = wins[(i + 1) % len(wins)]
+                offset = lag_win[0] - start
+            else:
+                offset = 0.0
 
+            # PREPROC
+            ft_maps1 = preproc_for_one_window(ifo[0], start, stop, p, injection_params=inj_params)
 
+            inj_params['START'] += offset
+            ft_maps2 = preproc_for_one_window(ifo[1], start + offset, stop + offset, p, injection_params=inj_params)
+
+            # Set fake GPS time
+            for ft_map in ft_maps2:
+                ft_map.t0 = start
+            inj_params['START'] -= offset
+
+            # STAGE 1
+            clusters1 = stage1_inj(ft_maps1, ifo[0], start, stop, p)
+            clusters2 = stage1_inj(ft_maps2, ifo[1], start, stop, p)
+
+            # STAGE 2
+            if len(clusters1) > 0:
+                triggers1 = stage2_inj(clusters1, ft_maps2, ifo[0], ifo[1], p)
+                triggers_1 = np.append(triggers_1, triggers1)
+            if len(clusters2) > 0:
+                triggers2 = stage2_inj(clusters2, ft_maps1, ifo[1], ifo[0], p)
+                triggers_2 = np.append(triggers_2, triggers2)
+
+        # Save triggers and injection parameters
+#        if p['SAVE_TRIGGER'] == True:
+#            folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+#            os.makedirs(folder, exist_ok=True)
+#            fname1 = folder + '/TRIGGERS-' + str( p['INJ']['START']) + ifo[0] + ifo[1] + '.txt'
+#            fname2 = folder + '/TRIGGERS-' + str( p['INJ']['START']) + ifo[1] + ifo[0] + '.txt'
+#            fname_inj = folder + '/INJECTION-' + str( p['INJ']['START']) + '.txt'
+#
+#            snrs = list(t.snr for t in triggers1)
+#            lambdas = list(t.Lambda for t in triggers1)
+#            starts = list(t.start for t in triggers1)
+#            stops = list(t.stop for t in triggers1)
+#            fmin = list(t.fmin for t in triggers1)
+#            fmax = list(t.fmax for t in triggers1)
+#            ras = list(t.ra for t in triggers1)
+#            decs = list(t.dec for t in triggers1)
+#
+#            data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
+#            data = np.transpose(data)
+#            np.savetxt(fname, data)
 
 

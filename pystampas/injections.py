@@ -14,7 +14,7 @@ import numpy as np
 from pystampas.detectors import Detector
 
 
-def new_injection(p):
+def new_injection(det, p):
     """Builds the TimeSeries corresponding to an injected waveform.
     Parameters
     ----------
@@ -27,38 +27,24 @@ def new_injection(p):
     with open(cfg_file, 'r') as fp:
         cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
-    inj_file = cfg['WVF_FOLDER'] + '/' + p['INJ']['WVF'] + '.yml'
+    inj_file = cfg['WVF_FOLDER'] + '/' + p['WVF'] + '.yml'
     with open(inj_file, 'r') as f:
         inj_params = yaml.load(f, Loader=yaml.FullLoader)
 
-    if p['INJ']['RA'] == 'random':
-        ra = np.random.random() * 24
-    else:
-        ra = p['INJ']['RA']
-
-    if p['INJ']['DEC'] == 'random':
-        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
-    else:
-        dec = p['INJ']['DEC']
-
-    if p['INJ']['PSI'] == 'random':
-        psi = np.random.random() * 24
-    else:
-        psi = p['INJ']['PSI']
-
-    if p['INJ']['IOTA'] == 'random':
-        iota = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
-    else:
-        iota = p['INJ']['IOTA']
-
-    start = p['INJ']['START']
-    alpha = p['INJ']['ALPHA']
-    det = Detector(p['DET'])
-
+    start = p['START']
+    alpha = p['ALPHA']
+    ifo = Detector(det)
+    ra = p['RA']
+    dec = p['DEC']
+    iota = p['IOTA']
+    psi = p['PSI']
 
     # Get injection data : h_p, h_x
-    data_file = cfg['WVF_FOLDER'] + '/' +inj_params['DATA']
-    h = np.loadtxt(data_file)
+    data_file = cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
+    try:
+        h = np.loadtxt(data_file)
+    except OSError:
+        print('Error : cannot read injection file ' + data_file + '.')
 
     # Compute h_p and h_x in the equatorial basis
     c_psi = np.cos(2.0 * psi)
@@ -70,14 +56,13 @@ def new_injection(p):
     h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
 
     # Compute time delay and set time vector
-    time_delay = det.compute_delay(start, ra, dec)
+    time_delay = ifo.compute_delay(start, ra, dec)
     start = start - time_delay
     times = np.linspace(start, start + inj_params['DURATION'], len(h))
     print(time_delay)
 
     # Compute antenna factors
-    f_p, f_x = det.compute_antenna_factor(times, ra, dec)
-
+    f_p, f_x = ifo.compute_antenna_factor(times, ra, dec)
 
     # Compute the strain amplitude expected in the detector
     h_strain = alpha * (h_p * f_p + h_x * f_x)
@@ -124,6 +109,44 @@ def valid_time(t, windows, duration):
         return True
 
     return False
+
+
+def generate_injection_parameters(p):
+
+    if p['INJ']['RA'] == 'random':
+        ra = np.random.random() * 24
+    else:
+        ra = p['INJ']['RA']
+
+    if p['INJ']['DEC'] == 'random':
+        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
+    else:
+        dec = p['INJ']['DEC']
+
+    if p['INJ']['PSI'] == 'random':
+        psi = np.random.random() * 24
+    else:
+        psi = p['INJ']['PSI']
+
+    if p['INJ']['IOTA'] == 'random':
+        iota = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
+    else:
+        iota = p['INJ']['IOTA']
+
+    inj_params = {
+            'WVF': p['INJ']['WVF'],
+            'ALPHA': p['INJ']['ALPHA'],
+            'START': p['INJ']['START'],
+            'RA': ra,
+            'DEC': dec,
+            'IOTA': iota,
+            'PSI': psi
+            }
+    return inj_params
+
+
+
+
 
 
 

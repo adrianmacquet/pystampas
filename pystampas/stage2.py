@@ -8,6 +8,7 @@ Created on Mon May 20 11:49:36 2019
 import numpy as np
 import os
 import hickle
+import sys
 
 from gwpy.spectrogram import Spectrogram
 
@@ -191,47 +192,30 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
 
     return triggers
 
-def stage2_inj(clusters, ft_maps, dets, p, offset=0.0):
+def stage2_inj(clusters, ft_maps, det1, det2, p):
     """Performs stage2 (coherent analysis) for one window and one detector pair."""
 
     print('Stage 2 for ' + str(len(clusters)) + ' clusters.')
-    ifo1 = Detector(dets[0])
-    ifo2 = Detector(dets[1])
+    ifo1 = Detector(det1)
+    ifo2 = Detector(det2)
 
     triggers = np.empty(0)
 
     # Perform coherent analysis for each cluster
     for cl in clusters:
-        print('new cluster')
         # Reconstruct ft-map for that cluster
         ft_map1 = cl.reconstruct_ftmap()
-
         ft_map2 = preproc.concatenate_ftmaps(ft_maps)
-        print(ft_map2)
-        print(cl.start, cl.stop, offset)
-        ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
+        ft_map2 = ft_map2.crop(start=cl.start, end=cl.stop)
         ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
+
+        if not ft_map1.is_compatible(ft_map2):
+            print('Error in stage 2 : ft-maps are not compatible')
+            sys.exit(1)
+
         # Build coherent trigger from cluster
         trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
-    if p['SAVE_TRIGGER'] == True:
-
-        folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
-        os.makedirs(folder, exist_ok=True)
-        fname = folder + '/TRIGGERS-' +str( p['INJ']['START']) + '.txt'
-
-        snrs = list(t.snr for t in triggers)
-        lambdas = list(t.Lambda for t in triggers)
-        starts = list(t.start for t in triggers)
-        stops = list(t.stop for t in triggers)
-        fmin = list(t.fmin for t in triggers)
-        fmax = list(t.fmax for t in triggers)
-        ras = list(t.ra for t in triggers)
-        decs = list(t.dec for t in triggers)
-
-        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
-        data = np.transpose(data)
-        np.savetxt(fname, data)
 
     return triggers
 

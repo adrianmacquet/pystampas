@@ -18,7 +18,7 @@ from pystampas import psd
 from pystampas.injections import new_injection
 
 # Main function
-def preproc_for_one_window(det, start, stop, params):
+def preproc_for_one_window(det, start, stop, params, injection_params=None):
     """Builds and saves ft-maps for one window and several resolutions.
     Parameters
     ----------
@@ -55,8 +55,7 @@ def preproc_for_one_window(det, start, stop, params):
 
     # Injection
     if params['DO_INJ'] == True:
-        params['DET'] = det
-        t_inj, h_inj = new_injection(params)
+        t_inj, h_inj = new_injection(det, injection_params)
     # interpolate injection times with tsd times
         f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
         new_h = f(tsd.times.value)
@@ -144,7 +143,7 @@ def get_simulated_data2(start, stop, p):
     x_i = i / T
     amp = psd_of_f(x_i)
     phase = np.random.random(len(amp))
-
+    print('start ifft')
     h_f = amp*np.exp(2 * np.pi * phase * 1j)
     h_t = np.fft.ifft(h_f)
 

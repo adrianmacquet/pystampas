@@ -43,6 +43,7 @@ def select_pixels_above_threshold(ft_maps, thr):
 
 def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
+    max_pix = 0
     total_time = time.clock()
     cluster_time = 0
 
@@ -80,6 +81,8 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
             candidate_cluster = np.append(candidate_cluster, new_seeds, axis=0)
             i_current_seed += 1
         # No more seeds to add to that cluster :
+        if len(candidate_cluster)>= max_pix:
+                max_pix = len(candidate_cluster)
         if len(candidate_cluster) >= min_pix:
             if context == True:
                 candidate_cluster[:,2] /= 2.0
@@ -89,6 +92,7 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     print(total_time, cluster_time, )
     print('cluster_time : ')
     print(cluster_time)
+    print(max_pix)
     return clusters
 
 

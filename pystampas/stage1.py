@@ -85,4 +85,3 @@ def stage1_inj(ft_maps, det, start, stop, p):
 
 
 
-
