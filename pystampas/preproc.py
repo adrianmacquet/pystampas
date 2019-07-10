@@ -46,7 +46,7 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
 
     # Get time-domain data
     if params['DO_MC'] == True:
-        tsd = get_simulated_data(start - buffer, stop + buffer, params)
+        tsd = get_simulated_data2(start - buffer, stop + buffer, params)
     else:
         tsd = get_real_data(start - buffer, stop + buffer, params)
 
@@ -132,7 +132,7 @@ def get_simulated_data2(start, stop, p):
     f_s = p['SAMPLE_RATE']
     N = int(T*f_s)
 
-    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_H1.dat'
+    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
     asd = np.loadtxt(psd_file)
     f = asd[:,0]
     psd = np.sqrt(asd[:,1])
@@ -143,13 +143,11 @@ def get_simulated_data2(start, stop, p):
     x_i = i / T
     amp = psd_of_f(x_i)
     phase = np.random.random(len(amp))
-    print('start ifft')
     h_f = amp*np.exp(2 * np.pi * phase * 1j)
     h_t = np.fft.ifft(h_f)
-
+    h_t = np.real(h_t)
     tsd = TimeSeries(h_t, t0=start, sample_rate=f_s)
 
-    print('stop')
     return tsd
 
 
