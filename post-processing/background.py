@@ -34,7 +34,7 @@ def background_estimation(bkg_dir, lifetime=1):
             triggers = np.append(triggers, trigger)
 
     # Remove doubles
-
+    triggers = remove_double(triggers)
     # Compute FAR
     bins, far = compute_far(triggers['lambda'], lifetime)
 
@@ -63,3 +63,22 @@ def plot_far(bins, N):
     plt.ylabel(r'False Alarm Rate [$s^{-1}$]')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.show()
+
+
+def remove_double(triggers):
+    """Remove triggers that are present several times within list of triggers.
+    Two triggers are considered identical if they have the same statistic and start.
+    Notes
+    ----------
+    This function does not remove triggers that have been cut in half between two windows
+    """
+    l = triggers['lambda']
+    start = triggers['start']
+
+    _, uLambda = np.unique(l, return_index = True)
+    _, uStart = np.unique(start, return_index = True)
+
+    uTriggers = np.intersect1d(uLambda, uStart)
+
+    return triggers[uTriggers]
+

@@ -30,6 +30,6 @@ def median_filter(data, window):
     """Evaluates the PSD by median filtering over frequency axis.
     """
     win_size = window
-    psd = medfilt(np.abs(data),(1,win_size))
+    psd = medfilt(np.abs(data)**2,(1,win_size))
     return psd
 

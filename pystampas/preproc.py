@@ -172,7 +172,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
-    fft[:] = fft[:]/np.sqrt(2*sigma**2)
+    fft[:] = fft[:]/np.sqrt(2*sigma)
 
     # Crop buffers
     fft = fft.crop(start=start, end=stop)

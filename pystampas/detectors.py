@@ -22,7 +22,7 @@ class Detector :
         with open(cfg_file, 'r') as fp:
             p = yaml.load(fp, Loader=yaml.FullLoader)
         self.params = p['DETECTORS'][name]
-
+        self.name = name
         # Compute the response tensor of the detector
         x_arm = arm_position(self.params['XARM']['AZ'], self.params['XARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
         y_arm = arm_position(self.params['YARM']['AZ'], self.params['YARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])

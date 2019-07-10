@@ -136,8 +136,7 @@ def dag_inj_job(wvf, alpha, istart):
         if len(good_wins) == 0:
             print('Warning : no window has been found for an injection at time ' + str(start) + '.')
 
-        triggers_1 = []
-        triggers_2 = []
+        triggers = []
         for i, current_win in enumerate(good_wins):
             start = current_win[0]
             stop = current_win[1]
@@ -167,30 +166,38 @@ def dag_inj_job(wvf, alpha, istart):
             # STAGE 2
             if len(clusters1) > 0:
                 triggers1 = stage2_inj(clusters1, ft_maps2, ifo[0], ifo[1], p)
-                triggers_1 = np.append(triggers_1, triggers1)
+                triggers = np.append(triggers, triggers1)
             if len(clusters2) > 0:
                 triggers2 = stage2_inj(clusters2, ft_maps1, ifo[1], ifo[0], p)
-                triggers_2 = np.append(triggers_2, triggers2)
+                triggers = np.append(triggers, triggers2)
 
         # Save triggers and injection parameters
-#        if p['SAVE_TRIGGER'] == True:
-#            folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
-#            os.makedirs(folder, exist_ok=True)
-#            fname1 = folder + '/TRIGGERS-' + str( p['INJ']['START']) + ifo[0] + ifo[1] + '.txt'
-#            fname2 = folder + '/TRIGGERS-' + str( p['INJ']['START']) + ifo[1] + ifo[0] + '.txt'
-#            fname_inj = folder + '/INJECTION-' + str( p['INJ']['START']) + '.txt'
-#
-#            snrs = list(t.snr for t in triggers1)
-#            lambdas = list(t.Lambda for t in triggers1)
-#            starts = list(t.start for t in triggers1)
-#            stops = list(t.stop for t in triggers1)
-#            fmin = list(t.fmin for t in triggers1)
-#            fmax = list(t.fmax for t in triggers1)
-#            ras = list(t.ra for t in triggers1)
-#            decs = list(t.dec for t in triggers1)
-#
-#            data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
-#            data = np.transpose(data)
-#            np.savetxt(fname, data)
+        if p['SAVE_TRIGGER'] == True:
+            folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            os.makedirs(folder, exist_ok=True)
+            fname_trig = folder + '/triggers_' + str(i_inj) + '.txt'
+            fname_inj = folder + '/inj_' + str(i_inj) + '.txt'
+
+            injection = np.array(inj_params['WVF'], inj_params['ALPHA'], inj_params['START'], \
+                                 inj_params['START'] + p_inj['DURATION'], p_inj['FMIN'], \
+                                 p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], \
+                                 inj_params['IOTA'], inj_params['PSI'])
+
+            np.savetxt(fname_inj, injection)
+
+            snrs = list(t.snr for t in triggers)
+            lambdas = list(t.Lambda for t in triggers)
+            starts = list(t.start for t in triggers)
+            stops = list(t.stop for t in triggers)
+            fmin = list(t.fmin for t in triggers)
+            fmax = list(t.fmax for t in triggers)
+            ras = list(t.ra for t in triggers)
+            decs = list(t.dec for t in triggers)
+            det1 = list(t.det1 for t in triggers)
+            det2 = list(t.det1 for t in triggers)
+
+            data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2])
+            data = np.transpose(data)
+            np.savetxt(fname_trig, data)
 
 

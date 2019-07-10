@@ -57,7 +57,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
             DEC = d
     if snr_max > np.NINF:
         ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
-        trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC)
+        trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC, det1.name, det2.name)
         return trigger
 
     return
@@ -185,8 +185,10 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
         fmax = list(t.fmax for t in triggers)
         ras = list(t.ra for t in triggers)
         decs = list(t.dec for t in triggers)
+        det1 = list(t.det1 for t in triggers)
+        det2 = list(t.det2 for t in triggers)
 
-        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs])
+        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2])
         data = np.transpose(data)
         np.savetxt(fname, data)
 
@@ -221,7 +223,7 @@ def stage2_inj(clusters, ft_maps, det1, det2, p):
 
 
 class Trigger:
-    def __init__(self, ft_map, snr, Lambda, ra, dec):
+    def __init__(self, ft_map, snr, Lambda, ra, dec, det1, det2):
         self.ft_map = ft_map
         self.snr =snr
         self.Lambda = Lambda
@@ -231,7 +233,8 @@ class Trigger:
         self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
         self.fmin = ft_map.f0.value
         self.fmax = ft_map.f0.value + len(ft_map.frequencies) * ft_map.df.value
-
+        self.det1 = det1
+        self.det2 = det2
 
     def save(self, fname):
         #hickle.dump(self, fname, mode = 'w')
