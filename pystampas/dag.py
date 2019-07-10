@@ -146,7 +146,6 @@ def dag_inj():
                     f.write('WVF=\"' + wvf + '\" ')
                     f.write('ALPHA=\"' + str(alpha) + '\" ')
                     f.write('ISTART=\"' + str(istart) + '\" ')
-                    f.write('ISTOP=\"' + str(istop) + '\" ')
 
                     f.write('\n \n')
                     jobId = jobId + 1

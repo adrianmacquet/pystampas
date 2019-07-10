@@ -37,7 +37,7 @@ def parse_command_line():
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
     group.add_argument("--dag_stage1_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="stage1 job")
     group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
-    group.add_argument("--dag_inj_job", nargs=4, metavar=('<waveform>','<alpha>','<istart>','<istop>'), help="injection job")
+    group.add_argument("--dag_inj_job", nargs=3, metavar=('<waveform>','<alpha>','<istart>'), help="injection job")
 
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
@@ -120,8 +120,7 @@ if args.dag_inj_job:
     wvf = args.dag_inj_job[0]
     alpha = float(args.dag_inj_job[1])
     istart = int(args.dag_inj_job[2])
-    istop = int(args.dag_inj_job[3])
-    jobs.dag_inj_job(wvf,alpha, istart, istop)
+    jobs.dag_inj_job(wvf,alpha, istart)
 
 #-- TOOLS --#
 
