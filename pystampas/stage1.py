@@ -14,7 +14,19 @@ from pystampas.algorithms.burstegard import burstegard
 from pystampas.preproc import notch_frequency_segment
 
 def stage1_bkg(det, start, stop, p):
-    """Performs stage 1 (clustering step) for one window."""
+    """Stage 1 for one window.
+    Function used by BKG jobs (load preproc files from disk).
+    Parameters
+    ----------
+    det : 'str'
+        detector
+    start : 'float'
+        window start time
+    stop : 'float'
+        window end time
+    p : 'dict'
+        parameters
+    """
 
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
 
@@ -46,10 +58,22 @@ def stage1_bkg(det, start, stop, p):
     return clusters
 
 def stage1_inj(ft_maps, det, start, stop, p):
-    """Performs stage 1 (clustering step) for one window."""
-
+    """Stage 1 for one window.
+    Function used by INJ jobs (preproc is passed directly to the function).
+    Parameters
+    ----------
+    ft_maps : '[gwpy.spectrogram.Spectrogram]'
+        array of multi-resolution ft-maps
+    det : 'str'
+        detector
+    start : 'float'
+        window start time
+    stop : 'float'
+        window end time
+    p : 'dict'
+        parameters
+    """
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
-
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:

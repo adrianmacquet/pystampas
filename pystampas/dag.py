@@ -7,7 +7,6 @@ Created on Thu Apr 11 12:15:51 2019
 
 This module contains the functions that create dag files for PREPROC, STAGE1, BKG and INJ.
 """
-import yaml
 import os
 from itertools import permutations
 
