@@ -1,9 +1,9 @@
 JOB_SIZE : 20   # number of windows per job
 
-
+#-Frame parameters -#
 SAMPLE_RATE : 4096.0 # sample rate of the time-series data
 
-#-Frequency domain-#
+#-Frequency range-#
 FMAX    : 2000.0    
 FMIN    :   10.0 
 
@@ -33,8 +33,8 @@ PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 MMEDIAN:
   WINDOW : 9 # [Hz]
                 
-#-Saving data-#
+#-Save data-#
 SAVE_PREPROC   : true    
-PREPROC_DIR    : /home/adiran.macquet/preproc # use absolute path 
+PREPROC_DIR    : /home/adrian.macquet/preproc # use absolute path 
 
 

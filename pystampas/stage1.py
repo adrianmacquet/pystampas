@@ -46,7 +46,7 @@ def stage1_bkg(det, start, stop, p):
                 notch_frequency_segment(ft_map, f_seg)
 
     # Call clustering algorithm
-    cluster_method = p['ALGORITHM']
+    cluster_method = p['CLUSTERING_ALGORITHM']
 
     if cluster_method == 'burstegard':
         thr = p['BURSTEGARD']['THR']
@@ -88,7 +88,7 @@ def stage1_inj(ft_maps, det, start, stop, p):
                 notch_frequency_segment(ft_map, f_seg)
 
     # Call clustering algorithm
-    cluster_method = p['ALGORITHM']
+    cluster_method = p['CLUSTERING_ALGORITHM']
 
     if cluster_method == 'burstegard':
         thr = p['BURSTEGARD']['THR']

@@ -17,7 +17,7 @@ from pystampas.windows import windows_from_segments
 from pystampas import injections as inj
 
 def dag_preproc():
-    """Sets up a preproc dag."""
+    """Sets up a preproc dag from parameters"""
 
     print('Creating preproc dag... \n')
     # Read and check parameters
@@ -57,7 +57,7 @@ def dag_preproc():
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 def dag_bkg():
-    """Sets up a background dag."""
+    """Sets up a background dag from parameters."""
 
     # Read parameters
     cfg, analysis, p = read_params('background')
@@ -83,7 +83,7 @@ def dag_bkg():
             while wstop < N_win :
                 wstop = min(wstop + p['JOB_SIZE'], N_win)
 
-                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/stamp_as_bkg.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--dag_bkg_job\" ')
@@ -102,7 +102,7 @@ def dag_bkg():
 
 
 def dag_inj():
-    """Sets up an injection dag"""
+    """Sets up an injection dag from parameters"""
 
     # Read parameters
     cfg, analysis, p = read_params('injections')
@@ -135,11 +135,9 @@ def dag_inj():
         for wvf in waveforms:
             for alpha in alphas:
                 istart = 0
-                istop = -1
-                while istop < N_inj :
-                    istop = min(istop + p['JOB_SIZE'], N_inj)
+                while istart < N_inj :
 
-                    f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                    f.write('JOB '+ str(jobId) + ' dag/stamp_as_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--dag_inj_job\" ')
@@ -148,8 +146,9 @@ def dag_inj():
                     f.write('ISTART=\"' + str(istart) + '\" ')
 
                     f.write('\n \n')
+
                     jobId = jobId + 1
-                    istart = istop + 1
+                    istart = istart + p['JOB_SIZE']
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 

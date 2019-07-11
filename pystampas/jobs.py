@@ -35,12 +35,8 @@ def dag_preproc_job(det, wstart, wstop):
     """
 
     # Read and set parameters
-    with open(os.environ.get("STAMPASDIR") + '/config/config.yml', 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.FullLoader)
-
-    params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
-    with open(params_file, 'r') as f :
-        p = yaml.load(f, Loader=yaml.FullLoader)
+    cfg, analysis, p = read_params('preproc')
+    parameters = {**cfg, **analysis, **p}
 
     # Read windows file
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
@@ -48,7 +44,7 @@ def dag_preproc_job(det, wstart, wstop):
 
     # Loop over windows to analyze and call main preproc function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
-        preproc_for_one_window(det, start, stop, p)
+        preproc_for_one_window(det, start, stop, parameters)
 
 def dag_bkg_job(det1, det2, wstart, wstop):
     """Background job.
@@ -120,7 +116,7 @@ def dag_inj_job(wvf, alpha, istart):
     ifo = analysis['DET']
 
     # Loop over injections to perform
-    for i_inj in range(istart, istart + p['JOB_SIZE']):
+    for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
         print('Performing injection number ' + str(i_inj) + ' for waveform ' + wvf + ' and alpha = ' + str(alpha))
 
         start = times[i_inj]
@@ -174,13 +170,15 @@ def dag_inj_job(wvf, alpha, istart):
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
             folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            if alpha == 0.0:
+                folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/noWvf'
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj) + '.txt'
             fname_inj2 = folder + '/inj_' + str(i_inj) + '.txt'
             print(inj_params['ALPHA'])
             stop = inj_params['START'] + p_inj['DURATION']
             injection2 = np.array([inj_params['ALPHA'], inj_params['START'], stop, p_inj['FMIN'], p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], inj_params['IOTA'], inj_params['PSI']])
-            
+
             np.savetxt(fname_inj2, injection2)
 
             snrs = list(t.snr for t in triggers)

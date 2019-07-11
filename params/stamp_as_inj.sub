@@ -1,7 +1,7 @@
 executable = $ENV(STAMPASDIR)/bin/stampas
 output = dag/logs/inj/out.$(cluster)
 error = dag/logs/inj/err.$(cluster)
-arguments = $(CMD) $(WAVEFORM) $(ALPHA) $(START_INJ) $(STOP_INJ)
+arguments = $(CMD) $(WAVEFORM) $(ALPHA) $(ISTART) 
 requirements = OpSys == "LINUX"
 request_memory = 4086
 accounting_group = ligo.dev.o3.burst.allsky.stamp

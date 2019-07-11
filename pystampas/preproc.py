@@ -30,6 +30,8 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
         end time
     params : 'dict'
         parameters for preprocessing
+    injection_params : 'dict', optional
+        parameters for injection
     Returns
     ----------
     ft_maps : '[gwpy.spectrogram.Spectrogram]'
@@ -46,15 +48,14 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
 
     # Get time-domain data
     if params['DO_MC'] == True:
-        tsd = get_simulated_data2(start - buffer, stop + buffer, params)
+        tsd = get_simulated_data(start - buffer, stop + buffer, params)
     else:
         tsd = get_real_data(start - buffer, stop + buffer, params)
 
     # TODO add time-domain data processing (HP filter, line removal...)
 
-
     # Injection
-    if params['DO_INJ'] == True:
+    if params.get('DO_INJ', False) == True:
         t_inj, h_inj = new_injection(det, injection_params)
     # interpolate injection times with tsd times
         f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
@@ -77,6 +78,18 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
     return ft_maps
 
 # Functions to get time series data
+
+def get_void_data(start, stop, p):
+
+    T = stop - start
+    N = T * p['SAMPLE_RATE']
+
+    data = np.zeros(int(N))
+
+    tsd = TimeSeries(data, t0=start, sample_rate=p['SAMPLE_RATE'])
+
+    return tsd
+
 def get_real_data(start, stop, p):
     """Returns a TimeSeries containing real data.
     Parameters
@@ -112,7 +125,7 @@ def get_real_data(start, stop, p):
     return resampled_tsd
 
 
-def get_simulated_data2(start, stop, p):
+def get_simulated_data(start, stop, p):
 
     print('start')
     T = stop - start

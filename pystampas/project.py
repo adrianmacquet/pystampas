@@ -6,9 +6,29 @@ Created on Fri Apr 19 14:11:11 2019
 @author: amacquet
 """
 
-import sys, os, yaml, datetime
+import sys, os, yaml, datetime, pathlib
 
 def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False):
+    """Creates a repository for a new project.
+    Parameters
+    ----------
+    folder : 'str'
+        name of the repository
+    run : 'str'
+        observation run
+    start : 'float'
+        analysis start time
+    stop : 'float'
+        analysis end time
+    calib : 'str'
+        calibration
+    det1 : 'str'
+        detector 1
+    det2 : 'str', optional
+        detector2
+    preproc : 'bool'
+        preproc or BKG/INJ project
+    """
 
     # Create analysis directory
     try:
@@ -25,17 +45,13 @@ def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False)
         os.chdir(folder)
     except OSError:
         print("Can't move to folder.")
-        exit(1)
+        sys.exit(1)
 
     # Create subdirectories
     for d in gcfg_dict['DIRECTORIES'].values() :
         os.mkdir(d)
     os.mkdir('dag/logs')
     print('Subdirectories created.')
-    #Copy the executable
-
-    #src = os.environ["STAMPASDIR"] + '/bin/stampas.py'
-    #os.popen('cp ' + src + ' ./')
 
     # Copy LVC runs information file
     f=gcfg_dict.get('RUN_FILE')
@@ -97,6 +113,7 @@ def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False)
         f.write("CWD : {}\n".format(os.getcwd()))
         #f.write("HOSTNAME : {}\n".format(os.environ["HOSTNAME"]))
         f.write("DATE : {}\n".format(datetime.datetime.now()))
+        f.write("PIPELINE VERSION : {}\m".format(get_git_revision(os.environ['STAMPASDIR'])))
 
     print ('META file created.\n')
 
@@ -106,6 +123,12 @@ def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False)
 # preproc projects differ from other types of project because it takes only one detector
 
 
+def get_git_revision(base_path):
+    git_dir = pathlib.Path(base_path) / '.git'
+    with (git_dir / 'HEAD').open('r') as head:
+        ref = head.readline().split(' ')[-1].strip()
 
+    with (git_dir / ref).open('r') as git_hash:
+        return git_hash.readline().strip()
 
 
