@@ -192,10 +192,10 @@ def dag_inj_job(wvf, alpha, istart):
             ras = list(t.ra for t in triggers)
             decs = list(t.dec for t in triggers)
             det1 = list(t.det1 for t in triggers)
-            det2 = list(t.det1 for t in triggers)
+            det2 = list(t.det2 for t in triggers)
 
             data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2])
             data = np.transpose(data)
-            np.savetxt(fname_trig, data)
+            np.savetxt(fname_trig, data, fmt='%s')
 
 
