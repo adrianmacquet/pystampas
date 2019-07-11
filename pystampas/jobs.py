@@ -127,7 +127,7 @@ def dag_inj_job(wvf, alpha, istart):
         p['INJ']['START'] = start
 
         # Generate injection parameters (position and polarization)
-        inj_params = inj.generate_parameters(p)
+        inj_params = inj.generate_injection_parameters(p)
 
         # Select window(s) that overlap the injection
         i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
@@ -176,14 +176,12 @@ def dag_inj_job(wvf, alpha, istart):
             folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj) + '.txt'
-            fname_inj = folder + '/inj_' + str(i_inj) + '.txt'
-
-            injection = np.array(inj_params['WVF'], inj_params['ALPHA'], inj_params['START'], \
-                                 inj_params['START'] + p_inj['DURATION'], p_inj['FMIN'], \
-                                 p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], \
-                                 inj_params['IOTA'], inj_params['PSI'])
-
-            np.savetxt(fname_inj, injection)
+            fname_inj2 = folder + '/inj_' + str(i_inj) + '.txt'
+            print(inj_params['ALPHA'])
+            stop = inj_params['START'] + p_inj['DURATION']
+            injection2 = np.array([inj_params['ALPHA'], inj_params['START'], stop, p_inj['FMIN'], p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], inj_params['IOTA'], inj_params['PSI']])
+            
+            np.savetxt(fname_inj2, injection2)
 
             snrs = list(t.snr for t in triggers)
             lambdas = list(t.Lambda for t in triggers)
