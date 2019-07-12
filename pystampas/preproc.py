@@ -48,7 +48,7 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
 
     # Get time-domain data
     if params['DO_MC'] == True:
-        tsd = get_simulated_data(start - buffer, stop + buffer, params)
+        tsd = get_simulated_data2(start - buffer, stop + buffer, params)
     else:
         tsd = get_real_data(start - buffer, stop + buffer, params)
 
@@ -89,6 +89,18 @@ def get_void_data(start, stop, p):
     tsd = TimeSeries(data, t0=start, sample_rate=p['SAMPLE_RATE'])
 
     return tsd
+
+def get_simulated_data2(start, stop, p):
+
+    T = stop - start
+    N = T * p['SAMPLE_RATE']
+
+    data = np.random.normal(loc=0.0, scale= 1e-22, size=int(N))
+
+    tsd = TimeSeries(data, t0=start, sample_rate=p['SAMPLE_RATE'])
+
+    return tsd
+
 
 def get_real_data(start, stop, p):
     """Returns a TimeSeries containing real data.
@@ -185,7 +197,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
     # Estimate PSD
     sigma = psd.psd_estimation(fft, p)
-    fft[:] = fft[:]/np.sqrt(2*sigma)
+    fft[:] = fft[:]/np.sqrt(2*sigma**2)
 
     # Crop buffers
     fft = fft.crop(start=start, end=stop)
