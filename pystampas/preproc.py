@@ -80,7 +80,8 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
                 folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
                 os.makedirs(folder, exist_ok=True)
                 fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-                ft_maps[i].write(fname, path='ABSOLUTE')
+                if not os.path.exists(fname):
+                    ft_maps[i].write(fname, path='ABSOLUTE')
 
 
     return ft_maps
