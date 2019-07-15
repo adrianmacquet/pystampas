@@ -20,12 +20,17 @@ def load_preproc(det, start, stop, params):
     ft_maps : array of Spectrogram
     """
 
+    print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
+
     # Adjust start and stop to ensure pixel correspondance
     dt_max = int(np.max(params['DELTA_T']))/2
     if start % dt_max > 0:
         start = start - start % dt_max
+        print('Start time modified to ensure pixel correspondance. New start time : ' + str(start))
+
     if stop % dt_max > 0:
         stop = stop  - stop % dt_max + dt_max
+        print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
 
     n_res = len(params['DELTA_T'])
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
@@ -41,7 +46,6 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
-    print(preproc_dir, det, start, stop,delta_t, delta_f)
     # Get good directories
     start_dir = start // 10000
     stop_dir = stop // 10000
@@ -65,13 +69,12 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
     # Open files
     good_files = np.unique(good_files)
-    print(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
     for f in good_files[1:]:
         ftmap = Spectrogram.read(f, path='ABSOLUTE')
 
         ft_map = ft_map.append(ftmap)
-        
+
     ft_map = ft_map.crop(start=start, end=stop)
 
     return ft_map

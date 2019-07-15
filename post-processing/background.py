@@ -40,6 +40,7 @@ def background_estimation(bkg_dir, lifetime=1):
 
     # Plot FAR
     plot_far(bins, far)
+    return triggers
 
 def compute_far(statistic, lifetime):
 

@@ -139,6 +139,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
 
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+
     Lambda = snr / (snr+remaining_power)
 
     if return_trigger == True:
@@ -158,12 +159,10 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
 
     # Perform coherent analysis for each cluster
     for cl in clusters:
-        print('new cluster')
         # Reconstruct ft-map for that cluster
         ft_map1 = cl.reconstruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-        print('load preproc')
         preproc2 = load_preproc(det2, cl.start + offset, cl.stop + offset, p)
         ft_map2 = preproc.concatenate_ftmaps(preproc2)
         ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)

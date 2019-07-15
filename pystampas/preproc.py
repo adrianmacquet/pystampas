@@ -13,6 +13,7 @@ import numpy as np
 from scipy.interpolate import interp1d
 from gwpy.timeseries import TimeSeries
 from gwpy.spectrogram import Spectrogram
+from gwpy.frequencyseries import FrequencySeries
 
 from pystampas import psd
 from pystampas.injections import new_injection
@@ -48,7 +49,7 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
 
     # Get time-domain data
     if params['DO_MC'] == True:
-        tsd = get_simulated_data2(start - buffer, stop + buffer, params)
+        tsd = get_simulated_data(start - buffer, stop + buffer, params)
     else:
         tsd = get_real_data(start - buffer, stop + buffer, params)
 
@@ -75,6 +76,13 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             ft_maps[i].write(fname, path='ABSOLUTE')
 
+            if (stop // 10000) != (start // 10000):
+                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
+                os.makedirs(folder, exist_ok=True)
+                fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+                ft_maps[i].write(fname, path='ABSOLUTE')
+
+
     return ft_maps
 
 # Functions to get time series data
@@ -98,7 +106,6 @@ def get_simulated_data2(start, stop, p):
     data = np.random.normal(loc=0.0, scale= 1e-22, size=int(N))
 
     tsd = TimeSeries(data, t0=start, sample_rate=p['SAMPLE_RATE'])
-
     return tsd
 
 
@@ -139,7 +146,6 @@ def get_real_data(start, stop, p):
 
 def get_simulated_data(start, stop, p):
 
-    print('start')
     T = stop - start
     f_s = p['SAMPLE_RATE']
     N = int(T*f_s)
@@ -151,14 +157,16 @@ def get_simulated_data(start, stop, p):
 
     psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
 
-    i = np.arange(0, N -1, 1)
+    i = np.arange(0, N/2 + 1, 1)
     x_i = i / T
     amp = psd_of_f(x_i)
     phase = np.random.random(len(amp))
     h_f = amp*np.exp(2 * np.pi * phase * 1j)
-    h_t = np.fft.ifft(h_f)
-    h_t = np.real(h_t)
-    tsd = TimeSeries(h_t, t0=start, sample_rate=f_s)
+
+    hf = FrequencySeries(h_f, f0=0, df=1/T)
+
+    tsd = hf.ifft()
+    tsd.t0 = start
 
     return tsd
 
