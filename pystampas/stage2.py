@@ -189,7 +189,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
 
         data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2])
         data = np.transpose(data)
-        np.savetxt(fname, data)
+        np.savetxt(fname, data, fmt='%s')
 
     return triggers
 
