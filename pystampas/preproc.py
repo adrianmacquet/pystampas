@@ -74,7 +74,8 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-            ft_maps[i].write(fname, path='ABSOLUTE')
+            if not os.path.exists(fname):
+                ft_maps[i].write(fname, path='ABSOLUTE')
 
             if (stop // 10000) != (start // 10000):
                 folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
@@ -151,7 +152,7 @@ def get_simulated_data(start, stop, p):
     f_s = p['SAMPLE_RATE']
     N = int(T*f_s)
 
-    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
+    psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
     asd = np.loadtxt(psd_file)
     f = asd[:,0]
     psd = np.sqrt(asd[:,1])
