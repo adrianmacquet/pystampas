@@ -25,17 +25,22 @@ def background_estimation(bkg_dir, lifetime=1):
     triggers = np.empty(0, dtype=trigger_type2)
     # Read trigger files
     lags = os.listdir(bkg_dir)
-
+    n_win = 0
     for lag in lags:
         trigger_files = glob.glob(bkg_dir + '/' + lag + '/*.txt')
         for f in trigger_files:
-
+            n_win += 1
             trigger = np.loadtxt(f, dtype=trigger_type2)
             triggers = np.append(triggers, trigger)
 
     # Remove doubles
-    triggers = remove_double(triggers)
+    #triggers = remove_double(triggers)
     # Compute FAR
+    tr = triggers[triggers['fmin']>50]
+
+    s = np.where(tr['snr']>=0)
+    snr = np.sqrt(tr[s]['snr'])
+    lifetime = 200*n_win
     bins, far = compute_far(triggers['lambda'], lifetime)
 
     # Plot FAR
