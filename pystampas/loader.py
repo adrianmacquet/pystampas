@@ -106,7 +106,23 @@ def load_preproc_go(det, start, stop, params):
 
     return ft_maps
 
+def load_preproc_random(det, start, stop, params):
 
+    ft_maps = np.zeros(6, dtype=Spectrogram)
+
+    # Select a random file
+    for i in range(6):
+        dt = params['DELTA_T'][i]
+        df = params['DELTA_T'][i]
+
+        dirs = glob.glob('/home/adrian.macquet/o3-allsky/preproc_MC/' + det[0] + '/RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/*')
+        random_dir = np.random.choice(dirs, 1)[0]
+        files = glob.glob(random_dir + '/*')
+        random_file = np.random.choice(files, 1)[0]
+
+        ft_maps[i] = Spectrogram.read(random_file, path='ABSOLUTE')
+
+    return ft_maps
 
 
 
