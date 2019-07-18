@@ -79,7 +79,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
         ft_map = ft_map.append(ftmap)
 
     ft_map = ft_map.crop(start=start, end=stop)
-    ft_map = ft_map.crop_frequency(low=fmin, high=fmax)
+    ft_map = ft_map.crop_frequencies(low=fmin, high=fmax)
 
     return ft_map
 
@@ -87,7 +87,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
 def load_preproc_go(det, start, stop, params):
 
     # Select a random file
-    dirs = glob.glob('/home/adrian.macquet/O2-allsky/STAMPAS2/workspace/preproc_2017/preproc/' + det[0] + '*')
+    dirs = glob.glob('/home/adrian.macquet/o2-allsky/C02/STAMPAS2/workspace/preproc_2017/preproc/' + det[0] + '*')
     random_dir = np.random.choice(dirs, 1)[0]
     files = glob.glob(random_dir + '/*')
     random_file = np.random.choice(files, 1)[0]
@@ -101,7 +101,7 @@ def load_preproc_go(det, start, stop, params):
             data = data[:,:,0] + data[:,:,1]*1j
             data = np.transpose(data)
 
-            ft_maps[i] = Spectrogram(data, t0=start, dt = params['DELTA_T'][i], f0=30, df=params['DELTA_F'][i])
+            ft_maps[i] = Spectrogram(data, t0=start, dt = params['DELTA_T'][i]/2, f0=30, df=params['DELTA_F'][i])
             ft_maps[i] = ft_maps[i].crop_frequencies(low=params['FMIN'], high=params['FMAX'])
 
     return ft_maps
