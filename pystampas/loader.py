@@ -127,7 +127,7 @@ def load_preproc_random(det, start, stop, params):
     return ft_maps
 
 def load_fft_go(det, start, stop, params):
-
+    det = 'L1'
     # Select a random file
     dirs = glob.glob('/home/adrian.macquet/o2-allsky/C02/STAMPAS2/workspace/preproc_2017/preproc_null/' + det[0] + '*')
     random_dir = np.random.choice(dirs, 1)[0]
