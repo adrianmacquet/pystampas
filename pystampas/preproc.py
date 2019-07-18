@@ -11,12 +11,16 @@ import os
 
 import numpy as np
 from scipy.interpolate import interp1d
+from scipy.fftpack import ifft
+
+
 from gwpy.timeseries import TimeSeries
 from gwpy.spectrogram import Spectrogram
 from gwpy.frequencyseries import FrequencySeries
 
 from pystampas import psd
 from pystampas.injections import new_injection
+from pystampas.fft import compute_fftgram
 
 # Main function
 def preproc_for_one_window(det, start, stop, params, injection_params=None):
@@ -152,7 +156,7 @@ def get_simulated_data(start, stop, p):
     f_s = p['SAMPLE_RATE']
     N = int(T*f_s)
 
-    #psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
+    psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
     psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
 
     asd = np.loadtxt(psd_file)
@@ -160,17 +164,17 @@ def get_simulated_data(start, stop, p):
     psd = np.sqrt(asd[:,1])
 
     psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
+    norm = 0.5 / np.sqrt(f_s)
 
-    i = np.arange(0, N/2 + 1, 1)
+    i = np.arange(0, N, 1)
     x_i = i / T
-    amp = psd_of_f(x_i)
+    amp = psd_of_f(x_i) * norm
     phase = np.random.random(len(amp))
     h_f = amp*np.exp(2 * np.pi * phase * 1j)
 
-    hf = FrequencySeries(h_f, f0=0, df=1/T)
+    h_t = np.real(ifft(h_f))
 
-    tsd = hf.ifft()
-    tsd.t0 = start
+    tsd = TimeSeries(h_t, t0=start, sample_rate=f_s)
 
     return tsd
 
@@ -193,15 +197,11 @@ def build_ftmap(tsd, start, stop, dt, df, p):
         parameters
     """
 
-    # Overlap for FFT segments
-    overlap = None
-    if p['OVERLAP_SEGMENTS']:
-        overlap = dt / 2
 
     # Compute FFT
     # The method fftgram computes the FFT for each time segment and returns a Spectrogram with
     # frequency range [0, fs/2] and frequency resolution 1/d_t
-    fft = tsd.fftgram(dt, overlap=overlap, window='hann')
+    fft = compute_fftgram(tsd, dt, df)
 
     # TODO Resample to the right d_f if necessary (not necessary if df = 1/d_t)
     if fft.df.value != df:
