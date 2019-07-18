@@ -9,7 +9,7 @@ import os
 
 import numpy as np
 
-from pystampas.loader import load_preproc, load_preproc_go, load_preproc_random
+from pystampas.loader import load_preproc, load_preproc_go, load_preproc_random, load_fft_go
 from pystampas.algorithms.burstegard import burstegard
 from pystampas.preproc import notch_frequency_segment
 
@@ -31,7 +31,7 @@ def stage1_bkg(det, start, stop, p):
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Load preproc
-    ft_maps = load_preproc_random(det, start, stop, p)
+    ft_maps = load_fft_go(det, start, stop, p)
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:

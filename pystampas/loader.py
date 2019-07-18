@@ -13,6 +13,7 @@ import os
 import h5py
 
 from gwpy.spectrogram import Spectrogram
+from pystampas import psd
 
 def load_preproc(det, start, stop, params):
     """Loads preproc files.
@@ -125,7 +126,31 @@ def load_preproc_random(det, start, stop, params):
         ft_maps[i].t0 = start
     return ft_maps
 
+def load_fft_go(det, start, stop, params):
 
+    # Select a random file
+    dirs = glob.glob('/home/adrian.macquet/o2-allsky/C02/STAMPAS2/workspace/preproc_2017/preproc_null/' + det[0] + '*')
+    random_dir = np.random.choice(dirs, 1)[0]
+    files = glob.glob(random_dir + '/*')
+    random_file = np.random.choice(files, 1)[0]
+
+    ft_maps = np.zeros(6, dtype=Spectrogram)
+
+    with h5py.File(random_file) as f:
+        for i in range(6):
+            stri = 'ftmap-' + str(i)
+            data = f[stri][:]
+            data = data[:,:,0] + data[:,:,1]*1j
+            data = np.transpose(data)
+
+            ft_maps[i] = Spectrogram(data, t0=start, dt = params['DELTA_T'][i]/2, f0=30, df=params['DELTA_F'][i])
+            ft_maps[i] = ft_maps[i].crop_frequencies(low=params['FMIN'], high=params['FMAX'])
+
+                # Estimate PSD
+            sigma = psd.psd_estimation(ft_maps[i], params)
+            ft_maps[i][:] = ft_maps[i][:]/np.sqrt(2*sigma**2)
+
+    return ft_maps
 
 
 

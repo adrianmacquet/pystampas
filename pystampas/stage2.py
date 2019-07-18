@@ -13,7 +13,7 @@ import sys
 from gwpy.spectrogram import Spectrogram
 
 import pystampas.preproc as preproc
-from pystampas.loader import load_preproc, load_preproc_random
+from pystampas.loader import load_preproc, load_preproc_random, load_fft_go
 from pystampas.detectors import Detector
 
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
@@ -163,7 +163,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
         ft_map1 = cl.reconstruct_ftmap()
 
         # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-        preproc2 = load_preproc_random(det2, cl.start + offset, cl.stop + offset, p)
+        preproc2 = load_fft_go(det2, cl.start + offset, cl.stop + offset, p)
         ft_map2 = preproc.concatenate_ftmaps(preproc2)
         ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
         ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
