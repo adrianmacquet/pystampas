@@ -36,16 +36,12 @@ def background_estimation(bkg_dir, lifetime=1):
     # Remove doubles
     #triggers = remove_double(triggers)
     # Compute FAR
-    tr = triggers[triggers['fmin']>50]
-
-    s = np.where(tr['snr']>=0)
-    snr = np.sqrt(tr[s]['snr'])
     lifetime = 200*n_win
-    bins, far = compute_far(triggers['lambda'], lifetime)
+    bins, far = compute_far(np.sqrt(triggers['snr']), lifetime)
 
     # Plot FAR
     plot_far(bins, far)
-    return triggers
+    return tr, n_win
 
 def compute_far(statistic, lifetime):
 

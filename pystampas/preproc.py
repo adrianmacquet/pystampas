@@ -152,7 +152,9 @@ def get_simulated_data(start, stop, p):
     f_s = p['SAMPLE_RATE']
     N = int(T*f_s)
 
-    psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
+    #psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
+    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
+
     asd = np.loadtxt(psd_file)
     f = asd[:,0]
     psd = np.sqrt(asd[:,1])

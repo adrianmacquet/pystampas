@@ -292,16 +292,6 @@ def compute_coherence2(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False
     En1 = P1 - Y
     En2 = P2 - Y
     snr = np.sum(Y/sigma)
-#    #DEBUG
-#
-#    tau = np.full(len(Tau), Tau[0])
-#
-#    phase = np.outer(tau , f) #2d array
-#    print(tau[0])
-#    Q = np.exp(-2  * np.pi * phase * 1j)
-#    Y = np.real(Q*Y1*np.conj(Y2))
-#    snr = np.sum(Y)
-
 
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 

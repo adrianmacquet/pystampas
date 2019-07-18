@@ -9,6 +9,8 @@ Created on Fri May 10 10:34:24 2019
 import numpy as np
 import glob
 import re
+import os
+import h5py
 
 from gwpy.spectrogram import Spectrogram
 
@@ -40,6 +42,7 @@ def load_preproc(det, start, stop, params):
         ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], params['FMIN'], params['FMAX'])
 
     return ft_maps
+
 
 
 def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
@@ -81,34 +84,32 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
     return ft_map
 
 
-def load_preproc2(det, start, stop, params):
-    """Loads preproc files.
+def load_preproc_go(det, start, stop, params):
 
-    Returns
-    ----------
-    ft_maps : array of Spectrogram
-    """
+    # Select a random file
+    dirs = glob.glob('/home/adrian.macquet/O2-allsky/STAMPAS2/workspace/preproc_2017/preproc/' + det[0] + '*')
+    random_dir = np.random.choice(dirs, 1)[0]
+    files = glob.glob(random_dir + '/*')
+    random_file = np.random.choice(files, 1)[0]
 
-    print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
+    ft_maps = np.zeros(6, dtype=Spectrogram)
 
-    # Adjust start and stop to ensure pixel correspondance
-    dt_max = int(np.max(params['DELTA_T']))/2
-    if start % dt_max > 0:
-        start = start - start % dt_max
-        print('Start time modified to ensure pixel correspondance. New start time : ' + str(start))
+    with h5py.File(random_file) as f:
+        for i in range(6):
+            stri = 'ftmap-' + str(i)
+            data = f[stri][:]
+            data = data[:,:,0] + data[:,:,1]*1j
+            data = np.transpose(data)
 
-    if stop % dt_max > 0:
-        stop = stop  - stop % dt_max + dt_max
-        print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
-
-    n_res = len(params['DELTA_T'])
-    ft_maps = np.zeros(n_res, dtype=Spectrogram)
-
-    # Load ft-map for each resolution
-    for i in range(n_res):
-        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
+            ft_maps[i] = Spectrogram(data, t0=start, dt = params['DELTA_T'][i], f0=30, df=params['DELTA_F'][i])
+            ft_maps[i] = ft_maps[i].crop_frequencies(low=params['FMIN'], high=params['FMAX'])
 
     return ft_maps
+
+
+
+
+
 
 
 
