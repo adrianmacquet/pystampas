@@ -19,17 +19,16 @@ def compute_fftgram(tsd, dt, df, params):
     fs = params['SAMPLE_RATE']
 
     NT = int((stop - start) / dt) * 2
-    NF = int((params['FMAX'] - params['FMIN']) / df )
+    #NF = int((params['FMAX'] - params['FMIN']) / df )
 
     N_freq = int(fs / (2 * df))
-
 
     data = np.zeros((NT, N_freq), dtype=complex)
 
     for i in range(NT-1):
 
-        i_start = int(i * fs/2)
-        i_stop = i_start + fs * dt
+        i_start = int(i * dt * fs/2)
+        i_stop = int(i_start + fs * dt)
         segment = tsd[i_start:i_stop].value
         f, freq_segment = compute_fft(segment, df)
 
@@ -44,7 +43,6 @@ def compute_fft(segment, df):
     N = len(segment)
     window, norm = hann(N)
     weighted_segment = segment * window
-
     tf = fft(weighted_segment)
     tf = tf[0:int(N/2)]
     norm = 1 / (2 * np.pi * np.sqrt(norm))
