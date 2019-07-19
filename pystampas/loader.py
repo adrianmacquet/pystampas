@@ -108,7 +108,7 @@ def load_preproc_go(det, start, stop, params):
     return ft_maps
 
 def load_preproc_random(det, start, stop, params):
-
+    det = 'L1'
     ft_maps = np.zeros(6, dtype=Spectrogram)
 
     # Select a random file

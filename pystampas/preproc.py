@@ -157,7 +157,7 @@ def get_simulated_data(start, stop, p):
     N = int(T*f_s)
 
     psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
-    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
+    #psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
 
     asd = np.loadtxt(psd_file)
     f = asd[:,0]
@@ -201,7 +201,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     # Compute FFT
     # The method fftgram computes the FFT for each time segment and returns a Spectrogram with
     # frequency range [0, fs/2] and frequency resolution 1/d_t
-    fft = compute_fftgram(tsd, dt, df)
+    fft = compute_fftgram(tsd, dt, df, p)
 
     # TODO Resample to the right d_f if necessary (not necessary if df = 1/d_t)
     if fft.df.value != df:

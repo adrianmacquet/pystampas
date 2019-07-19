@@ -31,7 +31,7 @@ def stage1_bkg(det, start, stop, p):
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Load preproc
-    ft_maps = load_preproc(det, start, stop, p)
+    ft_maps = load_preproc_random(det, start, stop, p)
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:
