@@ -87,14 +87,17 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
 
 def load_preproc_go(det, start, stop, params):
 
+    det = 'L1'
     # Select a random file
-    dirs = glob.glob('/home/adrian.macquet/o2-allsky/C02/STAMPAS2/workspace/preproc_2017/preproc/' + det[0] + '*')
+    dirs = glob.glob('/home/adrian.macquet/o2-allsky/C02/STAMPAS2/workspace/preproc_2017/preproc_noHP/' + det[0] + '*')
     random_dir = np.random.choice(dirs, 1)[0]
     files = glob.glob(random_dir + '/*')
     random_file = np.random.choice(files, 1)[0]
 
     ft_maps = np.zeros(6, dtype=Spectrogram)
-
+    if not os.path.exists(random_file):
+        print('File not found')
+        print(dirs,files)
     with h5py.File(random_file) as f:
         for i in range(6):
             stri = 'ftmap-' + str(i)
