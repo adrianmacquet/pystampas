@@ -36,11 +36,9 @@ def compute_fftgram(tsd, dt, df, params):
         data[i,:] = freq_segment
 
     ft_map = Spectrogram(data, t0=start, dt=dt/2, f0=f[0], df=df)
-
     return ft_map
 
 def compute_fft(segment, df):
-
     N = len(segment)
     window, norm = hann(N)
     weighted_segment = segment * window
@@ -48,6 +46,8 @@ def compute_fft(segment, df):
     tf = tf[0:int(N/2)]
     norm = 1 / (2 * np.pi * np.sqrt(norm))
     tf = tf * norm
+
+    tf = np.abs(np.real(tf)) + np.abs(np.imag(tf)) * 1j
 
     f = np.arange(0, int(N/2), df)
 
