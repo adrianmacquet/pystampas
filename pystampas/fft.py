@@ -5,6 +5,7 @@ Created on Thu Jul 18 13:27:33 2019
 
 @author: amacquet
 """
+import h5py
 
 import numpy as np
 from scipy.fftpack import fft
@@ -16,8 +17,8 @@ def compute_fftgram(tsd, dt, df, params):
 
     start = tsd.t0.value
     stop = start + len(tsd) * tsd.dt.value
-    fs = params['SAMPLE_RATE']
-
+    #fs = params['SAMPLE_RATE']
+    fs = 4096
     NT = int((stop - start) / dt) * 2
     #NF = int((params['FMAX'] - params['FMIN']) / df )
 
@@ -60,3 +61,38 @@ def hann(N_pts):
     norm = np.sum(hann)
 
     return hann, norm
+
+
+def load_go(fname):
+    start = 1185580818
+
+    with h5py.File(fname) as f:
+
+        data = f['ftmap-4'][:]
+        data = data[:,:,0] + data[:,:,1]*1j
+        data = np.transpose(data)
+
+        ftmap = Spectrogram(data, t0=start, dt = 0.5, f0=30, df=1.0)
+
+    return ftmap
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
