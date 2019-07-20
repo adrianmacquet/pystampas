@@ -119,7 +119,7 @@ def load_preproc_random(det, start, stop, params):
         delta_t = params['DELTA_T'][i]
         delta_f = params['DELTA_F'][i]
 
-        dirs = glob.glob('/home/adrian.macquet/o3-allsky/preproc_MC/' + det + '/RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/*')
+        dirs = glob.glob('/home/adrian.macquet/o3-allsky/phase_preproc_MC/' + det + '/RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/*')
         print(det + '/RES-' +str(delta_t) + 's-' + str(delta_f) + 'Hz/' )
         random_dir = np.random.choice(dirs, 1)[0]
         files = glob.glob(random_dir + '/*')
