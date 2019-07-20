@@ -153,30 +153,33 @@ def get_real_data(start, stop, p):
 def get_simulated_data(start, stop, p):
 
     T = stop - start
-    f_s = p['SAMPLE_RATE']
+    #f_s = p['SAMPLE_RATE']
+    f_s=4096
     N = int(T*f_s)
 
     psd_file = '/home/adrian.macquet/pystampas/psd/O2_L1.dat'
-    #psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
+    psd_file = '/home/amacquet/PyStampas/pystampas/psd/O2_L1.dat'
 
     asd = np.loadtxt(psd_file)
     f = asd[:,0]
-    psd = np.sqrt(asd[:,1])
+    psd = (asd[:,1])
 
     psd_of_f = interp1d(f, psd, bounds_error=False, fill_value=0)
     norm = 0.5 / np.sqrt(f_s)
 
-    i = np.arange(0, N, 1)
-    x_i = i / T
-    amp = psd_of_f(x_i) * norm
-    phase = np.random.random(len(amp))
-    h_f = amp*np.exp(2 * np.pi * phase * 1j)
-
-    h_t = np.real(ifft(h_f))
-
-    tsd = TimeSeries(h_t, t0=start, sample_rate=f_s)
-
-    return tsd
+    res = np.zeros(N, dtype=float)
+    amp=0
+    for i in range(0, int(N/2)):
+        xi = i / T
+        if xi > f[0] and xi < f[len(f)-1]:
+            amp = psd_of_f(i / T)
+            res[i] = np.sqrt(amp)*norm #* np.exp(np.random.normal() * 1j)
+    res[int(N/2):] = np.flip(res[:int(N/2)])
+    h_t = ifft(res)
+    h_t = np.fft.fft(res)
+    print(h_t[10000])
+    tsd = TimeSeries(np.abs(h_t), t0=start, sample_rate=f_s)
+    return tsd, res
 
 
 def build_ftmap(tsd, start, stop, dt, df, p):
