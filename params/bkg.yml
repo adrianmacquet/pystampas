@@ -12,7 +12,7 @@ FMAX    : 2000.0
 FMIN    :   10.0
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
-OVERLAP_SEGMENTS : true
+TIME_BUFFER : 4
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 DO_FREQ_NOTCH : true

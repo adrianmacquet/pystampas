@@ -39,7 +39,7 @@ def new_project(folder, run, start, stop, calib, det1, det2=None, preproc=False)
 
     # Read config files
     gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'), Loader=yaml.FullLoader)
-
+    print(os.environ['STAMPASDIR'])
     # Set up analysis directory
     try:
         os.chdir(folder)

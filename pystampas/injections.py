@@ -113,25 +113,25 @@ def valid_time(t, windows, duration):
 
 def generate_injection_parameters(p):
 
-    if p['INJ']['RA'] == 'random':
+    if p['INJS']['RA'] == 'random':
         ra = np.random.random() * 24
     else:
-        ra = p['INJ']['RA']
+        ra = p['INJS']['RA']
 
-    if p['INJ']['DEC'] == 'random':
+    if p['INJS']['DEC'] == 'random':
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
     else:
-        dec = p['INJ']['DEC']
+        dec = p['INJS']['DEC']
 
-    if p['INJ']['PSI'] == 'random':
+    if p['INJS']['PSI'] == 'random':
         psi = np.random.random() * 24
     else:
-        psi = p['INJ']['PSI']
+        psi = p['INJS']['PSI']
 
-    if p['INJ']['IOTA'] == 'random':
+    if p['INJS']['IOTA'] == 'random':
         iota = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
     else:
-        iota = p['INJ']['IOTA']
+        iota = p['INJS']['IOTA']
 
     inj_params = {
             'WVF': p['INJ']['WVF'],

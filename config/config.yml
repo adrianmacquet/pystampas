@@ -2,7 +2,7 @@
 ## ::: PROJECT DIRECTORY STRUCTURE ::: ##
 
 # Subdirectories of a project directory
-DIRECTORIES :   
+DIRECTORIES:   
   PARAMS_DIR: params
   LOG_DIR: logs
   REPORT_DIR: report

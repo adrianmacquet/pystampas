@@ -5,27 +5,24 @@ Created on Thu Jul 18 13:27:33 2019
 
 @author: amacquet
 """
-import h5py
 
 import numpy as np
 from scipy.fftpack import fft
+from scipy.ndimage import median_filter
 
 from gwpy.spectrogram import Spectrogram
-
 
 def compute_fftgram(tsd, dt, df, params):
 
     start = tsd.t0.value
     stop = start + len(tsd) * tsd.dt.value
-    #fs = params['SAMPLE_RATE']
-    fs = 4096
+    fs = params['SAMPLE_RATE']
     NT = int((stop - start) / dt) * 2
-    #NF = int((params['FMAX'] - params['FMIN']) / df )
-
     N_freq = int(fs / (2 * df))
 
     data = np.zeros((NT, N_freq), dtype=complex)
 
+    # Compute fft for each time bin
     for i in range(NT-1):
 
         i_start = int(i * dt * fs/2)
@@ -39,6 +36,10 @@ def compute_fftgram(tsd, dt, df, params):
     return ft_map
 
 def compute_fft(segment, df):
+    """Computes the fft over a time bin
+
+    """
+
     N = len(segment)
     window, norm = hann(N)
     weighted_segment = segment * window
@@ -47,6 +48,7 @@ def compute_fft(segment, df):
     norm = 1 / (2 * np.pi * np.sqrt(norm))
     tf = tf * norm
 
+    # Y = |Re(fft)| + i|Im(fft)|
     tf = np.abs(np.real(tf)) + np.abs(np.imag(tf)) * 1j
 
     f = np.arange(0, int(N/2), df)
@@ -62,22 +64,46 @@ def hann(N_pts):
 
     return hann, norm
 
+#
+#def load_go(fname):
+#    start = 1185580818
+#
+#    with h5py.File(fname) as f:
+#
+#        data = f['ftmap-4'][:]
+#        data = data[:,:,0] + data[:,:,1]*1j
+#        data = np.transpose(data)
+#
+#        ftmap = Spectrogram(data, t0=start, dt = 0.5, f0=30, df=1.0)
+#
+#    return ftmap
 
-def load_go(fname):
-    start = 1185580818
 
-    with h5py.File(fname) as f:
+def compute_psd(fftgram, p):
+    """Calls the PSD estimation method specified in the parameters.
 
-        data = f['ftmap-4'][:]
-        data = data[:,:,0] + data[:,:,1]*1j
-        data = np.transpose(data)
+    Parameters
+    ----------
+    fftgram : 'Spectrogram'
+        A spectrogram object containing the primary FFT.
+    p : 'dict'
+        A parameters object.
+    """
 
-        ftmap = Spectrogram(data, t0=start, dt = 0.5, f0=30, df=1.0)
+    method = p['PSD_ESTIMATION_METHOD']
+    if method == 'null' :
+        return 1.0
+    elif method == 'mmedian' :
+        return median_filter2(fftgram[:],p['MMEDIAN']['WINDOW'])
 
-    return ftmap
 
+def median_filter2(data, window):
+    """Evaluates the PSD by median filtering over frequency axis.
+    """
 
-
+    win_size = window
+    psd = median_filter(np.abs(data),(1,win_size), mode='nearest')
+    return psd
 
 
 
