@@ -26,6 +26,8 @@ def get_tsd(det, start, stop, params):
     # Get raw data
     if params['DO_MC'] == True:
         tsd = get_simulated_data(det, start, stop, params)
+    elif params['DO_MC'] == 'load':
+        tsd = load_data(det, params['N_TSD'])
     else:
         tsd = get_real_data(det, start, stop, params)
 
@@ -126,4 +128,18 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     data = ifft(h_f)
 
     return np.real(data)
+
+
+def load_data(det, n_tsd, start):
+
+    folder = '/home/adrian.macquet/o2-allsky/C02/STAMPAS2/stampas/tsd/'
+    ti = 1185580818 - 64.0
+    i = int((start - ti) / 528)
+
+    fname = folder + 'tsd_' + det + '_' + str(i) + '.dat'
+    data = np.loadtxt(fname)
+
+    tsd = TimeSeries(data[:,1], t0=start, sample_rate=4096)
+
+    return tsd
 
