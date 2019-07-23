@@ -91,7 +91,7 @@ def get_simulated_data(det, start, stop, p):
     psd_file = p['PSD_FILES'][det]
     psd = np.loadtxt(psd_file)
 
-    h_t = generate_gaussian_noise(psd, T, fs)
+    h_t = gaussian_noise(psd, T, fs)
 
     tsd = TimeSeries(h_t, t0=start, sample_rate=fs)
     return tsd
@@ -127,7 +127,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 
     data = ifft(h_f)
 
-    return np.real(data)
+    return np.real(data), h_f
 
 
 def load_data(det, n_tsd, start):
@@ -142,4 +142,55 @@ def load_data(det, n_tsd, start):
     tsd = TimeSeries(data[:,1], t0=start, sample_rate=4096)
 
     return tsd
+
+def gaussian_noise(psd, duration, sample_rate):
+
+    N = int(duration * sample_rate)
+    freqs = psd[:,0]
+    asd = np.sqrt(psd[:,1])
+
+    asd_of_f = interp1d(freqs, asd, bounds_error=False, fill_value=0)
+
+
+    h_tilde = np.zeros(N, dtype=complex) + asd[10]
+
+    for i in range(1, int(N/2)):
+        x_i = i / duration
+        if x_i > freqs[0] and x_i < freqs[-1]:
+            amp = asd_of_f(x_i) #* np.random.normal()
+            h_tilde[i] = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
+            h_tilde[-i] = np.conj(h_tilde[i])
+
+    h_t = np.fft.ifft(h_tilde)
+
+    h_f = np.fft.fft(np.real(h_t))
+    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
+    f = np.linspace(0,2048,len(psd_s))
+
+    return h_t
+
+def generate_gaussian_noise2(psd, duration, sample_rate):
+
+    freqs = psd[:,0]
+    psd = np.sqrt(psd[:,1])
+    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value=0)
+
+    N = duration * sample_rate
+
+    time_data = np.random.normal(size=N)
+    freq_data = np.fft.fft(time_data)
+    f = np.linspace(0, 2048, int(N/2))
+
+    pos_psd = psd_of_f(f)
+    neg_psd = np.flip(pos_psd)
+    all_psd = np.hstack((pos_psd, neg_psd))
+
+    coloured_data = freq_data * all_psd
+    h_t = np.fft.ifft(coloured_data)
+
+    h_f = np.fft.fft((h_t))
+    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
+    f = np.linspace(0,2048,len(psd_s))
+
+    return np.real(h_t)
 

@@ -7,8 +7,8 @@ Created on Thu Jul 18 13:27:33 2019
 """
 
 import numpy as np
-from scipy.fftpack import fft
-from scipy.ndimage import median_filter
+from scipy.fftpack import fft as fft2
+from scipy.signal import medfilt
 
 from gwpy.spectrogram import Spectrogram
 
@@ -43,7 +43,7 @@ def compute_fft(segment, df):
     N = len(segment)
     window, norm = hann(N)
     weighted_segment = segment * window
-    tf = fft(weighted_segment)
+    tf = fft2(weighted_segment)
     tf = tf[0:int(N/2)]
     norm = 1 / (2 * np.pi * np.sqrt(norm))
     tf = tf * norm
@@ -102,10 +102,41 @@ def median_filter2(data, window):
     """
 
     win_size = window
-    psd = median_filter(np.abs(data),(1,win_size), mode='nearest')
+    psd = medfilt(np.abs(data),(1,win_size))
+
+    mask = np.where(psd == 0)
+    psd[mask] = np.abs(data[mask])
+    psd[mask] = 1000
+
     return psd
 
+def mmedian(data, window):
 
+    data = np.abs(data)
+    sigma = np.zeros_like(data)
+    for i, segment in enumerate(data):
+        sigma[i] = moving_median(segment,window)
+        print(i, len(segment))
+
+def moving_median(data, window):
+    w2 = (window - 1) / 2
+    N = len(data)
+    swin = np.empty(window)
+    m = np.empty(N)
+
+    for i in range(len(data)):
+        for k in range(len(swin)):
+            idx = int(i - w2 + k)
+            if idx < 0:
+                swin[k] = data[0]
+            elif idx >= N:
+                swin[k] = data[N-1]
+            else:
+                swin[k] = data[idx]
+
+        m[i] = np.median(swin)
+
+    return m
 
 
 

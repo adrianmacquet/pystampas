@@ -75,7 +75,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     """
     # Compute FFT-gram
     fftgram = compute_fftgram(tsd, dt, df, p)
-
+    #fftgram = tsd.fftgram(1.0, overlap=0.5)
     # Estimate PSD
     sigma = compute_psd(fftgram, p)
 
