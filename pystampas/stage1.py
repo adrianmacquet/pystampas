@@ -75,6 +75,12 @@ def stage1_inj(ft_maps, det, start, stop, p):
     """
     print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
 
+    for i, f in enumerate(ft_maps):
+        print('crop frequency' + str(p['FMIN']))
+        ft_maps[i] = f.crop_frequencies(p['FMIN'], p['FMAX'])
+
+
+    print(ft_maps[4].f0)
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:
         freq_file = os.getcwd() + '/freqs_' + det + '.txt'
@@ -96,6 +102,8 @@ def stage1_inj(ft_maps, det, start, stop, p):
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
 
         clusters = burstegard(ft_maps, thr, radius, min_pix)
+
+    print(str(len(clusters)) + ' cluster(s) found.')
 
     return clusters
 

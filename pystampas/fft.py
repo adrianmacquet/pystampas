@@ -112,6 +112,7 @@ def median_filter2(data, window):
 
 def mmedian(data, window):
 
+    window = 20
     data = np.abs(data)
     sigma = np.zeros_like(data)
     for i, segment in enumerate(data):

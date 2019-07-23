@@ -22,12 +22,18 @@ from pystampas.injections import new_injection
 
 
 def get_tsd(det, start, stop, params):
+    """
+    Parameters
+    ----------
+    det : detector (H1, L1 or V1)
+    start : time series starting time
+    stop : time series ending times
+    params : parameters
+    """
 
     # Get raw data
     if params['DO_MC'] == True:
         tsd = get_simulated_data(det, start, stop, params)
-    elif params['DO_MC'] == 'load':
-        tsd = load_data(det, params['N_TSD'])
     else:
         tsd = get_real_data(det, start, stop, params)
 
@@ -43,10 +49,18 @@ def get_tsd(det, start, stop, params):
     return tsd
 
 def do_injection(tsd, det, params_inj):
+    """Injects a waveform in a time series.
+    Parameters
+    ----------
+    tsd : original time series
+    det : detector
+    params_inj : injection parameters
+    """
 
+    # Generate injection strain amplitude in the detector
     t_inj, h_inj = new_injection(det, params_inj)
 
-    # interpolate injection times with tsd times
+    # Interpolate injection times with tsd times
     f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
     new_h = f(tsd.times.value)
 
@@ -59,8 +73,8 @@ def get_real_data(det, start, stop, p):
     """Returns a TimeSeries containing real data.
     Parameters
     ----------
-    start : start time
-    stop : end time
+    start : starting time
+    stop : ending time
     p : parameters dictionnary
     """
 
@@ -84,20 +98,22 @@ def get_real_data(det, start, stop, p):
 
 
 def get_simulated_data(det, start, stop, p):
-
+    """Generates a TimeSeries of simulated data from a given psd.
+    """
     T = stop - start
     fs = p['SAMPLE_RATE']
 
     psd_file = p['PSD_FILES'][det]
     psd = np.loadtxt(psd_file)
 
-    h_t = gaussian_noise(psd, T, fs)
+    h_t = generate_gaussian_noise(psd, T, fs)
 
     tsd = TimeSeries(h_t, t0=start, sample_rate=fs)
     return tsd
 
 def generate_gaussian_noise(psd, duration, sample_rate):
-
+    """Generates a vector of gaussian noise with a given psd.
+    """
     freqs = psd[:,0]
     psd = psd[:,1]
     psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value=0)
@@ -112,9 +128,8 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     df = 1 / duration
     f = np.arange(0, N_freqs, 1) * df
 
-    dt = 1 / sample_rate
     psd_interp = psd_of_f(f)
-    amp = np.sqrt(N / (2 * dt)) * np.sqrt(psd_interp)
+    amp = np.sqrt(psd_interp)
     re = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
     im = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
 
@@ -125,10 +140,18 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     else:
         h_f = np.hstack((0, h_tilde, np.flip(np.conj(h_tilde))))
 
-    data = ifft(h_f)
+    data = np.real(ifft(h_f))
 
-    return np.real(data), h_f
+    h_f = np.fft.fft((data))
+    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
+    f = np.linspace(0,2048,len(psd_s))
 
+    return data
+
+
+#######################
+# DEBUGGING FUNCTIONS #
+#######################
 
 def load_data(det, n_tsd, start):
 
@@ -154,20 +177,32 @@ def gaussian_noise(psd, duration, sample_rate):
 
     h_tilde = np.zeros(N, dtype=complex) + asd[10]
 
-    for i in range(1, int(N/2)):
-        x_i = i / duration
-        if x_i > freqs[0] and x_i < freqs[-1]:
-            amp = asd_of_f(x_i) #* np.random.normal()
-            h_tilde[i] = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
-            h_tilde[-i] = np.conj(h_tilde[i])
+    i = np.arange(1, int(N/2), 1)
+    x_i = i / duration
+    amp = asd_of_f(x_i)
+    #amp[x_i < freqs[0]] = 0
+    #amp[x_i > freqs[-1]] = 0
 
+    psd_pos = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
+    psd_neg = np.flip(psd_pos)
+    h_tilde = np.hstack((0, psd_pos, 0, psd_neg))
     h_t = np.fft.ifft(h_tilde)
 
+    print(len(x_i))
+
+#    for i in range(1, int(N/2)):
+#        x_i = i / duration
+#        if x_i > freqs[0] and x_i < freqs[-1]:
+#            amp = asd_of_f(x_i) #* np.random.normal()
+#            h_tilde[i] = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
+#            h_tilde[-i] = np.conj(h_tilde[i])
+
+    h_t = np.fft.ifft(h_tilde)
     h_f = np.fft.fft(np.real(h_t))
     psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
     f = np.linspace(0,2048,len(psd_s))
 
-    return h_t
+    return f, psd_s
 
 def generate_gaussian_noise2(psd, duration, sample_rate):
 
@@ -192,5 +227,5 @@ def generate_gaussian_noise2(psd, duration, sample_rate):
     psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
     f = np.linspace(0,2048,len(psd_s))
 
-    return np.real(h_t)
+    return f, psd_s
 

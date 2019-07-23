@@ -44,7 +44,8 @@ def dag_preproc_job(det, wstart, wstop):
 
     # Loop over windows to analyze and call main preproc function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
-        preproc_for_one_window(det, start, stop, parameters)
+        ft_maps=preproc_for_one_window(det, start, stop, parameters)
+    return ft_maps
 
 def dag_bkg_job(det1, det2, wstart, wstop):
     """Background job.
