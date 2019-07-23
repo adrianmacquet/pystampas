@@ -39,8 +39,8 @@ def dag_preproc():
     with open(dag_file,'w') as f:
         wstart = 0
         wstop = -1
-        while wstop < N_win :
-            wstop = min(wstop + p['JOB_SIZE'], N_win)
+        while wstop < N_win-1:
+            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
 
             print(wstop,N_win)
             f.write('JOB '+ str(jobId) + ' dag/stamp_as_preproc.sub \n')
@@ -80,8 +80,8 @@ def dag_bkg():
         for ifo in permutations(dets):
             wstart = 0
             wstop = -1
-            while wstop < N_win :
-                wstop = min(wstop + p['JOB_SIZE'], N_win)
+            while wstop < N_win - 1:
+                wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
 
                 f.write('JOB '+ str(jobId) + ' dag/stamp_as_bkg.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
