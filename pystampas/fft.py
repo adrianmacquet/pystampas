@@ -14,25 +14,29 @@ from gwpy.spectrogram import Spectrogram
 
 def compute_fftgram(tsd, dt, df, params):
 
-    start = tsd.t0.value
-    stop = start + len(tsd) * tsd.dt.value
-    fs = params['SAMPLE_RATE']
-    NT = int((stop - start) / dt) * 2
-    N_freq = int(fs / (2 * df))
+#    start = tsd.t0.value
+#    stop = start + len(tsd) * tsd.dt.value
+#    fs = params['SAMPLE_RATE']
+#    NT = int((stop - start) / dt) * 2
+#    N_freq = int(fs / (2 * df))
+#
+#    data = np.zeros((NT, N_freq), dtype=complex)
+#
+#    # Compute fft for each time bin
+#    for i in range(NT-1):
+#
+#        i_start = int(i * dt * fs/2)
+#        i_stop = int(i_start + fs * dt)
+#        segment = tsd[i_start:i_stop].value
+#        f, freq_segment = compute_fft(segment, df)
+#
+#        data[i,:] = freq_segment
+#
+#    ft_map = Spectrogram(data, t0=start, dt=dt/2, f0=f[0], df=df)
 
-    data = np.zeros((NT, N_freq), dtype=complex)
+    print('Computing fft')
+    ft_map = tsd.fftgram(dt, overlap=dt/2)
 
-    # Compute fft for each time bin
-    for i in range(NT-1):
-
-        i_start = int(i * dt * fs/2)
-        i_stop = int(i_start + fs * dt)
-        segment = tsd[i_start:i_stop].value
-        f, freq_segment = compute_fft(segment, df)
-
-        data[i,:] = freq_segment
-
-    ft_map = Spectrogram(data, t0=start, dt=dt/2, f0=f[0], df=df)
     return ft_map
 
 def compute_fft(segment, df):
@@ -94,19 +98,17 @@ def compute_psd(fftgram, p):
     if method == 'null' :
         return 1.0
     elif method == 'mmedian' :
-        return median_filter2(fftgram[:],p['MMEDIAN']['WINDOW'])
+        return median_filter2(fftgram[:],p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
 
-def median_filter2(data, window):
+def median_filter2(data, window, df):
     """Evaluates the PSD by median filtering over frequency axis.
     """
-
-    win_size = window
+    print('Computing PSD')
+    win_size = int(window / df) + 1
+    if win_size % 2 == 0:
+        win_size += 1
     psd = medfilt(np.abs(data),(1,win_size))
-
-    mask = np.where(psd == 0)
-    psd[mask] = np.abs(data[mask])
-    psd[mask] = 1000
 
     return psd
 
