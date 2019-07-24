@@ -151,6 +151,10 @@ def dag_inj_job(wvf, alpha, istart):
             inj_params['START'] += offset
             ft_maps2 = preproc_for_one_window(ifo[1], start + offset, stop + offset, p, injection_params=inj_params)
 
+            for i in range(len(ft_maps1)):
+                ft_maps1[i] = ft_maps1[i].crop_frequencies(p['FMIN'] + p['FREQUENCY_BUFFER'], p['FMAX'] - p['FREQUENCY_BUFFER'])
+                ft_maps2[i] = ft_maps2[i].crop_frequencies(p['FMIN'] + p['FREQUENCY_BUFFER'], p['FMAX'] - p['FREQUENCY_BUFFER'])
+
             # Set fake GPS time
             for ft_map in ft_maps2:
                 ft_map.t0 = start

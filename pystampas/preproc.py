@@ -39,7 +39,7 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
     params['DET'] = det
 
     # Get time-domain data
-    tsd = get_tsd(det, start - buffer, stop + buffer, params)
+    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params=injection_params)
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)

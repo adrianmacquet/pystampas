@@ -14,13 +14,14 @@ DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
 
 TIME_BUFFER      : 4.0  # [s]
+FREQUENCY_BUFFER : 20
 OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
 
 ## ::: MC ::: ##
 DO_MC   : true       # Use MC data or real data
 PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
 
-## ::: HIGH PASS FILTER ::: ## (Not implemented yet)
+## ::: HIGH PASS FILTER ::: ## 
 DO_HP    : true
 HP_FREQ  : 22.0
 HP_ORDER : 6

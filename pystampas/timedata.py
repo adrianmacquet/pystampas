@@ -21,7 +21,7 @@ from gwpy.timeseries import TimeSeries
 from pystampas.injections import new_injection
 
 
-def get_tsd(det, start, stop, params):
+def get_tsd(det, start, stop, params, inj_params=None):
     """
     Parameters
     ----------
@@ -29,6 +29,7 @@ def get_tsd(det, start, stop, params):
     start : time series starting time
     stop : time series ending times
     params : parameters
+    inj_params : injection parameters (optional)
     """
 
     # Get raw data
@@ -43,8 +44,7 @@ def get_tsd(det, start, stop, params):
 
     # Do injection
     if params['DO_INJ'] == True:
-        params_inj = params['INJ']
-        tsd = do_injection(tsd, det, params_inj)
+        tsd = do_injection(tsd, det, inj_params)
 
     return tsd
 
