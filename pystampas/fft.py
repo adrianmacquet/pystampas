@@ -9,6 +9,7 @@ Created on Thu Jul 18 13:27:33 2019
 import numpy as np
 from scipy.fftpack import fft as fft2
 from scipy.signal import medfilt
+from scipy.ndimage import median_filter
 
 from gwpy.spectrogram import Spectrogram
 
@@ -108,8 +109,8 @@ def median_filter2(data, window, df):
     win_size = int(window / df) + 1
     if win_size % 2 == 0:
         win_size += 1
-    psd = medfilt(np.abs(data),(1,win_size))
-
+    #psd = medfilt(np.abs(data),(1,win_size))
+    psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
     return psd
 
 def mmedian(data, window):
