@@ -116,14 +116,14 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     """
     freqs = psd[:,0]
     psd = psd[:,1]
-    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value=0)
+    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
 
     N = duration * sample_rate
 
     norm = np.sqrt(N * sample_rate / 2)
 
     if N % 2 == 0:
-        N_freqs = int(N / 2 -1)
+        N_freqs = int(N / 2 - 1)
     else:
         N_freqs = int((N - 1) / 2)
 
@@ -210,12 +210,12 @@ def generate_gaussian_noise2(psd, duration, sample_rate):
 
     freqs = psd[:,0]
     psd = np.sqrt(psd[:,1])
-    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value=0)
+    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
 
     N = duration * sample_rate
 
     time_data = np.random.normal(size=N)
-    freq_data = np.fft.fft(time_data)
+    freq_data = np.fft.fft(time_data) * np.sqrt(sample_rate)
     f = np.linspace(0, 2048, int(N/2))
 
     pos_psd = psd_of_f(f)
@@ -229,5 +229,5 @@ def generate_gaussian_noise2(psd, duration, sample_rate):
     psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
     f = np.linspace(0,2048,len(psd_s))
 
-    return f, psd_s
+    return np.real(h_t)
 
