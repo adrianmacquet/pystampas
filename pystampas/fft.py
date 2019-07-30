@@ -100,45 +100,61 @@ def compute_psd(fftgram, p):
         return 1.0
     elif method == 'mmedian' :
         return median_filter2(fftgram[:],p['MMEDIAN']['WINDOW'], fftgram.df.value)
+        #return mmedian(fftgram.value, p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
 
 def median_filter2(data, window, df):
     """Evaluates the PSD by median filtering over frequency axis.
     """
     print('Computing PSD')
-    win_size = int(window / df) + 1
-    if win_size % 2 == 0:
-        win_size += 1
-    #psd = medfilt(np.abs(data),(1,win_size))
-    psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
+    win_size = int(window / df)
+
+    ones = np.ones(int(win_size/2))
+    footprint = np.hstack((ones,0,ones))
+    footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones,0,ones))))
+    print(footprint)
+    #psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
+    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+
     return psd
 
-def mmedian(data, window):
+def mmedian(data, window, df):
 
-    window = 20
+    npix = (window / df)
     data = np.abs(data)
     sigma = np.zeros_like(data)
     for i, segment in enumerate(data):
-        sigma[i] = moving_median(segment,window)
+        sigma[i] = moving_median(segment, npix)
         print(i, len(segment))
 
+    return sigma
+
 def moving_median(data, window):
-    w2 = (window - 1) / 2
+    w2 = (window) / 2
     N = len(data)
-    swin = np.empty(window)
     m = np.empty(N)
 
     for i in range(len(data)):
-        for k in range(len(swin)):
-            idx = int(i - w2 + k)
-            if idx < 0:
-                swin[k] = data[0]
-            elif idx >= N:
-                swin[k] = data[N-1]
-            else:
-                swin[k] = data[idx]
+        if i - w2 < 0 or i + w2 + 1 >= N:
+            m[i] = 0
+        else:
+            seg = data[int(i-w2):int(i+w2+1)]
+            seg = np.delete(seg, int(w2))
+            m[i] = np.median(seg)
 
-        m[i] = np.median(swin)
+#    for i in range(len(data)):
+#        for k in range(len(swin)):
+#            idx = int(i - w2 + k)
+#            if k == w2:
+#                continue
+#            if idx < 0:
+#                swin[k] = data[0]
+#            elif idx >= N:
+#                swin[k] = data[N-1]
+#            else:
+#                swin[k] = data[idx]
+#
+#        m[i] = np.median(swin)
 
     return m
 
