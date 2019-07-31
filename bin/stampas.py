@@ -7,7 +7,7 @@ from pystampas import project
 from pystampas import dag, jobs
 #from pystampas import runtime
 #from pystampas import utils
-
+from pystampas import tuning
 print('STAMPAS')
 
 def parse_command_line():
@@ -31,6 +31,7 @@ def parse_command_line():
     group.add_argument("--dag_stage1", action = 'store_true', help="clustering dag")
     group.add_argument("--dag_bkg", action = 'store_true', help="background dag")
     group.add_argument("--dag_inj",action ='store_true', help='creates injection dag')
+    group.add_argument("--tuning_dag",action ='store_true', help='creates tuning dag')
 
 
     # Jobs
@@ -38,7 +39,7 @@ def parse_command_line():
     group.add_argument("--dag_stage1_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="stage1 job")
     group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
     group.add_argument("--dag_inj_job", nargs=3, metavar=('<waveform>','<alpha>','<istart>'), help="injection job")
-
+    group.add_argument("--dag_tuning_job", nargs=2, metavar=('<thr>','<radius>'), help="tuning job")
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
 
@@ -95,6 +96,12 @@ if args.dag_inj:
     dag.dag_inj()
     print('INJ dag created.')
 
+if args.tuning_dag:
+
+    print("Creating tuning dag... \n" )
+    tuning.tuning_dag()
+    print('Tuning dag created.')
+
 #-- JOBS --#
 
 if args.dag_preproc_job:
@@ -122,13 +129,20 @@ if args.dag_inj_job:
     istart = int(args.dag_inj_job[2])
     jobs.dag_inj_job(wvf,alpha, istart)
 
+if args.dag_tuning_job:
+
+    thr = float(args.dag_tuning_job[0])
+    r = int(args.dag_tuning_job[1])
+    tuning.tuning_job(thr, r)
+
+
 #-- TOOLS --#
 
-if args.runtime:
-
-    runtime.runtime(args.runtime[0], args.runtime[1])
-
-if args.preproc:
-    start = float(args.preproc[0])
-    stop = float(args.preproc[1])
-    utils.preproc_debug(start, stop, args.preproc[2])
+#if args.runtime:
+#
+#    runtime.runtime(args.runtime[0], args.runtime[1])
+#
+#if args.preproc:
+#    start = float(args.preproc[0])
+#    stop = float(args.preproc[1])
+#    utils.preproc_debug(start, stop, args.preproc[2])

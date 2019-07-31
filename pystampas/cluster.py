@@ -41,25 +41,6 @@ class Cluster:
 
         data = np.zeros((n_t, n_f))
         ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df, dtype=np.complex)
-
-        # Fill the spectrogram
-#        for i in range(self.nb_pix):
-#            start = self.seeds[i,0]
-#            stop = self.seeds[i,0]+ self.seeds[i,2]
-#            fmin = self.seeds[i,1]
-#            fmax = self.seeds[i,1] + self.seeds[i,3]
-#            value = np.complex(self.seeds[i,4], self.seeds[i,5])
-#
-#            # Get index of pixels that correspond to that seed
-#            x_0 = int((start - self.start) / self.dt)
-#            y_0 = int((fmin - self.fmin) / self.df)
-#            x_1 = int((stop - self.start) / self.dt)
-#            y_1 = int((fmax - self.fmin) / self.df)
-
-
-
-#            ft_map[x_0:x_1,y_0:y_1] = value
-
         times = np.arange(self.start, self.stop, self.dt)
         freqs = np.arange(self.fmin, self.fmax, self.df)
         seeds = self.seeds
@@ -75,6 +56,10 @@ class Cluster:
                     ft_map[i,j] = np.max(value)
 
         return ft_map
+
+    def compute_snr(self):
+        snr = np.sum(np.sqrt(self.seeds[:,4]**2 + self.seeds[:,5]**2))
+        return snr
 
     def save(self, fname):
         hickle.dump(self, fname)

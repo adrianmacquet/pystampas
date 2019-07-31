@@ -34,6 +34,11 @@ def read_params(analysis_type, waveform=None):
         with open(params_file, 'r') as f :
             p = yaml.load(f, Loader=yaml.FullLoader)
 
+    elif analysis_type == 'tuning':
+        params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/tuning.yml'
+        with open(params_file, 'r') as f :
+            p = yaml.load(f, Loader=yaml.FullLoader)
+
     if waveform != None:
         inj_file = cfg['WVF_FOLDER'] + '/' + waveform + '.yml'
         with open(inj_file, 'r') as f:
