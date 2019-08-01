@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 from pystampas.loader import load_preproc, load_preproc_go, load_preproc_random, load_fft_go
-from pystampas.algorithms.burstegard import burstegard
+from pystampas.algorithms.burstegard import burstegard_go
 from pystampas.preproc import notch_frequency_segment
 
 def stage1_bkg(det, start, stop, p):

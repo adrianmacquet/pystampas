@@ -8,11 +8,16 @@ Created on Tue Jul 30 16:29:24 2019
 
 import os
 
+import yaml
 import numpy as np
 
 from pystampas.preproc import preproc_for_one_window
 from pystampas.stage1 import  stage1_inj
 from pystampas.params import read_params
+
+p = yaml.load(open('/home/amacquet/PyStampas/tuning/tuning_1/params/tuning.yml','r'))
+p['BURSTEGARD']['THR'] = 2.0
+p['BURSTEGARD']['RADIUS'] = 2
 
 def analyze_window(win_id, params):
 
