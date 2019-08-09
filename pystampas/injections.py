@@ -41,7 +41,7 @@ def new_injection(det, p):
     iota = p['IOTA']
     psi = p['PSI']
 
-    print('Setting up an injection at GPS time ' + start + '...')
+    print('Setting up an injection at GPS time ' + str(start) + '...')
 
     # Get injection data : h_p, h_x
     data_file = cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
