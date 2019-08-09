@@ -35,7 +35,6 @@ def compute_fftgram(tsd, dt, df, params):
 #
 #    ft_map = Spectrogram(data, t0=start, dt=dt/2, f0=f[0], df=df)
 
-    print('Computing fft')
     ft_map = tsd.fftgram(dt, overlap=dt/2)
 
     return ft_map
@@ -106,13 +105,13 @@ def compute_psd(fftgram, p):
 def median_filter2(data, window, df):
     """Evaluates the PSD by median filtering over frequency axis.
     """
-    print('Computing PSD')
+
     win_size = int(window / df)
 
     ones = np.ones(int(win_size/2))
     footprint = np.hstack((ones,0,ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones,0,ones))))
-    print(footprint)
+
     #psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
     psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
 

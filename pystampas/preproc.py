@@ -45,6 +45,7 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
     for i in range(n_res):
+        print('Building ft-map with resolution ' + str(d_t[i]) + 's / ' + str(d_f[i]) + ' Hz...')
         ft_maps[i] = build_ftmap(tsd, start, stop, d_t[i], d_f[i], params)
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
@@ -84,7 +85,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
     # Crop buffers
     fftgram = fftgram.crop(start=start, end=stop)
-    fftgram = fftgram.crop_frequencies(low=p['FMIN'], high=p['FMAX'])
+    fftgram = fftgram.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
 
     return fftgram
 
@@ -102,6 +103,7 @@ def concatenate_ftmaps(ft_maps):
     ft_map : 'gwpy.spectrogram.Spectrogram'
         Concatenated ft-map
     """
+
 
     start = np.min(list(ft_map.t0.value for ft_map in ft_maps))
     fmin = np.min(list(ft_map.f0.value for ft_map in ft_maps))

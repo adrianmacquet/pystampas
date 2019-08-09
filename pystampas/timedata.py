@@ -66,6 +66,7 @@ def do_injection(tsd, det, params_inj):
 
     tsd_inj = TimeSeries(new_h, times = tsd.times.value)
     tsd = tsd.inject(tsd_inj)
+    print('Waveform injected in ' + det + 'at GPS time ' + str(t_inj[0]))
 
     return tsd
 
@@ -89,6 +90,7 @@ def get_real_data(det, start, stop, p):
     channel = run_config[p['CALIBRATION']]['CHANNELS'][i_det]
 
     # Get data
+    print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + '...')
     tsd = TimeSeries.find(channel, start, stop, frametype=frames_type)
 
     # Resample data to the required sample rate
@@ -102,7 +104,6 @@ def get_simulated_data(det, start, stop, p):
     """
     T = stop - start
     fs = p['SAMPLE_RATE']
-
     psd_file = p['PSD_FILES'][det]
     psd = np.loadtxt(psd_file)
 

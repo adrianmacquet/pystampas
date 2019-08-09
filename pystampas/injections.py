@@ -31,6 +31,8 @@ def new_injection(det, p):
     with open(inj_file, 'r') as f:
         inj_params = yaml.load(f, Loader=yaml.FullLoader)
 
+
+
     start = p['START']
     alpha = p['ALPHA']
     ifo = Detector(det)
@@ -38,6 +40,8 @@ def new_injection(det, p):
     dec = p['DEC']
     iota = p['IOTA']
     psi = p['PSI']
+
+    print('Setting up an injection at GPS time ' + start + '...')
 
     # Get injection data : h_p, h_x
     data_file = cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
@@ -59,7 +63,8 @@ def new_injection(det, p):
     time_delay = ifo.compute_delay(start, ra, dec)
     start = start - time_delay
     times = np.linspace(start, start + inj_params['DURATION'], len(h))
-    print(time_delay)
+
+    print('Time delay for ifo ' + det + ' : ' + str(time_delay) + ' s.')
 
     # Compute antenna factors
     f_p, f_x = ifo.compute_antenna_factor(times, ra, dec)

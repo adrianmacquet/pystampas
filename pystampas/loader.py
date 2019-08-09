@@ -75,11 +75,11 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
     good_files = np.unique(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
     for f in good_files[1:]:
+        print('Loading ft-map from file ' + f + '...')
         ftmap = Spectrogram.read(f, path='ABSOLUTE')
 
         ft_map = ft_map.append(ftmap)
 
-    print('Crop ft-map : old start = ' + str(ft_map.t0.value) + ', new start = ' + str(start))
     ft_map = ft_map.crop(start=start, end=stop)
     ft_map = ft_map.crop_frequencies(low=fmin, high=fmax)
 
