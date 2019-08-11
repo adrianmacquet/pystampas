@@ -81,7 +81,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     sigma = compute_psd(fftgram, p)
     sigma[sigma==0] = 1 # To avoid division by zero -- This happens only in the buffer so it does not affect data
     # Whighten the data
-    fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
+    fftgram[:] = fftgram[:] #/ np.sqrt(2*sigma**2)
 
     # Crop buffers
     fftgram = fftgram.crop(start=start, end=stop)

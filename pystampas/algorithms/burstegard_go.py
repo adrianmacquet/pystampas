@@ -6,7 +6,6 @@ Created on Thu Aug  1 10:43:06 2019
 @author: amacquet
 """
 import time
-
 import numpy as np
 from pystampas.cluster import Cluster
 
@@ -228,17 +227,10 @@ def burstegard(ftmaps, thr, r, min_pix):
             clusters = np.append(clusters, cluster)
 
     t_1 = time.clock()
-    print('Burstegard done : ' + str(len(clusters)) + 'found.')
+    print('Burstegard done : ' + str(len(clusters)) + ' cluster(s) found.')
     print('Burstegard running time : ' + str(t_1 - t_0) + ' s.')
 
     return clusters
-
-
-
-
-
-
-
 
 
 
