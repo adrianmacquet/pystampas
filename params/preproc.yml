@@ -1,6 +1,9 @@
+#- DAG -#
+
 JOB_SIZE : 20   # number of windows per job
 
-#- TIME DATA -#
+#- IFO DATA -#
+DETS : [H1, L1]
 SAMPLE_RATE : 4096.0 # sample rate of the time-series data
 
 DO_MC   : true       # Use MC data or real data
@@ -9,7 +12,7 @@ PSD_FILES :
   L1 : /home/amacquet/stampas/psd/O2_L1.dat
 
 #- PARAMETERS SPACE -#
-FMAX    : 2000.0    
+FMAX    : 2020.0    
 FMIN    :   10.0 
 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
@@ -19,20 +22,20 @@ MAP_DUR : 400.0 # WARNING : map duration must be a multiple of each time resolut
 
 
 #- PREPROCESSING PARAMETERS-#
-TIME_BUFFER      : 4  # Number of time bins before and after each map for which the PSD is computed (to avoid boundary problems) 
+TIME_BUFFER      : 4  # Number of time bins before and after each map (to avoid boundary problems)
+FREQUENCY_BUFFER : 20 
 
-DO_HP    : true # High-pass filter
+DO_HP    : false # High-pass filter
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 
 MMEDIAN:
-  WINDOW : 9 # [Hz]
+  WINDOW : 20 # [Hz]
 
                 
 #- SAVING DATA -#
 SAVE_PREPROC   : true    
-PREPROC_DIR    : /home/adrian.macquet/preproc # use absolute path 
+PREPROC_DIR    : preproc # use absolute path 
 
-DO_INJ : false

@@ -68,9 +68,9 @@ def new_injection(det, p):
 
     # Compute antenna factors
     f_p, f_x = ifo.compute_antenna_factor(times, ra, dec)
-    print('Mean antenna factor : ' + str(0.5 * np.sqrt(f_p**2 + f_x**2)))
+    print('Mean antenna factor : ' + str(np.mean(0.5 * np.sqrt(f_p**2 + f_x**2))))
     # Compute the strain amplitude expected in the detector
-    h_strain = alpha * (h_p * f_p + h_x * f_x)
+    h_strain = np.sqrt(alpha) * (h_p * f_p + h_x * f_x)
 
     # DEBUG
     #h_strain = h[:,0]

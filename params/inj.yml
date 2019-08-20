@@ -7,8 +7,8 @@ OVERLAP  : 200 # Overlap between windows
 SAMPLE_RATE : 4096.0
 
 ## ::: PARAMETERS SPACE ::: ##
-FMAX    : 2000.0
-FMIN    :   30.0 
+FMAX    :   200.0
+FMIN    :   100.0 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
@@ -19,10 +19,12 @@ OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
 
 ## ::: MC ::: ##
 DO_MC   : true       # Use MC data or real data
-PSD_MODEL : [O3, O3] # file or run name eg: psd/myPSD.dat | O1 | O2
+PSD_FILES :
+  H1 : home/amacquet/stampas/psd/O2_H1.dat
+  L1 : home/amacquet/stampas/psd/O2_L1.dat
 
 ## ::: HIGH PASS FILTER ::: ## 
-DO_HP    : true
+DO_HP    : false
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
@@ -30,13 +32,13 @@ HP_ORDER : 6
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null
 
 MMEDIAN:
-  WINDOW : 9 # [Hz]
+  WINDOW : 20 # [Hz]
                 
 SAVE_PREPROC   : false    
 PREPROC_DIR    : preproc 
 
 ## ::: STAGE 1 PARAMETERS ::: ##
-DO_FREQ_NOTCH : true
+DO_FREQUENCY_NOTCH : false
 FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
 
 CLUSTERING_ALGORITHM : burstegard
@@ -46,7 +48,7 @@ BURSTEGARD :
   RADIUS : 2
   THR : 2.0
 
-SAVE_CLUSTER : false    # save clusters on the disk
+SAVE_CLUSTER : false    # save incoherent clusters on the disk
 CLUSTERS_DIR : stage1  
 
 ## ::: STAGE 2 PARAMETERS::: ##
@@ -55,23 +57,23 @@ N_SKY_POSITION : 100 # number of sky position to test
 RA  : random
 DEC : random
 
-OFFSET : 200
+DO_OFFSET : true
 
 SAVE_TRIGGER          : true    # Save basic caracteristics of triggers (sufficient to compute FAR and efficiency)
-SAVE_TRIGGER_EXTENDED : false   # Save all pixels of triggers
 TRIGGER_DIR           : inj 
 
 ## ::: INJECTION PARAMETERS ::: ##
 DO_INJ : true
 WVF_FOLDER: /home/amacquet/PyStampas/waveforms
 INJ:
-  WVF  : [adiA, adiB]
+  WVF  : [adiA]
   ALPHAS : [0.001     , 0.00163789, 0.0026827 , 0.00439397, 0.00719686, 0.01178769, 0.01930698, 0.03162278, 0.05179475, 0.08483429, 0.13894955, 0.22758459, 0.37275937, 0.61054023, 1. ]
+  TIMES  : random
   N_INJ  : 50     # Number of injections per alpha factor and waveform
   RA     : random    # random or a number 
   DEC    : random    # random or a number
   IOTA   : random    # random or a number 
   PSI    : random    # random or a number
- 
+  MAX_DURATION : 40
 
 

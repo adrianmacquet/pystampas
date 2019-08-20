@@ -43,7 +43,7 @@ def get_tsd(det, start, stop, params, inj_params=None):
         tsd = tsd.highpass(params['HP_FREQ'])
 
     # Do injection
-    if params['DO_INJ'] == True:
+    if params.get('DO_INJ', False) == True:
         tsd = do_injection(tsd, det, inj_params)
 
     return tsd
@@ -66,7 +66,7 @@ def do_injection(tsd, det, params_inj):
 
     tsd_inj = TimeSeries(new_h, times = tsd.times.value)
     tsd = tsd.inject(tsd_inj)
-    print('Waveform injected in ' + det + 'at GPS time ' + str(t_inj[0]))
+    print('Waveform injected in ' + det + ' at GPS time ' + str(t_inj[0]))
 
     return tsd
 

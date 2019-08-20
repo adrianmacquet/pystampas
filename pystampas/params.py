@@ -5,8 +5,10 @@ Created on Fri Jun 21 12:46:32 2019
 
 @author: amacquet
 """
-import yaml
 import os
+import sys
+
+import yaml
 
 def read_params(analysis_type, waveform=None):
 
@@ -21,23 +23,36 @@ def read_params(analysis_type, waveform=None):
     if analysis_type == 'preproc':
 
         params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
+        default_file = os.environ['STAMPASDIR'] + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['PREPROC']
         with open(params_file, 'r') as f :
             p = yaml.load(f, Loader=yaml.FullLoader)
+        with open(default_file, 'r') as f :
+            default = yaml.load(f, Loader=yaml.FullLoader)
+        check_params(p, default)
+
 
     elif analysis_type == 'background':
         params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['BKG']
+        default_file = os.environ['STAMPASDIR'] + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['BKG']
         with open(params_file, 'r') as f :
             p = yaml.load(f, Loader=yaml.FullLoader)
+        with open(default_file, 'r') as f :
+            default = yaml.load(f, Loader=yaml.FullLoader)
+        check_params(p, default)
 
     elif analysis_type == 'injections':
         params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['INJ']
+        default_file = os.environ['STAMPASDIR'] + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['INJ']
         with open(params_file, 'r') as f :
             p = yaml.load(f, Loader=yaml.FullLoader)
+        with open(default_file, 'r') as f :
+            default = yaml.load(f, Loader=yaml.FullLoader)
+        check_params(p, default)
 
-    elif analysis_type == 'tuning':
-        params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/tuning.yml'
-        with open(params_file, 'r') as f :
-            p = yaml.load(f, Loader=yaml.FullLoader)
+#    elif analysis_type == 'tuning':
+#        params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/tuning.yml'
+#        with open(params_file, 'r') as f :
+#            p = yaml.load(f, Loader=yaml.FullLoader)
 
     if waveform != None:
         inj_file = cfg['WVF_FOLDER'] + '/' + waveform + '.yml'
@@ -46,4 +61,40 @@ def read_params(analysis_type, waveform=None):
         return cfg, analysis, p, inj_params
 
     return cfg, analysis, p
+
+def check_params(params, default):
+
+    params_ok = True
+    for key, value in default.items():
+        if key in params.keys():
+            if type(value) != type(params[key]):
+                print('Error in the parameters file : ' + key + ' has type ' + \
+                      str(type(params[key])) + ' instead of ' + str(type(value)) + '.')
+                params_ok = False
+        else :
+            print('Error in the parameters file : ' + key + ' is not defined.')
+            params_ok = False
+
+    if params_ok == True:
+        print('parameters checked successfuly')
+        return
+    else:
+        print('One or more parameters are wrong. Please check the parameters file')
+        sys.exit(1)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

@@ -36,12 +36,15 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
 
     N_pos = p['N_SKY_POSITION']
 
-    if p['FIXED_SKY_POSITION'] == True:
-        ra = np.array([p['RA']])
-        dec = np.array([p['DEC']])
-    else:
+    if p['RA'] == 'random':
         ra = np.random.random(N_pos) * 24
+    else:
+        ra = p['RA']
+
+    if p['DEC'] == 'random':
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
+    else:
+        dec = p['DEC']
 
     snr_max = np.NINF
     Lambda = np.NINF

@@ -16,7 +16,7 @@ from pystampas.fft import compute_fftgram, compute_psd
 from pystampas.timedata import get_tsd
 
 # Main function
-def preproc_for_one_window(det, start, stop, params, injection_params=None):
+def preproc_for_one_window(det, start, stop, params):
     """Builds and saves ft-maps for one window and several resolutions.
     Parameters
     ----------
@@ -32,36 +32,84 @@ def preproc_for_one_window(det, start, stop, params, injection_params=None):
 
     print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
 
-    d_t = params['DELTA_T']
-    d_f = params['DELTA_F']
-    buffer = params['TIME_BUFFER'] * np.max(d_t)
-    n_res = len(d_t)
+    dt = params['DELTA_T']
+    df = params['DELTA_F']
+    buffer = params['TIME_BUFFER'] * np.max(dt)
+    n_res = len(dt)
     params['DET'] = det
 
     # Get time-domain data
-    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params=injection_params)
+    tsd = get_tsd(det, start - buffer, stop + buffer, params)
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
     for i in range(n_res):
-        print('Building ft-map with resolution ' + str(d_t[i]) + 's / ' + str(d_f[i]) + ' Hz...')
-        ft_maps[i] = build_ftmap(tsd, start, stop, d_t[i], d_f[i], params)
+        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
+        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
         if params['SAVE_PREPROC']:
-            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
+            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
                 ft_maps[i].write(fname, path='ABSOLUTE')
 
             if (stop // 10000) != (start // 10000):
-                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(d_t[i]) + 's-' + str(d_f[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
+                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
                 os.makedirs(folder, exist_ok=True)
                 fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
                 if not os.path.exists(fname):
                     ft_maps[i].write(fname, path='ABSOLUTE')
 
     return ft_maps
+
+def preproc_inj(det, start, stop, params, inj_params):
+    """Builds and saves ft-maps for one window and several resolutions.
+    Injects a waveform in the data.
+    Parameters
+    ----------
+    det : detector ['H1', 'L1', 'V1']
+    start : start time
+    stop : end time
+    params : preproc parameters
+    inj_params : injection parameters
+    Returns
+    ----------
+    ft_maps : array of gwpy Spectrogram representing ft-maps for each resolution
+    """
+    print(det)
+    print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
+
+    dt = params['DELTA_T']
+    df = params['DELTA_F']
+    buffer = params['TIME_BUFFER'] * np.max(dt)
+    n_res = len(dt)
+
+    # Get time-domain data
+    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params=inj_params)
+
+    # Build and save ft-maps
+    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+
+    for i in range(n_res):
+        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
+        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
+        if params['SAVE_PREPROC']:
+            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
+            os.makedirs(folder, exist_ok=True)
+            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+            if not os.path.exists(fname):
+                ft_maps[i].write(fname, path='ABSOLUTE')
+
+            if (stop // 10000) != (start // 10000):
+                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
+                os.makedirs(folder, exist_ok=True)
+                fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+                if not os.path.exists(fname):
+                    ft_maps[i].write(fname, path='ABSOLUTE')
+
+    return ft_maps
+
 
 def build_ftmap(tsd, start, stop, dt, df, p):
     """Builds a ft-map from a time series.
@@ -81,7 +129,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     sigma = compute_psd(fftgram, p)
     sigma[sigma==0] = 1 # To avoid division by zero -- This happens only in the buffer so it does not affect data
     # Whighten the data
-    fftgram[:] = fftgram[:] #/ np.sqrt(2*sigma**2)
+    fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
 
     # Crop buffers
     fftgram = fftgram.crop(start=start, end=stop)
