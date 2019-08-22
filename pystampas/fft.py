@@ -105,17 +105,24 @@ def compute_psd(fftgram, p):
 def median_filter2(data, window, df):
     """Evaluates the PSD by median filtering over frequency axis.
     """
-
-    win_size = int(window / df)
-
-    ones = np.ones(int(win_size/2))
-    footprint = np.hstack((ones,0,ones))
-    footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones,0,ones))))
-
-    #psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
-    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+    print('Computing PSD')
+    win_size = int(window / df) + 1
+    if win_size % 2 == 0:
+        win_size += 1
+    psd = medfilt(np.abs(data),(1,win_size))
 
     return psd
+
+
+#    win_size = int(window / df)
+#
+#    ones = np.ones(int(win_size/2))
+#    footprint = np.hstack((ones,0,ones))
+#    footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones,0,ones))))
+#
+#    #psd = median_filter(np.abs(data), size=(1, win_size), origin=(0,-1))
+#    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+
 
 def mmedian(data, window, df):
 
