@@ -10,7 +10,7 @@ import os
 import numpy as np
 
 from pystampas.loader import load_preproc, load_preproc_go, load_preproc_random, load_fft_go
-from pystampas.algorithms.burstegard_go import burstegard
+from pystampas.algorithms import burstegard as b
 from pystampas.preproc import notch_frequency_segment
 
 def stage1_bkg(det, start, stop, p):
@@ -53,8 +53,8 @@ def stage1_bkg(det, start, stop, p):
         radius = p['BURSTEGARD']['RADIUS']
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
 
-        clusters = burstegard(ft_maps, thr, radius, min_pix)
-
+        #clusters = burstegard(ft_maps, thr, radius, min_pix)
+        clusters = b.random_cluster(ft_maps, thr, radius, min_pix)
     return clusters
 
 def stage1_inj(ft_maps, det, start, stop, p):

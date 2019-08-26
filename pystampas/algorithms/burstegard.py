@@ -41,6 +41,30 @@ def select_pixels_above_threshold(ft_maps, thr):
     return good_pixels
 
 
+def random_cluster(ft_maps, thr,  r,  min_pix, context=True):
+
+    seeds = select_pixels_above_threshold(ft_maps, 0.0) # PixelMap
+    npix = min_pix + np.random.randint(0,100)
+
+    start = ft_maps[0].t0 + 10.0 + np.random.randint(0,100)
+    stop = start + 20 + np.random.randint(0,100)
+
+    fmin = ft_maps[0].f0 + 50.0 + np.random.randint(0,1000)
+    fmax = fmin + 5 + np.random.randint(0,20)
+
+
+    good_index = np.where((seeds[:,0] > start)&(seeds[:,0] < stop)&(seeds[:,1] > fmin)&(seeds[:,1] < fmax))
+    good_seeds = seeds[good_index]
+
+    good_seeds = np.random.choice(good_seeds, size=npix)
+
+    clusters = np.empty(0)
+    if context == True:
+        good_seeds[:,2] /= 2.0
+    cluster = Cluster(seeds, 0.25, 0.0625)
+    clusters = np.append(clusters, cluster)
+    return clusters
+
 def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
     max_pix = 0

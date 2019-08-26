@@ -20,6 +20,7 @@ trigger_type2 = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start'
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64)])
 
+bdir = '/home/amacquet/post-processing/bkg'
 def background_estimation(bkg_dir, lifetime=1):
 
     triggers = np.empty(0, dtype=trigger_type2)
@@ -37,11 +38,12 @@ def background_estimation(bkg_dir, lifetime=1):
     #triggers = remove_double(triggers)
     # Compute FAR
     lifetime = 200*n_win
-    bins, far = compute_far(np.sqrt(triggers['snr']), lifetime)
+    tr = triggers[triggers['lambda'] < 4]
+    bins, far = compute_far(tr['lambda'], lifetime)
 
     # Plot FAR
     plot_far(bins, far)
-    return tr, n_win
+    return triggers
 
 def compute_far(statistic, lifetime):
 
