@@ -5,17 +5,17 @@ OVERLAP  : 200 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
 
-PREPROC_DIR : preproc # path to preproc files
+PREPROC_DIR : /home/adrian.macquet/o3-allsky/dev/test_260819/preproc # path to preproc files
 
 # FT-Maps
 FMAX    : 2000.0
-FMIN    :   10.0
+FMIN    :   30.0
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER : 4
 
 ## ::: STAGE 1 PARAMETERS ::: ##
-DO_FREQ_NOTCH : true
+DO_FREQUENCY_NOTCH : false
 FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
 
 CLUSTERING_ALGORITHM : burstegard
@@ -35,11 +35,11 @@ RA  : random
 DEC : random
 
 START_LAG : 1    # zero-lag -> 0
-END_LAG   : 5   # zero-lag -> 1
+END_LAG   : 50   # zero-lag -> 1
 
 SAVE_TRIGGER     : true    # Save basic caracteristics of triggers (sufficient to compute FAR and efficiency)
 SAVE_TRIGGER_MAP : false   # Save all pixels of triggers
-TRIGGER_DIR      : bkg   
+TRIGGER_DIR      : bkg4   
 
 
 

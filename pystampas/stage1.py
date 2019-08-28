@@ -54,7 +54,7 @@ def stage1_bkg(det, start, stop, p):
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
 
         #clusters = burstegard(ft_maps, thr, radius, min_pix)
-        clusters = b.random_cluster(ft_maps, thr, radius, min_pix)
+        clusters = b.burstegard(ft_maps, thr, radius, min_pix)
     return clusters
 
 def stage1_inj(ft_maps, det, start, stop, p):

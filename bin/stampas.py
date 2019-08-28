@@ -8,7 +8,7 @@ from pystampas import dag, jobs
 #from pystampas import runtime
 #from pystampas import utils
 from pystampas import tuning
-print('STAMPAS')
+print('NEW STAMPAS')
 
 def parse_command_line():
 

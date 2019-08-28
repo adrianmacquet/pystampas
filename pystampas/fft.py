@@ -36,7 +36,7 @@ def compute_fftgram(tsd, dt, df, params):
 #    ft_map = Spectrogram(data, t0=start, dt=dt/2, f0=f[0], df=df)
 
     ft_map = tsd.fftgram(dt, overlap=dt/2)
-
+    ft_map[:] = np.abs(np.real(ft_map)) + np.abs(np.imag(ft_map)) * 1j
     return ft_map
 
 def compute_fft(segment, df):
