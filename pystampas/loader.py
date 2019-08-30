@@ -50,7 +50,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
-    
+
     # Get good directories
     start_dir = start // 10000
     stop_dir = stop // 10000
@@ -61,7 +61,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
     # Get all preproc files that overlap [start stop]
     for t in dir_times:
-        path = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/TIME-' + '{:.0f}'.format(start//10000)
+        path = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/TIME-' + str(t)
         dirs.append(path)
 
         for folder in dirs:
@@ -75,7 +75,6 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     # Open files
     good_files = np.unique(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
-    print(good_files)
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = Spectrogram.read(f, path='ABSOLUTE')

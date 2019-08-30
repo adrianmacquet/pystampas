@@ -53,7 +53,7 @@ def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, 
     if win_stop == seg_stop:
         return starts, stops
 
-    while win_stop <= seg_stop:
+    while win_stop  <= seg_stop - map_duration:
         starts = np.append(starts,win_start)
         stops = np.append(stops,win_stop)
 

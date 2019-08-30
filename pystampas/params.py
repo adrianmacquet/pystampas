@@ -62,6 +62,20 @@ def read_params(analysis_type, waveform=None):
 
     return cfg, analysis, p
 
+def read_inj_params(waveform):
+
+    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+    with open(cfg_file, 'r') as fp:
+        cfg = yaml.load(fp, Loader=yaml.FullLoader)
+
+    inj_file = cfg['WVF_FOLDER'] + '/' + waveform + '.yml'
+    with open(inj_file, 'r') as f:
+        inj_params = yaml.load(f, Loader=yaml.FullLoader)
+
+    return inj_params
+
+
+
 def check_params(params, default):
 
     params_ok = True
@@ -81,11 +95,6 @@ def check_params(params, default):
     else:
         print('One or more parameters are wrong. Please check the parameters file')
         sys.exit(1)
-
-
-
-
-
 
 
 

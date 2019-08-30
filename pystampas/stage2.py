@@ -42,6 +42,8 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
         # Build coherent trigger from cluster
         trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
+
+    # Save triggers
     if p['SAVE_TRIGGER'] == True:
 
         folder = p['TRIGGER_DIR'] + '/' + 'LAG-' + str(lag)
