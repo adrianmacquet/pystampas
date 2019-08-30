@@ -40,16 +40,17 @@ def load_preproc(det, start, stop, params):
 
     # Load ft-map for each resolution
     for i in range(n_res):
-        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], params['FMIN'], params['FMAX'])
+        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
 
     return ft_maps
 
 
 
-def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
+def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
+    
     # Get good directories
     start_dir = start // 10000
     stop_dir = stop // 10000
@@ -74,6 +75,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
     # Open files
     good_files = np.unique(good_files)
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
+    print(good_files)
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = Spectrogram.read(f, path='ABSOLUTE')
@@ -81,7 +83,6 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, fmin, fmax):
         ft_map = ft_map.append(ftmap)
 
     ft_map = ft_map.crop(start=start, end=stop)
-    ft_map = ft_map.crop_frequencies(low=fmin, high=fmax)
 
     return ft_map
 

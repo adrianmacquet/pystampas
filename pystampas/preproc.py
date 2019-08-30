@@ -12,7 +12,7 @@ import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.fft import compute_fftgram
+from pystampas.fft import compute_fftgram, compute_psd
 from pystampas.psd import psd_estimation
 from pystampas.timedata import get_tsd
 
@@ -127,7 +127,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     fftgram = compute_fftgram(tsd, dt, df, p)
     #fftgram = tsd.fftgram(1.0, overlap=0.5)
     # Estimate PSD
-    sigma = psd_estimation(fftgram, p)
+    sigma = compute_psd(fftgram, p)
     sigma[sigma==0] = 1 # To avoid division by zero -- This happens only in the buffer so it does not affect data
     # Whighten the data
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)

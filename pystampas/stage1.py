@@ -95,7 +95,7 @@ def stage1_inj(ft_maps, det, start, stop, p):
         radius = p['BURSTEGARD']['RADIUS']
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
 
-        clusters = burstegard(ft_maps, thr, radius, min_pix)
+        clusters = b.burstegard(ft_maps, thr, radius, min_pix)
 
     print(str(len(clusters)) + ' cluster(s) found.')
 
