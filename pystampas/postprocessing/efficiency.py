@@ -10,6 +10,7 @@ import os
 import warnings
 
 
+
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
@@ -48,9 +49,9 @@ def post_process_inj(project_folder, title):
     results_folder = postproc_params['FOLDER'] + '/' + title
 
     os.makedirs(results_folder, exist_ok=True)
-    os.popen('cp ' + project_folder + '/params/inj.yml'  + results_folder)
-    os.popen('cp ' + project_folder + '/analysis.yml'  + results_folder)
-    os.popen('cp ' + project_folder + '/meta.yml'  + results_folder)
+    os.popen('cp ' + project_folder + '/params/inj.yml '  + results_folder)
+    os.popen('cp ' + project_folder + '/analysis.yml '  + results_folder)
+    os.popen('cp ' + project_folder + '/meta.yml '  + results_folder)
 
     for wvf in os.listdir(project_folder + '/inj'):
         os.makedirs(results_folder + '/' + wvf, exist_ok=True)
@@ -91,14 +92,14 @@ def extract_triggers_inj(wvf_dir, n_inj):
             trigger_file = wvf_dir + '/' + alpha + '/triggers_' + str(i) + '.txt'
             bkg_trigger_file = wvf_dir + '/' + 'noWvf' + '/triggers_' + str(i) + '.txt'
             inj_file = wvf_dir + '/' + alpha + '/inj_' + str(i) + '.txt'
-
+            
+        
             try:
                 triggers = np.loadtxt(trigger_file, dtype=trigger_type, ndmin=1)
                 bkg_triggers = np.loadtxt(bkg_trigger_file, dtype=trigger_type, ndmin=1)
                 inj = np.loadtxt(inj_file)
             except OSError:
-                print('Error : impossible to read file for')
-                print(inj_file)
+                print('Error : impossible to read file')
                 continue
 
             good_trigger = associate_injection(inj, triggers, bkg_triggers)
