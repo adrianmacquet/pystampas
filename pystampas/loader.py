@@ -41,7 +41,7 @@ def load_preproc(det, start, stop, params):
     # Load ft-map for each resolution
     for i in range(n_res):
         ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
-
+    print(ft_maps[0].xspan)
     return ft_maps
 
 
@@ -51,30 +51,23 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
 
-    # Get good directories
-    start_dir = start // 10000
-    stop_dir = stop // 10000
-    dir_times = np.arange(start_dir, stop_dir + 1, 1)
-    dirs = []
+    good_files = np.empty(0)
+    folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
+        #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
+    files= sorted(glob.glob(folder + '/PREPROC*'))
+    for f in files:
+        t_1, t_2 = re.findall('[0-9]{10}', f)
+        if float(t_1) < stop and float(t_2) > start:
+            good_files = np.append(good_files,f)
 
-    good_files = []
-
-    # Get all preproc files that overlap [start stop]
-    for t in dir_times:
-        path = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz/TIME-' + str(t)
-        dirs.append(path)
-
-        for folder in dirs:
-            #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
-            files= sorted(glob.glob(folder + '/PREPROC*'))
-            for f in files:
-                t_1, t_2 = re.findall('[0-9]{10}', f)
-                if float(t_1) < stop and float(t_2) > start:
-                    good_files.append(f)
-
-    # Open files
+    # Remove double  files
     good_files = np.unique(good_files)
+
+    if len(good_files) == 0:
+        print('Error : could not find files')
+
     ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
+    print('Loading ft-map from file' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = Spectrogram.read(f, path='ABSOLUTE')

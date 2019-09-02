@@ -49,18 +49,11 @@ def preproc_for_one_window(det, start, stop, params):
         print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
         ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
         if params['SAVE_PREPROC']:
-            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
+            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
                 ft_maps[i].write(fname, path='ABSOLUTE')
-
-            if (stop // 10000) != (start // 10000):
-                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
-                os.makedirs(folder, exist_ok=True)
-                fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-                if not os.path.exists(fname):
-                    ft_maps[i].write(fname, path='ABSOLUTE')
 
     return ft_maps
 
