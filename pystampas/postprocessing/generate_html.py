@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Sat Aug 31 14:49:15 2019
+
+@author: amacquet
+"""
+import os
+
+import yaml
+
+def generate_inj_html(results_folder):
+
+    fname = results_folder + '/analysis.yml'
+    with open(fname, 'r') as f:
+        analysis = yaml.load(f, loader=yaml.FullLoader)
+
+    fname = results_folder + '/META.yml'
+    with open(fname, 'r') as f:
+        analysis = yaml.load(f, loader=yaml.FullLoader)
+
+    fname = results_folder + '/META.yml'
+    with open(fname, 'r') as f:
+        meta = yaml.load(f, loader=yaml.FullLoader)
+
+    params_file = results_folder + '/inj.yml'
+
+    header = '''<!DOCTYPE html>
+    <html>
+        <head>
+            <meta charset="utf-8" />
+            <title>STAMPAS report</title>
+        </head>
+
+        <body>
+            <h1> STAMPAS report page </h1>
+
+                <h2> DAG informations </h2>
+
+                    <ul>
+                '''
+    str1 = '<li><strong>Project name :</strong></li>'
+    str2 = '<li><strong>Run :</strong>' + analysis['RUN'] +'</li>'
+    str3 = '<li><strong>Project name :</strong>' + analysis['CALIBRATION'] + '</li>'
+    str4 = '<li><strong>GPS Start :</strong>' + analysis['START'] + '</li>'
+    str5 = '<li><strong>GPS Stop :</strong>' + analysis['STOP'] + '</li>'
+    str6 = '<li><strong>Type :</strong> INJ </li>'
+    str7 = '<li><strong>Detector pair :</strong>H1 L1</li>'
+    str8 = '<li><strong><a href="' + params_file + '">Parameters file</a></strong></li>'
+    #<li><strong>Frequency notchs :</strong></li>
+    str10= '<li><strong>Pipeline version :</strong>' + meta['PIPELINE VERSION'] + '</li>'
+    #<li><strong><a href="https://openclassrooms.com">Pipeline diagnostic plots</a> :</strong></li>
+
+    header = header + str1 + str2 + str3 + str4 + str5 + str6 + str7 + str8 + str10 + '</ul>'
+
+    result_links = '<h2> Results </h2>  <ul>'
+    waveforms = os.listdir(results_folder + '/inj')
+
+    for wvf in waveforms:
+        fname = generate_waveform_html(wvf)
+        text = '<li><strong><a href="' + fname + '">'+ wvf + '</a></strong></li>'
+        result_links = result_links + text
+
+    result_links = result_links + '</ul>  </body> </html>'
+
+
+
+def generate_waveform_html(wvf):
+    print(4)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
