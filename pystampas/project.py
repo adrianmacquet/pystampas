@@ -24,16 +24,17 @@ def new_project(folder, run, start, stop, calib):
         calibration
     """
 
-    # Create analysis directory
+    # Create project directory
     try:
         os.mkdir(folder)
     except OSError:
         print('folder ({}) already exists.'.format(folder))
         sys.exit(1)
 
-    # Read config files
-    gcfg_dict = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'), Loader=yaml.FullLoader)
-    # Set up analysis directory
+    # Read config file
+    cfg = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'), Loader=yaml.FullLoader)
+
+    # Set up project directory
     try:
         os.chdir(folder)
     except OSError:
@@ -41,39 +42,45 @@ def new_project(folder, run, start, stop, calib):
         sys.exit(1)
 
     # Create subdirectories
-    for d in gcfg_dict['DIRECTORIES'].values() :
+    for d in cfg['DIRECTORIES'].values() :
         os.mkdir(d)
     os.mkdir('dag/logs')
     print('Subdirectories created.')
 
+    # Copy post-processing files into project directory
+    d = cfg['POST_PROC']
+    src = os.environ["STAMPASDIR"] + '/' + d
+    dest = '.'
+    os.popen('cp -r ' + src + ' ' + dest)
+
     # Copy LVC runs information file
-    f=gcfg_dict.get('RUN_FILE')
+    f = cfg.get('RUN_FILE')
     src = os.environ["STAMPASDIR"] + '/config/' + f
-    dest = gcfg_dict['DIRECTORIES']['LOG_DIR'] + '/' + f
+    dest = cfg['DIRECTORIES']['LOG_DIR'] + '/' + f
     os.popen('cp ' + src + ' ' + dest)
 
     print('Run information file copied.')
 
     # Copy default parameters files
-    for f in gcfg_dict['PARAMS_FILES'].values() :
+    for f in cfg['PARAMS_FILES'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = gcfg_dict['DIRECTORIES']['PARAMS_DIR'] + '/' + f
+        dest = cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + f
         os.popen('cp ' + src + ' ' + dest)
 
     print('Parameters files copied.')
 
     # Copy frequency notch files
-    for f in gcfg_dict['FREQUENCY_NOTCH'].values() :
+    for f in cfg['FREQUENCY_NOTCH'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = gcfg_dict['DIRECTORIES']['PARAMS_DIR'] + '/' + f
+        dest = cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + f
         os.popen('cp ' + src + ' ' + dest)
 
     print('Frequency notch files copied.')
 
     # Copy dag .sub files
-    for f in gcfg_dict['SUB_FILES'].values() :
+    for f in cfg['SUB_FILES'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = gcfg_dict['DIRECTORIES']['DAG_DIR'] + '/' + f
+        dest = cfg['DIRECTORIES']['DAG_DIR'] + '/' + f
         os.popen('cp ' + src + ' ' + dest)
 
     print('Condor sub files copied.')
