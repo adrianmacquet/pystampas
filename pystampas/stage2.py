@@ -20,7 +20,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
     """Stage 1 for one window.
     Function used by BKG jobs (load preproc files from disk).
     """
-    print('Running stage 2 for ' + str(len(clusters)) + ' cluster(s).')
+    print('Running stage 2 for ' + str(len(clusters)) + ' cluster(s) and lag' + str(lag) + '.')
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
@@ -60,8 +60,9 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
         decs = list(t.dec for t in triggers)
         det1 = list(t.det1 for t in triggers)
         det2 = list(t.det2 for t in triggers)
-
-        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2])
+        ilag = list(lag for t in triggers)
+        win = list(window_index for t in triggers)
+        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2, ilag, win])
         data = np.transpose(data)
         np.savetxt(fname, data, fmt='%s')
 

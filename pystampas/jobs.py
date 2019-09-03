@@ -73,7 +73,7 @@ def dag_bkg_job(det1, det2, wstart, wstop):
 
         # STAGE 2 for each lag
         for lag in range(p['START_LAG'], p['END_LAG'] + 1):
-            lag_win = wins[(i + lag) % len(wins)]
+            lag_win = wins[(i + lag) % len(wins) - 1]
             offset = lag_win[0] - current_win[0]
 
             stage2_bkg(clusters, det1, det2, p, i, lag, offset = offset)
@@ -192,7 +192,6 @@ def dag_inj_job(det1, det2, wvf, alpha, istart):
             decs = list(t.dec for t in triggers)
             ifo1 = list(t.det1 for t in triggers)
             ifo2 = list(t.det2 for t in triggers)
-            #inj_id = np.full(i_inj, len(triggers))
 
             data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, ifo1, ifo2])
             data = np.transpose(data)

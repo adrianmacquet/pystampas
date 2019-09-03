@@ -160,6 +160,7 @@ def concatenate_ftmaps(ft_maps):
     data_cube = np.zeros((n_res, n_t, n_f), dtype=complex)
     for i in range(n_res):
         data_cube[i] = increase_ft_map_resolution(ft_maps[i], d_t, d_f)
+
     final_data = np.max(data_cube, axis=0)
 
     ft_map = Spectrogram(final_data, t0=start, dt=d_t, f0=fmin, df=d_f)

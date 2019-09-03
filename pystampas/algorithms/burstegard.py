@@ -149,13 +149,23 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     fmax = pixel[1] + pixel[3]
 
     good_t_seeds = np.where((pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric) & (pixelmap[:,6] ==0))
+    print('gts')
+    print(np.shape(good_t_seeds))
 
     t_candidates = pixelmap[good_t_seeds]
     good_f_seeds = np.where((t_candidates[:,1] < fmax + radius * y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - radius * y_metric) & (t_candidates[:,6] ==0))
 
+    print('tc')
+    print(np.shape(t_candidates))
+
+
     pixs_in_range = t_candidates[good_f_seeds]
     good_seeds = good_t_seeds[0][good_f_seeds[0]]
     pixelmap[good_seeds, 6] = 1
+
+    print('gc')
+    print(np.shape(good_seeds))
+
 
     pixs_in_range = pixelmap[good_seeds]
     t1 = time.clock()
