@@ -171,7 +171,7 @@ def dag_inj_job(det1, det2, wvf, alpha, istart):
 
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
-            folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            folder = 'inj/raw/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             if alpha == 0.0:
                 folder = p['TRIGGER_DIR'] + '/' + p['INJ']['WVF'] + '/noWvf'
             os.makedirs(folder, exist_ok=True)

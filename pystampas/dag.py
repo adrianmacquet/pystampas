@@ -51,6 +51,7 @@ def dag_preproc(det):
             jobId = jobId + 1
             wstart = wstop + 1
 
+    os.makedirs('dag/log/preproc', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 def dag_bkg(det1, det2):
@@ -91,6 +92,7 @@ def dag_bkg(det1, det2):
                 jobId = jobId + 1
                 wstart = wstop + 1
 
+    os.makedirs('dag/log/bkg', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
@@ -151,6 +153,7 @@ def dag_inj(det1, det2):
                     jobId = jobId + 1
                     istart = istart + p['JOB_SIZE']
 
+    os.makedirs('dag/log/inj', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
