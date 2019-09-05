@@ -46,7 +46,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
     # Save triggers
     if p['SAVE_TRIGGER'] == True:
 
-        folder = p['TRIGGER_DIR'] + '/' + 'LAG-' + str(lag)
+        folder = 'bkg/raw/LAG-' + str(lag)
         os.makedirs(folder, exist_ok=True)
         fname = folder + '/TRIGGERS-' + str(window_index) + '_' + str(lag) + '.txt'
 

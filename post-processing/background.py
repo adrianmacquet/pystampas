@@ -13,92 +13,49 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
+
+bkg_trigger = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
                          ('det2', 'U2'),('lag', np.int32), ('win', np.int32)])
 
 bdir = '/home/amacquet/post-processing/bkg'
 
-def post_process_bkg(project_folder, title):
+def post_process_bkg(search_dir):
 
     # Read parameters
-    with open(project_folder + '/params/bkg.yml', 'r') as f:
+    with open(search_dir + '/params/inj.yml', 'r') as f:
         params = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open(project_folder + '/params/postproc.yml', 'r') as f:
+    with open(search_dir + '/params/postproc.yml', 'r') as f:
         postproc_params = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Create the results folder in public_html and copy important files in it
-    results_folder = postproc_params['FOLDER'] + '/' + title
+    # Post-processing output will be put in the report/inj subfolder
+    results_dir = search_dir +'/report/bkg'
 
-    os.makedirs(results_folder, exist_ok=True)
-    os.popen('cp ' + project_folder + '/params/bkg.yml'  + results_folder)
-    os.popen('cp ' + project_folder + '/analysis.yml'  + results_folder)
-    os.popen('cp ' + project_folder + '/meta.yml'  + results_folder)
-
-    os.makedirs(results_folder + '/triggers', exist_ok=True)
-
-    # Extract triggers
-    triggers = extract_triggers_bkg(project_folder + '/bkg')
-
-    # Remove doubles
-    triggers_nodbl = remove_doubles(triggers)
-
-    # Apply vetos
+    os.makedirs(results_dir, exist_ok=True)
+    os.popen('cp ' + search_dir + '/params/inj.yml '  + results_dir)
+    os.popen('cp ' + search_dir + '/params/postproc.yml '  + results_dir)
+    os.popen('cp ' + search_dir + '/analysis.yml '  + results_dir)
+    os.popen('cp ' + search_dir + '/meta.yml '  + results_dir)
 
 
-    # FAR
-    lifetime = len(np.unique(triggers_nodbl['win'])) * params['N_LAG'] * params['MAP_DUR']
-    b, f = compute_far(triggers_nodbl, lifetime)
+    # Read triggers for all kind of vetos
+    for veto in postproc_params['VETOS']:
+        fname_triggers = search_dir + '/bkg/triggers_' + veto + '.txt'
+        triggers = np.loadtxt(fname_triggers, dtype = bkg_trigger)
 
-    fname = results_folder + '/far.png'
-    plot_far(b, f, fname)
-    # Loudest triggers
+        # FAR
+        lifetime = len(np.unique(triggers['win'])) * params['N_LAG'] * params['MAP_DUR']
+        b, f = compute_far(triggers, lifetime)
+
+        fname = results_dir + '/far_' + veto + '.png'
+        plot_far(b, f, fname)
+
+        # Loudest triggers
+
 
     # Diagnostic plots
-
-
-
-def extract_triggers_bkg(bkg_dir):
-
-    lags = os.listdir(bkg_dir)
-    all_triggers = np.empty(0, dtype=trigger_type)
-
-    # Loop over lags
-    for j, lag in enumerate(lags):
-
-        # Loop over injections - Read inj parameters, triggers detected and triggers detected without inj
-        trigger_files = glob.glob(bkg_dir + '/' + lag + '/*.txt')
-        for f in trigger_files:
-            try:
-                triggers = np.loadtxt(f, dtype=trigger_type, ndmin=1)
-            except OSError:
-                print('Error : impossible to read file for')
-                continue
-
-            all_triggers = np.append(all_triggers, triggers)
-    return all_triggers
-
-def remove_doubles(triggers):
-    """Removes triggers that are listed several times within the list of triggers.
-    This can happen because of overlaping windows.
-    Two triggers are considered identical if they have the same start or end time and the same lag.
-    """
-    triggers_nodbl = np.empty(0, dtype=trigger_type)
-
-    for lag in np.unique(triggers['lag']):
-        trigs = triggers[triggers['lag'] == lag]
-
-        _, uStart = np.unique(trigs['start'], return_index = True)
-        _, uStop = np.unique(trigs['stop'], return_index = True)
-
-        uTriggers = np.union1d(uStop, uStart)
-        trigs = trigs[uTriggers]
-
-        triggers_nodbl = np.append(triggers_nodbl, trigs)
-
-    return triggers_nodbl
 
 
 def compute_far(triggers, lifetime=None):
