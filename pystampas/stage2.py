@@ -16,7 +16,7 @@ import pystampas.preproc as preproc
 from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
-def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
+def stage2_bkg(clusters, det1, det2, p, window_index, lag, lag_win):
     """Stage 1 for one window.
     Function used by BKG jobs (load preproc files from disk).
     """
@@ -27,21 +27,27 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, offset = 0):
 
     triggers = np.empty(0)
 
+    # Load the time-shifted ft-map for det2
+    preproc2 = load_preproc(det2, lag_win[0], lag_win[1], p)
+    ft_map2 = preproc.concatenate_ftmaps(preproc2)
+    clone = Spectrogram(ft_map2, t0=ft_map2.xspan[1], dt=ft_map2.dt, f0=ft_map2.f0, df=ft_map2.df)
+    ft_map2 = ft_map2.append(clone)
     # Perform coherent analysis for each cluster
     for cl in clusters:
-
         # Reconstruct ft-map from cluster pixels
         ft_map1 = cl.reconstruct_ftmap()
 
-        # Load the corresponding ft-map from det2 and set fake GPS times if necessary
-        preproc2 = load_preproc(det2, cl.start + offset, cl.stop + offset, p)
-        ft_map2 = preproc.concatenate_ftmaps(preproc2)
-        ft_map2 = ft_map2.crop(start=cl.start + offset, end=cl.stop + offset)
-        ft_map2 = ft_map2.crop_frequencies(low=cl.fmin, high=cl.fmax)
+        # Mini-lag
+        n_minilag = int(p['MAP_DUR'] / p['MINI_LAG'])
 
-        # Build coherent trigger from cluster
-        trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
-        triggers = np.append(triggers, trigger)
+        for i in range(n_minilag):
+            start_ftmap2 = ft_map2.t0.value + i * p['MINI_LAG']
+            stop_ftmap2 = start_ftmap2 + cl.duration
+            ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
+            ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
+
+            trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
+            triggers = np.append(triggers, trigger)
 
     # Save triggers
     if p['SAVE_TRIGGER'] == True:

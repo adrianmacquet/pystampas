@@ -27,7 +27,7 @@ def select_pixels_above_threshold(ft_maps, thr):
         dt = np.hstack((dt, np.full(len(good_x), ftmap.dt.value)))
         df = np.hstack((df, np.full(len(good_x), ftmap.df.value)))
 
-    good_pixels = np.zeros((len(t), 7))
+    good_pixels = np.zeros((len(t), 8))
     good_pixels[:, 0] = t
     good_pixels[:, 1] = f
     good_pixels[:, 2] = dt
@@ -35,8 +35,10 @@ def select_pixels_above_threshold(ft_maps, thr):
     good_pixels[:, 4] = np.real(v)
     good_pixels[:, 5] = np.imag(v)
     good_pixels[:, 6] = np.zeros(len(t))
-
-
+    # Sort pixels by time
+    sort = np.argsort(t)
+    good_pixels = good_pixels[sort]
+    good_pixels[:,7] = np.arange(0, len(good_pixels), 1) # index
 
     return good_pixels
 
@@ -44,6 +46,7 @@ def select_pixels_above_threshold(ft_maps, thr):
 
 def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
+    n = 0
     max_pix = 0
     total_time = time.clock()
     cluster_time = 0
@@ -74,8 +77,11 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
         while i_current_seed < len(candidate_cluster):
             current_seed  = candidate_cluster[i_current_seed]
+            index = int(current_seed[7])
+            #new_seeds,tim = cluster_around_seed(current_seed, seeds[index-1000:index+1000], x_metric, y_metric, r)
             new_seeds,tim = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r)
 
+            n = n + 1
             cluster_time += tim
             candidate_cluster = np.append(candidate_cluster, new_seeds, axis=0)
             i_current_seed += 1
@@ -91,6 +97,7 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     print(total_time, cluster_time, )
     print('cluster_time : ')
     print(cluster_time)
+    print(n)
     print(max_pix)
     return clusters
 
@@ -105,7 +112,7 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     fmin = pixel[1]
     fmax = pixel[1] + pixel[3]
 
-    good_t_seeds = np.where((pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric) & (pixelmap[:,6] ==0))
+    good_t_seeds = np.where((pixelmap[:,6] ==0)&(pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric))
     t_candidates = pixelmap[good_t_seeds]
     good_f_seeds = np.where((t_candidates[:,1] < fmax + radius * y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - radius * y_metric) & (t_candidates[:,6] ==0))
 

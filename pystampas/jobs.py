@@ -76,7 +76,7 @@ def dag_bkg_job(det1, det2, wstart, wstop):
             lag_win = wins[(i + lag) % len(wins) - 1]
             offset = lag_win[0] - current_win[0]
 
-            stage2_bkg(clusters, det1, det2, p, i, lag, offset = offset)
+            stage2_bkg(clusters, det1, det2, p, i, lag, lag_win)
 
 
 def dag_inj_job(det1, det2, wvf, alpha, istart):

@@ -13,6 +13,7 @@ import warnings
 
 import yaml
 import numpy as np
+from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
 plt.style.use('seaborn')
 
@@ -133,6 +134,13 @@ def plot_efficiency(ax, alphas, eff, errors, title, params):
     ax[1].set_title(title + '_distance')
 
 
+def compute_hrss50(hrss, eff, err):
 
+    def fsigmoid(x, a, b):
+        return 1.0 / (1.0 + np.exp(-a*(x-b)))
 
+    popt, pcov = curve_fit(fsigmoid, hrss, eff, sigma=eff, p0=[10,2])
+    hrss_50 = popt[1]
+    print(popt)
+    return hrss_50
 

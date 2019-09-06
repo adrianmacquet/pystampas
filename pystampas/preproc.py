@@ -193,7 +193,40 @@ def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
     specgram[:, i_notch] = fill_value
 
 
+def catmap(ftmaps):
 
+
+    start = ftmaps[0].xspan[0]
+    stop = ftmaps[0].xspan[1]
+    fmin = ftmaps[0].yspan[0]
+    fmax = ftmaps[0].yspan[1]
+    dt = min(list(f.dt.value for f in ftmaps))
+    df = min(list(f.df.value for f in ftmaps))
+
+    nt = int((stop - start) / dt)
+    nf = int((fmax - fmin) / df)
+
+    final_data = np.zeros((nt, nf), dtype=complex)
+
+    for i in range(len(ftmaps)):
+        print(i)
+        data = ftmaps[i].value
+        for i_t, t in enumerate(ftmaps[i].times.value):
+            i_t0 = int ((t - start) / dt)
+            i_t1 = i_t0 + int(ftmaps[i].dt.value / dt)
+
+            for i_f, f in enumerate(ftmaps[i].frequencies.value):
+                i_f0 = int ((f - fmin) / df)
+                i_f1 = i_f0 + int(ftmaps[i].df.value / df)
+
+                for j in range(i_t0, i_t1):
+                    for k in range(i_f0, i_f1):
+                        if np.abs(final_data[j,k]) < np.abs(data[i_t, i_f]):
+                            final_data[j,k] = data[i_t, i_f]
+
+    ftmap = Spectrogram(final_data, t0=start, dt=dt, fmin=fmin, df=df)
+
+    return ftmap
 
 
 

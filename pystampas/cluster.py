@@ -26,6 +26,7 @@ class Cluster:
         self.df = df
         self.seeds = seeds
         self.nb_pix = len(seeds)
+        self.duration = self.stop - self.start
 
     def reconstruct_ftmap(self):
         """Reconstructs a ft-map from that cluster.
