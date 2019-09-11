@@ -79,7 +79,7 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
             current_seed  = candidate_cluster[i_current_seed]
             index = int(current_seed[7])
             #new_seeds,tim = cluster_around_seed(current_seed, seeds[index-1000:index+1000], x_metric, y_metric, r)
-            new_seeds,tim = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r)
+            new_seeds, tim = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r)
 
             n = n + 1
             cluster_time += tim

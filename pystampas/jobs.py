@@ -9,6 +9,7 @@ Functions called by condor jobs.
 """
 import os
 import sys
+import time
 
 import numpy as np
 
@@ -52,6 +53,8 @@ def dag_bkg_job(det1, det2, wstart, wstop):
 
     """
 
+    t_start = time.clock()
+
     # Read parameters
     cfg, analysis, p = read_params('background')
 
@@ -67,17 +70,32 @@ def dag_bkg_job(det1, det2, wstart, wstop):
     for i in np.arange(wstart, wstop + 1, 1):
         # STAGE 1
         current_win = wins[i]
+        t_cluster_start = time.clock()
         clusters = stage1_bkg(det1, current_win[0], current_win[1], p)
+        t_cluster_stop = time.clock()
+
+        print('Clustering time for window ' + str(i))
+        print(t_cluster_stop - t_cluster_start)
+
         if len(clusters) == 0:
             continue
 
         # STAGE 2 for each lag
         for lag in range(p['START_LAG'], p['END_LAG'] + 1):
+
+            t_lag_start = time.clock()
             lag_win = wins[(i + lag) % len(wins) - 1]
             offset = lag_win[0] - current_win[0]
 
             stage2_bkg(clusters, det1, det2, p, i, lag, lag_win)
+            t_lag_stop = time.clock()
 
+            print('Stage 2 time for lag ' + str(lag))
+            print(t_lag_stop - t_lag_start)
+
+    t_end = time.clock()
+    print('Total time of bkg job :')
+    print(t_end - t_start)
 
 def dag_inj_job(det1, det2, wvf, alpha, istart):
     """Injection job.

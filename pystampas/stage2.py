@@ -324,4 +324,3 @@ def compute_coherence2(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False
 
 
 
-
