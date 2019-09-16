@@ -107,7 +107,7 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     t2 = time.clock()
 
     # Get center of pixel
-    start =pixel[0]
+    start = pixel[0]
     stop = pixel[0] + pixel[2]
     fmin = pixel[1]
     fmax = pixel[1] + pixel[3]

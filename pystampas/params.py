@@ -30,6 +30,15 @@ def read_params(analysis_type, waveform=None):
             default = yaml.load(f, Loader=yaml.FullLoader)
         check_params(p, default)
 
+    elif analysis_type == 'stage1':
+        params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['STAGE1']
+        default_file = os.environ['STAMPASDIR'] + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['STAGE1']
+        with open(params_file, 'r') as f :
+            p = yaml.load(f, Loader=yaml.FullLoader)
+        with open(default_file, 'r') as f :
+            default = yaml.load(f, Loader=yaml.FullLoader)
+        check_params(p, default)
+
 
     elif analysis_type == 'background':
         params_file = os.getcwd() + '/' + cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + cfg['PARAMS_FILES']['BKG']
