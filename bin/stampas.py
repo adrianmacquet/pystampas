@@ -24,15 +24,23 @@ def parse_command_line():
     # Dags
     group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group.add_argument("--dag_stage1", nargs=1, metavar=('<det>'), help="generates stage 1 BKG dag")
+    group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group.add_argument("--dag_bkg", nargs=2, metavar=('<det1>', '<det2>'), help="generates BKG dag")
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
 
 
     # Jobs
     group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
-    group.add_argument("--job_stage1", nargs=3, metavar=('<det>','<Start>', '<Stop>'), help="stage 1 job")
-    group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'), help="background job")
-    group.add_argument("--dag_inj_job", nargs=5, metavar=('<det1>', '<det2>', '<waveform>','<alpha>','<istart>'), help="injection job")
+    group.add_argument("--job_stage1", nargs=3, metavar=('<det>','<start_win>', '<stop_sin>'), \
+                       help="stage 1 job")
+
+    group.add_argument("--job_stage2", nargs=6, metavar=('<det1>', '<det2>', '<start_lag>', \
+                                                         '<stop_lag>', '<iwin>', '<icl>'), help="stage 2 job")
+    group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'),\
+                       help="background job")
+
+    group.add_argument("--dag_inj_job", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
+                                                          '<alpha>','<istart>'), help="injection job")
 
     # Post-processing
     group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
@@ -79,8 +87,11 @@ if args.dag_bkg:
 
 if args.dag_stage1:
 
-    print(args.dag_stage1[0])
     dag.dag_stage1(args.dag_stage1[0])
+
+if args.dag_stage2:
+
+    dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
 
 
 if args.dag_inj:
@@ -108,6 +119,14 @@ if args.job_stage1:
     start = int(args.job_stage1[1])
     stop = int(args.job_stage1[2])
     jobs.job_stage1(args.job_stage1[0], start, stop)
+
+if args.job_stage2:
+
+    lstart = int(args.job_stage2[2])
+    lstop = int(args.job_stage2[3])
+    iwin = int(args.job_stage2[4])
+    icl = int(args.job_stage2[5])
+    jobs.job_stage2(args.job_stage2[0], lstart, lstop)
 
 
 if args.dag_inj_job:

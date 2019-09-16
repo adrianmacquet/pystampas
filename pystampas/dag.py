@@ -9,6 +9,8 @@ This module contains the functions that create dag files for PREPROC, STAGE1, BK
 """
 import os
 import sys
+import glob
+import re
 from itertools import permutations
 
 import numpy as np
@@ -196,6 +198,63 @@ def dag_stage1(det):
 
     os.makedirs('dag/logs/stage1', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+
+def dag_stage2(det1, det2):
+
+    # Read parameters
+    cfg, analysis, p = read_params('stage2')
+
+    # Create windows file from segments
+
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
+    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2+ '.txt'
+
+    wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
+                                 stop=analysis['STOP'], overlap=p['OVERLAP'])
+
+
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
+
+    clusters = glob.glob(p['CLUSTER_DIR'] + '/' + det1 + '/cluster*')
+    iwin = np.zeros(len(clusters))
+    icl = np.zeros(len(clusters))
+
+    for i, cl in enumerate(clusters):
+        s = cl[:-2]
+        iwin[i], icl[i] = re.findall('[0-9]+', s)
+
+    # Create and write the dag file : 1 job = one cluster * JOB_SIZE lags to process.
+    N_lags = p['N_LAG']
+    jobId = 1
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det1 + det2 + '.dag'
+    with open(dag_file,'w') as f:
+
+        for iw in iwin:
+            for ic in icl:
+                lstart = 0
+                lstop = -1
+                while lstop < N_lags - 1:
+                    lstop = min(lstop + p['JOB_SIZE'], N_lags - 1)
+
+                    f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
+                    f.write('RETRY ' + str(jobId) + ' 1 \n')
+                    f.write('VARS '+ str(jobId) + ' ')
+                    f.write('CMD=\"--job_stage2\" ')
+                    f.write('DET1=\"' + det1 + '\" ')
+                    f.write('DET2=\"' + det2 + '\" ')
+                    f.write('START_LAG=\"' + str(lstart) + '\" ')
+                    f.write('END_LAG=\"' + str(lstop) + '\" ')
+                    f.write('IWIN=\"' + str(iw) + '\" ')
+                    f.write('ICL=\"' + str(ic) + '\" ')
+
+                    f.write('\n \n')
+                    jobId = jobId + 1
+                    lstart = lstop + 1
+
+    os.makedirs('dag/logs/stage2', exist_ok=True)
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+
+
 
 
 

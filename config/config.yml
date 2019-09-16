@@ -16,6 +16,7 @@ POST_PROC : post-processing
 PARAMS_FILES :
   PREPROC : preproc.yml
   STAGE1  : stage1.yml
+  STAGE2  : stage2.yml
   BKG     : bkg.yml
   INJ     : inj.yml
 
@@ -29,7 +30,8 @@ SUB_FILES :
   PREPROC : stamp_as_preproc.sub
   INJ     : stamp_as_inj.sub
   BKG     : stamp_as_bkg.sub
-
+  STAGE1  : stamp_as_stage1.sub
+  STAGE2  : stamp_as_stage2.sub
 ## ::: LOCATION OF IMPORTANT FILES ::: ##
 
 RUN_FILE : run.yml

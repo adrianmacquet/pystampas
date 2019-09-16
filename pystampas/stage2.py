@@ -7,17 +7,53 @@ Created on Mon May 20 11:49:36 2019
 """
 import numpy as np
 import os
-import hickle
 import sys
 import time
 
 from gwpy.spectrogram import Spectrogram
 
 import pystampas.preproc as preproc
+from pystampas.cluster import Trigger
 from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
-def stage2_bkg(clusters, det1, det2, p, window_index, lag, lag_win):
+def stage2_bkg(cl, det1, det2, lag_win, p):
+    """Stage 1 for one window.
+    Function used by BKG jobs (load preproc files from disk).
+    """
+
+    ifo1 = Detector(det1)
+    ifo2 = Detector(det2)
+
+    triggers = np.empty(0)
+
+    # Load the time-shifted ft-map for det2
+    preproc2 = load_preproc(det2, lag_win[0], lag_win[1], p)
+
+    ft_map2 = preproc.concatenate_ftmaps(preproc2)
+    clone = Spectrogram(ft_map2, t0=ft_map2.xspan[1], dt=ft_map2.dt, f0=ft_map2.f0, df=ft_map2.df)
+    ft_map2 = ft_map2.append(clone)
+
+    # Reconstruct ft-map from cluster pixels
+    ft_map1 = cl.reconstruct_ftmap()
+
+    # Mini-lag
+    n_minilag = int(p['MAP_DUR'] / p['MINI_LAG'])
+
+    for i in range(n_minilag):
+        start_ftmap2 = ft_map2.t0.value + i * p['MINI_LAG']
+        stop_ftmap2 = start_ftmap2 + cl.duration
+        ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
+        ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
+
+        trigger = build_coherent_trigger(ft_map1, ftmap2, ifo1, ifo2, p)
+        triggers = np.append(triggers, trigger)
+
+    return triggers
+
+
+
+def stage2_bkg2(clusters, det1, det2, p, window_index, lag, lag_win):
     """Stage 1 for one window.
     Function used by BKG jobs (load preproc files from disk).
     """
@@ -34,7 +70,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, lag_win):
     t1 = time.clock()
     print('Load det 2 preproc time : ')
     print(t1 - t0)
-    
+
     ft_map2 = preproc.concatenate_ftmaps(preproc2)
     t0 = time.clock()
     print('TIME : concatenate ftmaps : ')
@@ -58,7 +94,7 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, lag_win):
             stop_ftmap2 = start_ftmap2 + cl.duration
             ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
             ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
-            
+
             trigger = build_coherent_trigger(ft_map1, ftmap2, ifo1, ifo2, p)
             triggers = np.append(triggers, trigger)
             t11 = time.clock()
@@ -249,34 +285,6 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
         trig = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
         return trig
     return snr, Lambda
-
-
-
-
-
-class Trigger:
-    def __init__(self, ft_map, snr, Lambda, ra, dec, det1, det2):
-        self.ft_map = ft_map
-        self.snr =snr
-        self.Lambda = Lambda
-        self.ra = ra
-        self.dec = dec
-        self.start = ft_map.t0.value
-        self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
-        self.fmin = ft_map.f0.value
-        self.fmax = ft_map.f0.value + len(ft_map.frequencies) * ft_map.df.value
-        self.det1 = det1
-        self.det2 = det2
-
-    def save(self, fname):
-        #hickle.dump(self, fname, mode = 'w')
-        data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
-        np.savetxt(fname, data)
-    @classmethod
-    def load(cls, fname):
-        tr = hickle.load(fname)
-        return tr
-
 
 def compute_coherence2(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.

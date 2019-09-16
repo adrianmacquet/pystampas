@@ -70,4 +70,25 @@ class Cluster:
         cl = hickle.load(fname)
         return cl
 
+class Trigger:
+    def __init__(self, ft_map, snr, Lambda, ra, dec, det1, det2):
+        self.ft_map = ft_map
+        self.snr =snr
+        self.Lambda = Lambda
+        self.ra = ra
+        self.dec = dec
+        self.start = ft_map.t0.value
+        self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
+        self.fmin = ft_map.f0.value
+        self.fmax = ft_map.f0.value + len(ft_map.frequencies) * ft_map.df.value
+        self.det1 = det1
+        self.det2 = det2
 
+    def save(self, fname):
+        hickle.dump(self, fname, mode = 'w')
+        data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
+        np.savetxt(fname, data)
+    @classmethod
+    def load(cls, fname):
+        tr = hickle.load(fname)
+        return tr
