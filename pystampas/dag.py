@@ -175,7 +175,7 @@ def dag_stage1(det):
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_bkg_' + det + '.dag'
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det + '.dag'
     with open(dag_file,'w') as f:
         wstart = 0
         wstop = -1
@@ -187,8 +187,8 @@ def dag_stage1(det):
             f.write('VARS '+ str(jobId) + ' ')
             f.write('CMD=\"--job_stage1\" ')
             f.write('DET=\"' + det + '\" ')
-            f.write('START=\"' + str(wins[wstart,0]) + '\" ')
-            f.write('STOP_WIN=\"' + str(wins[wstop,1]) + '\" ')
+            f.write('START_WIN=\"' + str(wstart) + '\" ')
+            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
 
             f.write('\n \n')
             jobId = jobId + 1

@@ -21,7 +21,7 @@ BURSTEGARD :
   THR       : 1.95
 
 SAVE_CLUSTER : true    # save clusters on the disk
-CLUSTERS_DIR : stage1  
+  
 
 
 

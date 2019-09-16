@@ -105,8 +105,8 @@ if args.dag_bkg_job:
 
 if args.job_stage1:
 
-    start = float(args.job_stage1[1])
-    stop = float(args.job_stage1[2])
+    start = int(args.job_stage1[1])
+    stop = int(args.job_stage1[2])
     jobs.job_stage1(args.job_stage1[0], start, stop)
 
 
