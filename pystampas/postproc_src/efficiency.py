@@ -22,7 +22,7 @@ warnings.filterwarnings("ignore")
 trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', str), \
-                         ('det2', str)])
+                         ('det2', str),('lag', np.int32), ('id', np.int32)])
 
 inj_type  = np.dtype([('alpha', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \

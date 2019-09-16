@@ -9,6 +9,7 @@ import numpy as np
 import os
 import hickle
 import sys
+import time
 
 from gwpy.spectrogram import Spectrogram
 
@@ -28,27 +29,41 @@ def stage2_bkg(clusters, det1, det2, p, window_index, lag, lag_win):
     triggers = np.empty(0)
 
     # Load the time-shifted ft-map for det2
+    t0 = time.clock()
     preproc2 = load_preproc(det2, lag_win[0], lag_win[1], p)
+    t1 = time.clock()
+    print('Load det 2 preproc time : ')
+    print(t1 - t0)
+    
     ft_map2 = preproc.concatenate_ftmaps(preproc2)
+    t0 = time.clock()
+    print('TIME : concatenate ftmaps : ')
+    print(t0 - t1)
     clone = Spectrogram(ft_map2, t0=ft_map2.xspan[1], dt=ft_map2.dt, f0=ft_map2.f0, df=ft_map2.df)
     ft_map2 = ft_map2.append(clone)
     # Perform coherent analysis for each cluster
     for cl in clusters:
         # Reconstruct ft-map from cluster pixels
+        t0 = time.clock()
         ft_map1 = cl.reconstruct_ftmap()
-
+        t1 = time.clock()
+        print('TIME : reconstruct ftmap')
+        print(t1 - t0)
         # Mini-lag
         n_minilag = int(p['MAP_DUR'] / p['MINI_LAG'])
 
         for i in range(n_minilag):
+            t00 = time.clock()
             start_ftmap2 = ft_map2.t0.value + i * p['MINI_LAG']
             stop_ftmap2 = start_ftmap2 + cl.duration
             ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
             ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
-
-            trigger = build_coherent_trigger(ft_map1, ft_map2, ifo1, ifo2, p)
+            
+            trigger = build_coherent_trigger(ft_map1, ftmap2, ifo1, ifo2, p)
             triggers = np.append(triggers, trigger)
-
+            t11 = time.clock()
+            print('TIME : miniliag ' + str(i))
+            print(t11 - t00)
     # Save triggers
     if p['SAVE_TRIGGER'] == True:
 

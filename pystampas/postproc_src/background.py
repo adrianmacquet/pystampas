@@ -31,7 +31,7 @@ def compute_far(triggers, lifetime=None):
          lifetime = len(np.unique(triggers['win'])) * 400.0
 
     statistic = triggers['lambda']
-
+    statistic[np.where(np.isnan(statistic))] = 0.0
     bins = np.linspace(np.min(statistic), np.max(statistic), 1000)
     N, stat = np.histogram(statistic,bins)
     N_cum = np.cumsum(N)

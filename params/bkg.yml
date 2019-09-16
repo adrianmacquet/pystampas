@@ -2,10 +2,10 @@
 JOB_SIZE : 10  # Number of windows per job
 MAP_DUR  : 400 # windows duratio
 OVERLAP  : 200 # Overlap between windows
-
+N_LAG : 50
 ## ::: PREPROC PARAMETERS ::: ##
 
-PREPROC_DIR : /home/adrian.macquet/o3-allsky/dev/test_260819/preproc # path to preproc files
+PREPROC_DIR : /home/adrian.macquet/dev/tuning_1day/preproc # path to preproc files
 
 # FT-Maps
 FMAX    : 2000.0
@@ -22,8 +22,8 @@ CLUSTERING_ALGORITHM : burstegard
 
 BURSTEGARD :
   MIN_PIXEL : 80
-  RADIUS    : 2
-  THR       : 2.0
+  RADIUS    : 3
+  THR       : 1.95
 
 SAVE_CLUSTER : false    # save clusters on the disk
 CLUSTERS_DIR : stage1  
@@ -38,8 +38,7 @@ START_LAG : 1    # zero-lag -> 0
 END_LAG   : 50   # zero-lag -> 1
 
 SAVE_TRIGGER     : true    # Save basic caracteristics of triggers (sufficient to compute FAR and efficiency)
-SAVE_TRIGGER_MAP : false   # Save all pixels of triggers
-TRIGGER_DIR      : bkg4   
+
 
 
 

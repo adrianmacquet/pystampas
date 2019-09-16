@@ -35,5 +35,5 @@ RUN_FILE : run.yml
 IFO_FILE : ifo.yml
 
 #WVF_FOLDER: /home/adrian.macquet/pystampas/waveforms 
-WVF_FOLDER: /home/amacquet/PyStampas/waveforms 
+WVF_FOLDER: /home/adrian.macquet/pystampas/waveforms 
 

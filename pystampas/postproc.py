@@ -23,7 +23,7 @@ warnings.filterwarnings("ignore")
 trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2'),('lag', np.int32), ('win', np.int32)])
+                         ('det2', 'U2')])#,('lag', 'U3'), ('win', np.int32)])
 
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['det1'] = 'X1'
@@ -69,7 +69,8 @@ def post_process_inj(search_dir):
         for veto in postproc_params['VETOS']:
             fname_triggers = search_dir + '/inj/results/triggers_' + veto + '_' + wvf + '.txt'
             fname_injs = search_dir + '/inj/results/injs_' + veto + '_' + wvf + '.txt'
-            triggers = np.loadtxt(fname_triggers, dtype=trigger_type)
+            triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
+            print(triggers)
             injs = np.loadtxt(fname_injs)
 
             # Compute and plot efficiency for different vetos and p_lambda thresholds
@@ -116,11 +117,9 @@ def post_process_bkg(search_dir):
     for veto in postproc_params['VETOS']:
         fname_triggers = search_dir + '/bkg/results/triggers_' + veto + '.txt'
         triggers = np.loadtxt(fname_triggers, dtype = trigger_type)
-
         # FAR
         lifetime = len(np.unique(triggers['win'])) * params['N_LAG'] * params['MAP_DUR']
         b, f = bkg.compute_far(triggers, lifetime)
-
         fname = results_dir + '/far_' + veto + '.png'
         bkg.plot_far(b, f, fname)
 
