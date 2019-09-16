@@ -1,0 +1,31 @@
+## ::: DAG PARAMETERS ::: ##
+JOB_SIZE : 10  # Number of windows per job
+MAP_DUR  : 400 # windows duration
+OVERLAP  : 200 # Overlap between windows
+
+## ::: PREPROC PARAMETERS ::: ##
+PREPROC_DIR : /home/adrian.macquet/dev/tuning_1day/preproc # path to preproc files
+
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+TIME_BUFFER : 4
+## ::: STAGE 1 PARAMETERS ::: ##
+DO_FREQUENCY_NOTCH : false
+FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
+
+CLUSTERING_ALGORITHM : burstegard
+
+BURSTEGARD :
+  MIN_PIXEL : 80
+  RADIUS    : 2
+  THR       : 1.95
+
+SAVE_CLUSTER : true    # save clusters on the disk
+CLUSTERS_DIR : stage1  
+
+
+
+
+
+
+
