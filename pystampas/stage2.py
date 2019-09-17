@@ -17,6 +17,19 @@ from pystampas.cluster import Trigger
 from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
+def crop_mresftmap(ftmaps, fmin, fmax):
+
+    max_res = 2.0
+
+    real_fmin = (fmin // max_res) * max_res
+    real_fmax = (fmax // max_res) * max_res + max_res
+
+    for i in range(6):
+        ftmaps[i] = ftmaps[i].crop_frequencies(real_fmin, real_fmax)
+
+    return ftmaps
+
+
 def stage2_bkg(cl, det1, det2, lag_win, p):
     """Stage 1 for one window.
     Function used by BKG jobs (load preproc files from disk).
@@ -29,10 +42,12 @@ def stage2_bkg(cl, det1, det2, lag_win, p):
 
     # Load the time-shifted ft-map for det2
     preproc2 = load_preproc(det2, lag_win[0], lag_win[1], p)
+    preproc2 = crop_mresftmap(preproc2, cl.fmin, cl.fmax)
 
     ft_map2 = preproc.concatenate_ftmaps(preproc2)
     clone = Spectrogram(ft_map2, t0=ft_map2.xspan[1], dt=ft_map2.dt, f0=ft_map2.f0, df=ft_map2.df)
     ft_map2 = ft_map2.append(clone)
+    ftmap2 = ft_map2.crop_frequencies(cl.fmin, cl.fmax)
 
     # Reconstruct ft-map from cluster pixels
     ft_map1 = cl.reconstruct_ftmap()
@@ -41,12 +56,11 @@ def stage2_bkg(cl, det1, det2, lag_win, p):
     n_minilag = int(p['MAP_DUR'] / p['MINI_LAG'])
 
     for i in range(n_minilag):
-        start_ftmap2 = ft_map2.t0.value + i * p['MINI_LAG']
+        start_ftmap2 = ftmap2.t0.value + i * p['MINI_LAG']
         stop_ftmap2 = start_ftmap2 + cl.duration
-        ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
-        ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
+        ftmap22 = ftmap2.crop(start_ftmap2, stop_ftmap2)
 
-        trigger = build_coherent_trigger(ft_map1, ftmap2, ifo1, ifo2, p)
+        trigger = build_coherent_trigger(ft_map1, ftmap22, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
 
     return triggers
