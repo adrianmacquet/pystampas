@@ -216,21 +216,24 @@ def dag_stage2(det1, det2):
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
 
     clusters = glob.glob(p['CLUSTER_DIR'] + '/' + det1 + '/cluster*')
-    iwin = np.zeros(len(clusters))
-    icl = np.zeros(len(clusters))
+    iwin = np.zeros(len(clusters), dtype=np.int32)
+    icl = np.zeros(len(clusters), dtype=np.int32)
 
     for i, cl in enumerate(clusters):
-        s = cl[:-2]
-        iwin[i], icl[i] = re.findall('[0-9]+', s)
+        s = cl[:-3]
+        s2 = s.split('_')
+        iwin[i] = int(s2[-2])
+        icl[i] = int(s2[-1])
 
+    print(type(iwin[0]))
+    
     # Create and write the dag file : 1 job = one cluster * JOB_SIZE lags to process.
     N_lags = p['N_LAG']
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det1 + det2 + '.dag'
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage2_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
 
-        for iw in iwin:
-            for ic in icl:
+        for iw, ic in zip(iwin, icl):
                 lstart = 0
                 lstop = -1
                 while lstop < N_lags - 1:

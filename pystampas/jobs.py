@@ -262,18 +262,20 @@ def job_stage2(det1, det2 , start_lag, end_lag, iwin, icl):
         sys.exit(1)
 
     # Read cluster
-    fname = p['CLUSTER_DIR'] + '/cluster_' + str(iwin) + '_' + str(icl) + '.h5'
-    cl = Cluster.read(fname)
+    fname = p['CLUSTER_DIR'] + '/' + det1 +'/cluster_' + str(iwin) + '_' + str(icl) + '.h5'
+    cl = Cluster.load(fname)
 
     for lag in range(start_lag, end_lag + 1):
         lag_win = wins[(iwin + lag) % len(wins) - 1]
-        triggers = stage2_bkg(cl, det1, det2, lag_win, p)
+        triggers = stage2_bkg(cl, 'H1', 'L1', lag_win, p)
 
         # Save triggers
         for j, tr in enumerate(triggers):
-
+            print(tr)
             if p['SAVE_TRIGGER_H5'] == True:
-                fname = 'stage2/raw/LAG-' + str(lag) +'/triggers_' + str(iwin) + '_' + str(lag)  + \
+                folder = 'stage2/raw/LAG-' + str(lag)
+                os.makedirs(folder, exist_ok=True)
+                fname = folder +'/triggers_' + str(iwin) + '_' + str(lag)  + \
                 '_'+ str(icl) + '.h5'
                 tr.save(fname)
 
@@ -296,7 +298,7 @@ def job_stage2(det1, det2 , start_lag, end_lag, iwin, icl):
             win = list(iwin for t in triggers)
             data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2, ilag, win])
             data = np.transpose(data)
-            np.save(fname, data, fmt='%s')
+            np.save(fname, data)
 
 
 

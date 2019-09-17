@@ -126,7 +126,7 @@ if args.job_stage2:
     lstop = int(args.job_stage2[3])
     iwin = int(args.job_stage2[4])
     icl = int(args.job_stage2[5])
-    jobs.job_stage2(args.job_stage2[0], lstart, lstop)
+    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], lstart, lstop, iwin, icl)
 
 
 if args.dag_inj_job:

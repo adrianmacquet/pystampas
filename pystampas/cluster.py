@@ -86,8 +86,8 @@ class Trigger:
 
     def save(self, fname):
         hickle.dump(self, fname, mode = 'w')
-        data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
-        np.savetxt(fname, data)
+        #data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
+        #np.savetxt(fname, data)
     @classmethod
     def load(cls, fname):
         tr = hickle.load(fname)
