@@ -27,6 +27,7 @@ def parse_command_line():
     group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group.add_argument("--dag_bkg", nargs=2, metavar=('<det1>', '<det2>'), help="generates BKG dag")
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
+    group.add_argument("--dag_stage2_2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
 
 
     # Jobs
@@ -41,6 +42,9 @@ def parse_command_line():
 
     group.add_argument("--dag_inj_job", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
+
+    group.add_argument("--job_stage2_2", nargs=3, metavar=('<det1>', '<det2>', '<iwin>'), help="stage 2 job")
+
 
     # Post-processing
     group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
@@ -91,7 +95,11 @@ if args.dag_stage1:
 
 if args.dag_stage2:
 
+
     dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
+if args.dag_stage2_2:
+
+    dag.dag_stage2_2(args.dag_stage2_2[0], args.dag_stage2_2[1])
 
 
 if args.dag_inj:
@@ -127,6 +135,11 @@ if args.job_stage2:
     iwin = int(args.job_stage2[4])
     icl = int(args.job_stage2[5])
     jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], lstart, lstop, iwin, icl)
+
+if args.job_stage2_2:
+
+    iwin = int(args.job_stage2_2[2])
+    jobs.job_stage2_2(args.job_stage2_2[0], args.job_stage2_2[1], iwin)
 
 
 if args.dag_inj_job:

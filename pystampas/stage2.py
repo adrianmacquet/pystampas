@@ -67,77 +67,33 @@ def stage2_bkg(cl, det1, det2, lag_win, p):
 
 
 
-def stage2_bkg2(clusters, det1, det2, p, window_index, lag, lag_win):
-    """Stage 1 for one window.
-    Function used by BKG jobs (load preproc files from disk).
-    """
-    print('Running stage 2 for ' + str(len(clusters)) + ' cluster(s) and lag' + str(lag) + '.')
+def stage2_bkg2(cl, ftmaps_2, det1, det2, window, n_minilag, p):
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
     triggers = np.empty(0)
 
-    # Load the time-shifted ft-map for det2
-    t0 = time.clock()
-    preproc2 = load_preproc(det2, lag_win[0], lag_win[1], p)
-    t1 = time.clock()
-    print('Load det 2 preproc time : ')
-    print(t1 - t0)
+    ftmap_2 = crop_mresftmap(ftmaps_2, cl.fmin, cl.fmax)
 
-    ft_map2 = preproc.concatenate_ftmaps(preproc2)
-    t0 = time.clock()
-    print('TIME : concatenate ftmaps : ')
-    print(t0 - t1)
-    clone = Spectrogram(ft_map2, t0=ft_map2.xspan[1], dt=ft_map2.dt, f0=ft_map2.f0, df=ft_map2.df)
-    ft_map2 = ft_map2.append(clone)
-    # Perform coherent analysis for each cluster
-    for cl in clusters:
-        # Reconstruct ft-map from cluster pixels
-        t0 = time.clock()
-        ft_map1 = cl.reconstruct_ftmap()
-        t1 = time.clock()
-        print('TIME : reconstruct ftmap')
-        print(t1 - t0)
-        # Mini-lag
-        n_minilag = int(p['MAP_DUR'] / p['MINI_LAG'])
+    ftmap_2 = preproc.concatenate_ftmaps(ftmap_2)
+    ftmap_2 = ftmap_2.crop_frequencies(cl.fmin, cl.fmax)
 
-        for i in range(n_minilag):
-            t00 = time.clock()
-            start_ftmap2 = ft_map2.t0.value + i * p['MINI_LAG']
-            stop_ftmap2 = start_ftmap2 + cl.duration
-            ftmap2 = ft_map2.crop(start_ftmap2, stop_ftmap2)
-            ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
+    # Reconstruct ft-map from cluster pixels
+    ftmap_1 = cl.reconstruct_ftmap()
 
-            trigger = build_coherent_trigger(ft_map1, ftmap2, ifo1, ifo2, p)
-            triggers = np.append(triggers, trigger)
-            t11 = time.clock()
-            print('TIME : miniliag ' + str(i))
-            print(t11 - t00)
-    # Save triggers
-    if p['SAVE_TRIGGER'] == True:
+    # Mini-lag
 
-        folder = 'bkg/raw/LAG-' + str(lag)
-        os.makedirs(folder, exist_ok=True)
-        fname = folder + '/TRIGGERS-' + str(window_index) + '_' + str(lag) + '.txt'
+    for i in range(n_minilag):
+        start_ftmap2 = ftmap_2.t0.value + i * p['MINI_LAG']
+        stop_ftmap2 = start_ftmap2 + cl.duration
+        temp_ftmap2 = ftmap_2.crop(start_ftmap2, stop_ftmap2)
 
-        snrs = list(t.snr for t in triggers)
-        lambdas = list(t.Lambda for t in triggers)
-        starts = list(t.start for t in triggers)
-        stops = list(t.stop for t in triggers)
-        fmin = list(t.fmin for t in triggers)
-        fmax = list(t.fmax for t in triggers)
-        ras = list(t.ra for t in triggers)
-        decs = list(t.dec for t in triggers)
-        det1 = list(t.det1 for t in triggers)
-        det2 = list(t.det2 for t in triggers)
-        ilag = list(lag for t in triggers)
-        win = list(window_index for t in triggers)
-        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2, ilag, win])
-        data = np.transpose(data)
-        np.savetxt(fname, data, fmt='%s')
+        trigger = build_coherent_trigger(ftmap_1, temp_ftmap2, ifo1, ifo2, p)
+        triggers = np.append(triggers, trigger)
 
     return triggers
+
 
 def stage2_inj(clusters, ft_maps, det1, det2, p):
     """Performs stage2 (coherent analysis) for one window and one detector pair."""

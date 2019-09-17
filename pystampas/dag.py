@@ -226,7 +226,7 @@ def dag_stage2(det1, det2):
         icl[i] = int(s2[-1])
 
     print(type(iwin[0]))
-    
+
     # Create and write the dag file : 1 job = one cluster * JOB_SIZE lags to process.
     N_lags = p['N_LAG']
     jobId = 1
@@ -242,7 +242,7 @@ def dag_stage2(det1, det2):
                     f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
-                    f.write('CMD=\"--job_stage2\" ')
+                    f.write('CMD=\"--job_stage2_2\" ')
                     f.write('DET1=\"' + det1 + '\" ')
                     f.write('DET2=\"' + det2 + '\" ')
                     f.write('START_LAG=\"' + str(lstart) + '\" ')
@@ -257,7 +257,43 @@ def dag_stage2(det1, det2):
     os.makedirs('dag/logs/stage2', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
+def dag_stage2_2(det1, det2):
 
+    # Read parameters
+    cfg, analysis, p = read_params('stage2')
+
+    # Create windows file from segments
+
+    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
+    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2+ '.txt'
+
+    wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
+                                 stop=analysis['STOP'], overlap=p['OVERLAP'])
+
+
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
+
+    # Create and write the dag file : 1 job = one cluster * JOB_SIZE lags to process.
+    N_lags = p['N_LAG']
+    if N_lags == 'all':
+        N_lags = len(wins)
+    jobId = 1
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage2_' + det1 + det2 + '.dag'
+    with open(dag_file,'w') as f:
+
+        for i in range(N_lags):
+            f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
+            f.write('RETRY ' + str(jobId) + ' 1 \n')
+            f.write('VARS '+ str(jobId) + ' ')
+            f.write('CMD=\"--job_stage2\" ')
+            f.write('DET1=\"' + det1 + '\" ')
+            f.write('DET2=\"' + det2 + '\" ')
+            f.write('WIN_ID=\"' + str(i) + '\" ')
+            f.write('\n \n')
+            jobId = jobId + 1
+
+    os.makedirs('dag/logs/stage2', exist_ok=True)
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
 
 
