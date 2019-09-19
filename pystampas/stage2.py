@@ -17,18 +17,44 @@ from pystampas.cluster import Trigger
 from pystampas.loader import load_preproc
 from pystampas.detectors import Detector
 
-def crop_mresftmap(ftmaps, fmin, fmax):
+def crop_mresftmap(ftmaps, fmin, fmax, start, stop):
 
-    max_res = 2.0
+    max_df = 2.0
+    max_dt = 16.0
 
-    real_fmin = (fmin // max_res) * max_res
-    real_fmax = (fmax // max_res) * max_res + max_res
+    real_fmin = (fmin // max_df) * max_df
+    real_fmax = (fmax // max_df) * max_df + max_df
+
+    real_start = (start // max_dt) * max_dt
+    real_stop = (stop // max_dt) * max_dt + max_dt
+
+    cut_ftmaps = np.zeros(6, dtype=Spectrogram)
 
     for i in range(6):
-        ftmaps[i] = ftmaps[i].crop_frequencies(real_fmin, real_fmax)
+        cut_ftmaps[i] = ftmaps[i].crop_frequencies(real_fmin, real_fmax)
+        cut_ftmaps[i] = cut_ftmaps[i].crop(real_start, real_stop)
 
-    return ftmaps
+    return cut_ftmaps
 
+def stage2_for_one_window(clusters, ftmaps, det1, det2, p):
+
+    ifo1 = Detector(det1)
+    ifo2 = Detector(det2)
+
+    triggers = np.empty(0)
+
+    for cl in clusters:
+        cut_ftmaps = crop_mresftmap(ftmaps, cl.fmin, cl.fmax, cl.start, cl.stop)
+        ftmap2 = preproc.concatenate_ftmaps(cut_ftmaps)
+
+        ftmap2 = ftmap2.crop(cl.start, cl.stop)
+        ftmap2 = ftmap2.crop_frequencies(cl.fmin, cl.fmax)
+
+        ftmap1 = cl.reconstruct_ftmap()
+        trigger = build_coherent_trigger(ftmap1, ftmap2, ifo1, ifo2, p)
+        triggers = np.append(triggers, trigger)
+
+    return triggers
 
 def stage2_bkg(cl, det1, det2, lag_win, p):
     """Stage 1 for one window.
@@ -67,7 +93,7 @@ def stage2_bkg(cl, det1, det2, lag_win, p):
 
 
 
-def stage2_bkg2(cl, ftmaps_2, det1, det2, window, n_minilag, p):
+def stage2_bkg2(cl, ftmaps_2, det1, det2, n_minilag, p):
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)

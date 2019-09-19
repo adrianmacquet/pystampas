@@ -44,6 +44,7 @@ def parse_command_line():
                                                           '<alpha>','<istart>'), help="injection job")
 
     group.add_argument("--job_stage2_2", nargs=3, metavar=('<det1>', '<det2>', '<iwin>'), help="stage 2 job")
+    group.add_argument("--merge_windows", nargs=1, metavar=('<det1>'), help="stage 2 job")
 
 
     # Post-processing
@@ -149,6 +150,11 @@ if args.dag_inj_job:
     alpha = float(args.dag_inj_job[3])
     istart = int(args.dag_inj_job[4])
     jobs.dag_inj_job(det1, det2, wvf, alpha, istart)
+
+if args.merge_windows:
+
+    jobs.merge_windows(args.merge_windows[0])
+
 
 
 #-- POST-PROCESSING --#
