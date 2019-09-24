@@ -31,26 +31,40 @@ def crop_mresftmap(ftmaps, fmin, fmax, start, stop, fakeGPS):
     cut_ftmaps = np.zeros(6, dtype=Spectrogram)
 
     for i in range(6):
-        
+
         cut_ftmaps[i] = ftmaps[i].crop_frequencies(real_fmin, real_fmax)
         cut_ftmaps[i].t0 = fakeGPS
         cut_ftmaps[i] = cut_ftmaps[i].crop(real_start, real_stop)
-        
+
     return cut_ftmaps
 
-def stage2_for_one_window(clusters, ftmaps, det1, det2, fakeGPS, p):
+def stage2_for_one_window(cl, ftmap, det1, det2, p):
+
+    ifo1 = Detector(det1)
+    ifo2 = Detector(det2)
+
+    cut_ftmap = ftmap.crop(cl.start, cl.stop)
+    cut_ftmap = cut_ftmap.crop_frequencies(cl.fmin, cl.fmax)
+
+    ftmap1 = cl.reconstruct_ftmap()
+    trigger = build_coherent_trigger(ftmap1, cut_ftmap, ifo1, ifo2, p)
+
+    return trigger
+
+
+def stage2_for_one_window_deprec(clusters, ftmaps, det1, det2, fakeGPS, p):
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)
 
     triggers = np.empty(0)
-    
+
     for cl in clusters:
         cut_ftmaps = crop_mresftmap(ftmaps, cl.fmin, cl.fmax, cl.start, cl.stop, fakeGPS)
         ftmap2 = preproc.concatenate_ftmaps(cut_ftmaps)
         print('new cluster')
         print(cl.start, cl.stop)
-        
+
         ftmap2 = ftmap2.crop(cl.start, cl.stop)
         print(ftmap2.xspan)
         print(ftmap2.yspan)

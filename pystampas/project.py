@@ -98,7 +98,7 @@ def new_project(folder, run, start, stop, calib):
 
 
     # Create META file
-    with open('META.txt', 'w') as f :
+    with open('meta.yml', 'w') as f :
         f.write("# Meta data file\n")
         f.write("# syntax : yaml\n")
         f.write("# file automaticaly generated. Do not modify !\n")

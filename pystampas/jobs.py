@@ -16,7 +16,7 @@ import hickle
 import numpy as np
 
 from pystampas.cluster import Cluster, Trigger
-from pystampas.preproc import preproc_for_one_window, preproc_inj
+from pystampas.preproc import preproc_for_one_window, preproc_inj, concatenate_ftmaps
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_bkg, stage1_inj
 from pystampas.stage2 import stage2_bkg, stage2_inj, stage2_bkg2, stage2_for_one_window
@@ -273,7 +273,7 @@ def merge_windows(det):
     fname = 'dag/goodwins_' + det + '.txt'
     np.savetxt(fname, all_windows)
 
-def job_stage2(det1, det2 , win1, win2):
+def job_stage2_deprec(det1, det2 , win1, win2):
     det1 = 'H1'
     det2 = 'L1'
     # Read parameters
@@ -371,7 +371,7 @@ def job_stage2(det1, det2 , win1, win2):
         data = np.transpose(data)
         np.save(fname, data)
 
-def job_stage2_2(det1, det2, win_id):
+def job_stage2(det1, det2, win_id):
 
     # -- INPUTS -- #
 
@@ -384,11 +384,17 @@ def job_stage2_2(det1, det2, win_id):
         print('Failed to read windows file (' + win_file + ')... Aborting')
         sys.exit(1)
 
+
     window = wins[win_id]
-    ftmaps_2 = load_preproc(det2, window[0], window[1], p)
+    print('Loading preproc for ' + det2 + '[' + str(window[0]) + ' ' + str(window[1]) + ']...')
+
+    ftmaps2 = load_preproc(det2, window[0], window[1], p)
+    ftmap2 = concatenate_ftmaps(ftmaps2)
 
     files = glob.glob(p['CLUSTER_DIR'] + '/' + det1 +'/cluster*')
     clusters = np.zeros(len(files), dtype=Cluster)
+
+    print('Loading ' + str(len(files)) + ' clusters...')
 
     for i, f in enumerate(files):
         clusters[i] = Cluster.load(f)
@@ -397,13 +403,12 @@ def job_stage2_2(det1, det2, win_id):
 
     all_triggers = []
 
-    max_duration = max(list(cl.duration for cl in clusters))
-    n_minilag = int((p['MAP_DUR'] - max_duration) / p['MINILAG'])
+    #n_minilag = int((p['MAP_DUR'] - max_duration) / p['MINILAG'])
 
     for cl in clusters:
 
         if cl.win_id != win_id:
-            triggers = stage2_bkg2(cl, ftmaps_2, 'H1', 'L1', window, n_minilag, p)
+            triggers = stage2_for_one_window(cl, ftmap2, det1, det2, p)
             all_triggers = np.append(all_triggers, cl)
 
     # -- OUTPUTS -- #
@@ -412,36 +417,26 @@ def job_stage2_2(det1, det2, win_id):
         fname = 'stage2/raw/triggers_' + str(win_id) + '.h5'
         hickle.dump(triggers, fname, mode='w')
 
-    if win_id == 1:
-       with open('stage2/minilags.txt', 'w') as f:
-           f.write(str(n_minilag))
 
-#    # Save triggers properties in ascii file
-#    for j, tr in enumerate(triggers):
-#        print(tr)
-#
-#
-#        if p['SAVE_TRIGGER_ASCII'] == True:
-#            folder = 'triggers/raw/LAG-' + str(lag)
-#            os.makedirs(folder, exist_ok=True)
-#            fname = folder + '/triggers-' + str(iwin) + '_' + str(lag) + '.txt'
-#
-#            snrs = list(t.snr for t in triggers)
-#            lambdas = list(t.Lambda for t in triggers)
-#            starts = list(t.start for t in triggers)
-#            stops = list(t.stop for t in triggers)
-#            fmin = list(t.fmin for t in triggers)
-#            fmax = list(t.fmax for t in triggers)
-#            ras = list(t.ra for t in triggers)
-#            decs = list(t.dec for t in triggers)
-#            det1 = list(t.det1 for t in triggers)
-#            det2 = list(t.det2 for t in triggers)
-#            ilag = list(mlag for t in triggers)
-#            win = list(iwin for t in triggers)
-#            data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2, ilag, win])
-#            data = np.transpose(data)
-#            np.savetxt(fname, data, fmt='%s')
-#
+    # Save triggers properties in npy file
+
+    if p['SAVE_TRIGGER_ASCII'] == True:
+        fname = 'stage2/raw/summary'
+
+        snrs = list(t.snr for t in triggers)
+        lambdas = list(t.Lambda for t in triggers)
+        starts = list(t.start for t in triggers)
+        stops = list(t.stop for t in triggers)
+        fmins = list(t.fmin for t in triggers)
+        fmaxs = list(t.fmax for t in triggers)
+        ras = list(t.ra for t in triggers)
+        decs = list(t.dec for t in triggers)
+        d1 = list(t.det1 for t in triggers)
+        d2 = list(t.det2 for t in triggers)
+        data = np.array([snrs, lambdas, starts, stops, fmins, fmaxs, ras, decs, d1, d2,])
+        data = np.transpose(data)
+        np.save(fname, data)
+
 
 
 

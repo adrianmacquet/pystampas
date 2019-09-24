@@ -35,7 +35,7 @@ def parse_command_line():
     group.add_argument("--job_stage1", nargs=4, metavar=('<det>','<start_win>', '<stop_sin>' , '<jobId>'), \
                        help="stage 1 job")
 
-    group.add_argument("--job_stage2", nargs=4, metavar=('<det1>', '<det2>', '<win1>', \
+    group.add_argument("--job_stage2_2", nargs=4, metavar=('<det1>', '<det2>', '<win1>', \
                                                          '<win2>'), help="stage 2 job")
     group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'),\
                        help="background job")
@@ -43,7 +43,7 @@ def parse_command_line():
     group.add_argument("--dag_inj_job", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
 
-    group.add_argument("--job_stage2_2", nargs=3, metavar=('<det1>', '<det2>', '<iwin>'), help="stage 2 job")
+    group.add_argument("--job_stage2", nargs=3, metavar=('<det1>', '<det2>', '<iwin>'), help="stage 2 job")
     group.add_argument("--merge_windows", nargs=1, metavar=('<det1>'), help="stage 2 job")
 
 
@@ -130,15 +130,15 @@ if args.job_stage1:
     ids = int(args.job_stage1[3])
     jobs.job_stage1(args.job_stage1[0], start, stop, ids)
 
+#if args.job_stage2:
+#
+#    win1 = int(float(args.job_stage2[2]))
+#    win2 = int(float(args.job_stage2[3]))
+#    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], win1, win2)
+#
 if args.job_stage2:
 
-    win1 = int(float(args.job_stage2[2]))
-    win2 = int(float(args.job_stage2[3]))
-    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], win1, win2)
-
-if args.job_stage2_2:
-
-    win1 = int(args.job_stage2_2[2])
+    iwin = int(args.job_stage2_2[2])
     jobs.job_stage2_2(args.job_stage2_2[0], args.job_stage2_2[1], iwin)
 
 

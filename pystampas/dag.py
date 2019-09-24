@@ -155,7 +155,7 @@ def dag_inj(det1, det2):
                     jobId = jobId + 1
                     istart = istart + p['JOB_SIZE']
 
-    os.makedirs('dag/log/inj', exist_ok=True)
+    os.makedirs('dag/logs/inj', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
@@ -241,7 +241,7 @@ def dag_stage1(det1, det2):
     os.makedirs('dag/logs/stage1', exist_ok=True)
     print('Dag files created : each dag contains ' + str(jobId - 1) + ' job(s).\n')
 
-def dag_stage2(det1, det2):
+def dag_stage2_deprec(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('stage2')
@@ -295,7 +295,7 @@ def dag_stage2(det1, det2):
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s) for a total lifetime of' + str(lifetime) + ' s.\n')
 
 
-def dag_stage2_2(det1, det2):
+def dag_stage2(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('stage2')
@@ -311,7 +311,7 @@ def dag_stage2_2(det1, det2):
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
 
-    # Create and write the dag file : 1 job = one cluster * JOB_SIZE lags to process.
+    # Create and write the dag file : 1 job = one map * all_clusters
     N_lags = p['N_LAG']
     if N_lags == 'all':
         N_lags = len(wins)
