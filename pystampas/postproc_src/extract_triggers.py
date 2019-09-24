@@ -143,7 +143,8 @@ def associate_injection(inj, triggers):
         return null_trigger
 
     triggers = triggers[overlap]
-
+    if not np.any(triggers['det1'] == 'H1') or not np.any(triggers['det1'] == 'L1'):
+        return null_trigger
     if len(triggers) == 0:
         return null_trigger
     elif len(triggers) == 1:

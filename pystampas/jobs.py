@@ -249,6 +249,7 @@ def job_stage1(det, start_win, stop_win, jobId):
         if len(clusters) > 0:
             good_wins = np.append(good_wins, i)
             win_folder = folder + '/win-' + format(i, '05')
+            os.makedirs(win_folder, exist_ok=True)
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 cl.save(fname)
@@ -263,7 +264,7 @@ def merge_windows(det):
     folder = 'stage1/' + det + 'goodwins'
     files = glob.glob(folder + '/goodwins*')
 
-    all_windows = np.empty(0)
+    all_windows = np.empty(0, dtype=np.int32)
 
     for f in files:
         wins = np.loadtxt(f)
@@ -273,7 +274,8 @@ def merge_windows(det):
     np.savetxt(fname, all_windows)
 
 def job_stage2(det1, det2 , win1, win2):
-
+    det1 = 'H1'
+    det2 = 'L1'
     # Read parameters
     cfg, analysis, p = read_params('stage2')
 
@@ -309,8 +311,8 @@ def job_stage2(det1, det2 , win1, win2):
     ftmaps2 = load_preproc(det2, w2[0], w2[1], p)
 
 
-    triggers1 = stage2_for_one_window(clusters1 , ftmaps2, 'H1', 'L1', p)
-    triggers2 = stage2_for_one_window(clusters2 , ftmaps1, 'L1', 'H1', p)
+    triggers1 = stage2_for_one_window(clusters1 , ftmaps2, 'H1', 'L1', w1[0], p)
+    triggers2 = stage2_for_one_window(clusters2 , ftmaps1, 'L1', 'H1', w2[0], p)
 
     # Save triggers
     folder = 'stage2/raw/' + det1 + det2
@@ -323,7 +325,7 @@ def job_stage2(det1, det2 , win1, win2):
             tr.save(fname)
 
     if p['SAVE_TRIGGER_ASCII'] == True:
-        fname = folder + '/triggers-' + format(win1, '05') + '_' + + format(win2, '05')
+        fname = folder + '/triggers-' + format(win1, '05') + '_'  + format(win2, '05')
 
         snrs = list(t.snr for t in triggers1)
         lambdas = list(t.Lambda for t in triggers1)
@@ -333,11 +335,11 @@ def job_stage2(det1, det2 , win1, win2):
         fmax = list(t.fmax for t in triggers1)
         ras = list(t.ra for t in triggers1)
         decs = list(t.dec for t in triggers1)
-        det1 = list(t.det1 for t in triggers1)
-        det2 = list(t.det2 for t in triggers1)
-        win1 = list(win1 for t in triggers1)
-        win2 = list(win2 for t in triggers1)
-        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, det1, det2, win1, win2])
+        de1 = list(t.det1 for t in triggers1)
+        de2 = list(t.det2 for t in triggers1)
+        wi1 = list(win1 for t in triggers1)
+        wi2 = list(win2 for t in triggers1)
+        data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, de1, de2, wi1, wi2])
         data = np.transpose(data)
         np.save(fname, data)
 
@@ -351,7 +353,7 @@ def job_stage2(det1, det2 , win1, win2):
             tr.save(fname)
 
     if p['SAVE_TRIGGER_ASCII'] == True:
-        fname = folder + '/triggers-' + format(win1, '05') + '_' + + format(win2, '05')
+        fname = folder + '/triggers-' + format(win1, '05') + '_' + format(win2, '05')
 
         snrs = list(t.snr for t in triggers2)
         lambdas = list(t.Lambda for t in triggers2)
