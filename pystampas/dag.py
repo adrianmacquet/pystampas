@@ -111,12 +111,13 @@ def dag_inj(det1, det2):
     max_duration = p['INJ']['MAX_DURATION']
     alphas = p['INJ']['ALPHAS']
 
-
+    print('1')
     # Create windows file from segments
     segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2 + '.txt'
     win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
     wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
 
+    print('2')
 
     # Generate or load injection times
     if p['INJ']['TIMES'] == 'random':
@@ -129,7 +130,7 @@ def dag_inj(det1, det2):
         except OSError:
             print('Error : cannot read file ' + p['INJ']['TIMES'] + '...Aborting.')
             sys.exit(1)
-
+    print('3')
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     jobId = 1
@@ -139,7 +140,7 @@ def dag_inj(det1, det2):
             for alpha in alphas:
                 istart = 0
                 while istart < N_inj :
-
+                    print(jobId)
                     f.write('JOB '+ str(jobId) + ' dag/stamp_as_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
