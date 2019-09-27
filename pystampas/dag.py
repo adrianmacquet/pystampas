@@ -178,96 +178,79 @@ def dag_stage1(det1, det2):
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det1 + '.dag'
+    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
-        wstart = 0
-        wstop = -1
-        while wstop < N_win - 1:
-            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
 
-            f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
-            f.write('RETRY ' + str(jobId) + ' 1 \n')
-            f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_stage1\" ')
-            f.write('DET=\"' + det1 + '\" ')
-            f.write('START_WIN=\"' + str(wstart) + '\" ')
-            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
-            f.write('JOB_ID=\"' + str(jobId) + '\" ')
+        for det in [det1, det2]:
+            wstart = 0
+            wstop = -1
+            while wstop < N_win - 1:
+                wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
 
+                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('VARS '+ str(jobId) + ' ')
+                f.write('CMD=\"--job_stage1\" ')
+                f.write('DET=\"' + det + '\" ')
+                f.write('START_WIN=\"' + str(wstart) + '\" ')
+                f.write('STOP_WIN=\"' + str(wstop) + '\" ')
+                f.write('JOB_ID=\"' + str(jobId) + '\" ')
 
-            f.write('\n \n')
-            jobId = jobId + 1
-            wstart = wstop + 1
-
-        f.write('JOB '+ str(jobId) + ' dag/merge_windows.sub \n')
-        f.write('RETRY ' + str(jobId) + ' 1 \n')
-        f.write('VARS '+ str(jobId) + ' ')
-        f.write('CMD=\"--merge_windows\" ')
-        f.write('DET=\"' + det1 + '\" ')
-
-        f.write('\n \n')
-        jobId = jobId + 1
-
-
-    jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det2 + '.dag'
-    with open(dag_file,'w') as f:
-        wstart = 0
-        wstop = -1
-        while wstop < N_win - 1:
-            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
-
-            f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
-            f.write('RETRY ' + str(jobId) + ' 1 \n')
-            f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_stage1\" ')
-            f.write('DET=\"' + det2 + '\" ')
-            f.write('START_WIN=\"' + str(wstart) + '\" ')
-            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
-            f.write('JOB_ID=\"' + str(jobId) + '\" ')
-
-            f.write('\n \n')
-            jobId = jobId + 1
-            wstart = wstop + 1
-
-        f.write('JOB '+ str(jobId) + ' dag/merge_windows.sub \n')
-        f.write('RETRY ' + str(jobId) + ' 1 \n')
-        f.write('VARS '+ str(jobId) + ' ')
-        f.write('CMD=\"--merge_windows\" ')
-        f.write('DET=\"' + det2 + '\" ')
-
-        f.write('\n \n')
-        jobId = jobId + 1
+                f.write('\n \n')
+                jobId = jobId + 1
+                wstart = wstop + 1
 
     os.makedirs('dag/logs/stage1', exist_ok=True)
     print('Dag files created : each dag contains ' + str(jobId - 1) + ' job(s).\n')
 
-def dag_stage2_deprec(det1, det2):
+def dag_stage2(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('stage2')
 
     # Read windows file from stage 1
     win_file = 'dag/windows-' + det1 + det2 + '.txt'
-    goodwins_file1 = 'dag/goodwins_' + det1 + '.txt'
-    goodwins_file2 = 'dag/goodwins_' + det1 + '.txt'
 
     try:
         wins = np.loadtxt(win_file)
-        goodwins_1 = np.loadtxt(goodwins_file1)
-        goodwins_2 = np.loadtxt(goodwins_file2)
     except OSError:
-        print('Error : cannot read windows files')
+        print('Error : cannot read windows file')
         sys.exit(1)
 
-    # Create and write the dag file : 1 job = JOB_SIZE maps to analyze
+    N_win = len(wins)
+
+    # Look for windows that contain at least one cluster for det2
+    iwins_det2 = np.array(os.listdir('stage1/raw/' + det2), dtype=np.int64)
+    wins_det2 = wins[iwins_det2]
+    np.savetxt('dag/goodwindows_' + det2 + '.txt', iwins_det2)
+    N_win2 = len(wins_det2)
+
+    # Set up the analysis to make the right number of time-slides
+
+    if p['N_LAGS_MIN'] % N_win2 != 0:
+        N_lags = N_win2 * np.ceil(p['N_LAGS_MIN'] / N_win2)
+
+    if N_win * (N_win - 1) < p['N_LAGS_MIN']:
+        print('Not enough windows to make all the time-slides. ' + str(N_win * (N_win - 1)) + ' time-slides will be done.')
+        N_lags = N_win * (N_win - 1)
+
+    N_win1 = int(N_lags / N_win2) # Number of window to analyze in det1
+
+    # Create and write the dag file : 1 job = N1 * N2 maps to analyze
     jobId = 1
     dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stampas_stage2_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
-        for i in goodwins_1:
-            for j in goodwins_2:
-                if i==j:
-                    continue
+        wstart_2 = 0
+        wstop_2 = -1
+        while wstop_2 < N_win2 - 1:
+            wstop_2 = min(wstop_2 + p['N2'], N_win2 - 1)
+
+            wstart_1 = 0
+            wstop_1 = -1
+
+            while wstop_1 < N_win1 - 1:
+                wstop_1 = min(wstop_1 + p['N1'], N_win1 - 1)
+
 
                 f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
@@ -275,18 +258,24 @@ def dag_stage2_deprec(det1, det2):
                 f.write('CMD=\"--job_stage2\" ')
                 f.write('DET1=\"' + det1 + '\" ')
                 f.write('DET2=\"' + det2 + '\" ')
-                f.write('WIN1=\"' + str(i) + '\" ')
-                f.write('WIN2=\"' + str(j) + '\" ')
+                f.write('START_WIN_1=\"' + str(wstart_1) + '\" ')
+                f.write('END_WIN_1=\"' + str(wstop_1) + '\" ')
+                f.write('START_WIN_2=\"' + str(wstart_2) + '\" ')
+                f.write('END_WIN_2=\"' + str(wstop_2) + '\" ')
+                f.write('JOB_ID=\"' + str(jobId) + '\" ')
 
                 f.write('\n \n')
                 jobId = jobId + 1
+                wstart_1 = wstop_1 + 1
+
+            wstart_2 = wstop_2 + 1
+
 
     os.makedirs('dag/logs/stage2', exist_ok=True)
     os.makedirs('stage2/raw', exist_ok=True)
 
     # Compute lifetime
-    n_lags = len(wins) * (len(wins) - 1)
-    lifetime = (len(wins) + 1) * p['MAP_DUR'] * n_lags
+    lifetime = (len(wins) + 1) * p['MAP_DUR'] * N_lags
     if p['OVERLAP'] != 0:
         lifetime /= 2.0
     fname = 'dag/lifetime_' + det1 + det2 + '.txt'
@@ -296,7 +285,7 @@ def dag_stage2_deprec(det1, det2):
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s) for a total lifetime of' + str(lifetime) + ' s.\n')
 
 
-def dag_stage2(det1, det2):
+def dag_stage22(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('stage2')

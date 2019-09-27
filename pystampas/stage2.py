@@ -38,7 +38,7 @@ def crop_mresftmap(ftmaps, fmin, fmax, start, stop, fakeGPS):
 
     return cut_ftmaps
 
-def stage2_for_one_window(cl, ftmap, det1, det2, p):
+def stage2_for_one_window(ftmap, cl, det1, det2, p):
 
     ifo1 = Detector(det1)
     ifo2 = Detector(det2)

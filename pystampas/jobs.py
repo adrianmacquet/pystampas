@@ -247,8 +247,7 @@ def job_stage1(det, start_win, stop_win, jobId):
         clusters = stage1_bkg(det, current_win[0], current_win[1], p)
 
         if len(clusters) > 0:
-            good_wins = np.append(good_wins, i)
-            win_folder = folder + '/win-' + format(i, '05')
+            win_folder = folder + '/' + format(i, '05')
             os.makedirs(win_folder, exist_ok=True)
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
@@ -371,57 +370,61 @@ def job_stage2_deprec(det1, det2 , win1, win2):
         data = np.transpose(data)
         np.save(fname, data)
 
-def job_stage2(det1, det2, win_id):
+def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
 
     # -- INPUTS -- #
 
     cfg, analysis, p = read_params('stage2')
 
     win_file = 'dag/windows-' + det1 + det2 + '.txt'
+    win_file2 = 'dag/goodwindows_' + det2 + '.txt'
     try:
         wins = np.loadtxt(win_file)
+        iwins_det2 = np.loadtxt(win_file2)
+
     except OSError:
-        print('Failed to read windows file (' + win_file + ')... Aborting')
+        print('Failed to read windows files... Aborting')
         sys.exit(1)
+        wins_det2 = wins[iwins_det2]
 
-
-    window = wins[win_id]
-    print('Loading preproc for ' + det2 + '[' + str(window[0]) + ' ' + str(window[1]) + ']...')
-
-    ftmaps2 = load_preproc(det2, window[0], window[1], p)
-    ftmap2 = concatenate_ftmaps(ftmaps2)
-
-    files = glob.glob(p['CLUSTER_DIR'] + '/' + det1 +'/cluster*')
-    clusters = np.zeros(len(files), dtype=Cluster)
-
-    print('Loading ' + str(len(files)) + ' clusters...')
-
-    for i, f in enumerate(files):
-        clusters[i] = Cluster.load(f)
-
-    # -- PROCESSING -- #
 
     all_triggers = []
 
-    #n_minilag = int((p['MAP_DUR'] - max_duration) / p['MINILAG'])
+    # Loop over det1 windows
+    for i in range(s1, e1 + 1):
+        win1 = wins[i]
+        ftmaps1 = load_preproc(det1, win1[0], win1[1], p)
+        ftmap1 = concatenate_ftmaps(ftmaps1) # Comp. expensive
 
-    for cl in clusters:
+        for j in range(s2, e2 + 1):
+            win2 = wins_det2[j]
+            iwin2 = iwins_det2[j]
 
-        if cl.win_id != win_id:
-            triggers = stage2_for_one_window(cl, ftmap2, det1, det2, p)
-            all_triggers = np.append(all_triggers, cl)
+            if win2[0] == win1[0]:  # Exclude zero-lag
+                continue
+
+            # Load clusters for this window
+            folder = 'stage1/raw/' + det2 + '/' + format(iwin2, '05')
+            files = glob.glob(folder + '/clusters*')
+
+            for f in files:
+                cl = Cluster.load(f)
+                triggers = stage2_for_one_window(ftmap1, cl, det1, det2, p)
+                all_triggers = np.append(all_triggers, cl)
 
     # -- OUTPUTS -- #
 
     if p['SAVE_TRIGGER_H5'] == True:
-        fname = 'stage2/raw/triggers_' + str(win_id) + '.h5'
-        hickle.dump(triggers, fname, mode='w')
-
+        folder = 'stage2/raw/job_' + str(jobId)
+        os.makedirs(folder, exist_ok=True)
+        for i, tr in enumerate(all_triggers):
+            fname = folder +'/triggers_' + format(i, '05') + '.h5'
+            hickle.dump(tr, fname, mode='w')
 
     # Save triggers properties in npy file
 
     if p['SAVE_TRIGGER_ASCII'] == True:
-        fname = 'stage2/raw/summary'
+        fname = 'stage2/summary/triggers_job_' + str(jobId)
 
         snrs = list(t.snr for t in triggers)
         lambdas = list(t.Lambda for t in triggers)
