@@ -1,5 +1,7 @@
 ## ::: DAG PARAMETERS ::: ##
-JOB_SIZE : 10  # Number of lags per job
+N_LAGS_MIN : 1000  # Minimal number of time-slides to perform
+N1 : 2
+N2 : 5
 MAP_DUR  : 400 # windows duratio
 OVERLAP  : 200 # Overlap between windows
 ## ::: PREPROC PARAMETERS ::: ##

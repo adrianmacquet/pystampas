@@ -253,11 +253,6 @@ def job_stage1(det, start_win, stop_win, jobId):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 cl.save(fname)
 
-    folder = 'stage1/' + det + 'goodwins'
-    os.makedirs(folder, exist_ok=True)
-
-    fname = folder + '/goodwins_job' + str(jobId) + '.txt'
-    np.savetxt(fname, good_wins)
 
 def merge_windows(det):
     folder = 'stage1/' + det + 'goodwins'
@@ -380,51 +375,54 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
     win_file2 = 'dag/goodwindows_' + det2 + '.txt'
     try:
         wins = np.loadtxt(win_file)
-        iwins_det2 = np.loadtxt(win_file2)
+        iwins_det2 = np.loadtxt(win_file2, dtype=np.int64)
 
     except OSError:
         print('Failed to read windows files... Aborting')
         sys.exit(1)
-        wins_det2 = wins[iwins_det2]
+    wins_det2 = wins[iwins_det2]
 
 
-    all_triggers = []
+    triggers = []
 
     # Loop over det1 windows
     for i in range(s1, e1 + 1):
         win1 = wins[i]
         ftmaps1 = load_preproc(det1, win1[0], win1[1], p)
         ftmap1 = concatenate_ftmaps(ftmaps1) # Comp. expensive
-
+        
         for j in range(s2, e2 + 1):
             win2 = wins_det2[j]
             iwin2 = iwins_det2[j]
-
+            ftmap1.t0 = win2[0]
             if win2[0] == win1[0]:  # Exclude zero-lag
                 continue
 
             # Load clusters for this window
             folder = 'stage1/raw/' + det2 + '/' + format(iwin2, '05')
-            files = glob.glob(folder + '/clusters*')
-
+            files = glob.glob(folder + '/cluster*')
+            print(len(files))
             for f in files:
                 cl = Cluster.load(f)
-                triggers = stage2_for_one_window(ftmap1, cl, det1, det2, p)
-                all_triggers = np.append(all_triggers, cl)
+                trigger = stage2_for_one_window(ftmap1, cl, det1, det2, p)
+                triggers = np.append(triggers, trigger)
 
     # -- OUTPUTS -- #
 
     if p['SAVE_TRIGGER_H5'] == True:
-        folder = 'stage2/raw/job_' + str(jobId)
+        print('saving triggers')
+        folder = 'stage2/' + det1 + det2 +'/raw/job_' + str(jobId)
         os.makedirs(folder, exist_ok=True)
-        for i, tr in enumerate(all_triggers):
+        print(len(triggers))
+        for i, tr in enumerate(triggers):
             fname = folder +'/triggers_' + format(i, '05') + '.h5'
             hickle.dump(tr, fname, mode='w')
 
     # Save triggers properties in npy file
 
     if p['SAVE_TRIGGER_ASCII'] == True:
-        fname = 'stage2/summary/triggers_job_' + str(jobId)
+        os.makedirs('stage2/summary', exist_ok=True)
+        fname = 'stage2/' + det1 + det2 + '/summary/triggers_job_' + str(jobId)
 
         snrs = list(t.snr for t in triggers)
         lambdas = list(t.Lambda for t in triggers)

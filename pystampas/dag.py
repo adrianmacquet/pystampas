@@ -172,6 +172,8 @@ def dag_stage1(det1, det2):
 
     wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
                                  stop=analysis['STOP'], overlap=p['OVERLAP'])
+    os.popen('cp ' + win_file + ' dag/windows-' + det1 + '.txt')
+    os.popen('cp ' + win_file + ' dag/windows-' + det2 + '.txt')
     N_win = len(wins)
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
@@ -222,7 +224,7 @@ def dag_stage2(det1, det2):
     # Look for windows that contain at least one cluster for det2
     iwins_det2 = np.array(os.listdir('stage1/raw/' + det2), dtype=np.int64)
     wins_det2 = wins[iwins_det2]
-    np.savetxt('dag/goodwindows_' + det2 + '.txt', iwins_det2)
+    np.savetxt('dag/goodwindows_' + det2 + '.txt', iwins_det2, fmt="%d")
     N_win2 = len(wins_det2)
 
     # Set up the analysis to make the right number of time-slides
@@ -273,7 +275,7 @@ def dag_stage2(det1, det2):
 
     os.makedirs('dag/logs/stage2', exist_ok=True)
     os.makedirs('stage2/raw', exist_ok=True)
-
+    os.makedirs('stage2/raw/' + det1 + det2, exist_ok=True)
     # Compute lifetime
     lifetime = (len(wins) + 1) * p['MAP_DUR'] * N_lags
     if p['OVERLAP'] != 0:
