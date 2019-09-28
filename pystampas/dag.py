@@ -9,14 +9,10 @@ This module contains the functions that create dag files for PREPROC, STAGE1, BK
 """
 import os
 import sys
-import glob
-import re
-from itertools import permutations
-
 import numpy as np
 
 from pystampas.params import read_params
-from pystampas.windows import windows_from_segments
+from pystampas.windows import windows_from_segments, segments_from_windows
 from pystampas import injections as inj
 
 def dag_preproc(det):
@@ -26,17 +22,24 @@ def dag_preproc(det):
     # Read and check parameters
     cfg, analysis, p = read_params('preproc')
 
+    # Create subdirectories
+    os.makedirs('dag/PREPROC', exist_ok=True)
+    os.makedirs('dag/logs/preproc', exist_ok=True)
+    os.makedirs(p['PREPROC_DIR'], exist_ok=True)
+    os.makedirs(p['PREPROC_DIR'] + '/' + det, exist_ok=True)
+
     # Create windows file from segments
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det + '.txt'
-    segments_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det + '.txt'
-    wins = windows_from_segments(segments_file, win_file, p, start = analysis['START'], stop = analysis['STOP'])
+    win_file = 'dag/PREPROC/windows-' + det + '.txt'
+    segments_file = 'segments/segments-' + det + '.txt'
+    wins = windows_from_segments(segments_file, p, start = analysis['START'], stop = analysis['STOP'])
+    np.savetxt(win_file, wins)
     N_win = len(wins)
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_preproc_' + det + '.dag'
+    dag_file = 'dag/PREPROC/stampy_preproc_' + det + '.dag'
     with open(dag_file, 'w') as f:
         wstart = 0
         wstop = -1
@@ -53,51 +56,11 @@ def dag_preproc(det):
             jobId = jobId + 1
             wstart = wstop + 1
 
-    os.makedirs('dag/log/preproc', exist_ok=True)
+    # Compute and save segments where there is data
+    new_segments = segments_from_windows(wins)
+    np.savetxt(p['PREPROC_DIR'] + '/segments_' + det + '.txt', new_segments)
+
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
-
-def dag_bkg(det1, det2):
-    """Generates a background dag from parameters for a given pair of detectors."""
-
-    # Read parameters
-    cfg, analysis, p = read_params('background')
-
-    # Create windows file from segments
-
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt' # ex :dag/windows-H1L1.txt
-    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2 + '.txt' # ex : segments/segments-H1L1.txt
-    wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
-    N_win = len(wins)
-
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
-
-    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
-    jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_bkg_' + det1 + det2 + '.dag'
-    with open(dag_file,'w') as f:
-        for ifo in permutations([det1, det2]):
-            wstart = 0
-            wstop = -1
-            while wstop < N_win - 1:
-                wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
-
-                f.write('JOB '+ str(jobId) + ' dag/stamp_as_bkg.sub \n')
-                f.write('RETRY ' + str(jobId) + ' 1 \n')
-                f.write('VARS '+ str(jobId) + ' ')
-                f.write('CMD=\"--dag_bkg_job\" ')
-                f.write('DET1=\"' + ifo[0] + '\" ')
-                f.write('DET2=\"' + ifo[1] + '\" ')
-                f.write('START_WIN=\"' + str(wstart) + '\" ')
-                f.write('STOP_WIN=\"' + str(wstop) + '\" ')
-
-                f.write('\n \n')
-                jobId = jobId + 1
-                wstart = wstop + 1
-
-    os.makedirs('dag/log/bkg', exist_ok=True)
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
-
-
 
 
 def dag_inj(det1, det2):
@@ -106,23 +69,28 @@ def dag_inj(det1, det2):
     # Read parameters
     cfg, analysis, p = read_params('injections')
 
+    # Create subdirectories
+    os.makedirs('dag/INJ', exist_ok=True)
+    os.makedirs('dag/logs/inj', exist_ok=True)
+    os.makedirs('inj/raw', exist_ok=True)
+    os.makedirs('stage1/raw/' + det1 + det2, exist_ok=True)
+
+
     waveforms = p['INJ']['WVF']
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']
     alphas = p['INJ']['ALPHAS']
 
-    print('1')
     # Create windows file from segments
-    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2 + '.txt'
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
-    wins = windows_from_segments(segment_file, win_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
-
-    print('2')
+    segments_file = 'segments/segments-' + det1 + det2 + '.txt'
+    win_file = 'dag/INJ/windows-' + det1 + det2 + '.txt'
+    wins = windows_from_segments(segments_file, p, start = analysis['START'], stop = analysis['STOP'], overlap = p['OVERLAP'])
+    np.savetxt(win_file, wins)
 
     # Generate or load injection times
     if p['INJ']['TIMES'] == 'random':
         times = inj.generate_injection_times(wins, N_inj, max_duration)
-        inj_times_file =  os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/injection_times.txt'
+        inj_times_file = 'dag/INJ/injection_times.txt'
         np.savetxt(inj_times_file, times, fmt = "%10.0f")
     else:
         try:
@@ -130,11 +98,11 @@ def dag_inj(det1, det2):
         except OSError:
             print('Error : cannot read file ' + p['INJ']['TIMES'] + '...Aborting.')
             sys.exit(1)
-    print('3')
+
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_inj.dag'
+    dag_file = 'dag/INJ/stampy_inj_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             for alpha in alphas:
@@ -156,7 +124,6 @@ def dag_inj(det1, det2):
                     jobId = jobId + 1
                     istart = istart + p['JOB_SIZE']
 
-    os.makedirs('dag/logs/inj', exist_ok=True)
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
 
 
@@ -165,22 +132,29 @@ def dag_stage1(det1, det2):
     # Read parameters
     cfg, analysis, p = read_params('stage1')
 
+    # Create subdirectories
+    os.makedirs('dag/BKG', exist_ok=True)
+    os.makedirs('dag/logs/stage1', exist_ok=True)
+    os.makedirs('stage1/raw', exist_ok=True)
+    os.makedirs('stage1/raw/' + det1, exist_ok=True)
+    os.makedirs('stage1/raw/' + det2, exist_ok=True)
+
     # Create windows file from segments
+    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
+    segment_file = 'segments/segments-' + det1 + det2 + '.txt'
 
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
-    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2 + '.txt'
-
-    wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
+    wins = windows_from_segments(segment_file, p, start=analysis['START'],\
                                  stop=analysis['STOP'], overlap=p['OVERLAP'])
-    os.popen('cp ' + win_file + ' dag/windows-' + det1 + '.txt')
-    os.popen('cp ' + win_file + ' dag/windows-' + det2 + '.txt')
+    np.savetxt(win_file, wins)
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det1 + '.txt')
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + '.txt')
     N_win = len(wins)
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage1_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/stampy_stage1_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
 
         for det in [det1, det2]:
@@ -203,15 +177,21 @@ def dag_stage1(det1, det2):
                 wstart = wstop + 1
 
     os.makedirs('dag/logs/stage1', exist_ok=True)
-    print('Dag files created : each dag contains ' + str(jobId - 1) + ' job(s).\n')
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
 def dag_stage2(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('stage2')
 
+    # Create subdirectories
+    os.makedirs('dag/logs/stage2', exist_ok=True)
+    os.makedirs('stage2/raw', exist_ok=True)
+    os.makedirs('stage2/raw/' + det1 + det2, exist_ok=True)
+
+
     # Read windows file from stage 1
-    win_file = 'dag/windows-' + det1 + det2 + '.txt'
+    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
 
     try:
         wins = np.loadtxt(win_file)
@@ -224,7 +204,7 @@ def dag_stage2(det1, det2):
     # Look for windows that contain at least one cluster for det2
     iwins_det2 = np.array(os.listdir('stage1/raw/' + det2), dtype=np.int64)
     wins_det2 = wins[iwins_det2]
-    np.savetxt('dag/goodwindows_' + det2 + '.txt', iwins_det2, fmt="%d")
+    np.savetxt('dag/BKG/goodwindows_' + det2 + '.txt', iwins_det2, fmt="%d")
     N_win2 = len(wins_det2)
 
     # Set up the analysis to make the right number of time-slides
@@ -240,7 +220,7 @@ def dag_stage2(det1, det2):
 
     # Create and write the dag file : 1 job = N1 * N2 maps to analyze
     jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stampas_stage2_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/stampy_stage2_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
         wstart_2 = 0
         wstop_2 = -1
@@ -273,74 +253,15 @@ def dag_stage2(det1, det2):
             wstart_2 = wstop_2 + 1
 
 
-    os.makedirs('dag/logs/stage2', exist_ok=True)
-    os.makedirs('stage2/raw', exist_ok=True)
-    os.makedirs('stage2/raw/' + det1 + det2, exist_ok=True)
     # Compute lifetime
     lifetime = (len(wins) + 1) * p['MAP_DUR'] * N_lags
     if p['OVERLAP'] != 0:
         lifetime /= 2.0
-    fname = 'dag/lifetime_' + det1 + det2 + '.txt'
+    fname = 'dag/BKG/lifetime_' + det1 + det2 + '.txt'
     with open(fname,'w') as f:
         f.write(str(lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s) for a total lifetime of' + str(lifetime) + ' s.\n')
-
-
-def dag_stage22(det1, det2):
-
-    # Read parameters
-    cfg, analysis, p = read_params('stage2')
-
-    # Create windows file from segments
-
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
-    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2+ '.txt'
-
-    wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
-                                 stop=analysis['STOP'], overlap=p['OVERLAP'])
-
-
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
-
-    # Create and write the dag file : 1 job = one map * all_clusters
-    N_lags = p['N_LAG']
-    if N_lags == 'all':
-        N_lags = len(wins)
-    jobId = 1
-    dag_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/stamp_as_stage2_' + det1 + det2 + '.dag'
-    with open(dag_file,'w') as f:
-
-        for i in range(N_lags):
-            f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
-            f.write('RETRY ' + str(jobId) + ' 1 \n')
-            f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_stage2\" ')
-            f.write('DET1=\"' + det1 + '\" ')
-            f.write('DET2=\"' + det2 + '\" ')
-            f.write('WIN_ID=\"' + str(i) + '\" ')
-            f.write('\n \n')
-            jobId = jobId + 1
-
-    os.makedirs('dag/logs/stage2', exist_ok=True)
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
-
-
-def dag_stage2_bkg(det1, det2):
-
-    cfg, analysis, p = read_params('stage2')
-
-    # Create windows file from segments
-
-    win_file = os.getcwd() + '/' + cfg['DIRECTORIES']['DAG_DIR'] + '/windows-' + det1 + det2 + '.txt'
-    segment_file = os.getcwd() + '/' + cfg['DIRECTORIES']['SEGMENTS_DIR'] + '/segments-' + det1 + det2+ '.txt'
-
-    wins = windows_from_segments(segment_file, win_file, p, start=analysis['START'],\
-                                 stop=analysis['STOP'], overlap=p['OVERLAP'])
-
-
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
-
 
 
 

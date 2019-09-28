@@ -4,7 +4,7 @@
 
 ## Installation
 
-First clone the git repository
+Clone the git repository
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```

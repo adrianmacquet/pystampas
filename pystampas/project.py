@@ -8,7 +8,7 @@ Created on Fri Apr 19 14:11:11 2019
 
 import sys, os, yaml, datetime, pathlib
 
-def new_project(folder, run, start, stop, calib):
+def new_project(folder, run, start, stop):
     """Creates a repository for a new project.
     Parameters
     ----------
@@ -16,9 +16,9 @@ def new_project(folder, run, start, stop, calib):
         name of the repository
     run : 'str'
         observation run
-    start : 'float'
+    start : 'float', optional
         analysis start time
-    stop : 'float'
+    stop : 'float', optional
         analysis end time
     calib : 'str'
         calibration
@@ -47,11 +47,6 @@ def new_project(folder, run, start, stop, calib):
     os.mkdir('dag/logs')
     print('Subdirectories created.')
 
-    # Copy post-processing files into project directory
-    d = cfg['POST_PROC']
-    src = os.environ["STAMPASDIR"] + '/' + d
-    dest = '.'
-    os.popen('cp -r ' + src + ' ' + dest)
 
     # Copy LVC runs information file
     f = cfg.get('RUN_FILE')
@@ -92,7 +87,6 @@ def new_project(folder, run, start, stop, calib):
         f.write("RUN : {}\n".format(run))
         f.write("START : {}\n".format(start))
         f.write("STOP : {}\n".format(stop))
-        f.write("CALIBRATION : {}\n".format(calib))
 
     print ('ANALYSIS file created.')
 

@@ -9,15 +9,11 @@ DIRECTORIES:
   DAG_DIR: dag
   SEGMENTS_DIR: segments
 
-# Location of post-processing files
-POST_PROC : post-processing
-
 # Default parameters files and frequency notch files - copied into the params subdirectory
 PARAMS_FILES :
   PREPROC : preproc.yml
   STAGE1  : stage1.yml
   STAGE2  : stage2.yml
-  BKG     : bkg.yml
   INJ     : inj.yml
 
 FREQUENCY_NOTCH :

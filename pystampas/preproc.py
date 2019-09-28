@@ -9,15 +9,13 @@ Created on Mon Apr  8 10:39:58 2019
 import os
 
 import numpy as np
-
+from scipy.ndimage import median_filter
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.fft import compute_fftgram, compute_psd
-from pystampas.psd import psd_estimation
 from pystampas.timedata import get_tsd
 
 # Main function
-def preproc_for_one_window(det, start, stop, params):
+def preproc_for_one_window(det, start, stop, params, inj_params=None):
     """Builds and saves ft-maps for one window and several resolutions.
     Parameters
     ----------
@@ -40,7 +38,7 @@ def preproc_for_one_window(det, start, stop, params):
     params['DET'] = det
 
     # Get time-domain data
-    tsd = get_tsd(det, start - buffer, stop + buffer, params)
+    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params)
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
@@ -48,59 +46,13 @@ def preproc_for_one_window(det, start, stop, params):
     for i in range(n_res):
         print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
         ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
+
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
                 ft_maps[i].write(fname, path='ABSOLUTE')
-
-    return ft_maps
-
-def preproc_inj(det, start, stop, params, inj_params):
-    """Builds and saves ft-maps for one window and several resolutions.
-    Injects a waveform in the data.
-    Parameters
-    ----------
-    det : detector ['H1', 'L1', 'V1']
-    start : start time
-    stop : end time
-    params : preproc parameters
-    inj_params : injection parameters
-    Returns
-    ----------
-    ft_maps : array of gwpy Spectrogram representing ft-maps for each resolution
-    """
-    print(det)
-    print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
-
-    dt = params['DELTA_T']
-    df = params['DELTA_F']
-    buffer = params['TIME_BUFFER'] * np.max(dt)
-    n_res = len(dt)
-
-    # Get time-domain data
-    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params=inj_params)
-
-    # Build and save ft-maps
-    ft_maps = np.zeros(n_res, dtype=Spectrogram)
-
-    for i in range(n_res):
-        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
-        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
-        if params['SAVE_PREPROC']:
-            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(start//10000)
-            os.makedirs(folder, exist_ok=True)
-            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-            if not os.path.exists(fname):
-                ft_maps[i].write(fname, path='ABSOLUTE')
-
-            if (stop // 10000) != (start // 10000):
-                folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz/' + 'TIME-' + '{:.0f}'.format(stop//10000)
-                os.makedirs(folder, exist_ok=True)
-                fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-                if not os.path.exists(fname):
-                    ft_maps[i].write(fname, path='ABSOLUTE')
 
     return ft_maps
 
@@ -118,10 +70,11 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     """
     # Compute FFT-gram
     fftgram = compute_fftgram(tsd, dt, df, p)
-    #fftgram = tsd.fftgram(1.0, overlap=0.5)
+
     # Estimate PSD
     sigma = compute_psd(fftgram, p)
     sigma[sigma==0] = 1 # To avoid division by zero -- This happens only in the buffer so it does not affect data
+
     # Whighten the data
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
 
@@ -130,6 +83,43 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     fftgram = fftgram.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
 
     return fftgram
+
+def compute_fftgram(tsd, dt, df, params):
+
+    ft_map = tsd.fftgram(dt, overlap=dt/2)
+    ft_map[:] = np.abs(np.real(ft_map)) + np.abs(np.imag(ft_map)) * 1j
+
+    return ft_map
+
+def compute_psd(fftgram, p):
+    """Calls the PSD estimation method specified in the parameters.
+
+    Parameters
+    ----------
+    fftgram : 'Spectrogram'
+        A spectrogram object containing the primary FFT.
+    p : 'dict'
+        A parameters object.
+    """
+
+    method = p['PSD_ESTIMATION_METHOD']
+    if method == 'null' :
+        return 1.0
+    elif method == 'mmedian' :
+        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
+
+
+def run_medfilt(data, window, df):
+    """Evaluates the PSD by median filtering over frequency axis.
+    """
+    print('Computing PSD')
+    win_size = int(window / df)
+    ones = np.ones(int(win_size/2))
+    footprint = np.hstack((ones, 0, ones))
+    footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
+    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+
+    return psd
 
 # Multi-resolution related functions
 def concatenate_ftmaps(ft_maps):

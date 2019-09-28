@@ -9,7 +9,7 @@ Created on Wed Apr 10 13:57:13 2019
 import numpy as np
 
 
-def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
+def windows_from_segments2(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
 
     dt_max = np.max(p['DELTA_T'])
     buffer = dt_max * p['TIME_BUFFER']
@@ -35,6 +35,34 @@ def windows_from_segments(seg_file, win_file, p, start = np.NINF, stop = np.inf,
     mask = np.where((win_starts >= start) & (win_stops <= stop))
     windows = windows[mask]
     np.savetxt(win_file, windows, fmt = "%10.0f")
+
+    return windows
+
+def windows_from_segments(seg_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
+
+    dt_max = np.max(p['DELTA_T'])
+    buffer = dt_max * p['TIME_BUFFER']
+
+    # Read segments file
+    try:
+        segments = np.loadtxt(seg_file)
+    except OSError:
+        print('Warning : no segments file found. Will assume continuous data.')
+        segments = np.array([[start - buffer, stop + buffer]])
+
+    # Divide segments into windows
+    win_starts = []
+    win_stops = []
+    for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
+        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], buffer=buffer, dt_max=dt_max, overlap=overlap)
+        win_starts = np.append(win_starts, starts)
+        win_stops = np.append(win_stops, stops)
+
+    windows = np.column_stack((win_starts, win_stops))
+
+    # Select windows that overlap [start stop]
+    mask = np.where((win_starts >= start) & (win_stops <= stop))
+    windows = windows[mask]
 
     return windows
 
@@ -70,6 +98,25 @@ def select_windows(wins, start, stop):
     return i_good_wins
 
 
+def segments_from_windows(windows):
+
+    seg_starts = []
+    seg_stops = []
+
+    seg_starts = np.append(seg_starts, windows[0,0])
+
+    for i in range(len(windows) - 1):
+        if windows[i,1] != windows[i+1, 0]:
+            print('d')
+            seg_stops = np.append(seg_stops, windows[i,1])
+            seg_starts = np.append(seg_starts, windows[i + 1, 0])
+
+    seg_stops = np.append(seg_stops, windows[-1,1])
+    print(seg_starts)
+    print(seg_stops)
+    segments = np.column_stack((seg_starts, seg_stops))
+
+    return segments
 
 
 
