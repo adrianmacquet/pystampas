@@ -23,11 +23,10 @@ FREQUENCY_NOTCH :
 
 # Condor sub files - copied into the dag directory
 SUB_FILES :
-  PREPROC : stamp_as_preproc.sub
-  INJ     : stamp_as_inj.sub
-  BKG     : stamp_as_bkg.sub
-  STAGE1  : stamp_as_stage1.sub
-  STAGE2  : stamp_as_stage2.sub
+  PREPROC : stampy_preproc.sub
+  INJ     : stampy_inj.sub
+  STAGE1  : stampy_stage1.sub
+  STAGE2  : stampy_stage2.sub
 ## ::: LOCATION OF IMPORTANT FILES ::: ##
 
 RUN_FILE : run.yml

@@ -45,10 +45,10 @@ def dag_preproc(det):
         wstop = -1
         while wstop < N_win-1:
             wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
-            f.write('JOB '+ str(jobId) + ' dag/stamp_as_preproc.sub \n')
+            f.write('JOB '+ str(jobId) + ' dag/stampy_preproc.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--dag_preproc_job\" ')
+            f.write('CMD=\"--job_preproc\" ')
             f.write('DET=\"' + str(det) + '\" ')
             f.write('START_WIN=\"' + str(wstart) + '\" ')
             f.write('STOP_WIN=\"' + str(wstop) + '\" ')
@@ -109,10 +109,10 @@ def dag_inj(det1, det2):
                 istart = 0
                 while istart < N_inj :
                     print(jobId)
-                    f.write('JOB '+ str(jobId) + ' dag/stamp_as_inj.sub \n')
+                    f.write('JOB '+ str(jobId) + ' dag/stampy_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
-                    f.write('CMD=\"--dag_inj_job\" ')
+                    f.write('CMD=\"--job_inj\" ')
                     f.write('DET1=\"' + det1 + '\" ')
                     f.write('DET2=\"' + det2 + '\" ')
                     f.write('WVF=\"' + wvf + '\" ')
@@ -163,7 +163,7 @@ def dag_stage1(det1, det2):
             while wstop < N_win - 1:
                 wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
 
-                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage1.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/stampy_stage1.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
@@ -234,7 +234,7 @@ def dag_stage2(det1, det2):
                 wstop_1 = min(wstop_1 + p['N1'], N_win1 - 1)
 
 
-                f.write('JOB '+ str(jobId) + ' dag/stamp_as_stage2.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage2\" ')

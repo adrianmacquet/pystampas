@@ -1,12 +1,11 @@
 #!/usr/bin/env python
 
-######!/home/amacquet/PyStampas/pystampas/env/bin/python3
 
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
 from pystampas import postproc
-print('NEW STAMPAS')
+print('STAMPY - Python implementation of STAMP')
 
 def parse_command_line():
 
@@ -25,22 +24,16 @@ def parse_command_line():
     group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 BKG dag")
     group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
-    group.add_argument("--dag_bkg", nargs=2, metavar=('<det1>', '<det2>'), help="generates BKG dag")
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
-    group.add_argument("--dag_stage2_2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
-
 
     # Jobs
-    group.add_argument("--dag_preproc_job", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), help="preproc job")
+    group.add_argument("--job_preproc", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
+                       help="preproc job")
+
     group.add_argument("--job_stage1", nargs=4, metavar=('<det>','<start_win>', '<stop_sin>' , '<jobId>'), \
                        help="stage 1 job")
 
-    group.add_argument("--job_stage2_2", nargs=4, metavar=('<det1>', '<det2>', '<win1>', \
-                                                         '<win2>'), help="stage 2 job")
-    group.add_argument("--dag_bkg_job", nargs=4, metavar=('<lag>','<wstart>','<wstop>'),\
-                       help="background job")
-
-    group.add_argument("--dag_inj_job", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
+    group.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
 
     group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<s1>', '<e1>', '<s2>', '<e2>', '<id>'), help="stage 2 job")
@@ -79,16 +72,7 @@ if args.project:
 
 if args.dag_preproc:
 
-    print("Creating preproc dag... \n" )
     dag.dag_preproc(args.dag_preproc[0])
-    print('Preproc dag created.')
-
-
-if args.dag_bkg:
-
-    print("Creating BKG dag... \n" )
-    dag.dag_bkg(args.dag_bkg[0], args.dag_bkg[1])
-    print('BKG dag created.')
 
 if args.dag_stage1:
 
@@ -98,9 +82,6 @@ if args.dag_stage2:
 
 
     dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
-if args.dag_stage2_2:
-
-    dag.dag_stage2_2(args.dag_stage2_2[0], args.dag_stage2_2[1])
 
 
 if args.dag_inj:
@@ -110,11 +91,11 @@ if args.dag_inj:
     print('INJ dag created.')
 
 
-if args.dag_preproc_job:
+if args.job_preproc:
 
-    wstart = int(args.dag_preproc_job[1])
-    wstop = int(args.dag_preproc_job[2])
-    jobs.dag_preproc_job(args.dag_preproc_job[0],wstart,wstop)
+    wstart = int(args.job_preproc[1])
+    wstop = int(args.job_preproc[2])
+    jobs.job_preproc(args.job_preproc[0],wstart,wstop)
 
 
 if args.job_stage2:
@@ -133,20 +114,14 @@ if args.job_stage1:
     ids = int(args.job_stage1[3])
     jobs.job_stage1(args.job_stage1[0], start, stop, ids)
 
-#if args.job_stage2:
-#
-#    win1 = int(float(args.job_stage2[2]))
-#    win2 = int(float(args.job_stage2[3]))
-#    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], win1, win2)
-#
 
-if args.dag_inj_job:
-    det1 = args.dag_inj_job[0]
-    det2 = args.dag_inj_job[1]
-    wvf = args.dag_inj_job[2]
-    alpha = float(args.dag_inj_job[3])
-    istart = int(args.dag_inj_job[4])
-    jobs.dag_inj_job(det1, det2, wvf, alpha, istart)
+if args.job_inj:
+    det1 = args.job_inj[0]
+    det2 = args.job_inj[1]
+    wvf = args.job_inj[2]
+    alpha = float(args.job_inj[3])
+    istart = int(args.job_inj[4])
+    jobs.job_inj(det1, det2, wvf, alpha, istart)
 
 if args.merge_windows:
 
