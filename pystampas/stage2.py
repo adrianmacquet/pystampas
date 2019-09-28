@@ -21,7 +21,7 @@ def stage2_for_one_window(ftmap, cl, det1, det2, p):
     ----------
     ftmap : 'Spectrogram'
         ft-map from det1
-    cl : 'Cluster'
+    cl : 'Spectrogram'
         cluster from det2
     det1 : 'str'
         detector 1
@@ -45,11 +45,8 @@ def stage2_for_one_window(ftmap, cl, det1, det2, p):
     cut_ftmap = ftmap.crop(cl.start, cl.stop)
     cut_ftmap = cut_ftmap.crop_frequencies(cl.fmin, cl.fmax)
 
-    # Reconstruct a ft-map from the cluster seeds
-    ftmap2 = cl.reconstruct_ftmap()
-
     # Compute coherence
-    trigger = build_coherent_trigger(cut_ftmap, ftmap2, ifo1, ifo2, p)
+    trigger = build_coherent_trigger(cut_ftmap, cl, ifo1, ifo2, p)
 
     print('Stage 2 done.')
 

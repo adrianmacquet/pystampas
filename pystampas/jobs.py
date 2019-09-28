@@ -283,8 +283,8 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
             if len(files) == 0:
                 print('Warning : window ' + str(iwin2) + ' for ' + det2 + 'does not contain any cluster.')
             for f in files:
-                cl = Cluster.load(f)
-                trigger = stage2_for_one_window(ftmap1, cl, det1, det2, p)
+                ftmap2 = Cluster.load(f)
+                trigger = stage2_for_one_window(ftmap1, ftmap2, det1, det2, p)
                 triggers = np.append(triggers, trigger)
 
     # -- OUTPUTS -- #
