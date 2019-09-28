@@ -23,6 +23,11 @@ from pystampas.params import read_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
 
+trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
+                         ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
+                         ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
+                         ('det2', 'U2')])
+
 def job_preproc(det, wstart, wstop):
     """Preproc job.
     One preproc job consists in computing and saving a given number of ft-maps from a given detector.
@@ -296,19 +301,25 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
     if p['SAVE_TRIGGER_PROPERTIES'] == True:
         fname = 'stage2/' + det1 + det2 + '/summary/triggers_job_' + str(jobId)
 
-        snrs = list(t.snr for t in triggers)
-        lambdas = list(t.Lambda for t in triggers)
-        starts = list(t.start for t in triggers)
-        stops = list(t.stop for t in triggers)
-        fmins = list(t.fmin for t in triggers)
-        fmaxs = list(t.fmax for t in triggers)
-        ras = list(t.ra for t in triggers)
-        decs = list(t.dec for t in triggers)
-        d1 = list(t.det1 for t in triggers)
-        d2 = list(t.det2 for t in triggers)
-        data = np.array([snrs, lambdas, starts, stops, fmins, fmaxs, ras, decs, d1, d2,])
-        data = np.transpose(data)
+        all_triggers = []
+        for tr in triggers:
+            t = (tr.snr, tr.Lambda, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2)
+            all_triggers.append(t)
+        data = np.array(all_triggers, dtype=trigger_type)
         np.save(fname, data)
+#        snrs = list(t.snr for t in triggers)
+#        lambdas = list(t.Lambda for t in triggers)
+#        starts = list(t.start for t in triggers)
+#        stops = list(t.stop for t in triggers)
+#        fmins = list(t.fmin for t in triggers)
+#        fmaxs = list(t.fmax for t in triggers)
+#        ras = list(t.ra for t in triggers)
+#        decs = list(t.dec for t in triggers)
+#        d1 = list(t.det1 for t in triggers)
+#        d2 = list(t.det2 for t in triggers)
+#        data = np.array([snrs, lambdas, starts, stops, fmins, fmaxs, ras, decs, d1, d2])
+#        data = np.transpose(data)
+#        np.save(fname, data)
 
     print('Job done.')
 
