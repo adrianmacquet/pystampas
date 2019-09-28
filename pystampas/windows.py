@@ -107,13 +107,12 @@ def segments_from_windows(windows):
 
     for i in range(len(windows) - 1):
         if windows[i,1] != windows[i+1, 0]:
-            print('d')
+            
             seg_stops = np.append(seg_stops, windows[i,1])
             seg_starts = np.append(seg_starts, windows[i + 1, 0])
 
     seg_stops = np.append(seg_stops, windows[-1,1])
-    print(seg_starts)
-    print(seg_stops)
+    
     segments = np.column_stack((seg_starts, seg_stops))
 
     return segments

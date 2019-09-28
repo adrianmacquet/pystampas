@@ -17,7 +17,7 @@ def parse_command_line():
     group.add_argument("--psd", action="store_true", help="generate a psd")
 
     # Projects
-    group.add_argument("--project", nargs=5, metavar=('<Name>','<Run>','<Start>','<Stop>','<Calibration>'), help="create a new project folder")
+    group.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
 
 
     # Dags
@@ -63,7 +63,7 @@ args = parse_command_line()
 if args.project:
 
     print("Creating project : " + args.project[0] + '\n')
-    project.new_project(args.project[0],args.project[1],args.project[2],args.project[3],args.project[4])
+    project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
     print('Project created.')
 
 

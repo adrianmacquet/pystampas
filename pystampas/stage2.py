@@ -78,7 +78,7 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
 
     N_pos = p['N_SKY_POSITION']
 
-    print('Initiate loop on ' + N_pos + ' random sky positions')
+    print('Initiate loop on ' + str(N_pos) + ' random sky positions')
 
     if p['RA'] == 'random':
         ra = np.random.random(N_pos) * 24

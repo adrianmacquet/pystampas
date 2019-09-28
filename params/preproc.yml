@@ -1,15 +1,13 @@
 #- DAG -#
-
+MAP_DUR  : 400  # maps duration
 JOB_SIZE : 20   # number of windows per job
 
-#- IFO DATA -#
-DETS : [H1, L1]
 SAMPLE_RATE : 4096.0 # sample rate of the time-series data
 
 DO_MC   : true       # Use MC data or real data
 PSD_FILES :
-  H1 : /home/amacquet/stampas/psd/O2_H1.dat
-  L1 : /home/amacquet/stampas/psd/O2_L1.dat
+  H1 : /home/adrian.macquet/pystampas/psd/O2_H1.dat
+  L1 : /home/adrian.macquet/pystampas/psd/O2_L1.dat
 
 #- PARAMETERS SPACE -#
 FMAX    : 2020.0    
@@ -18,11 +16,9 @@ FMIN    :   10.0
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 
-MAP_DUR : 400.0 # WARNING : map duration must be a multiple of each time resolution used to avoid cutting pixels 
-
-
+ 
 #- PREPROCESSING PARAMETERS-#
-TIME_BUFFER      : 4  # Number of time bins before and after each map (to avoid boundary problems)
+TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)
 FREQUENCY_BUFFER : 20 
 
 DO_HP    : false # High-pass filter
@@ -37,5 +33,5 @@ MMEDIAN:
                 
 #- SAVING DATA -#
 SAVE_PREPROC   : true    
-PREPROC_DIR    : preproc # use absolute path 
+PREPROC_DIR    : preproc  
 

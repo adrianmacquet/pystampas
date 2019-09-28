@@ -60,7 +60,7 @@ def dag_preproc(det):
     new_segments = segments_from_windows(wins)
     np.savetxt(p['PREPROC_DIR'] + '/segments_' + det + '.txt', new_segments)
 
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId) + ' jobs.\n')
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
 
 
 def dag_inj(det1, det2):
@@ -108,7 +108,7 @@ def dag_inj(det1, det2):
             for alpha in alphas:
                 istart = 0
                 while istart < N_inj :
-                    print(jobId)
+                    
                     f.write('JOB '+ str(jobId) + ' dag/stampy_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
@@ -186,9 +186,8 @@ def dag_stage2(det1, det2):
 
     # Create subdirectories
     os.makedirs('dag/logs/stage2', exist_ok=True)
-    os.makedirs('stage2/raw', exist_ok=True)
-    os.makedirs('stage2/raw/' + det1 + det2, exist_ok=True)
-
+    os.makedirs('stage2/' + det1 + det2, exist_ok=True)
+    os.makedirs('stage2/' + det1 + det2 + '/summary', exist_ok=True)
 
     # Read windows file from stage 1
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
