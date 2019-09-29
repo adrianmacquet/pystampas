@@ -42,8 +42,13 @@ def stage2_for_one_window(ftmap, cl, det1, det2, p):
     ifo2 = Detector(det2)
 
     # Cut ft-map from det1 to the cluster dimensions
-    cut_ftmap = ftmap.crop(cl.start, cl.stop)
-    cut_ftmap = cut_ftmap.crop_frequencies(cl.fmin, cl.fmax)
+    start = cl.xspan[0]
+    stop = cl.xspan[1]
+    fmin = cl.yspan[0]
+    fmax = cl.yspan[1]
+
+    cut_ftmap = ftmap.crop(start, stop)
+    cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
 
     # Compute coherence
     trigger = build_coherent_trigger(cut_ftmap, cl, ifo1, ifo2, p)

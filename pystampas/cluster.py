@@ -63,8 +63,8 @@ class Cluster:
         return snr
 
     def save(self, fname):
-        ftmap = self.resonstruct_ftmap()
-        ftmap.write(fname)
+        ftmap = self.reconstruct_ftmap()
+        ftmap.write(fname, path='ABSOLUTE')
 
     @classmethod
     def load(cls, fname):
