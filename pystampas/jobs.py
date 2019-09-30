@@ -26,7 +26,7 @@ from pystampas import injections as inj
 trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2')])
+                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
 
 def job_preproc(det, wstart, wstop):
     """Preproc job.
@@ -276,10 +276,6 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
             ftmap1.t0 = win2[0]     # Set fake GPS time
             if win2[0] == win1[0]:  # Exclude zero-lag
                 continue
-            print(win1)
-            print(i)
-            print(win2)
-            print(iwin2)
             # Load clusters for this window
             folder = 'stage1/raw/' + det2 + '/' + format(iwin2, '05')
             files = glob.glob(folder + '/cluster*')
@@ -290,6 +286,8 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
             for f in files:
                 ftmap2 = Cluster.load(f)
                 trigger = stage2_for_one_window(ftmap1, ftmap2, det1, det2, p)
+                trigger.realwin = iwin2
+                trigger.fakewin = i
                 triggers = np.append(triggers, trigger)
 
     # -- OUTPUTS -- #
@@ -308,7 +306,7 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
 
         all_triggers = []
         for tr in triggers:
-            t = (tr.snr, tr.Lambda, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2)
+            t = (tr.snr, tr.Lambda, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2, tr.realwin, tr.fakewin)
             all_triggers.append(t)
         data = np.array(all_triggers, dtype=trigger_type)
         np.save(fname, data)
@@ -327,9 +325,6 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
 #        np.save(fname, data)
 
     print('Job done.')
-
-
-
 
 
 

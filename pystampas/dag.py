@@ -9,6 +9,8 @@ This module contains the functions that create dag files for PREPROC, STAGE1, BK
 """
 import os
 import sys
+from itertools import permutations
+
 import numpy as np
 
 from pystampas.params import read_params
@@ -108,7 +110,7 @@ def dag_inj(det1, det2):
             for alpha in alphas:
                 istart = 0
                 while istart < N_inj :
-                    
+
                     f.write('JOB '+ str(jobId) + ' dag/stampy_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
@@ -261,16 +263,6 @@ def dag_stage2(det1, det2):
         f.write(str(lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s) for a total lifetime of' + str(lifetime) + ' s.\n')
-
-
-
-
-
-
-
-
-
-
 
 
 
