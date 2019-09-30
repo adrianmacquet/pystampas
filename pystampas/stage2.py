@@ -53,8 +53,8 @@ def stage2_for_one_window(ftmap, cl, det1, det2, p):
     # Compute coherence
     trigger = build_coherent_trigger(cut_ftmap, cl, ifo1, ifo2, p)
 
-    print('Stage 2 done.')
-
+    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
+    
     return trigger
 
 def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
@@ -134,7 +134,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
     Y1 = ftmap1.value
     Y2 = ftmap2.value
-
+    Y1[Y2==0] = 0
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
 
@@ -154,7 +154,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
 
     P1 = np.abs(Y1)**2
 
-    Y2[np.where(Y1 == 0)] = 0
+    Y1[np.where(Y2 == 0)] = 0
     P2 = np.abs(Y2)**2
 
     En1 = P1 - Y

@@ -276,10 +276,15 @@ def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
             ftmap1.t0 = win2[0]     # Set fake GPS time
             if win2[0] == win1[0]:  # Exclude zero-lag
                 continue
-
+            print(win1)
+            print(i)
+            print(win2)
+            print(iwin2)
             # Load clusters for this window
             folder = 'stage1/raw/' + det2 + '/' + format(iwin2, '05')
             files = glob.glob(folder + '/cluster*')
+            print('cluster files :')
+            print(files)
             if len(files) == 0:
                 print('Warning : window ' + str(iwin2) + ' for ' + det2 + 'does not contain any cluster.')
             for f in files:
