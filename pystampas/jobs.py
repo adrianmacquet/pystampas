@@ -18,7 +18,7 @@ from pystampas.cluster import Cluster
 from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
-from pystampas.stage2 import stage2_for_one_window
+from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
 from pystampas.params import read_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
@@ -136,12 +136,12 @@ def job_inj(det1, det2, wvf, alpha, istart):
             if len(clusters1) > 0:
                 ftmap2 = concatenate_ftmaps(ft_maps2)
                 for cl in clusters1:
-                    triggers1 = stage2_for_one_window(ftmap2, cl, det1, det2, p)
+                    triggers1 = stage2_without_minilag(ftmap2, cl, det1, det2, p)
                     triggers = np.append(triggers, triggers1)
             if len(clusters2) > 0:
                 ftmap1 = concatenate_ftmaps(ft_maps1)
                 for cl in clusters1:
-                    triggers2 = stage2_for_one_window(ftmap1, cl, det1, det2, p)
+                    triggers2 = stage2_without_minilag(ftmap1, cl, det1, det2, p)
                     triggers = np.append(triggers, triggers2)
 
         # Save triggers and injection parameters
@@ -221,7 +221,82 @@ def job_stage1(det, start_win, stop_win, jobId):
 
     print('Job done.')
 
-def job_stage2(det1, det2, s1, e1, s2, e2, jobId):
+def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
+    """
+    STAGE 2 job.
+    One job consists in building coherent triggers by matching a given number of clusters from
+    det2 with a given number of triggers from det1.
+    Parameters
+    """
+
+    # -- INPUTS -- #
+
+    cfg, analysis, p = read_params('stage2')
+
+    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
+    win_file1 = 'dag/BKG/goodwindows_' + det1 + '.txt'
+    try:
+        wins = np.loadtxt(win_file)
+        iwins_det1 = np.loadtxt(win_file1, dtype=np.int64)
+    except OSError:
+        print('Failed to read windows files... Aborting')
+        sys.exit(1)
+
+
+    triggers = []
+
+    # Loop over det1 windows that have clusters
+    for i in range(cl_start, cl_stop + 1):
+        i_win = iwins_det1[i]
+        win1 = wins[i_win]
+        folder = 'stage1/raw/' + det2 + '/' + format(i_win, '05')
+        cl_files = glob.glob(folder + '/cluster*')
+
+        # Loop over lags to perform
+        for lag in range(lag_start, lag_stop + 1):
+
+            # Load ft-map from det2
+            i_lag = (i_win + lag + p['START_LAG']) % len(wins)
+            win2 = wins[i_lag]
+            ftmaps2 = load_preproc(det2, win2[0], win2[1], p)
+            ftmap2 = concatenate_ftmaps(ftmaps2)
+            ftmaps2 = None
+            ftmap2.t0 = win1[0]
+
+            # Compute coherence for all clusters in win1 (most of the time only one cluster)
+            for f in cl_files:
+                ftmap1 = Cluster.load(f)
+                trigger = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
+                trigger.realwin = i_win
+                trigger.lagwin = i_lag
+                triggers = np.append(triggers, trigger)
+                ftmap1 = None
+            ftmap2 = None
+
+    # -- OUTPUTS -- #
+
+    if p['SAVE_TRIGGER_PIXELS'] == True:
+        folder = 'stage2/' + det1 + det2 +'/triggers/job_' + str(jobId)
+        os.makedirs(folder, exist_ok=True)
+        for i, tr in enumerate(triggers):
+            fname = folder +'/trigger_' + format(i, '05') + '.h5'
+            hickle.dump(tr, fname, mode='w')
+
+    # Save triggers properties in npy file
+    if p['SAVE_TRIGGER_PROPERTIES'] == True:
+        fname = 'stage2/' + det1 + det2 + '/summary/triggers_job_' + str(jobId)
+
+        all_triggers = []
+        for tr in triggers:
+            t = (tr.snr, tr.Lambda, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
+            all_triggers.append(t)
+        data = np.array(all_triggers, dtype=trigger_type)
+        np.save(fname, data)
+
+
+    print('Job done.')
+
+def job_stage2_old(det1, det2, s1, e1, s2, e2, jobId):
     """
     STAGE 2 job.
     One job consists in building coherent triggers by matching a given number of clusters from

@@ -23,8 +23,8 @@ def parse_command_line():
     # Dags
     group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 BKG dag")
+    #group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
-    group.add_argument("--dag_stage2_new", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
 
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
 
@@ -38,8 +38,8 @@ def parse_command_line():
     group.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
 
-    group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<s1>', '<e1>', '<s2>', '<e2>', '<id>'), help="stage 2 job")
-    group.add_argument("--job_stage2_new", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
+    #group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<s1>', '<e1>', '<s2>', '<e2>', '<id>'), help="stage 2 job")
+    group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
                                                              '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
 
     group.add_argument("--merge_windows", nargs=1, metavar=('<det1>'), help="stage 2 job")
@@ -83,15 +83,15 @@ if args.dag_stage1:
 
     dag.dag_stage1(args.dag_stage1[0], args.dag_stage1[1])
 
+#if args.dag_stage2:
+#
+#
+#    dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
+
 if args.dag_stage2:
 
 
     dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
-
-if args.dag_stage2_new:
-
-
-    dad_new.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
 
 if args.dag_inj:
 
@@ -107,6 +107,15 @@ if args.job_preproc:
     jobs.job_preproc(args.job_preproc[0],wstart,wstop)
 
 
+#if args.job_stage2:
+#
+#    wstart1 = int(args.job_stage2[2])
+#    wstop1 = int(args.job_stage2[3])
+#    wstart2 = int(args.job_stage2[4])
+#    wstop2 = int(args.job_stage2[5])
+#    jobId = int(args.job_stage2[6])
+#    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
+
 if args.job_stage2:
 
     wstart1 = int(args.job_stage2[2])
@@ -115,15 +124,6 @@ if args.job_stage2:
     wstop2 = int(args.job_stage2[5])
     jobId = int(args.job_stage2[6])
     jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
-
-if args.job_stage2_new:
-
-    wstart1 = int(args.job_stage2[2])
-    wstop1 = int(args.job_stage2[3])
-    wstart2 = int(args.job_stage2[4])
-    wstop2 = int(args.job_stage2[5])
-    jobId = int(args.job_stage2[6])
-    job2.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
 
 
 
