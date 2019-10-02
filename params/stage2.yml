@@ -1,7 +1,7 @@
 ## ::: DAG PARAMETERS ::: ##
-N_LAGS_MIN : 1000  # Minimal number of time-slides to perform
-N1 : 1 # Number of det1 windows per job - Keep low for memory usage
-N2 : 10 # Number of det2 windows per job
+N_LAG : 10  # Minimal number of time-slides to perform
+N_CLUSTER_JOB : 100 # Number of det1 windows per job - Keep low for memory usage
+N_LAG_JOB : 2 # Number of det2 windows per job
 MAP_DUR : 400
 OVERLAP : 200
 ## ::: PREPROC PARAMETERS ::: ##

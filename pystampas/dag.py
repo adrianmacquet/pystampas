@@ -218,15 +218,15 @@ def dag_stage2(det1, det2):
         for d1, d2 in permutations((det1, det2)):
             cl_start = 0
             cl_stop = -1
-            while cl_stop < N_win_cl:
+            while cl_stop < N_win_cl -1:
                 cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl -1)
 
                 lag_start = 0
                 lag_stop = -1
 
-                while lag_stop < p['N_LAG'] - 1:
+                while lag_stop < p['N_LAG'] -1:
                     lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
-
+                    print(lag_stop, cl_stop)
                     f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')

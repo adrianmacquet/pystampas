@@ -46,19 +46,20 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     new_ftmap2 = ftmap2.crop_frequencies(fmin, fmax)
 
     lag = int(p['MINILAG_DT'] / ftmap1.dt.value)
-
+    triggers = []
     # Do mini-lags
-    n_minilags = p['MAP_DUR'] / p['MINILAG_DT']
+    n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
     for i in range(n_minilags):
+        print('Computing coherence for minilag ' + str(i) + '.')
         cut_ftmap2 = np.roll(new_ftmap2, lag, axis=0)
-        cut_ftmap2 = cut_ftmap2.crop(ftmap1.xpsan[0], ftmap1.xspan[1])
+        cut_ftmap2 = cut_ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
 
         # Compute coherence
         trigger = build_coherent_trigger(ftmap1, cut_ftmap2, ifo1, ifo2, p)
-
+        triggers = np.append(triggers, trigger)
     print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
 
-    return trigger
+    return triggers
 
 def stage2_without_minilag(ftmap, cl, det1, det2, p):
     """Runs stage 2 for one ft-map and one cluster.
@@ -102,7 +103,7 @@ def stage2_without_minilag(ftmap, cl, det1, det2, p):
 
     return trigger
 
-def build_coherent_trigger_old(ftmap1, ftmap2, det1, det2, p):
+def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
     Parameters
@@ -156,7 +157,7 @@ def build_coherent_trigger_old(ftmap1, ftmap2, det1, det2, p):
 
     return
 
-def build_coherent_trigger(Y1, Y2, det1, det2, p):
+def build_coherent_trigger_old(Y1, Y2, det1, det2, p):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
     Parameters
@@ -210,7 +211,7 @@ def build_coherent_trigger(Y1, Y2, det1, det2, p):
 
     return
 
-def compute_coherence(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
+def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters
@@ -269,7 +270,7 @@ def compute_coherence(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
 
 
 # TESTED OK
-def compute_coherence_old(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters
@@ -291,7 +292,7 @@ def compute_coherence_old(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=Fa
 
     Y1 = ftmap1.value
     Y2 = ftmap2.value
-    Y1[Y2==0] = 0
+    Y2[Y1==0] = 0
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
 

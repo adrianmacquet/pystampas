@@ -3,7 +3,7 @@
 
 import argparse
 from pystampas import project
-from pystampas import dag, jobs, dad_new, job2
+from pystampas import dag, jobs
 from pystampas import postproc
 print('STAMPY - Python implementation of STAMP')
 
