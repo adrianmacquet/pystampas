@@ -218,36 +218,65 @@ def dag_stage2(det1, det2):
     jobId = 1
     dag_file = 'dag/BKG/stampy_stage2_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
-        for d1, d2 in permutations((det1, det2)):
-            cl_start = 0
-            cl_stop = -1
-            while cl_stop < N_win_cl -1:
-                cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl -1)
+        cl_start = 0
+        cl_stop = -1
+        while cl_stop < N_win_cl1 -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl1 -1)
 
-                lag_start = 0
-                lag_stop = -1
+            lag_start = 0
+            lag_stop = -1
 
-                while lag_stop < p['N_LAG'] -1:
-                    lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
-                    print(lag_stop, cl_stop)
-                    f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 1 \n')
-                    f.write('VARS '+ str(jobId) + ' ')
-                    f.write('CMD=\"--job_stage2\" ')
-                    f.write('DET1=\"' + d1 + '\" ')
-                    f.write('DET2=\"' + d2 + '\" ')
-                    f.write('CL_START=\"' + str(cl_start) + '\" ')
-                    f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
-                    f.write('LAG_START=\"' + str(lag_start) + '\" ')
-                    f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
-                    f.write('JOB_ID=\"' + str(jobId) + '\" ')
+            while lag_stop < p['N_LAG'] -1:
+                lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
+                print(lag_stop, cl_stop)
+                f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('VARS '+ str(jobId) + ' ')
+                f.write('CMD=\"--job_stage2\" ')
+                f.write('DET1=\"' + det1 + '\" ')
+                f.write('DET2=\"' + det2 + '\" ')
+                f.write('CL_START=\"' + str(cl_start) + '\" ')
+                f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
+                f.write('LAG_START=\"' + str(lag_start) + '\" ')
+                f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
+                f.write('JOB_ID=\"' + str(jobId) + '\" ')
 
-                    f.write('\n \n')
-                    jobId = jobId + 1
-                    lag_start = lag_stop + 1
+                f.write('\n \n')
+                jobId = jobId + 1
+                lag_start = lag_stop + 1
 
-                cl_start = cl_stop + 1
+            cl_start = cl_stop + 1
 
+        # DET2 - DET1
+
+        cl_start = 0
+        cl_stop = -1
+        while cl_stop < N_win_cl2 -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl2 -1)
+
+            lag_start = 0
+            lag_stop = -1
+
+            while lag_stop < p['N_LAG'] -1:
+                lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
+                print(lag_stop, cl_stop)
+                f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('VARS '+ str(jobId) + ' ')
+                f.write('CMD=\"--job_stage2\" ')
+                f.write('DET1=\"' + det2 + '\" ')
+                f.write('DET2=\"' + det1 + '\" ')
+                f.write('CL_START=\"' + str(cl_start) + '\" ')
+                f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
+                f.write('LAG_START=\"' + str(lag_start) + '\" ')
+                f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
+                f.write('JOB_ID=\"' + str(jobId) + '\" ')
+
+                f.write('\n \n')
+                jobId = jobId + 1
+                lag_start = lag_stop + 1
+
+            cl_start = cl_stop + 1
 
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
