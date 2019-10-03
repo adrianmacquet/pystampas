@@ -204,12 +204,15 @@ def dag_stage2(det1, det2):
     if p['N_LAG'] > N_win_tot:
         print('Not enough windows to make all the lags.')
 
-    # Look for windows that contain at least one cluster for det2
+    # Look for windows that contain at least one cluster
+    iwins_det1 = np.array(os.listdir('stage1/raw/' + det1), dtype=np.int64)
     iwins_det2 = np.array(os.listdir('stage1/raw/' + det2), dtype=np.int64)
+    wins_det1 = wins[iwins_det1]
     wins_det2 = wins[iwins_det2]
-    np.savetxt('dag/BKG/goodwindows_' + det2 + '.txt', iwins_det2, fmt="%d")
-    N_win_cl = len(wins_det2)
-
+    np.savetxt('dag/BKG/goodwindows_' + det1 + '.txt', iwins_det1, fmt="%d")
+    np.savetxt('dag/BKG/goodwindows_' + det2 + '.txt', iwins_det2, fmt='%d')
+    N_win_cl1 = len(wins_det1)
+    N_win_cl2 = len(wins_det2)
 
     # Create and write the dag file : 1 job = N1 cluster * N2 lags (*n_minilag)
     jobId = 1
