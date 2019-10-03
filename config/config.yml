@@ -15,7 +15,7 @@ PARAMS_FILES :
   STAGE1  : stage1.yml
   STAGE2  : stage2.yml
   INJ     : inj.yml
-
+  WVF     : waveforms.yml
 FREQUENCY_NOTCH :
   H1 : freqs_H1.txt
   L1 : freqs_L1.txt

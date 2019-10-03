@@ -98,6 +98,12 @@ def read_inj_params(waveform):
     return inj_params
 
 
+def read_yaml(fname):
+
+    with open(fname, 'r') as f:
+        dic = yaml.load(f, Loader=yaml.FullLoader)
+
+    return dic
 
 def check_params(params, default):
 

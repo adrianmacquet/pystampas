@@ -24,7 +24,7 @@ from pystampas.params import read_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
+trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
                          ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
@@ -60,11 +60,15 @@ def job_preproc(det, wstart, wstop):
 
 def job_inj(det1, det2, wvf, alpha, istart):
     """Injection job.
-    One injection job consists in performing several injections for a given waveform and amplitude
-    factor.
+    One injection job consists in performing several injections for a given waveform, amplitude
+    factor and ifo pair.
 
     Parameters
     ----------
+    det 1 : 'str'
+        detector 1
+    det 2 : 'str'
+        detector 2
     wvf : 'str'
         waveform
     alpha : 'float'
@@ -75,14 +79,12 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
     print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
 
-    # Read parameters
+    # Read parameters, times, windows
     cfg, analysis, p, p_inj = read_params('injections', waveform=wvf)
 
-    # Read injection times file
     inj_times_file = 'dag/INJ/injection_times.txt'
     times = np.loadtxt(inj_times_file)
 
-    # Read windows file
     win_file = 'dag/INJ/windows-' + det1 + det2 + '.txt'
     wins = np.loadtxt(win_file)
 
@@ -137,13 +139,17 @@ def job_inj(det1, det2, wvf, alpha, istart):
             if len(clusters1) > 0:
                 ftmap2 = concatenate_ftmaps(ft_maps2)
                 for cl in clusters1:
-                    triggers1 = stage2_without_minilag(ftmap2, cl, det1, det2, p)
-                    triggers = np.append(triggers, triggers1)
+                    ftmap1 = cl.reconstruct_ftmap()
+                    trigger1 = stage2_without_minilag(ftmap1, ftmap2, det1, det2, p)
+                    trigger1.win = i
+                    triggers = np.append(triggers, trigger1)
             if len(clusters2) > 0:
-                ftmap1 = concatenate_ftmaps(ft_maps1)
-                for cl in clusters1:
-                    triggers2 = stage2_without_minilag(ftmap1, cl, det1, det2, p)
-                    triggers = np.append(triggers, triggers2)
+                ftmap2 = concatenate_ftmaps(ft_maps1)
+                for cl in clusters2:
+                    ftmap1 = cl.reconstruct_ftmap()
+                    trigger2 = stage2_without_minilag(ftmap1, ftmap2, det2, det1, p)
+                    trigger2.win = i
+                    triggers = np.append(triggers, trigger2)
 
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
@@ -154,25 +160,15 @@ def job_inj(det1, det2, wvf, alpha, istart):
             stop = inj_params['START'] + p_inj['DURATION']
             injection = np.array([inj_params['ALPHA'], inj_params['START'], stop, p_inj['FMIN'], p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], inj_params['IOTA'], inj_params['PSI']])
 
-            np.savetxt(fname_inj, injection)
+            np.save(fname_inj, injection)
 
-            snrs = list(t.snr for t in triggers)
-            lambdas = list(t.Lambda for t in triggers)
-            starts = list(t.start for t in triggers)
-            stops = list(t.stop for t in triggers)
-            fmin = list(t.fmin for t in triggers)
-            fmax = list(t.fmax for t in triggers)
-            ras = list(t.ra for t in triggers)
-            decs = list(t.dec for t in triggers)
-            ifo1 = list(t.det1 for t in triggers)
-            ifo2 = list(t.det2 for t in triggers)
-            ilag = list('INJ' for t in triggers)
-            ids = list(i_inj for t in triggers)
-
-
-            data = np.array([snrs, lambdas, starts, stops, fmin, fmax, ras, decs, ifo1, ifo2, ilag, ids])
-            data = np.transpose(data)
-            np.savetxt(fname_trig, data, fmt='%s')
+            saved_triggers = []
+            for tr in triggers:
+                tr.id_inj = i_inj
+                t = (tr.snr, tr.Lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2, tr.win, tr.id_inj)
+                saved_triggers.append(t)
+            data = np.array(saved_triggers, dtype=trigger_type)
+            np.save(fname_trig, data)
 
     print('Job done.')
 
@@ -257,7 +253,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
-            
+
             # Load ft-map from det2
             i_lag = (i_win + lag + p['START_LAG']) % len(wins)
             print('Lag' + str(lag) + 'for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + ' window ' + str(i_lag) + '.')
@@ -275,7 +271,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                     tr.realwin = i_win
                     tr.lagwin = i_lag
                 all_triggers = np.append(all_triggers, triggers)
-                del ftmap1 
+                del ftmap1
             del ftmap2
             gc.collect()
 
@@ -294,7 +290,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
         saved_triggers = []
         for tr in all_triggers:
-            t = (tr.snr, tr.Lambda, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
+            t = (tr.snr, tr.Lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra, tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
             saved_triggers.append(t)
         data = np.array(saved_triggers, dtype=trigger_type)
         np.save(fname, data)

@@ -13,7 +13,7 @@ from itertools import permutations
 
 import numpy as np
 
-from pystampas.params import read_params
+from pystampas.params import read_params, read_yaml
 from pystampas.windows import windows_from_segments, segments_from_windows
 from pystampas import injections as inj
 
@@ -70,7 +70,7 @@ def dag_inj(det1, det2):
 
     # Read parameters
     cfg, analysis, p = read_params('injections')
-
+    wvf_dic = read_yaml('params/waveforms.yml')
     # Create subdirectories
     os.makedirs('dag/INJ', exist_ok=True)
     os.makedirs('dag/logs/inj', exist_ok=True)
@@ -78,10 +78,9 @@ def dag_inj(det1, det2):
     os.makedirs('stage1/raw/' + det1 + det2, exist_ok=True)
 
 
-    waveforms = p['INJ']['WVF']
+    waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']
-    alphas = p['INJ']['ALPHAS']
 
     # Create windows file from segments
     segments_file = 'segments/segments-' + det1 + det2 + '.txt'
@@ -107,6 +106,7 @@ def dag_inj(det1, det2):
     dag_file = 'dag/INJ/stampy_inj_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
+            alphas = wvf_dic[wvf]
             for alpha in alphas:
                 istart = 0
                 while istart < N_inj :

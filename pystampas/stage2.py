@@ -211,6 +211,69 @@ def build_coherent_trigger_old(Y1, Y2, det1, det2, p):
 
     return
 
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
+    """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
+
+    Parameters
+    ----------
+    ftmap2 : 'Spectrogram'
+        ft-map from det2
+    ftmap1 : 'Spectrogram'
+        ft-map reconstructed from the cluster pixels
+    det1 : 'Detector'
+        Detector 1
+    det2 : 'Detector'
+        Detector 2
+    ra : 'float'
+        Right ascension (in hours)
+    dec : 'float'
+        Declination (in degrees)
+
+    """
+
+    Y1 = ftmap1.value
+    Y2 = ftmap2.value
+    Y2[Y1==0] = 0
+    Y1[Y2==0] = 0
+
+    t = ftmap1.times.value
+    f = ftmap1.frequencies.value
+
+    # Compute the filter function Q
+    Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec)
+    F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
+    F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
+
+    Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
+    Epsilon = np.diag(1/Epsilon)
+
+
+    phase = np.outer(Tau , f) #2d array
+    Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
+    Y = np.real(Q*Y1*np.conj(Y2))
+    sigma = np.abs(Q)
+
+    P1 = np.abs(Y1)**2
+
+    P2 = np.abs(Y2)**2
+
+    En1 = P1 - Y
+    En2 = P2 - Y
+    snr = np.sum(Y/sigma)
+
+    remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+
+    Lambda = snr / (snr + remaining_power)
+
+    if return_trigger == True:
+        snr1 = np.sum(P1)
+        snr2 = np.sum(P2)
+        trig = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
+        trig.snr1 = snr1
+        trig.snr2 = snr2
+        return trig
+
+    return snr, Lambda
 def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
