@@ -61,14 +61,14 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
 
     return triggers
 
-def stage2_without_minilag(ftmap, cl, det1, det2, p):
+def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     """Runs stage 2 for one ft-map and one cluster.
     Parameters
     ----------
-    ftmap : 'Spectrogram'
-        ft-map from det1
+    ftmap1 : 'Spectrogram'
+        ft-map from det1 (contains cluster)
     cl : 'Spectrogram'
-        cluster from det2
+        ft-map from det2
     det1 : 'str'
         detector 1
     det2 : 'str'
@@ -88,16 +88,18 @@ def stage2_without_minilag(ftmap, cl, det1, det2, p):
     ifo2 = Detector(det2)
 
     # Cut ft-map from det1 to the cluster dimensions
-    start = cl.xspan[0]
-    stop = cl.xspan[1]
-    fmin = cl.yspan[0]
-    fmax = cl.yspan[1]
+    start = ftmap1.xspan[0]
+    stop = ftmap1.xspan[1]
+    fmin = ftmap1.yspan[0]
+    fmax = ftmap1.yspan[1]
 
-    cut_ftmap = ftmap.crop(start, stop)
+    cut_ftmap = ftmap2.crop(start, stop)
     cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
 
     # Compute coherence
-    trigger = build_coherent_trigger(cut_ftmap, cl, ifo1, ifo2, p)
+    print(ftmap1)
+    print(cut_ftmap)
+    trigger = build_coherent_trigger(ftmap1, cut_ftmap, ifo1, ifo2, p)
 
     print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
 

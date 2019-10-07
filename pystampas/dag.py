@@ -278,6 +278,16 @@ def dag_stage2(det1, det2):
 
             cl_start = cl_stop + 1
 
+    # Compute lifetime
+    real_lifetime = p['MAP_DURATION'] * N_win_tot
+    if p['OVERLAP'] > 0:
+        real_lifetime /= 2
+    n_minilag = int(p['MAP_DURATION'] / p['MINILAG_DT'])
+    bkg_lifetime = real_lifetime * n_minilag * p['N_LAG']
+
+    with open('dag/BKG/lifetime_' + det1 + det2 + '.txt', 'w') as f:
+        f.write(real_lifetime + '\n')
+        f.write(bkg_lifetime)
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 

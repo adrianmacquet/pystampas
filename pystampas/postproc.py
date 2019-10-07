@@ -20,23 +20,23 @@ plt.style.use('seaborn')
 
 warnings.filterwarnings("ignore")
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64),  ('start', np.float64), \
+trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
                          ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
                          ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2')])#,('lag', 'U3'), ('win', np.int32)])
+                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
 
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['det1'] = 'X1'
 null_trigger['det2'] = 'X2'
 
-def extract_trigger(search_dir, analysis):
+def extract_trigger(search_dir, analysis, det1, det2):
 
     with open(search_dir + '/params/postproc.yml', 'r') as f:
         params = yaml.load(f, Loader=yaml.FullLoader)
 
     if analysis == 'BKG':
         os.makedirs(search_dir + '/bkg/results', exist_ok=True)
-        ex.extract_triggers_bkg(search_dir + '/bkg', params)
+        ex.extract_triggers_bkg(search_dir + '/bkg', det1, det2)
     if analysis == 'INJ':
         os.makedirs(search_dir + '/inj/results', exist_ok=True)
         ex.extract_triggers_inj(search_dir + '/inj', params)
@@ -94,10 +94,10 @@ def post_process_inj(search_dir):
     # Diagnostic plots
 
 
-def post_process_bkg(search_dir):
+def post_process_bkg(search_dir, det1, det2):
 
     # Read parameters
-    with open(search_dir + '/params/bkg.yml', 'r') as f:
+    with open(search_dir + '/params/stage2.yml', 'r') as f:
         params = yaml.load(f, Loader=yaml.FullLoader)
 
     with open(search_dir + '/params/postproc.yml', 'r') as f:
@@ -115,11 +115,10 @@ def post_process_bkg(search_dir):
 
     # Read triggers for all kind of vetos
     for veto in postproc_params['VETOS']:
-        fname_triggers = search_dir + '/bkg/results/triggers_' + veto + '.txt'
-        triggers = np.loadtxt(fname_triggers, dtype = trigger_type)
+        fname_triggers = search_dir + '/bkg/results/triggers_' + veto + '_' + det1 + det2 + '.npy'
+        triggers = np.load(fname_triggers)
         # FAR
-        lifetime = len(np.unique(triggers['win'])) * params['N_LAG'] * params['MAP_DUR']
-        b, f = bkg.compute_far(triggers, lifetime)
+        b, f = bkg.compute_far(triggers, 174*86400*320)
         fname = results_dir + '/far_' + veto + '.png'
         bkg.plot_far(b, f, fname)
 
