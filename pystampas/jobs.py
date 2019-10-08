@@ -248,15 +248,15 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
         i_win = iwins_det1[i]
         print('Stage 2 for window ' + str(i_win) + '...')
         win1 = wins[i_win]
-        folder = 'stage1/raw/' + det2 + '/' + format(i_win, '05')
+        folder = 'stage1/raw/' + det1 + '/' + format(i_win, '05')
         cl_files = glob.glob(folder + '/cluster*')
-
+        print(cl_files)
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
 
             # Load ft-map from det2
             i_lag = (i_win + lag + p['START_LAG']) % len(wins)
-            print('Lag' + str(lag) + 'for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + ' window ' + str(i_lag) + '.')
+            print('Lag ' + str(lag) + ' for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(det2, win2[0], win2[1], p)
             ftmap2 = concatenate_ftmaps(ftmaps2)

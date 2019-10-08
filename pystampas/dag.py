@@ -286,8 +286,8 @@ def dag_stage2(det1, det2):
     bkg_lifetime = real_lifetime * n_minilag * p['N_LAG']
 
     with open('dag/BKG/lifetime_' + det1 + det2 + '.txt', 'w') as f:
-        f.write(real_lifetime + '\n')
-        f.write(bkg_lifetime)
+        f.write(str(real_lifetime) + '\n')
+        f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 

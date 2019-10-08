@@ -1,17 +1,16 @@
 ## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 10  # Number of injections per job
-MAP_DUR  : 400 # Window duration
-OVERLAP  : 200 # Overlap between windows
+MAP_DUR  : 512.0 # Window duration
+OVERLAP  : 256.0 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
 SAMPLE_RATE : 4096.0
 
 ## ::: PARAMETERS SPACE ::: ##
-FMAX    :   200.0
-FMIN    :   100.0 
+FMAX    :   2020.0
+FMIN    :   10.0 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
-MAP_DUR : 400.0 # map duration [s] -- Must be a multiple of every time resolution
 
 TIME_BUFFER      : 4.0  # [s]
 FREQUENCY_BUFFER : 20
@@ -20,8 +19,8 @@ OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
 ## ::: MC ::: ##
 DO_MC   : true       # Use MC data or real data
 PSD_FILES :
-  H1 : home/amacquet/stampas/psd/O2_H1.dat
-  L1 : home/amacquet/stampas/psd/O2_L1.dat
+  H1 : /home/adrian.macquet/pystampas/psd/O2_H1.dat
+  L1 : /home/adrian.macquet/pystampas/psd/O2_L1.dat
 
 ## ::: HIGH PASS FILTER ::: ## 
 DO_HP    : false
@@ -64,7 +63,7 @@ TRIGGER_DIR           : inj
 
 ## ::: INJECTION PARAMETERS ::: ##
 DO_INJ : true
-WVF_FOLDER: /home/amacquet/PyStampas/waveforms
+WVF_FOLDER: /home/adrian.macquet/psStampas/waveforms
 INJ:
   WVF  : [adiA]
   ALPHAS : [0.001     , 0.00163789, 0.0026827 , 0.00439397, 0.00719686, 0.01178769, 0.01930698, 0.03162278, 0.05179475, 0.08483429, 0.13894955, 0.22758459, 0.37275937, 0.61054023, 1. ]
@@ -74,6 +73,6 @@ INJ:
   DEC    : random    # random or a number
   IOTA   : random    # random or a number 
   PSI    : random    # random or a number
-  MAX_DURATION : 40
+  MAX_DURATION : 300
 
 

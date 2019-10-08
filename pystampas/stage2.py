@@ -126,6 +126,12 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
         Coherent trigger
     """
 
+    Y1 = ftmap1.value #filled with a lot of zeros
+    Y2 = ftmap2.value
+    Y2[Y1==0] = 0
+    snr1 = np.sum(np.abs(Y1))
+    snr2 = np.sum(np.abs(Y2))
+
     N_pos = p['N_SKY_POSITION']
 
     print('Initiate loop on ' + str(N_pos) + ' random sky positions')
@@ -155,6 +161,8 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     if snr_max > np.NINF:
         ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
         trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC, det1.name, det2.name)
+        trigger.snr1 = snr1
+        trigger.snr2 = snr2
         return trigger
 
     return
