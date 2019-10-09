@@ -16,7 +16,6 @@ class Cluster:
     A Cluster consists in an array of Pixels plus other informations such are t_start, t_stop,
     fmin, fmax...
     """
-    # Could inherit from PixelMap (Cluster is basically a PixelMap + boundaries)
     def __init__(self, seeds, dt, df):
         self.start = np.min(seeds[:,0])
         self.stop = np.max(seeds[:,0] + seeds[:,2])
@@ -73,16 +72,15 @@ class Cluster:
         return ftmap
 
 class Trigger:
-    def __init__(self, ft_map, snr, Lambda, ra, dec, det1, det2):
-        self.ft_map = ft_map
+    def __init__(self, snr, Lambda, start, stop, fmin, fmax, ra, dec, det1, det2):
         self.snr =snr
         self.Lambda = Lambda
         self.ra = ra
         self.dec = dec
-        self.start = ft_map.t0.value
-        self.stop = ft_map.t0.value + len(ft_map.times) * ft_map.dt.value
-        self.fmin = ft_map.f0.value
-        self.fmax = ft_map.f0.value + len(ft_map.frequencies) * ft_map.df.value
+        self.start = start
+        self.stop = stop
+        self.fmin = fmin
+        self.fmax = fmax
         self.det1 = det1
         self.det2 = det2
 

@@ -70,7 +70,6 @@ def post_process_inj(search_dir):
             fname_triggers = search_dir + '/inj/results/triggers_' + veto + '_' + wvf + '.txt'
             fname_injs = search_dir + '/inj/results/injs_' + veto + '_' + wvf + '.txt'
             triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
-            print(triggers)
             injs = np.loadtxt(fname_injs)
 
             # Compute and plot efficiency for different vetos and p_lambda thresholds

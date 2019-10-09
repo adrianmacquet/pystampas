@@ -5,7 +5,7 @@ Created on Sun Jul 21 13:47:37 2019
 
 @author: amacquet
 
-Functions related to time series data
+Functions related to time series data.
 """
 
 import os
@@ -22,7 +22,8 @@ from pystampas.injections import new_injection
 
 
 def get_tsd(det, start, stop, params, inj_params=None):
-    """
+    """Generic function to get a time-series data.
+
     Parameters
     ----------
     det : detector (H1, L1 or V1)
@@ -152,9 +153,9 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     return data
 
 
-#######################
-# DEBUGGING FUNCTIONS #
-#######################
+######################################
+# DEBUGGING AND DEPRECATED FUNCTIONS #
+######################################
 
 def load_data(det, n_tsd, start):
 

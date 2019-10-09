@@ -34,7 +34,7 @@ def extract_triggers_inj(inj_dir, params):
     for wvf in waveforms:
         alphas = os.listdir(inj_dir + '/raw/' + wvf)
 
-        good_triggers = np.empty(0, dtype=inj_trigger)
+        good_triggers = np.empty(0, dtype=trigger_type)
         injections = np.empty(9)
 
         # Loop over alpha factors
@@ -46,12 +46,12 @@ def extract_triggers_inj(inj_dir, params):
 
             # Loop over injections - Read inj parameters, triggers detected and triggers detected without inj
             for i in range(n_inj):
-                trigger_file = folder + '/triggers_' + str(i) + '.txt'
-                inj_file = folder +  '/inj_' + str(i) + '.txt'
+                trigger_file = folder + '/triggers_' + str(i) + '.txt.npy'
+                inj_file = folder +  '/inj_' + str(i) + '.txt.npy'
 
                 try:
-                    triggers = np.loadtxt(trigger_file, dtype=inj_trigger, ndmin=1)
-                    inj = np.loadtxt(inj_file)
+                    triggers = np.load(trigger_file)
+                    inj = np.load(inj_file)
                 except OSError:
                     print('Error : impossible to read file')
                     continue
@@ -127,13 +127,12 @@ def associate_injection(inj, triggers):
         return null_trigger
 
     triggers = triggers[overlap]
-    if not np.any(triggers['det1'] == 'H1') or not np.any(triggers['det1'] == 'L1'):
-        return null_trigger
     if len(triggers) == 0:
         return null_trigger
     elif len(triggers) == 1:
         return triggers[0]
     else:
+        triggers = triggers[~np.isnan(triggers['lambda'])]
         i = np.argmax(triggers['lambda'])
         return triggers[i]
 

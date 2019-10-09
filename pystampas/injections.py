@@ -12,7 +12,7 @@ import os
 import numpy as np
 
 from pystampas.detectors import Detector
-
+from pystampas.params import read_inj_params
 
 def new_injection(det, p):
     """Builds the TimeSeries corresponding to an injected waveform.
@@ -27,9 +27,7 @@ def new_injection(det, p):
     with open(cfg_file, 'r') as fp:
         cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
-    inj_file = cfg['WVF_FOLDER'] + '/' + p['WVF'] + '.yml'
-    with open(inj_file, 'r') as f:
-        inj_params = yaml.load(f, Loader=yaml.FullLoader)
+    inj_params = read_inj_params(p['WVF'])
 
 
 

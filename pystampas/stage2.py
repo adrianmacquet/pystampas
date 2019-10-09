@@ -10,8 +10,18 @@ import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.cluster import Trigger
 from pystampas.detectors import Detector
+
+trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
+                         ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
+                         ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
+                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
+
+
+class Trigger:
+    def __init__(self, snr, p_lambda):
+        self.snr = snr
+        self.p_lambda = p_lambda
 
 def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     """Runs stage 2 for one ft-map and one cluster.
@@ -159,69 +169,24 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
             RA = r
             DEC = d
     if snr_max > np.NINF:
-        ft_map = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, return_trigger=True)
-        trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC, det1.name, det2.name)
+        trigger = Trigger(snr_max,  -np.log10(np.abs(1-Lambda)))
+        trigger.start = ftmap1.xrange[0]
+        trigger.stop = ftmap1.xrange[1]
+        trigger.fmin = ftmap1.yrange[0]
+        trigger.fmax = ftmap1.yrange[1]
+        trigger.ra = RA
+        trigger.dec = DEC
+        trigger.det1 = det1.name
+        trigger.det2 = det2.name
         trigger.snr1 = snr1
         trigger.snr2 = snr2
         return trigger
 
     return
 
-def build_coherent_trigger_old(Y1, Y2, det1, det2, p):
-    """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
-    Parameters
-    ----------
-    ftmap1 : 'Spectrogram'
-        ft-map from det1
-    ftmap1 : 'Spectrogram'
-        ft-map reconstructed from the cluster pixels
-    det1 : 'Detector'
-        Detector 1
-    det2 : 'Detector'
-        Detector 2
-    p : 'dict'
-        Parameters
-    Return
-    ----------
-    trigger : 'Trigger'
-        Coherent trigger
-    """
 
-    N_pos = p['N_SKY_POSITION']
-
-    print('Initiate loop on ' + str(N_pos) + ' random sky positions')
-
-    if p['RA'] == 'random':
-        ra = np.random.random(N_pos) * 24
-    else:
-        ra = p['RA']
-
-    if p['DEC'] == 'random':
-        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
-    else:
-        dec = p['DEC']
-
-    snr_max = np.NINF
-    Lambda = np.NINF
-    i=0
-    for r, d in zip(ra, dec):
-        i+=1
-
-        snr, l = compute_coherence(Y1, Y2, det1, det2, r, d)
-        if snr > snr_max :
-            snr_max = snr
-            Lambda = l
-            RA = r
-            DEC = d
-    if snr_max > np.NINF:
-        ft_map = compute_coherence(Y1, Y2, det1, det2, RA, DEC, return_trigger=True)
-        trigger = Trigger(ft_map, snr_max, -np.log10(np.abs(1-Lambda)), RA, DEC, det1.name, det2.name)
-        return trigger
-
-    return
-
-def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters
@@ -274,14 +239,6 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 
     Lambda = snr / (snr + remaining_power)
-
-    if return_trigger == True:
-        snr1 = np.sum(P1)
-        snr2 = np.sum(P2)
-        trig = Spectrogram(Y,t0 = ftmap1.t0, dt=ftmap1.dt, f0=ftmap1.f0, df=ftmap1.df)
-        trig.snr1 = snr1
-        trig.snr2 = snr2
-        return trig
 
     return snr, Lambda
 def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):

@@ -56,7 +56,7 @@ def compute_efficiency(triggers, injs, threshold=0.1):
 
     return alphas, efficiency, errors
 
-def associate_injection(inj, triggers, bkg_triggers):
+def associate_injection2(inj, triggers, bkg_triggers):
     """Tries to associate a trigger to an injection.
     Parameters
     ----------
@@ -83,6 +83,7 @@ def associate_injection(inj, triggers, bkg_triggers):
         return null_trigger
 
     triggers = triggers[overlap]
+    print(triggers)
     bkg_triggers = bkg_triggers[overlap_bkg]
 
     # Step 2 : remove triggers that are also found without injection
@@ -91,7 +92,7 @@ def associate_injection(inj, triggers, bkg_triggers):
         for t2 in bkg_triggers:
             if compare_triggers(t1,t2) == True:
                 wrong_triggers_id = np.append(wrong_triggers_id, i)
-    triggers = np.delete(triggers, wrong_triggers_id)
+    #triggers = np.delete(triggers, wrong_triggers_id)
     if len(triggers) == 0:
         return null_trigger
     elif len(triggers) == 1:

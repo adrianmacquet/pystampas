@@ -1,0 +1,48 @@
+## ::: WINDOWS ::: ##
+MAP_DUR  : 512 # Windows duration
+OVERLAP  : 256 # Overlap between windows
+
+## ::: PREPROC DATA ::: ##
+PREPROC_DIR : /home/adrian.macquet/dev/tuning_1day/preproc # path to preproc files
+
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+TIME_BUFFER : 4
+
+## ::: STAGE 1  ::: ##
+JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
+
+DO_FREQUENCY_NOTCH : false
+FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
+
+CLUSTERING_ALGORITHM : burstegard
+
+BURSTEGARD :
+  MIN_PIXEL : 80
+  RADIUS    : 2
+  THR       : 2.0
+
+SAVE_CLUSTER : true    # save clusters on the disk
+ 
+## ::: STAGE 2  ::: ##
+
+N_LAG         : 10      # Number of big lags to perform
+MINILAG_DT    : 16      # Time-shift between minilags 
+N_CLUSTER_JOB : 200     # Number of det1 windows per job - Only clusters are loaded
+N_LAG_JOB     : 2       # Number of det2 windows per job - Keep low for memory issues
+
+CLUSTER_DIR : stage1/raw  # Path to stage 1 results
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+
+
+SAVE_TRIGGERS : true    # Save basic characteristics of triggers 
+
+
+
+
+
+
+

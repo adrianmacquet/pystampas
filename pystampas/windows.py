@@ -38,15 +38,13 @@ def windows_from_segments2(seg_file, win_file, p, start = np.NINF, stop = np.inf
 
     return windows
 
-def windows_from_segments(seg_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
+def windows_from_segments(segments, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
 
     dt_max = np.max(p['DELTA_T'])
     buffer = dt_max * p['TIME_BUFFER']
 
     # Read segments file
-    try:
-        segments = np.loadtxt(seg_file)
-    except OSError:
+    if segments == 0:
         print('Warning : no segments file found. Will assume continuous data.')
         segments = np.array([[start - buffer, stop + buffer]])
 
@@ -107,15 +105,48 @@ def segments_from_windows(windows):
 
     for i in range(len(windows) - 1):
         if windows[i,1] != windows[i+1, 0]:
-            
+
             seg_stops = np.append(seg_stops, windows[i,1])
             seg_starts = np.append(seg_starts, windows[i + 1, 0])
 
     seg_stops = np.append(seg_stops, windows[-1,1])
-    
+
     segments = np.column_stack((seg_starts, seg_stops))
 
     return segments
+
+def intersect_segments(seg1, seg2):
+
+    seg_starts = []
+    seg_stops = []
+
+    start = min(seg1[0,0], seg2[0,0])
+    stop = min(seg1[-1,1], seg2[-1,1])
+    i1 = 0
+    i2 = 0
+    t_start = start
+    t_stop = start
+
+    while(t_stop < stop):
+        print(i1, i2)
+        t_start = max(seg1[i1,0], seg2[i2,0])
+        t_stop = min(seg1[i1,1], seg2[i2,1])
+
+        if seg1[i1,1] == t_stop:
+            i1 = i1 + 1
+        if seg2[i2,1] == t_stop:
+            i2 = i2 + 1
+        if t_start >= t_stop:
+            continue
+        seg_starts.append(t_start)
+        seg_stops.append(t_stop)
+
+    segments = np.column_stack((seg_starts, seg_stops))
+
+    return segments
+
+
+
 
 
 
