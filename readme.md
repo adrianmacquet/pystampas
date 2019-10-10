@@ -1,6 +1,7 @@
 
-# pystampas
 
+
+# README
 
 ## Installation
 
@@ -18,6 +19,7 @@ python36 -m venv path/to/venv
 #### Dependencies:
 The project runs on python3.6+.
 Packages required are listed in *requirements.txt*. They can be installed by running
+
 ```
 pip3 install -r requirements.txt
 ```
@@ -34,89 +36,76 @@ or source *init.sh* from the pystampas root directory
 source init.sh
 ```
 
-## Preprocessing
 
-### Running a PREPROC project
+## Create a project
 
-1. Run the *stampas --project_preproc* command with the following arguments :
-	* *name* : name of the project
-	*  *run* : name of the run
-	*  *start* : beggining of the analysis
-	* *stop* : end of the analysis
-	*  *calibration*
-	*  *detector*
-```
-stampas --project preproc_project O3 1240704018 1240812345 C00 H1 
-```
-2. Jump into the project directory once it is created.
-	* Modify as your convenience the parameter file *preproc.yml* located inside the *params* subdirectory.
-	* Run *stampas --dag_preproc* to set up the preproc dag. 
-	```
-	stampas --dag_preproc
-	```
-	Check that both *windows-det.txt* and *stamp_as_preproc.dag* are present inside the *dag* subdirectory
-3. Run the preproc dag :
-	```
-	condor_submit_dag dag/stamp_as_preproc.dag
-	```
-### Visualization
-
-
-## Background and efficiency estimation
-### Setting up a new project
-Run the *stampas --project* command with the following arguments :
+The *project* command creates a new project directory and copy all files required to perform an analysis.
+It takes 4 arguments :
 * *name* : name of the project
 *  *run* : name of the run
-*  *start* : beggining of the analysis
+*  *start* : start of the analysis
 * *stop* : end of the analysis
-*  *calibration*
-*  *detector 1*
-*  *detector 2*
 
-### Background estimation
-The parameter file for background is *params/bkg.yml*
-#### Parameters overview
-* *JOB_SIZE* : number of windows to process inside a single job
-*  *MAP_DUR* : duration of a window
-*  *OVERLAP* : overlapping between windows
-...
-
-#### Running a background job
-After modifying the parameter file, run
+The following command will create a project called *my_project* to analyse O2 data from 2017/08/01 00:00:00 to 2017/08/02 00:00:00 :
 ```
-stampas --dag_bkg
+stampas --project my_project O2 1185580818 1185667218 
 ```
-to set up the background dag. 
-Run the dag with condor :
-	```
-	condor_submit_dag dag/stamp_as_preproc.dag
-	```
-#### Post-processing
-The output of a background dag is a list of triggers.
+### Structure of the project directory
+The root folder contains several subdirectories :
+* *dag* : contains files relative to the DAGMan and high-level infrastructure (*.sub*, *.dag*, windows files...)
+* *params* : contains parameters files. There is one file per type of analysis (preprocessing, injections, and background/zero-lag).
+* *segments* : contains segment files
+* *report* : contains the results of the analysis after post-processing
 
-### Efficiency estimation
+In addition, the file *analysis.yml* countains high-level informations : run, start and stop, and *meta.yml* summarises meta-informations such as date, version of the pipeline and host name. 
 
-#### Parameters
+## Preprocessing
 
-#### Running an injections dag
+Parameters for preprocessing are defined in *params/preproc.yml*. Parameters files are copied from the stampy repository and contain standard default values.
 
-#### Post-processing
+A preprocessing dag is set-up with the *dag_preproc* command. It takes only one argument, the name of the detector for which preproc files will be constructed :
+```
+stampas --dag_preproc H1
+```
+I practice, this command will :
+* create a  *dag/PREPROC/* directory
+* split the analysis duration into windows of specified length taking account of segment file, and write this into *dag/PREPROC/windows-H1.txt*.
+* generate the dag file *dag/PREPROC/stampy_preproc_H1.dag*.
+* create the result directory where preproc files will be saved
+* generate a new segment file which take account of losses at the start and at the end of actual science segments due to time buffer and window slicing
 
+You can then submit the dag to Condor :
+```
+condor_submit_dag dag/PREPROC/stampy_preproc_H1.dag
+```
+The dag will generate preproc files and save them in the directory specified in parameters. The general structure of this directory is *preproc_dir/det/resolution/preproc_files.h5*.
 
+## Background analysis
+Background analysis is separated in two stages and requires preproc files to be available. Parameters for this kind of analysis are stored in *params/bkg.yml*
+### Stage 1 : clustering on single-ifo ft-maps
+During stage 1 a clustering algorithm is ran on single-detector ft-maps. Clusters are then saved to be used in stage 2.
+The following command generates a stage 1 dag :
+```
+stampas --dag_stage1 H1 L1
+```
+Although clustering is performed on single-ifo ft-maps, the process is symmetrized to ensure that windows correspond between the two detectors.
 
+* create a  *dag/BKG/* directory
+* read the segment files generated by preproc dags for each detector, compute their intersection and generate windows (with an overlap specified in parameters)
+* generate the dag file *dag/BKG/stampy_stage1_H1L1.dag*
+* create the result directory where cluster files will be saved
 
+Each job of the dag consists in a given number of windows to process. Clusters are saved in *stage1/raw/det/cluster_files.h5*.
 
+### Stage 2 : coherent analysis
+During stage 2 the coherent SNR is computed between ft-maps from the two detectors. In order to gain time, this step is only computed for the pixels of the clusters extracted in stage 1. Hence it requires both preproc and stage 1 to be done before running.
+To create a stage 2 dag :
+```
+stampas --dag_stage2 H1 L1
+```
+Jobs for stage 2 consists in building the coherent triggers for a given number of stage 1 clusters and a given number of time-slides.
 
-
-
-
-
-
-
-
-
-
-
+### Post-processing
 
 
 
