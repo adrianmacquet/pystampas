@@ -34,9 +34,9 @@ def dag_preproc(det):
     win_file = 'dag/PREPROC/windows-' + det + '.txt'
     segments_file = 'segments/segments-' + det + '.txt'
     try:
-        segments = np.loadtxt(segments_file)
+        segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
-        segments = 0    # If there is no segments file, assume data is continuous (eg for MC data)
+        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])    # If there is no segments file, assume data is continuous (eg for MC data)
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
     np.savetxt(win_file, wins)
     N_win = len(wins)
@@ -92,7 +92,7 @@ def dag_inj(det1, det2):
     try:
         segments = np.loadtxt(segments_file)
     except OSError:
-        segments = 0
+        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
     np.savetxt(win_file, wins)
 
@@ -155,8 +155,8 @@ def dag_stage1(det1, det2):
     segment_file1 = p['PREPROC_DIR'] + '/segments-' + det1 + '.txt'
     segment_file2 = p['PREPROC_DIR'] + '/segments-' + det2 + '.txt'
 
-    segs1 = np.loadtxt(segment_file1)
-    segs2 = np.loadtxt(segment_file2)
+    segs1 = np.loadtxt(segment_file1, ndmin=2)
+    segs2 = np.loadtxt(segment_file2, ndmin=2)
 
     segments = intersect_segments(segs1, segs2)
 
@@ -177,7 +177,7 @@ def dag_stage1(det1, det2):
             wstart = 0
             wstop = -1
             while wstop < N_win - 1:
-                wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
+                wstop = min(wstop + p['JOB_SIZE_STAGE1'], N_win - 1)
 
                 f.write('JOB '+ str(jobId) + ' dag/stampy_stage1.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')

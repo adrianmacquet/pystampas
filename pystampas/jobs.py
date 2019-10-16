@@ -178,7 +178,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             saved_triggers = []
             for tr in triggers:
                 tr.id_inj = i_inj
-                t = (tr.snr, tr.Lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, \
+                t = (tr.snr, tr.p_lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, \
                      tr.ra, tr.dec, tr.det1, tr.det2, tr.win, tr.id_inj)
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)

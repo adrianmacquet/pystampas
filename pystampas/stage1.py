@@ -35,7 +35,8 @@ def stage1_bkg(det, start, stop, p):
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:
-        freq_file = os.getcwd() + '/params/freqs_' + det + '.txt'
+        freq_file = p['FREQ_NOTCH_FILES'][det]
+        print(freq_file)
         try:
             freqs = np.loadtxt(freq_file)
         except OSError:
@@ -77,7 +78,8 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:
-        freq_file = os.getcwd() + '/freqs_' + det + '.txt'
+        freq_file = p['FREQ_NOTCH_FILES'][det]
+        print(freq_file)
         try:
             freqs = np.loadtxt(freq_file)
         except OSError:

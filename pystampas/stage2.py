@@ -67,7 +67,7 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
         # Compute coherence
         trigger = build_coherent_trigger(ftmap1, cut_ftmap2, ifo1, ifo2, p)
         triggers = np.append(triggers, trigger)
-    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
+    #print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
 
     return triggers
 
@@ -111,7 +111,7 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     print(cut_ftmap)
     trigger = build_coherent_trigger(ftmap1, cut_ftmap, ifo1, ifo2, p)
 
-    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
+    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.p_lambda) + '.')
 
     return trigger
 
@@ -170,10 +170,10 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
             DEC = d
     if snr_max > np.NINF:
         trigger = Trigger(snr_max,  -np.log10(np.abs(1-Lambda)))
-        trigger.start = ftmap1.xrange[0]
-        trigger.stop = ftmap1.xrange[1]
-        trigger.fmin = ftmap1.yrange[0]
-        trigger.fmax = ftmap1.yrange[1]
+        trigger.start = ftmap1.xspan[0]
+        trigger.stop = ftmap1.xspan[1]
+        trigger.fmin = ftmap1.yspan[0]
+        trigger.fmax = ftmap1.yspan[1]
         trigger.ra = RA
         trigger.dec = DEC
         trigger.det1 = det1.name

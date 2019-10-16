@@ -19,7 +19,7 @@ def read_params(analysis_type):
     with open(cfg_file, 'r') as fp:
         cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
-    analysis_file = '/analysis.yml'
+    analysis_file = 'analysis.yml'
     with open(analysis_file, 'r') as f :
         analysis = yaml.load(f, Loader=yaml.FullLoader)
 

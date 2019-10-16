@@ -43,11 +43,6 @@ def windows_from_segments(segments, p, start = np.NINF, stop = np.inf, overlap=0
     dt_max = np.max(p['DELTA_T'])
     buffer = dt_max * p['TIME_BUFFER']
 
-    # Read segments file
-    if segments == 0:
-        print('Warning : no segments file found. Will assume continuous data.')
-        segments = np.array([[start - buffer, stop + buffer]])
-
     # Divide segments into windows
     win_starts = []
     win_stops = []
