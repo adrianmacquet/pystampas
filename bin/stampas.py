@@ -56,6 +56,8 @@ def parse_command_line():
 
     group.add_argument("--post_process_bkg", nargs=1, metavar=('search dir'), \
                        help="Merge triggers, remove doubles and apply vetos")
+    group.add_argument("--merge_psd", nargs=1, metavar=('det'), \
+                       help="Merge psd files")
 
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
@@ -153,6 +155,9 @@ if args.post_process_bkg:
 
     postproc.post_process_bkg(args.post_process_bkg[0])
 
+if args.merge_psd:
+
+    postproc.merge_psd(args.merge_psd[0])
 
 
 

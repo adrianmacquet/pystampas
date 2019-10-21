@@ -12,6 +12,7 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
+from pystampas.params import read_params
 from pystampas.postproc_src import extract_triggers as ex
 from pystampas.postproc_src import background as bkg
 from pystampas.postproc_src import efficiency as inj
@@ -125,4 +126,45 @@ def post_process_bkg(search_dir, det1, det2):
 
 
     # Diagnostic plots
+
+def merge_psd(det):
+
+    p = read_params('preproc')
+    for i in range(len(p['DELTA_T'])):
+
+        freqs = []
+        psd = []
+
+        dt = p['DELTA_T'][i]
+        df = p['DETLA_F'][i]
+        folder = 'psd/' + det + '/RES-' + str(dt) + 's-' + str(df) + 'Hz'
+
+        files = os.listdir(folder)
+        N = len(files)
+        for f in files:
+            data = np.load(f)
+            freqs = data[:,0]
+            psd = psd + data[:,1] / N
+
+        folder = 'report/psd/' +  det
+        os.makedirs(folder, exist_ok=True)
+        fname = folder + '/psd_RES-' + str(dt) + 's-' + str(df) + 'Hz'
+        data = np.column_stack((freqs, psd))
+        np.savetxt(fname, data)
+
+        plt.plot(freqs, psd)
+        plt.xlabel('Frequency [Hz]')
+        plt.ylabel(r'Normalized SNR ($Y / \sigma$)')
+        plt.savefig(fname + '.png')
+        plt.close()
+
+
+
+
+
+
+
+
+
+
 
