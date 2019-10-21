@@ -304,6 +304,50 @@ def dag_stage2(det1, det2):
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
+def dag_psd(det):
+    """Generates psd dag."""
+
+    # Read parameters
+    p = read_params('preproc')
+
+    # Create subdirectories
+    os.makedirs('dag/PSD', exist_ok=True)
+    os.makedirs('dag/logs/psd', exist_ok=True)
+    os.makedirs('psd/' + det, exist_ok=True)
+
+    # Create windows file from segments
+    win_file = 'dag/PSD/windows-' + det + '.txt'
+    segment_file = p['PREPROC_DIR'] + '/segments-' + det + '.txt'
+
+    segments = np.loadtxt(segment_file, ndmin=2)
+    wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'])
+    np.savetxt(win_file, wins)
+    N_win = len(wins)
+
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
+
+    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
+    jobId = 1
+    dag_file = 'dag/PSD/stampy_psd_' + det + '.dag'
+    with open(dag_file,'w') as f:
+        wstart = 0
+        wstop = -1
+        while wstop < N_win - 1:
+            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
+
+            f.write('JOB '+ str(jobId) + ' dag/stampy_psd.sub \n')
+            f.write('RETRY ' + str(jobId) + ' 1 \n')
+            f.write('VARS '+ str(jobId) + ' ')
+            f.write('CMD=\"--job_psd\" ')
+            f.write('DET=\"' + det + '\" ')
+            f.write('START_WIN=\"' + str(wstart) + '\" ')
+            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
+
+            f.write('\n \n')
+            jobId = jobId + 1
+            wstart = wstop + 1
+
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
 
 

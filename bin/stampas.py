@@ -1,10 +1,10 @@
 #!/home/adrian.macquet/venv/stampy/bin/python3.6
 
-
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
 from pystampas import postproc
+
 print('STAMPY - Python implementation of STAMP')
 
 def parse_command_line():
@@ -23,10 +23,10 @@ def parse_command_line():
     # Dags
     group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 BKG dag")
-    #group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
 
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
+    group.add_argument("--dag_psd", nargs=1, metavar=('<det>'), help="generates psd dag")
 
     # Jobs
     group.add_argument("--job_preproc", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
@@ -37,6 +37,8 @@ def parse_command_line():
 
     group.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
+    group.add_argument("--job_psd", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
+                       help="psd job")
 
     #group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<s1>', '<e1>', '<s2>', '<e2>', '<id>'), help="stage 2 job")
     group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
@@ -83,10 +85,6 @@ if args.dag_stage1:
 
     dag.dag_stage1(args.dag_stage1[0], args.dag_stage1[1])
 
-#if args.dag_stage2:
-#
-#
-#    dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
 
 if args.dag_stage2:
 
@@ -99,22 +97,18 @@ if args.dag_inj:
     dag.dag_inj(args.dag_inj[0], args.dag_inj[1])
     print('INJ dag created.')
 
+if args.dag_psd:
+
+    dag.dag_psd(args.dag_psd[0])
+
+
+#-- JOBS --#
 
 if args.job_preproc:
 
     wstart = int(args.job_preproc[1])
     wstop = int(args.job_preproc[2])
     jobs.job_preproc(args.job_preproc[0],wstart,wstop)
-
-
-#if args.job_stage2:
-#
-#    wstart1 = int(args.job_stage2[2])
-#    wstop1 = int(args.job_stage2[3])
-#    wstart2 = int(args.job_stage2[4])
-#    wstop2 = int(args.job_stage2[5])
-#    jobId = int(args.job_stage2[6])
-#    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
 
 if args.job_stage2:
 
@@ -125,15 +119,12 @@ if args.job_stage2:
     jobId = int(args.job_stage2[6])
     jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
 
-
-
 if args.job_stage1:
 
     start = int(args.job_stage1[1])
     stop = int(args.job_stage1[2])
     ids = int(args.job_stage1[3])
     jobs.job_stage1(args.job_stage1[0], start, stop, ids)
-
 
 if args.job_inj:
     det1 = args.job_inj[0]
@@ -143,16 +134,16 @@ if args.job_inj:
     istart = int(args.job_inj[4])
     jobs.job_inj(det1, det2, wvf, alpha, istart)
 
-if args.merge_windows:
+if args.job_psd:
 
-    jobs.merge_windows(args.merge_windows[0])
-
+    wstart = int(args.job_psd[1])
+    wstop = int(args.job_psd[2])
+    jobs.job_psd(args.job_psd[0],wstart,wstop)
 
 
 #-- POST-PROCESSING --#
 
 if args.extract_triggers:
-
     postproc.extract_trigger(args.extract_triggers[0], args.extract_triggers[1])
 
 if args.post_process_inj:
@@ -161,7 +152,6 @@ if args.post_process_inj:
 if args.post_process_bkg:
 
     postproc.post_process_bkg(args.post_process_bkg[0])
-
 
 
 
