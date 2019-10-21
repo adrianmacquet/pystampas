@@ -228,6 +228,16 @@ def job_stage1(det, start_win, stop_win, jobId):
         if len(clusters) > 0 and p['SAVE_CLUSTER'] == True:
             win_folder = folder + '/' + format(i, '05')
             os.makedirs(win_folder, exist_ok=True)
+            npy_fname = win_folder + '/recap'
+            start = np.array(list(cl.start for cl in clusters))
+            stop = np.array(list(cl.stop for cl in clusters))
+            fmin = np.array(list(cl.fmin for cl in clusters))
+            fmax = np.array(list(cl.fmax for cl in clusters))
+            npix = np.array(list(cl.nb_pix for cl in clusters))
+            snr = np.array(list(cl.compute_snr() for cl in clusters))
+            data = np.transpose(np.array([start, stop, fmin, fmax, npix, snr]))
+            np.save(npy_fname, data)
+            print("clusters saved")
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 cl.save(fname)

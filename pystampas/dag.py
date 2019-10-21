@@ -173,7 +173,7 @@ def dag_stage1(det1, det2):
     dag_file = 'dag/BKG/stampy_stage1_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
 
-        for det in [det1, det2]:
+        for det in [det1, det2]:#, det2]:
             wstart = 0
             wstop = -1
             while wstop < N_win - 1:

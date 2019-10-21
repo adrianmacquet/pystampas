@@ -78,6 +78,8 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
 
     # Notch freauencies if requested
     if p['DO_FREQUENCY_NOTCH'] == True:
+        print(det)
+        print(p['FREQ_NOTCH_FILES'])
         freq_file = p['FREQ_NOTCH_FILES'][det]
         print(freq_file)
         try:
