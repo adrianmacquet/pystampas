@@ -11,6 +11,7 @@ import glob
 import re
 import os
 import h5py
+import time
 
 from gwpy.spectrogram import Spectrogram
 from pystampas import psd
@@ -50,13 +51,13 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
-    
+
     good_files = np.empty(0)
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
-    
+
         #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
     files= sorted(glob.glob(folder + '/PREPROC*'))
-    
+
     for f in files:
         t_1, t_2 = re.findall('[0-9]{10}', f)
         if float(t_1) < stop and float(t_2) > start:
@@ -72,7 +73,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     print('Loading ft-map from file' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
-        ftmap = Spectrogram.read(f, path='ABSOLUTE')
+        ftmap = read_spectrogram(f)
 
         ft_map = ft_map.append(ftmap)
 
@@ -80,6 +81,20 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
     return ft_map
 
+
+def read_spectrogram(fname):
+
+    lock_file = fname + '_lock'
+    while os.path.exists(lock_file):
+        print('File already open somewhere. Waiting...')
+        time.sleep(0.1)
+
+    if not os.path.exists(fname):
+        open(lock_file, 'w')
+        ftmap = Spectrogram.read(fname)
+        os.remove(lock_file)
+
+    return ftmap
 
 def load_preproc_go(det, start, stop, params):
 
