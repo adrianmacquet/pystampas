@@ -236,11 +236,13 @@ def job_stage1(det, start_win, stop_win, jobId):
             npix = np.array(list(cl.nb_pix for cl in clusters))
             snr = np.array(list(cl.compute_snr() for cl in clusters))
             data = np.transpose(np.array([start, stop, fmin, fmax, npix, snr]))
-            np.save(npy_fname, data)
+            if not os.path.exists(npy_fname):
+                np.save(npy_fname, data)
             print("clusters saved")
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
-                cl.save(fname)
+                if not os.path.exists(fname):
+                    cl.save(fname)
         del ftmaps, clusters
         gc.collect()
 

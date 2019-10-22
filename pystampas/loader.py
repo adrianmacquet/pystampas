@@ -88,11 +88,11 @@ def read_spectrogram(fname):
     while os.path.exists(lock_file):
         print('File already open somewhere. Waiting...')
         time.sleep(0.1)
-
-    if not os.path.exists(fname):
-        open(lock_file, 'w')
-        ftmap = Spectrogram.read(fname)
-        os.remove(lock_file)
+    
+    
+    open(lock_file, 'w')
+    ftmap = Spectrogram.read(fname)
+    os.remove(lock_file)
 
     return ftmap
 
