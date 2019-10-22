@@ -88,10 +88,22 @@ def read_spectrogram(fname):
     while os.path.exists(lock_file):
         print('File already open somewhere. Waiting...')
         time.sleep(0.1)
-    
-    
+
+
     open(lock_file, 'w')
-    ftmap = Spectrogram.read(fname)
+
+    i = 0
+    ok = False
+    while not ok:
+        try:
+            ftmap = Spectrogram.read(fname)
+        except:
+            i = i + 1
+        else:
+            ok = True
+        if i == 10:
+            print('Tried 10 times to read file ' + fname + 'and failed : ')
+            ftmap = Spectrogram.read(fname)
     os.remove(lock_file)
 
     return ftmap
