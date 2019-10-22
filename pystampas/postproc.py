@@ -7,6 +7,7 @@ Created on Wed Sep  4 14:54:00 2019
 """
 import os
 import warnings
+import glob
 
 import yaml
 import numpy as np
@@ -132,16 +133,18 @@ def merge_psd(det):
     p = read_params('preproc')
     for i in range(len(p['DELTA_T'])):
 
-        freqs = []
-        psd = []
+        #freqs = np.empty(0)
+        
 
         dt = p['DELTA_T'][i]
-        df = p['DETLA_F'][i]
+        df = p['DELTA_F'][i]
         folder = 'psd/' + det + '/RES-' + str(dt) + 's-' + str(df) + 'Hz'
-
-        files = os.listdir(folder)
+        psd = np.zeros(int(dt * 1980))
+        files = glob.glob(folder + '/psd*')
         N = len(files)
-        for f in files:
+        for i, f in enumerate(files):
+            if i % 100 == 0:
+                print(str(i) + '/' + f)
             data = np.load(f)
             freqs = data[:,0]
             psd = psd + data[:,1] / N
