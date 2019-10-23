@@ -65,11 +65,11 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
     # Remove double  files
     good_files = np.unique(good_files)
-
+    
     if len(good_files) == 0:
         print('Error : could not find files')
-
-    ft_map = Spectrogram.read(good_files[0], path='ABSOLUTE')
+    
+    ft_map = read_spectrogram(good_files[0])
     print('Loading ft-map from file' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
@@ -84,13 +84,13 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
 def read_spectrogram(fname):
 
-    lock_file = fname + '_lock'
-    while os.path.exists(lock_file):
-        print('File already open somewhere. Waiting...')
-        time.sleep(0.1)
+    #lock_file = fname + '_lock'
+    #while os.path.exists(lock_file):
+        #print('File already open somewhere. Waiting...')
+        #time.sleep(0.1)
 
 
-    open(lock_file, 'w')
+    #open(lock_file, 'w')
 
     i = 0
     ok = False
@@ -99,12 +99,14 @@ def read_spectrogram(fname):
             ftmap = Spectrogram.read(fname)
         except:
             i = i + 1
+            print('Reading file ' + fname + 'failed... Attempt number ' + str(i) + '.')
+            time.sleep(1.0)
         else:
             ok = True
         if i == 10:
             print('Tried 10 times to read file ' + fname + 'and failed : ')
             ftmap = Spectrogram.read(fname)
-    os.remove(lock_file)
+    #os.remove(lock_file)
 
     return ftmap
 
