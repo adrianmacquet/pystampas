@@ -223,7 +223,7 @@ def job_stage1(det, start_win, stop_win, jobId):
     # Loop over windows to analyze
     for i in range(start_win, stop_win + 1):
         current_win = wins[i]
-        ftmaps = load_preproc(det, current_win[0], current_win[1], p)
+        ftmaps = load_preproc(det, current_win[0], current_win[1], p, jobId)
         clusters = stage1_for_one_window(ftmaps, det, current_win[0], current_win[1], p)
         if len(clusters) > 0 and p['SAVE_CLUSTER'] == True:
             win_folder = folder + '/' + format(i, '05')
@@ -290,7 +290,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             print('Lag ' + str(lag) + ' for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + \
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
-            ftmaps2 = load_preproc(det2, win2[0], win2[1], p)
+            ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
             ftmap2 = concatenate_ftmaps(ftmaps2)
             ftmaps2 = None
             del ftmaps2
@@ -357,7 +357,7 @@ def job_psd(det, start_win, stop_win):
     # Loop over windows to analyze
     for i in range(start_win, stop_win + 1):
         current_win = wins[i]
-        ftmaps = load_preproc(det, current_win[0], current_win[1], p)
+        ftmaps = load_preproc(det, current_win[0], current_win[1], p, jobId)
 
         for ftmap in ftmaps:
             dt = ftmap.dt.value * 2

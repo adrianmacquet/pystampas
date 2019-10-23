@@ -16,7 +16,7 @@ import time
 from gwpy.spectrogram import Spectrogram
 from pystampas import psd
 
-def load_preproc(det, start, stop, params):
+def load_preproc(det, start, stop, params, idx):
     """Loads preproc files.
 
     Returns
@@ -42,12 +42,12 @@ def load_preproc(det, start, stop, params):
     # Load ft-map for each resolution
     for i in range(n_res):
         ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
-    print(ft_maps[0].xspan)
+
     return ft_maps
 
 
 
-def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
+def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
@@ -65,12 +65,12 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
 
     # Remove double  files
     good_files = np.unique(good_files)
-    
+
     if len(good_files) == 0:
         print('Error : could not find files')
-    
+
     ft_map = read_spectrogram(good_files[0])
-    print('Loading ft-map from file' + good_files[0])
+    print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = read_spectrogram(f)
@@ -82,31 +82,23 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f):
     return ft_map
 
 
-def read_spectrogram(fname):
+def read_spectrogram(fname, idx):
 
-    #lock_file = fname + '_lock'
-    #while os.path.exists(lock_file):
-        #print('File already open somewhere. Waiting...')
-        #time.sleep(0.1)
+    src = fname
+    dest = fname[:-3] + '_temp_' + str(idx) + '_.h5'
 
-
-    #open(lock_file, 'w')
+    os.popen('cp ' + src + ' ' + dest)
 
     i = 0
-    ok = False
-    while not ok:
-        try:
-            ftmap = Spectrogram.read(fname)
-        except:
-            i = i + 1
-            print('Reading file ' + fname + 'failed... Attempt number ' + str(i) + '.')
-            time.sleep(1.0)
-        else:
-            ok = True
-        if i == 10:
-            print('Tried 10 times to read file ' + fname + 'and failed : ')
-            ftmap = Spectrogram.read(fname)
-    #os.remove(lock_file)
+    try:
+        ftmap = Spectrogram.read(fname)
+    except:
+        i = i + 1
+        print('Reading file ' + fname + 'failed... Attempt number ' + str(i) + '.')
+        time.sleep(1.0)
+    if i == 10:
+        print('Tried 10 times to read file ' + fname + 'and failed : ')
+        ftmap = Spectrogram.read(fname)
 
     return ftmap
 
