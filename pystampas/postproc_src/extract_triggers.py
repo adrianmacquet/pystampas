@@ -79,18 +79,23 @@ def extract_triggers_bkg(triggers_dir, det1, det2):
     all_triggers = np.empty(0, dtype=trigger_type)
 
     folder = triggers_dir + '/' + det1 + det2 + '/summary'
-    files = glob.glob(folder + '/*.npy')
+    windows = os.listdir(folder)
+    
+    for w in windows:
+        files = glob.glob(folder + '/w' + '/*.npy')
 
-    for f in files:
-        triggers = np.load(f)
-        all_triggers = np.append(all_triggers, triggers)
+        for f in files:
+            triggers = np.load(f)
+            all_triggers = np.append(all_triggers, triggers)
 
     folder = triggers_dir + '/' + det2 + det1 + '/summary'
-    files = glob.glob(folder + '/*.npy')
-
-    for f in files:
-        triggers = np.load(f)
-        all_triggers = np.append(all_triggers, triggers)
+    windows = os.listdir(folder)
+    for w in windows:
+        files = glob.glob(folder + '/' + w +'/*.npy')
+        
+        for f in files:
+            triggers = np.load(f)
+            all_triggers = np.append(all_triggers, triggers)
 
 
     unique_triggers = all_triggers #remove_doubles(all_triggers)
@@ -98,7 +103,7 @@ def extract_triggers_bkg(triggers_dir, det1, det2):
     # Perform vetos if requested
     fname = triggers_dir + '/results/triggers_noCut_' + det1 + det2
     np.save(fname, unique_triggers)
-
+    print(len(unique_triggers))
 
     #return unique_triggers
 

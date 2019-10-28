@@ -48,13 +48,13 @@ def parse_command_line():
 
 
     # Post-processing
-    group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
+    group.add_argument("--extract_triggers", nargs=4, metavar=('search dir','analysis', 'det1', 'det2'), \
                        help="Merge triggers, remove doubles and apply vetos")
 
     group.add_argument("--post_process_inj", nargs=1, metavar=('search dir'), \
                        help="Runs post-processing for INJ dag")
 
-    group.add_argument("--post_process_bkg", nargs=1, metavar=('search dir'), \
+    group.add_argument("--post_process_bkg", nargs=3, metavar=('search dir' ,'det1', 'det2'), \
                        help="Merge triggers, remove doubles and apply vetos")
     group.add_argument("--merge_psd", nargs=1, metavar=('det'), \
                        help="Merge psd files")
@@ -146,14 +146,14 @@ if args.job_psd:
 #-- POST-PROCESSING --#
 
 if args.extract_triggers:
-    postproc.extract_trigger(args.extract_triggers[0], args.extract_triggers[1])
+    postproc.extract_trigger(args.extract_triggers[0], args.extract_triggers[1], args.extract_triggers[2], args.extract_triggers[3])
 
 if args.post_process_inj:
     postproc.post_process_inj(args.post_process_inj[0])
 
 if args.post_process_bkg:
 
-    postproc.post_process_bkg(args.post_process_bkg[0])
+    postproc.post_process_bkg(args.post_process_bkg[0], args.post_process_bkg[1], args.post_process_bkg[2])
 
 if args.merge_psd:
 

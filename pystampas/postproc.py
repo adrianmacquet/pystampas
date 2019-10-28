@@ -37,8 +37,8 @@ def extract_trigger(search_dir, analysis, det1, det2):
         params = yaml.load(f, Loader=yaml.FullLoader)
 
     if analysis == 'BKG':
-        os.makedirs(search_dir + '/bkg/results', exist_ok=True)
-        ex.extract_triggers_bkg(search_dir + '/bkg', det1, det2)
+        os.makedirs(search_dir + '/stage2/results', exist_ok=True)
+        ex.extract_triggers_bkg(search_dir + '/stage2', det1, det2)
     if analysis == 'INJ':
         os.makedirs(search_dir + '/inj/results', exist_ok=True)
         ex.extract_triggers_inj(search_dir + '/inj', params)
@@ -116,7 +116,7 @@ def post_process_bkg(search_dir, det1, det2):
 
     # Read triggers for all kind of vetos
     for veto in postproc_params['VETOS']:
-        fname_triggers = search_dir + '/bkg/results/triggers_' + veto + '_' + det1 + det2 + '.npy'
+        fname_triggers = search_dir + '/stage2/results/triggers_' + veto + '_' + det1 + det2 + '.npy'
         triggers = np.load(fname_triggers)
         # FAR
         b, f = bkg.compute_far(triggers, 174*86400*320)

@@ -299,7 +299,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
         folder = 'stage1/raw/' + det1 + '/' + format(i_win, '05')
         cl_files = glob.glob(folder + '/cluster*')
 
-        save_folder = 'stage2/' + det1 + det2 + '/summary/' + i_win
+        save_folder = 'stage2/' + det1 + det2 + '/summary/' + str(i_win)
         os.makedirs(save_folder, exist_ok=True)
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
