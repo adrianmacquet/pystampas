@@ -24,13 +24,14 @@ from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
-                         ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
-                         ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
+trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64),\
+                         ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
+                         ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
+                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('realwin', np.int64)\
+                         , ('fakewin', np.int32)])
 
 def job_preproc(det, wstart, wstop):
-    """Preproc job.
+    """PREPROC job.
     One preproc job consists in computing and saving a given number of ft-maps from a given detector.
     Parameters
     ----------
@@ -42,7 +43,8 @@ def job_preproc(det, wstart, wstop):
         index of the last window to process (+1)
     """
     t0 = time.time()
-    print('Starting PREPROC job for detector ' + det + ' and windows ' + str(wstart) + ' to ' + str(wstop) + '...')
+    print('Starting PREPROC job for detector ' + det + ' and windows ' + str(wstart) + ' to ' + \
+          str(wstop) + '...')
 
     # Read and set parameters
     p = read_params('preproc')
@@ -80,7 +82,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
     t0 = time.time()
     print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
 
-    # Read parameters, times, windows
+    # Read parameters, times, windows...
     p = read_params('inj')
     p_inj = read_inj_params(wvf)
     inj_times_file = 'dag/INJ/injection_times.txt'
@@ -94,8 +96,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
     # Loop over injections to perform
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
-        print('Performing injection number ' + str(i_inj) + ' for waveform ' + wvf + ' and alpha =\
-              ' + str(alpha) + '...')
+        print('Performing injection number ' + str(i_inj) + ' ...')
 
         start = times[i_inj]
         p['INJ']['START'] = start
@@ -109,6 +110,8 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
         if len(good_wins) == 0:
             print('Warning : no window has been found for an injection at time ' + str(start) + '.')
+        else:
+            print(str(len(good_wins)) + ' window(s) overlap the injection.')
 
         triggers = []
         for i, current_win in enumerate(good_wins):
@@ -138,7 +141,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             clusters1 = stage1_for_one_window(ft_maps1, det1, start, stop, p)
             clusters2 = stage1_for_one_window(ft_maps2, det2, start, stop, p)
 
-            # STAGE 2
+            # STAGE 2 (for both order in ifo pair)
             if len(clusters1) > 0:
                 ftmap2 = concatenate_ftmaps(ft_maps2)
                 for cl in clusters1:
@@ -225,6 +228,9 @@ def job_stage1(det, start_win, stop_win, jobId):
         current_win = wins[i]
         ftmaps = load_preproc(det, current_win[0], current_win[1], p, jobId)
         clusters = stage1_for_one_window(ftmaps, det, current_win[0], current_win[1], p)
+
+        # Save clusters
+        # Main characteristics in a .npy file
         if len(clusters) > 0 and p['SAVE_CLUSTER'] == True:
             win_folder = folder + '/' + format(i, '05')
             os.makedirs(win_folder, exist_ok=True)
@@ -239,6 +245,8 @@ def job_stage1(det, start_win, stop_win, jobId):
             if not os.path.exists(npy_fname):
                 np.save(npy_fname, data)
             print("clusters saved")
+
+            # Seeds in a hdf5 file
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
@@ -254,8 +262,17 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     """
     STAGE 2 job.
     One job consists in building coherent triggers by matching a given number of clusters from
-    det2 with a given number of triggers from det1.
+    det1 with a given number of ftmaps from det2.
     Parameters
+    ----------
+    det1 : 'str'
+        Detector 1 name - From which clusters are taken
+    det2 : 'str'
+        Detector 2 name - From which ft-maps are taken
+    cl_start, cl_stop : 'int'
+        indexes of the first and last windows from det1
+    lag_start, lag_stop : 'int'
+        indexes of the first and last windows from det2
     """
 
     t0 = time.time()
@@ -273,18 +290,21 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
         sys.exit(1)
 
 
-    all_triggers = []
-
     # Loop over det1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
         i_win = iwins_det1[i]
+
         print('Stage 2 for window ' + str(i_win) + '...')
         win1 = wins[i_win]
         folder = 'stage1/raw/' + det1 + '/' + format(i_win, '05')
         cl_files = glob.glob(folder + '/cluster*')
+
+        save_folder = 'stage2/' + det1 + det2 + '/summary/' + i_win
+        os.makedirs(save_folder, exist_ok=True)
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
 
+            all_triggers = []
             # Load ft-map from det2
             i_lag = (i_win + lag + p['START_LAG']) % len(wins)
             print('Lag ' + str(lag) + ' for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + \
@@ -307,29 +327,22 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 ftmap1 = None
                 del ftmap1
             ftmap2 = None
+
+            # Save triggers
+            fname = save_folder + '/triggers_lag' + str(lag)
+            saved_triggers = []
+            for tr in all_triggers:
+                t = (tr.snr, tr.p_lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra,\
+                     tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
+                saved_triggers.append(t)
+            data = np.array(saved_triggers, dtype=trigger_type)
+            np.save(fname, data)
+
             del ftmap2
+            del all_triggers
             gc.collect()
 
-    # -- OUTPUTS -- #
 
-#    if p['SAVE_TRIGGER_PIXELS'] == True:
-#        folder = 'stage2/' + det1 + det2 +'/triggers/job_' + str(jobId)
-#        os.makedirs(folder, exist_ok=True)
-#        for i, tr in enumerate(all_triggers):
-#            fname = folder +'/trigger_' + format(i, '05') + '.h5'
-#            hickle.dump(tr, fname, mode='w')
-
-    # Save triggers properties in npy file
-    if p['SAVE_TRIGGERS'] == True:
-        fname = 'stage2/' + det1 + det2 + '/summary/triggers_job_' + str(jobId)
-
-        saved_triggers = []
-        for tr in all_triggers:
-            t = (tr.snr, tr.p_lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra,\
-                 tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
-            saved_triggers.append(t)
-        data = np.array(saved_triggers, dtype=trigger_type)
-        np.save(fname, data)
 
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
