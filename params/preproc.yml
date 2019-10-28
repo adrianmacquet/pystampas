@@ -26,10 +26,13 @@ DO_HP    : false # High-pass filter
 HP_FREQ  : 22.0
 HP_ORDER : 6
 
-PSD_ESTIMATION_METHOD : mmedian # mmedian | null
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
 
 MMEDIAN:
   WINDOW : 20 # [Hz]
+
+MEAN:
+  SEGMENT_SIZE : 8.0 # [s]
          
 #- SAVING DATA -#
 SAVE_PREPROC   : true    

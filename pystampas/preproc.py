@@ -9,7 +9,7 @@ Created on Mon Apr  8 10:39:58 2019
 import os
 
 import numpy as np
-from scipy.ndimage import median_filter
+from scipy.ndimage import median_filter, convolve1d
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.timedata import get_tsd
@@ -61,14 +61,17 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     """Builds a ft-map from a time series.
     Parameters
     ----------
-    tsd : time series
-    start : ft-map start time
-    stop : ft-map end time
-    dt : ft-map time resolution
-    df : ft-map frequency resolution
-    p : parameters
+    tsd : 'gwpy.timeseries.TimeSeries'
+        time serie
+    start, stop : 'float'
+        ft-map start and end time
+    dt, df : 'float'
+        ft-map time and frequency resolutions
+    p : 'dict'
+        parameters dictionary
     """
-    # Compute FFT-gram
+
+    # Compute spectrogram (FFT)
     fftgram = compute_fftgram(tsd, dt, df, p)
 
     # Estimate PSD
@@ -108,6 +111,9 @@ def compute_psd(fftgram, p):
     elif method == 'mmedian' :
         return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
+    elif method == 'mean':
+        return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'], fftgram.dt.value)
+
 
 def run_medfilt(data, window, df):
     """Evaluates the PSD by median filtering over frequency axis.
@@ -118,6 +124,15 @@ def run_medfilt(data, window, df):
     footprint = np.hstack((ones, 0, ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
     psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+
+    return psd
+
+def run_meanfilt(data, window, dt):
+
+    win_size = int(window / dt)
+    footprint = np.hstack((np.ones(win_size), 0, np.ones(win_size)))
+    footprint = footprint / len(footprint)
+    psd = convolve1d(np.abs(data), footprint, axis=0)
 
     return psd
 
