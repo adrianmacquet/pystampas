@@ -198,7 +198,7 @@ def dag_stage2(det1, det2):
     """Generates background stage2 dag."""
 
     # Read parameters
-    cfg, analysis, p = read_params('stage2')
+    p = read_params('bkg')
 
     # Create subdirectories
     os.makedirs('dag/logs/stage2', exist_ok=True)
@@ -292,10 +292,10 @@ def dag_stage2(det1, det2):
             cl_start = cl_stop + 1
 
     # Compute lifetime
-    real_lifetime = p['MAP_DURATION'] * N_win_tot
+    real_lifetime = p['MAP_DUR'] * N_win_tot
     if p['OVERLAP'] > 0:
         real_lifetime /= 2
-    n_minilag = int(p['MAP_DURATION'] / p['MINILAG_DT'])
+    n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
     bkg_lifetime = real_lifetime * n_minilag * p['N_LAG']
 
     with open('dag/BKG/lifetime_' + det1 + det2 + '.txt', 'w') as f:

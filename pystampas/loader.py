@@ -41,7 +41,7 @@ def load_preproc(det, start, stop, params, idx):
 
     # Load ft-map for each resolution
     for i in range(n_res):
-        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i])
+        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
 
     return ft_maps
 
@@ -56,7 +56,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
 
         #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
-    files= sorted(glob.glob(folder + '/PREPROC*'))
+    files= sorted(glob.glob(folder + '/PREPROC*.h5'))
 
     for f in files:
         t_1, t_2 = re.findall('[0-9]{10}', f)
@@ -82,24 +82,26 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     return ft_map
 
 
-def read_spectrogram(fname, idx):
+def read_spectrogram(fname):
 
-    src = fname
-    dest = fname[:-3] + '_temp_' + str(idx) + '_.h5'
-
-    os.popen('cp ' + src + ' ' + dest)
-
+    lock_file = fname[:-2] + 'lock'
     i = 0
-    try:
-        ftmap = Spectrogram.read(fname)
-    except:
-        i = i + 1
-        print('Reading file ' + fname + 'failed... Attempt number ' + str(i) + '.')
-        time.sleep(1.0)
-    if i == 10:
-        print('Tried 10 times to read file ' + fname + 'and failed : ')
-        ftmap = Spectrogram.read(fname)
-
+    ftmap = None
+    while 1:
+        if not os.path.exists(lock_file):
+            open(lock_file, 'w')
+            ftmap = Spectrogram.read(fname)
+            try:
+                os.remove(lock_file)
+            except:
+                pass
+            #print(os.path.exists(lock_file))
+            return ftmap
+            break
+        else:
+            print('File ' + fname + 'already open' + str(i))
+            i = i + 1
+            time.sleep(1.0)
     return ftmap
 
 def load_preproc_go(det, start, stop, params):

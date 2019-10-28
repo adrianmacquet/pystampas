@@ -90,7 +90,7 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
         for f_seg in freqs:
             for ft_map in ft_maps:
                 notch_frequency_segment(ft_map, f_seg)
-
+                print('notch')
     # Call clustering algorithm
     cluster_method = p['CLUSTERING_ALGORITHM']
 
