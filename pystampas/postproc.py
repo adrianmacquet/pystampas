@@ -43,6 +43,10 @@ def extract_trigger(search_dir, analysis, det1, det2):
         os.makedirs(search_dir + '/inj/results', exist_ok=True)
         ex.extract_triggers_inj(search_dir + '/inj', params)
 
+    if analysis == 'STAGE1':
+        os.makedirs(search_dir + '/stage1/results', exist_ok=True)
+        ex.extract_clusters(search_dir + '/stage1', params)
+
 
 def post_process_inj(search_dir):
 
@@ -134,7 +138,7 @@ def merge_psd(det):
     for i in range(len(p['DELTA_T'])):
 
         #freqs = np.empty(0)
-        
+
 
         dt = p['DELTA_T'][i]
         df = p['DELTA_F'][i]
