@@ -31,14 +31,16 @@ null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['det1'] = 'X1'
 null_trigger['det2'] = 'X2'
 
-def extract_trigger(search_dir, analysis, det1, det2):
+
+def extract_triggers(search_dir, analysis):
 
     with open(search_dir + '/params/postproc.yml', 'r') as f:
         params = yaml.load(f, Loader=yaml.FullLoader)
 
     if analysis == 'BKG':
         os.makedirs(search_dir + '/stage2/results', exist_ok=True)
-        ex.extract_triggers_bkg(search_dir + '/stage2', det1, det2)
+        ex.extract_triggers_bkg(search_dir + '/stage2')
+
     if analysis == 'INJ':
         os.makedirs(search_dir + '/inj/results', exist_ok=True)
         ex.extract_triggers_inj(search_dir + '/inj', params)
@@ -48,18 +50,34 @@ def extract_trigger(search_dir, analysis, det1, det2):
         ex.extract_clusters(search_dir + '/stage1', params)
 
 
-def post_process_inj(search_dir):
-
-    # Read parameters
-    with open(search_dir + '/params/inj.yml', 'r') as f:
-        params = yaml.load(f, Loader=yaml.FullLoader)
+def run_postproc(search_dir, analysis):
 
     with open(search_dir + '/params/postproc.yml', 'r') as f:
-        postproc_params = yaml.load(f, Loader=yaml.FullLoader)
+        params = yaml.load(f, Loader=yaml.FullLoader)
+
+    if analysis == 'BKG':
+        postproc_bkg(search_dir, params)
+
+    if analysis == 'INJ':
+        postproc_inj(search_dir, params)
+
+    if analysis == 'STAGE1':
+        postproc_stage1(search_dir, params)
+
+def postprocess_stage1(search_dir):
+
+    # Create subdirectories
+    os.makedirs(search_dir + '/report/stage1', exist_ok=True)
+
+    # Extract clusters
+
+
+
+def postproc_inj(search_dir, params):
+
 
     # Post-processing output will be put in the report/inj subfolder
-    results_dir = search_dir +'/report/inj'
-
+    results_dir = search_dir +'/report/INJ'
     os.makedirs(results_dir, exist_ok=True)
     os.popen('cp ' + search_dir + '/params/inj.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/params/postproc.yml '  + results_dir)
@@ -68,21 +86,21 @@ def post_process_inj(search_dir):
 
     for wvf in os.listdir(search_dir + '/inj/raw'):
         os.makedirs(results_dir + '/' + wvf, exist_ok=True)
-        with open(os.environ['STAMPASDIR'] + '/waveforms/' + wvf +'.yml', 'r') as f:
+        with open(os.environ['STAMPASDIR'] + '/waveforms/' + wvf + '.yml', 'r') as f:
             inj_params = yaml.load(f, Loader=yaml.FullLoader)
 
-        # Read triggers and injs for all kinds of vetos
-        for veto in postproc_params['VETOS']:
+        # Read triggers and injs for all kinds of vetos (performed in extract_triggers)
+        for veto in params['VETOS']:
             fname_triggers = search_dir + '/inj/results/triggers_' + veto + '_' + wvf + '.txt'
             fname_injs = search_dir + '/inj/results/injs_' + veto + '_' + wvf + '.txt'
             triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
             injs = np.loadtxt(fname_injs)
 
             # Compute and plot efficiency for different vetos and p_lambda thresholds
-            n_plots = len(postproc_params['THRESHOLDS'])
+            n_plots = len(params['THRESHOLDS'])
             fig, ax = plt.subplots(nrows=n_plots, ncols=2, sharey=True)
 
-            for i, thr in enumerate(postproc_params['THRESHOLDS']):
+            for i, thr in enumerate(params['THRESHOLDS']):
                 alphas, efficiency, errors = inj.compute_efficiency(triggers, injs, threshold=thr)
                 title = 'Threshold = ' + str(thr)
                 inj.plot_efficiency(ax[i,:],alphas, efficiency, errors, title, inj_params)
@@ -99,18 +117,11 @@ def post_process_inj(search_dir):
     # Diagnostic plots
 
 
-def post_process_bkg(search_dir, det1, det2):
+def postproc_bkg(search_dir, params):
 
-    # Read parameters
-    with open(search_dir + '/params/stage2.yml', 'r') as f:
-        params = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open(search_dir + '/params/postproc.yml', 'r') as f:
-        postproc_params = yaml.load(f, Loader=yaml.FullLoader)
-
-    # Post-processing output will be put in the report/inj subfolder
-    results_dir = search_dir +'/report/bkg'
-
+    # Post-processing output will be put in the report/bkg-stage2 subfolder
+    results_dir = search_dir +'/report/bkg-stage2'
     os.makedirs(results_dir, exist_ok=True)
     os.popen('cp ' + search_dir + '/params/bkg.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/params/postproc.yml '  + results_dir)
@@ -119,15 +130,15 @@ def post_process_bkg(search_dir, det1, det2):
 
 
     # Read triggers for all kind of vetos
-    for veto in postproc_params['VETOS']:
+    for veto in params['VETOS']:
         fname_triggers = search_dir + '/stage2/results/triggers_' + veto + '_' + det1 + det2 + '.npy'
         triggers = np.load(fname_triggers)
-        # FAR
+
+        # Compute and plot false alarm rate
         b, f = bkg.compute_far(triggers, 174*86400*320)
         fname = results_dir + '/far_' + veto + '.png'
         bkg.plot_far(b, f, fname)
 
-        # Loudest triggers
 
 
     # Diagnostic plots
