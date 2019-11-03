@@ -7,6 +7,8 @@ Created on Mon Apr  8 10:39:58 2019
 
 
 import os
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 
 import numpy as np
 from scipy.ndimage import median_filter, convolve1d
@@ -43,10 +45,11 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
-    for i in range(n_res):
-        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
-        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
+    with ProcessPoolExecutor() as executor:
+        res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
 
+    for i, ftmap in enumerate(res):
+        ft_maps[i] = ftmap
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
@@ -233,7 +236,47 @@ def catmap(ftmaps):
 
     return ftmap
 
-
+#SAVE
+#def preproc_for_one_window(det, start, stop, params, inj_params=None):
+#    """Builds and saves ft-maps for one window and several resolutions.
+#    Parameters
+#    ----------
+#    det : detector ['H1', 'L1', 'V1']
+#    start : start time
+#    stop : end time
+#    params : preproc parameters
+#    injection_params : injection parameters (optionnal)
+#    Returns
+#    ----------
+#    ft_maps : array of gwpy Spectrogram representing ft-maps for each resolution
+#    """
+#
+#    print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
+#
+#    dt = params['DELTA_T']
+#    df = params['DELTA_F']
+#    buffer = params['TIME_BUFFER'] * np.max(dt)
+#    n_res = len(dt)
+#    params['DET'] = det
+#
+#    # Get time-domain data
+#    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params)
+#
+#    # Build and save ft-maps
+#    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+#
+#    for i in range(n_res):
+#        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
+#        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
+#
+#        if params['SAVE_PREPROC']:
+#            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
+#            os.makedirs(folder, exist_ok=True)
+#            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+#            if not os.path.exists(fname):
+#                ft_maps[i].write(fname, path='ABSOLUTE')
+#
+#    return ft_maps
 
 
 

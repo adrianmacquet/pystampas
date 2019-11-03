@@ -5,9 +5,11 @@ Created on Mon May 20 11:49:36 2019
 
 @author: amacquet
 """
+
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
+
 import numpy as np
-
-
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.detectors import Detector
@@ -56,19 +58,18 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     new_ftmap2 = ftmap2.crop_frequencies(fmin, fmax)
 
     lag = int(p['MINILAG_DT'] / ftmap1.dt.value)
-    triggers = []
     # Do mini-lags
     n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
-    for i in range(n_minilags):
-        print('Computing coherence for minilag ' + str(i) + '.')
-        cut_ftmap2 = np.roll(new_ftmap2, lag, axis=0)
-        cut_ftmap2 = cut_ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
+    triggers = np.zeros(n_minilags, dtype=Trigger)
 
-        # Compute coherence
-        trigger = build_coherent_trigger(ftmap1, cut_ftmap2, ifo1, ifo2, p)
-        triggers = np.append(triggers, trigger)
-    #print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.Lambda) + '.')
+    shift = np.arange(0, n_minilags, 1)*  lag
+    print(shift)
+    with ProcessPoolExecutor() as executor:
+        trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(ifo1)\
+                               , repeat(ifo2), repeat(p), shift)
 
+    for i, tr in enumerate(trigger):
+        triggers[i] = tr
     return triggers
 
 def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
@@ -115,7 +116,7 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
 
     return trigger
 
-def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
+def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
     Parameters
@@ -135,6 +136,12 @@ def build_coherent_trigger(ftmap1, ftmap2, det1, det2, p):
     trigger : 'Trigger'
         Coherent trigger
     """
+
+    if shift != None:
+        ftmap2 = np.roll(ft_map2, shift, axis=0)
+
+    ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
+
 
     Y1 = ftmap1.value #filled with a lot of zeros
     Y2 = ftmap2.value
