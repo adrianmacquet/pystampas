@@ -4,33 +4,36 @@
 Created on Sun Jul 21 13:47:37 2019
 
 @author: amacquet
-
-Functions related to time series data.
 """
 
 import os
 import yaml
 
-
 import numpy as np
 from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
-
 from gwpy.timeseries import TimeSeries
 
 from pystampas.injections import new_injection
 
 
 def get_tsd(det, start, stop, params, inj_params=None):
-    """Generic function to get a time-series data.
+    """Generic function to get time-series data.
 
     Parameters
     ----------
-    det : detector (H1, L1 or V1)
-    start : time series starting time
-    stop : time series ending times
-    params : parameters
-    inj_params : injection parameters (optional)
+    det : 'str'
+        detector name(H1, L1 or V1)
+    start, stop : 'float'
+        start and end GPS times
+    params : 'dict'
+        parameters
+    inj_params : 'dict', optional
+
+    Returns
+    -------
+    tsd : 'TimeSeries'
+        gwpy TimeSeries object
     """
 
     # Get raw data
@@ -53,9 +56,17 @@ def do_injection(tsd, det, params_inj):
     """Injects a waveform in a time series.
     Parameters
     ----------
-    tsd : original time series
-    det : detector
-    params_inj : injection parameters
+    tsd : 'TimeSeries'
+        original time series
+    det : 'str'
+        detector name
+    params_inj : 'dict'
+        injection parameters
+
+    Returns
+    -------
+    tsd : 'TimeSeries'
+        new TimeSeries object with waveform injected
     """
 
     # Generate injection strain amplitude in the detector
@@ -75,9 +86,17 @@ def get_real_data(det, start, stop, p):
     """Returns a TimeSeries containing real data.
     Parameters
     ----------
-    start : starting time
-    stop : ending time
-    p : parameters dictionnary
+    det : 'str'
+        detector name
+    start, stop : 'float'
+        start and end GPS times
+    p : 'dict'
+        parameters dictionnary
+
+    Returns
+    -------
+    resampled_psd : 'TimeSeries'
+        TimeSeries object containing the data resampled to required fs
     """
 
     # Get run configuration
@@ -102,6 +121,18 @@ def get_real_data(det, start, stop, p):
 
 def get_simulated_data(det, start, stop, p):
     """Generates a TimeSeries of simulated data from a given psd.
+    Parameters
+    ----------
+    det : 'str'
+        detector name
+    start, stop : 'float'
+        start and end GPS times
+    p : 'dict'
+        parameters dictionnary
+    Returns
+    -------
+    tsd : 'TimeSeries'
+        TimeSeries object containing the simulated data
     """
     T = stop - start
     fs = p['SAMPLE_RATE']
@@ -114,7 +145,15 @@ def get_simulated_data(det, start, stop, p):
     return tsd
 
 def generate_gaussian_noise(psd, duration, sample_rate):
-    """Generates a vector of gaussian noise with a given psd.
+    """Generates a vector of colored gaussian noise with a given psd.
+    Parameters
+    ----------
+    psd : '2D numpy array'
+        psd array (frequencies = psd[:,0], psd = psd[:,1])
+    duration : 'float'
+        duration of the noise vector
+    sample_rate : 'int'
+        sample rate
     """
     freqs = psd[:,0]
     psd = psd[:,1]
@@ -157,79 +196,79 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 # DEBUGGING AND DEPRECATED FUNCTIONS #
 ######################################
 
-def load_data(det, n_tsd, start):
-
-    folder = '/home/adrian.macquet/o2-allsky/C02/STAMPAS2/stampas/tsd/'
-    ti = 1185580818 - 64.0
-    i = int((start - ti) / 528)
-
-    fname = folder + 'tsd_' + det + '_' + str(i) + '.dat'
-    data = np.loadtxt(fname)
-
-    tsd = TimeSeries(data[:,1], t0=start, sample_rate=4096)
-
-    return tsd
-
-def gaussian_noise(psd, duration, sample_rate):
-
-    N = int(duration * sample_rate)
-    freqs = psd[:,0]
-    asd = np.sqrt(psd[:,1])
-
-    asd_of_f = interp1d(freqs, asd, bounds_error=False, fill_value=0)
-
-
-    h_tilde = np.zeros(N, dtype=complex) + asd[10]
-
-    i = np.arange(1, int(N/2), 1)
-    x_i = i / duration
-    amp = asd_of_f(x_i)
-    #amp[x_i < freqs[0]] = 0
-    #amp[x_i > freqs[-1]] = 0
-
-    psd_pos = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
-    psd_neg = np.flip(psd_pos)
-    h_tilde = np.hstack((0, psd_pos, 0, psd_neg))
-    h_t = np.fft.ifft(h_tilde)
-
-    print(len(x_i))
-
-#    for i in range(1, int(N/2)):
-#        x_i = i / duration
-#        if x_i > freqs[0] and x_i < freqs[-1]:
-#            amp = asd_of_f(x_i) #* np.random.normal()
-#            h_tilde[i] = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
-#            h_tilde[-i] = np.conj(h_tilde[i])
-
-    h_t = np.fft.ifft(h_tilde)
-    h_f = np.fft.fft(np.real(h_t))
-    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
-    f = np.linspace(0,2048,len(psd_s))
-
-    return f, psd_s
-
-def generate_gaussian_noise2(psd, duration, sample_rate):
-
-    freqs = psd[:,0]
-    psd = np.sqrt(psd[:,1])
-    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
-
-    N = duration * sample_rate
-
-    time_data = np.random.normal(size=N)
-    freq_data = np.fft.fft(time_data) * np.sqrt(sample_rate)
-    f = np.linspace(0, 2048, int(N/2))
-
-    pos_psd = psd_of_f(f)
-    neg_psd = np.flip(pos_psd)
-    all_psd = np.hstack((pos_psd, neg_psd))
-
-    coloured_data = freq_data * all_psd
-    h_t = np.fft.ifft(coloured_data)
-
-    h_f = np.fft.fft((h_t))
-    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
-    f = np.linspace(0,2048,len(psd_s))
-
-    return np.real(h_t)
+#def load_data(det, n_tsd, start):
+#
+#    folder = '/home/adrian.macquet/o2-allsky/C02/STAMPAS2/stampas/tsd/'
+#    ti = 1185580818 - 64.0
+#    i = int((start - ti) / 528)
+#
+#    fname = folder + 'tsd_' + det + '_' + str(i) + '.dat'
+#    data = np.loadtxt(fname)
+#
+#    tsd = TimeSeries(data[:,1], t0=start, sample_rate=4096)
+#
+#    return tsd
+#
+#def gaussian_noise(psd, duration, sample_rate):
+#
+#    N = int(duration * sample_rate)
+#    freqs = psd[:,0]
+#    asd = np.sqrt(psd[:,1])
+#
+#    asd_of_f = interp1d(freqs, asd, bounds_error=False, fill_value=0)
+#
+#
+#    h_tilde = np.zeros(N, dtype=complex) + asd[10]
+#
+#    i = np.arange(1, int(N/2), 1)
+#    x_i = i / duration
+#    amp = asd_of_f(x_i)
+#    #amp[x_i < freqs[0]] = 0
+#    #amp[x_i > freqs[-1]] = 0
+#
+#    psd_pos = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
+#    psd_neg = np.flip(psd_pos)
+#    h_tilde = np.hstack((0, psd_pos, 0, psd_neg))
+#    h_t = np.fft.ifft(h_tilde)
+#
+#    print(len(x_i))
+#
+##    for i in range(1, int(N/2)):
+##        x_i = i / duration
+##        if x_i > freqs[0] and x_i < freqs[-1]:
+##            amp = asd_of_f(x_i) #* np.random.normal()
+##            h_tilde[i] = amp * np.exp(np.random.random() * 2 * np.pi * 1j)
+##            h_tilde[-i] = np.conj(h_tilde[i])
+#
+#    h_t = np.fft.ifft(h_tilde)
+#    h_f = np.fft.fft(np.real(h_t))
+#    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
+#    f = np.linspace(0,2048,len(psd_s))
+#
+#    return f, psd_s
+#
+#def generate_gaussian_noise2(psd, duration, sample_rate):
+#
+#    freqs = psd[:,0]
+#    psd = np.sqrt(psd[:,1])
+#    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
+#
+#    N = duration * sample_rate
+#
+#    time_data = np.random.normal(size=N)
+#    freq_data = np.fft.fft(time_data) * np.sqrt(sample_rate)
+#    f = np.linspace(0, 2048, int(N/2))
+#
+#    pos_psd = psd_of_f(f)
+#    neg_psd = np.flip(pos_psd)
+#    all_psd = np.hstack((pos_psd, neg_psd))
+#
+#    coloured_data = freq_data * all_psd
+#    h_t = np.fft.ifft(coloured_data)
+#
+#    h_f = np.fft.fft((h_t))
+#    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
+#    f = np.linspace(0,2048,len(psd_s))
+#
+#    return np.real(h_t)
 

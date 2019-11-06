@@ -15,13 +15,23 @@ import time
 
 from gwpy.spectrogram import Spectrogram
 from pystampas import psd
+from pystampas.preproc import notch_frequency_segment
 
 def load_preproc(det, start, stop, params, idx):
     """Loads preproc files.
+    Parameters
+    ----------
+    det : 'str'
+        detector name
+    start, stop : 'float'
+        start and end GPS times
+    p : 'dict'
+        parameters dictionnary
 
     Returns
     ----------
-    ft_maps : array of Spectrogram
+    ft_maps : '[Spectrogram]'
+        array of Spectrogram objects containing ft-maps of several resolutions
     """
 
     print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
@@ -42,6 +52,19 @@ def load_preproc(det, start, stop, params, idx):
     # Load ft-map for each resolution
     for i in range(n_res):
         ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+
+    # Notch freauencies if requested
+    if params['DO_FREQUENCY_NOTCH'] == True:
+        freq_file = params['FREQ_NOTCH_FILES'][det]
+        print(freq_file)
+        try:
+            freqs = np.loadtxt(freq_file)
+        except OSError:
+            print('Warning : no frequency notch file found.')
+            freqs = []
+        for f_seg in freqs:
+            for ft_map in ft_maps:
+                notch_frequency_segment(ft_map, f_seg)
 
     return ft_maps
 

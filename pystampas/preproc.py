@@ -142,7 +142,7 @@ def run_meanfilt(data, window, dt):
 # Multi-resolution related functions
 def concatenate_ftmaps(ft_maps):
     """Concatenates ft-maps of different resolution into a single ft-map.
-    For each time and frequency bin the value is the one of the pixel with the highest statistic.
+    For each time and frequency bin the value is the one of the pixel with highest SNR.
     Parameters
     ----------
     ft_maps : '[gwpy.spectrogram.Spectrogram]'
@@ -153,7 +153,6 @@ def concatenate_ftmaps(ft_maps):
     ft_map : 'gwpy.spectrogram.Spectrogram'
         Concatenated ft-map
     """
-
 
     start = np.min(list(ft_map.t0.value for ft_map in ft_maps))
     fmin = np.min(list(ft_map.f0.value for ft_map in ft_maps))
@@ -199,7 +198,6 @@ def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
     i_notch = np.arange(i_start, i_stop, 1, dtype=int)
 
     specgram[:, i_notch] = fill_value
-
 
 def catmap(ftmaps):
 

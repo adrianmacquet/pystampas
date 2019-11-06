@@ -33,18 +33,6 @@ def stage1_bkg(det, start, stop, p):
     # Load preproc
     ft_maps = load_preproc(det, start, stop, p)
 
-    # Notch freauencies if requested
-    if p['DO_FREQUENCY_NOTCH'] == True:
-        freq_file = p['FREQ_NOTCH_FILES'][det]
-        print(freq_file)
-        try:
-            freqs = np.loadtxt(freq_file)
-        except OSError:
-            print('Warning : no frequency notch file found.')
-            freqs = []
-        for f_seg in freqs:
-            for ft_map in ft_maps:
-                notch_frequency_segment(ft_map, f_seg)
 
     # Call clustering algorithm
     cluster_method = p['CLUSTERING_ALGORITHM']
