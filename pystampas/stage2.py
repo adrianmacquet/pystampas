@@ -77,9 +77,9 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     Parameters
     ----------
     ftmap1 : 'Spectrogram'
-        ft-map from det1 (contains cluster)
+        ft-map from det 1 (contains cluster)
     cl : 'Spectrogram'
-        ft-map from det2
+        ft-map from det 2
     det1 : 'str'
         detector 1
     det2 : 'str'
@@ -108,8 +108,6 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
 
     # Compute coherence
-    print(ftmap1)
-    print(cut_ftmap)
     trigger = build_coherent_trigger(ftmap1, cut_ftmap, ifo1, ifo2, p)
 
     print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.p_lambda) + '.')
@@ -139,7 +137,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
 
     if shift != None:
         ftmap2 = np.roll(ft_map2, shift, axis=0)
-
+    else:
+        ftmap2 = ft_map2
     ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
 
 

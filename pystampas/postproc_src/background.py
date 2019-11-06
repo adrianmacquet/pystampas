@@ -52,8 +52,8 @@ def plot_far(bins, N, fname):
     plt.yscale('log')
     plt.ylabel(r'False Alarm Rate [$s^{-1}$]')
     plt.xlabel(r'$p_{\Lambda}$')
-    plt.savefig(fname)
-    plt.close()
+    #plt.savefig(fname)
+    #plt.close()
 
 
 def far(statistic, color, lab):

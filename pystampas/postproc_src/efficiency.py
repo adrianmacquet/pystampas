@@ -114,6 +114,7 @@ def plot_efficiency(ax, alphas, eff, errors, title, params):
 
     hrss_0 = params['HRSS']
     hrss = hrss_0*np.sqrt(alphas)
+    hrss_50 = compute_hrss_50(hrss, eff, errors)
     distance_0 = params['DISTANCE']
     distance = distance_0 / np.sqrt(alphas)
 
@@ -137,11 +138,23 @@ def plot_efficiency(ax, alphas, eff, errors, title, params):
 
 def compute_hrss50(hrss, eff, err):
 
-    def fsigmoid(x, a, b):
-        return 1.0 / (1.0 + np.exp(-a*(x-b)))
+    def logistic_curve(x, L, k , x0):
+        return L / (1 + np.exp(-k * (x - x0)))
 
-    popt, pcov = curve_fit(fsigmoid, hrss, eff, sigma=eff, p0=[10,2])
-    hrss_50 = popt[1]
-    print(popt)
+    popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, sigma=err)
+    hrss_50 = 10**popt[1]
     return hrss_50
+
+
+
+def bezier(p0, p1, p2):
+
+    t = np.arange(0, 1, 0.01)
+    x = (1 - t**2) * p0[0] + 2 * (1 - t) * t * p1[0] + t**2 * p2[0]
+    y = (1 - t**2) * p0[1] + 2 * (1 - t) * t * p1[1] + t**2 * p2[1]
+
+    plt.plot(x,y)
+
+
+
 

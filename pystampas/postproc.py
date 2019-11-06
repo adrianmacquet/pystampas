@@ -104,7 +104,6 @@ def postproc_inj(search_dir, params):
                 alphas, efficiency, errors = inj.compute_efficiency(triggers, injs, threshold=thr)
                 title = 'Threshold = ' + str(thr)
                 inj.plot_efficiency(ax[i,:],alphas, efficiency, errors, title, inj_params)
-
                 data = np.vstack((alphas, efficiency, errors))
                 np.savetxt(results_dir + '/' + wvf + '/eff_' + veto + '_' + str(thr) + '.txt', data)
 
