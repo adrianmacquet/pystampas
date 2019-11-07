@@ -24,7 +24,7 @@ from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64),\
+trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
                          ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('realwin', np.int64)\
@@ -114,6 +114,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             print(str(len(good_wins)) + ' window(s) overlap the injection.')
 
         triggers = []
+        # Perform analysis on these windows only
         for i, current_win in enumerate(good_wins):
             start = current_win[0]
             stop = current_win[1]
@@ -126,51 +127,49 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 offset = 0.0
 
             # PREPROC
-            ft_maps1 = preproc_for_one_window(det1, start, stop, p, inj_params=inj_params)
+            ftmaps1 = preproc_for_one_window(det1, start, stop, p, inj_params=inj_params)
 
             inj_params['START'] += offset
-            ft_maps2 = preproc_for_one_window(det2, start + offset, stop + offset, p, \
+            ftmaps2 = preproc_for_one_window(det2, start + offset, stop + offset, p, \
                                               inj_params=inj_params)
 
             # Set fake GPS time
-            for ft_map in ft_maps2:
+            for ft_map in ftmaps2:
                 ft_map.t0 = start
             inj_params['START'] -= offset
 
             # STAGE 1
-            clusters1 = stage1_for_one_window(ft_maps1, det1, start, stop, p)
-            clusters2 = stage1_for_one_window(ft_maps2, det2, start, stop, p)
+            clusters1 = stage1_for_one_window(ftmaps1, det1, start, stop, p)
+            clusters2 = stage1_for_one_window(ftmaps2, det2, start, stop, p)
 
             # STAGE 2 (for both order in ifo pair)
             if len(clusters1) > 0:
-                ftmap2 = concatenate_ftmaps(ft_maps2)
+                supermap = concatenate_ftmaps(ftmaps2)
                 for cl in clusters1:
-                    ftmap1 = cl.reconstruct_ftmap()
-                    trigger1 = stage2_without_minilag(ftmap1, ftmap2, det1, det2, p)
-                    trigger1.win = i
+                    clustermap = cl.reconstruct_ftmap()
+                    trigger1 = stage2_without_minilag(clustermap, supermap, det1, det2, p)
                     triggers = np.append(triggers, trigger1)
-                del ftmap1
-                del trigger1
+                del clustermap
+                del supermap
+                gc.collect()
 
             if len(clusters2) > 0:
-                ftmap2 = concatenate_ftmaps(ft_maps1)
+                supermap = concatenate_ftmaps(ftmaps1)
                 for cl in clusters2:
-                    ftmap1 = cl.reconstruct_ftmap()
-                    trigger2 = stage2_without_minilag(ftmap1, ftmap2, det2, det1, p)
-                    trigger2.win = i
+                    clustermap = cl.reconstruct_ftmap()
+                    trigger2 = stage2_without_minilag(clustermap, supermap, det2, det1, p)
                     triggers = np.append(triggers, trigger2)
-                del ftmap2
-                del trigger2
-            # Free memory
-            del ft_maps1, ft_maps2, clusters1, clusters2
+                del clustermap
+                del supermap
+            del ftmaps1, ftmaps2, clusters1, clusters2
             gc.collect()
 
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
             folder = 'inj/raw/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
-            fname_trig = folder + '/triggers_' + str(i_inj) + '.txt'
-            fname_inj = folder + '/inj_' + str(i_inj) + '.txt'
+            fname_trig = folder + '/triggers_' + str(i_inj)
+            fname_inj = folder + '/inj_' + str(i_inj)
             stop = inj_params['START'] + p_inj['DURATION']
             injection = np.array([inj_params['ALPHA'], inj_params['START'], stop, p_inj['FMIN'], \
                                   p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], \
@@ -180,9 +179,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
             saved_triggers = []
             for tr in triggers:
-                tr.id_inj = i_inj
-                t = (tr.snr, tr.p_lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, \
-                     tr.ra, tr.dec, tr.det1, tr.det2, tr.win, tr.id_inj)
+                t = tuple(attr for attr in tr.items())
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname_trig, data)
@@ -331,9 +328,8 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             # Save triggers
             fname = save_folder + '/triggers_lag' + str(lag)
             saved_triggers = []
-            for tr in all_triggers:
-                t = (tr.snr, tr.p_lambda, tr.snr1, tr.snr2, tr.start, tr.stop, tr.fmin, tr.fmax, tr.ra,\
-                     tr.dec, tr.det1, tr.det2, tr.realwin, tr.lagwin)
+            for tr in triggers:
+                t = tuple(attr for attr in tr.items())
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname, data)

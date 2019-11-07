@@ -30,7 +30,7 @@ def compute_far(triggers, lifetime=None):
     if lifetime == None:
          lifetime = len(np.unique(triggers['win'])) * 400.0
 
-    statistic = triggers['lambda']
+    statistic = np.sqrt(triggers['snr'])
     statistic[np.where(np.isnan(statistic))] = 0.0
     bins = np.linspace(np.min(statistic), np.max(statistic), 1000)
     N, stat = np.histogram(statistic,bins)
@@ -51,7 +51,8 @@ def plot_far(bins, N, fname):
     plt.bar(x,N,width = bar_width,color = 'b')
     plt.yscale('log')
     plt.ylabel(r'False Alarm Rate [$s^{-1}$]')
-    plt.xlabel(r'$p_{\Lambda}$')
+    plt.xlabel('Coherent SNR')
+    #plt.xlabel(r'$p_{\Lambda}$')
     #plt.savefig(fname)
     #plt.close()
 

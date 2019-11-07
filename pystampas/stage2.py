@@ -175,17 +175,19 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
             RA = r
             DEC = d
     if snr_max > np.NINF:
-        trigger = Trigger(snr_max,  -np.log10(np.abs(1-Lambda)))
-        trigger.start = ftmap1.xspan[0]
-        trigger.stop = ftmap1.xspan[1]
-        trigger.fmin = ftmap1.yspan[0]
-        trigger.fmax = ftmap1.yspan[1]
-        trigger.ra = RA
-        trigger.dec = DEC
-        trigger.det1 = det1.name
-        trigger.det2 = det2.name
-        trigger.snr1 = snr1
-        trigger.snr2 = snr2
+        trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
+                   'snr':snr_max,
+                   'snr1':snr1,
+                   'snr2':snr2,
+                   'start':ftmap1.xspan[0],
+                   'stop':ftmap1.xspan[1],
+                   'fmin':ftmap1.yspan[0],
+                   'fmax':ftmap1.yspan[1],
+                   'ra':RA,
+                   'dec':DEC,
+                   'det1':det1.name,
+                   'det2':det2.name,
+                }
         return trigger
 
     return

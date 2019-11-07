@@ -75,64 +75,6 @@ def new_injection(det, p):
 
     return times, h_strain
 
-def test_injection(wvf):
-
-
-    # Read parameters
-
-
-    start =1243544010
-    alpha = 1.0
-    ifo = Detector('H1')
-    ra = 1.4823831027344143
-    dec = 0.81079526383
-    iota = 0.3
-    psi = 0
-
-    print('Setting up an injection at GPS time ' + str(start) + '...')
-
-    # Get injection data : h_p, h_x
-    data_file = '/home/amacquet/PyStampas/waveforms/data/' + wvf + '.dat'
-    try:
-        h = np.loadtxt(data_file)
-    except OSError:
-        print('Error : cannot read injection file ' + data_file + '.')
-
-    raw_hrss = compute_hrss(h[:,0], h[:,1], 1/4096)
-    print(raw_hrss)
-    # Compute h_p and h_x in the equatorial basis
-    c_psi = np.cos(2.0 * psi)
-    s_psi = np.sin(2.0 * psi)
-    a_p = (1.0 + np.cos(iota)**2) / 2.0
-    a_x = np.cos(iota)
-
-    h_p = a_p * c_psi * h[:,0] - a_x * s_psi * h[:,1]
-    h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
-
-    # Compute time delay and set time vector
-    time_delay = ifo.compute_delay(start, ra, dec)
-    start = start - time_delay
-    #times = np.linspace(start, start + inj_params['DURATION'], len(h))
-    hrss = compute_hrss(h_p, h_x)
-    print(hrss)
-    print('Time delay for ifo ' + 'H1' + ' : ' + str(time_delay) + ' s.')
-
-    # Compute antenna factors
-    f_p, f_x = ifo.compute_antenna_factor(times, ra, dec)
-    print('Mean antenna factor : ' + str(np.mean(0.5 * np.sqrt(f_p**2 + f_x**2))))
-    # Compute the strain amplitude expected in the detector
-    h_strain = np.sqrt(alpha) * (h_p * f_p + h_x * f_x)
-
-    # DEBUG
-    #h_strain = h[:,0]
-
-def compute_hrss(hp, hx, dt):
-    from scipy.integrate import cumtrapz
-    hrss = np.sum(hp**2+hx**2)
-    hrss = np.sqrt(hrss * dt)
-
-    return hrss
-
 def generate_injection_times(windows, N_inj, duration):
     """Picks random starting times for injections, accounting for segments."""
 
@@ -150,8 +92,6 @@ def generate_injection_times(windows, N_inj, duration):
             N = N + 1
 
     return times
-
-
 
 def valid_time(t, windows, duration):
     """Checks if an injection can be performed at a given time without being cut."""
@@ -171,6 +111,9 @@ def valid_time(t, windows, duration):
 
 
 def generate_injection_parameters(p):
+    """Generates a dictonary containing parameters for an injection :
+    waveform, alpha, GPS start, sky position and polarization.
+    """
 
     if p['INJ']['RA'] == 'random':
         ra = np.random.random() * 24

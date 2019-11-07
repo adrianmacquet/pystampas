@@ -72,23 +72,7 @@ class Cluster:
         return ftmap
 
 class Trigger:
-    def __init__(self, snr, Lambda, start, stop, fmin, fmax, ra, dec, det1, det2):
-        self.snr =snr
-        self.Lambda = Lambda
-        self.ra = ra
-        self.dec = dec
-        self.start = start
-        self.stop = stop
-        self.fmin = fmin
-        self.fmax = fmax
-        self.det1 = det1
-        self.det2 = det2
+    def __init__(self, attributes):
+        for key in attributes:
+            setattr(self, key, attributes[key])
 
-    def save(self, fname):
-        hickle.dump(self, fname, mode = 'w')
-        #data = np.array([self.snr, self.Lambda, self.ra, self.dec, self.start, self.stop. self.fmin, self.fmax])
-        #np.savetxt(fname, data)
-    @classmethod
-    def load(cls, fname):
-        tr = hickle.load(fname)
-        return tr
