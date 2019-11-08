@@ -16,7 +16,7 @@ import glob
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps
+from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
@@ -27,8 +27,7 @@ from pystampas import injections as inj
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
-                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('realwin', np.int64)\
-                         , ('fakewin', np.int32)])
+                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2')])
 
 def job_preproc(det, wstart, wstop):
     """PREPROC job.
@@ -137,7 +136,20 @@ def job_inj(det1, det2, wvf, alpha, istart):
             for ft_map in ftmaps2:
                 ft_map.t0 = start
             inj_params['START'] -= offset
-
+            
+            # Do frequency notch
+            if p['DO_FREQUENCY_NOTCH'] == True:
+                f1 = p['FREQ_NOTCH_FILES'][det1]
+                f2 = p['FREQ_NOTCH_FILES'][det2]
+    
+                freqs1 = np.loadtxt(f1)
+                freqs2 = np.loadtxt(f2)
+                for seg1 in freqs1:
+                    for ftmap1 in ftmaps1:
+                        notch_frequency_segment(ftmap1, seg1)
+                for seg2 in freqs2:
+                    for ftmap2 in ftmaps2:
+                        notch_frequency_segment(ftmap2, seg2)
             # STAGE 1
             clusters1 = stage1_for_one_window(ftmaps1, det1, start, stop, p)
             clusters2 = stage1_for_one_window(ftmaps2, det2, start, stop, p)
@@ -179,7 +191,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
             saved_triggers = []
             for tr in triggers:
-                t = tuple(attr for attr in tr.items())
+                t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname_trig, data)

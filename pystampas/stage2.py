@@ -110,7 +110,7 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     # Compute coherence
     trigger = build_coherent_trigger(ftmap1, cut_ftmap, ifo1, ifo2, p)
 
-    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger.p_lambda) + '.')
+    print('Stage 2 done. Coherent trigger has statistic ' + str(trigger['p_lambda']) + '.')
 
     return trigger
 
