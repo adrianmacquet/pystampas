@@ -3,7 +3,9 @@
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
-from pystampas import postproc
+from pystampas.extract_trigger import extract_triggers
+from pystampas.efficiency import efficiency_estimation
+from pystampas.background import background_estimation
 
 print('STAMPY - Python implementation of STAMP')
 
@@ -40,7 +42,6 @@ def parse_command_line():
     group.add_argument("--job_psd", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
                        help="psd job")
 
-    #group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<s1>', '<e1>', '<s2>', '<e2>', '<id>'), help="stage 2 job")
     group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
                                                              '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
 
@@ -48,16 +49,14 @@ def parse_command_line():
 
 
     # Post-processing
-    group.add_argument("--extract_triggers", nargs=4, metavar=('search dir','analysis', 'det1', 'det2'), \
+    group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
                        help="Merge triggers, remove doubles and apply vetos")
 
-    group.add_argument("--post_process_inj", nargs=1, metavar=('search dir'), \
+    group.add_argument("--efficiency_estimation", nargs=1, metavar=('search dir'), \
                        help="Runs post-processing for INJ dag")
 
-    group.add_argument("--post_process_bkg", nargs=3, metavar=('search dir' ,'det1', 'det2'), \
+    group.add_argument("--background_estimation", nargs=1, metavar=('search dir'), \
                        help="Merge triggers, remove doubles and apply vetos")
-    group.add_argument("--merge_psd", nargs=1, metavar=('det'), \
-                       help="Merge psd files")
 
 
     parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
@@ -146,18 +145,15 @@ if args.job_psd:
 #-- POST-PROCESSING --#
 
 if args.extract_triggers:
-    postproc.extract_trigger(args.extract_triggers[0], args.extract_triggers[1], args.extract_triggers[2], args.extract_triggers[3])
+    extract_triggers(args.extract_triggers[0], args.extract_triggers[1])
 
-if args.post_process_inj:
-    postproc.post_process_inj(args.post_process_inj[0])
+if args.efficiency_estimation:
+    efficiency_estimation(args.efficiency_estimation[0])
 
-if args.post_process_bkg:
+if args.background_estimation:
 
-    postproc.post_process_bkg(args.post_process_bkg[0], args.post_process_bkg[1], args.post_process_bkg[2])
+    background_estimation(args.background_estimation[0])
 
-if args.merge_psd:
-
-    postproc.merge_psd(args.merge_psd[0])
 
 
 

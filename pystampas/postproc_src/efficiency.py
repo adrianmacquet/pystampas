@@ -46,7 +46,7 @@ def compute_efficiency(triggers, injs, threshold=0.1):
 
         i_triggers = np.where(injs[:,0] == alpha)
         good_triggers = triggers[i_triggers]
-        n_recovered = len(good_triggers[good_triggers['lambda'] >= threshold])
+        n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
         efficiency[j] = n_recovered / len(good_triggers)
         errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))
 
@@ -114,7 +114,7 @@ def plot_efficiency(ax, alphas, eff, errors, title, params):
 
     hrss_0 = params['HRSS']
     hrss = hrss_0*np.sqrt(alphas)
-    hrss_50 = compute_hrss_50(hrss, eff, errors)
+    #hrss_50 = compute_hrss50(hrss, eff, errors)
     distance_0 = params['DISTANCE']
     distance = distance_0 / np.sqrt(alphas)
 

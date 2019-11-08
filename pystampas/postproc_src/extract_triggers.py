@@ -12,14 +12,11 @@ import glob
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
+from pystampas.jobs import trigger_type
 plt.style.use('seaborn')
 
 warnings.filterwarnings("ignore")
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
-                         ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
-                         ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
 
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['det1'] = 'X1'
@@ -66,8 +63,8 @@ def extract_triggers_inj(inj_dir, params):
 
             # Loop over injections - Read inj parameters, triggers detected and triggers detected without inj
             for i in range(n_inj):
-                trigger_file = folder + '/triggers_' + str(i) + '.txt.npy'
-                inj_file = folder +  '/inj_' + str(i) + '.txt.npy'
+                trigger_file = folder + '/triggers_' + str(i) + '.npy'
+                inj_file = folder +  '/inj_' + str(i) + '.npy'
 
                 try:
                     triggers = np.load(trigger_file)
@@ -157,8 +154,8 @@ def associate_injection(inj, triggers):
     elif len(triggers) == 1:
         return triggers[0]
     else:
-        triggers = triggers[~np.isnan(triggers['lambda'])]
-        i = np.argmax(triggers['lambda'])
+        triggers = triggers[~np.isnan(triggers['p_lambda'])]
+        i = np.argmax(triggers['p_lambda'])
         return triggers[i]
 
 def remove_doubles(triggers):

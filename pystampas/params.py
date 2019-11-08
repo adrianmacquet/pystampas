@@ -41,6 +41,11 @@ def read_params(analysis_type):
 
         check_inj_params(p)
 
+    elif analysis_type == 'postproc':
+        params_file = 'params/postproc.yml'
+        p = read_yaml(params_file)
+
+
     full_params = {**p, **analysis, **cfg}
 
     return full_params
