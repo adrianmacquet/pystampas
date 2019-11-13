@@ -30,7 +30,7 @@ def background_estimation(search_dir):
     for veto in params['VETOS']:
         fname_triggers = search_dir + '/stage2/results/triggers_' + veto + '.npy'
         triggers = np.load(fname_triggers)
-
+        print(len(triggers))
         # Compute and plot false alarm rate
         b, f = compute_far(triggers['p_lambda'], 1)
         fname = results_dir + '/far_' + veto + '_plambda.png'

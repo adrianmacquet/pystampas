@@ -7,7 +7,7 @@ CUTS :
   TR_VETO : False
   SNR_FRAC :
 
-INJ :
-  THRESHOLDS : [3.5, 4.0]
 
+THRESHOLDS : [0.1,3.5, 4.0]
 
+VETOS : [noCut]

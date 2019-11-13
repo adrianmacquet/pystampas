@@ -127,7 +127,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
             # PREPROC
             ftmaps1 = preproc_for_one_window(det1, start, stop, p, inj_params=inj_params)
-
+            #ftmaps1[4].write('/home/adrian.macquet/public_html/ftmap.h5', path='ABSOLUTE')
             inj_params['START'] += offset
             ftmaps2 = preproc_for_one_window(det2, start + offset, stop + offset, p, \
                                               inj_params=inj_params)
@@ -141,7 +141,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             if p['DO_FREQUENCY_NOTCH'] == True:
                 f1 = p['FREQ_NOTCH_FILES'][det1]
                 f2 = p['FREQ_NOTCH_FILES'][det2]
-    
+                print('notch')
                 freqs1 = np.loadtxt(f1)
                 freqs2 = np.loadtxt(f2)
                 for seg1 in freqs1:
@@ -152,6 +152,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                         notch_frequency_segment(ftmap2, seg2)
             # STAGE 1
             clusters1 = stage1_for_one_window(ftmaps1, det1, start, stop, p)
+            #print(clusters1[0].fmin, clusters1[0].duration)
             clusters2 = stage1_for_one_window(ftmaps2, det2, start, stop, p)
 
             # STAGE 2 (for both order in ifo pair)
@@ -329,9 +330,9 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for f in cl_files:
                 ftmap1 = Cluster.load(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
-                for tr in triggers:
-                    tr.realwin = i_win
-                    tr.lagwin = i_lag
+                #for tr in triggers:
+                    #tr.realwin = i_win
+                    #tr.lagwin = i_lag
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None
                 del ftmap1
@@ -340,9 +341,10 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             # Save triggers
             fname = save_folder + '/triggers_lag' + str(lag)
             saved_triggers = []
-            for tr in triggers:
-                t = tuple(attr for attr in tr.items())
+            for tr in all_triggers:
+                t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
+            #print(saved_triggers)
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname, data)
 

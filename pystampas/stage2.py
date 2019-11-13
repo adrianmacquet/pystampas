@@ -60,7 +60,7 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     lag = int(p['MINILAG_DT'] / ftmap1.dt.value)
     # Do mini-lags
     n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
-    triggers = np.zeros(n_minilags, dtype=Trigger)
+    triggers = [dict]*n_minilags
 
     shift = np.arange(0, n_minilags, 1)*  lag
     print(shift)
@@ -145,6 +145,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     Y1 = ftmap1.value #filled with a lot of zeros
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
+    #Y1[Y2==0] = 0
     snr1 = np.sum(np.abs(Y1))
     snr2 = np.sum(np.abs(Y2))
 

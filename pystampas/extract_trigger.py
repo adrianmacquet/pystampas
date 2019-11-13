@@ -93,17 +93,8 @@ def extract_triggers_bkg(triggers_dir, det1, det2):
     windows = os.listdir(folder)
 
     for w in windows:
-        files = glob.glob(folder + '/w' + '/*.npy')
-
-        for f in files:
-            triggers = np.load(f)
-            all_triggers = np.append(all_triggers, triggers)
-
-    folder = triggers_dir + '/' + det2 + det1 + '/summary'
-    windows = os.listdir(folder)
-    for w in windows:
-        files = glob.glob(folder + '/' + w +'/*.npy')
-
+        files = glob.glob(folder + '/' +w + '/*.npy')
+        #print(folder +'/w')
         for f in files:
             triggers = np.load(f)
             all_triggers = np.append(all_triggers, triggers)
