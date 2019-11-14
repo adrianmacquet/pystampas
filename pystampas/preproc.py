@@ -44,7 +44,6 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
-
     with ProcessPoolExecutor() as executor:
         res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
 
@@ -132,9 +131,8 @@ def run_medfilt(data, window, df):
 
 def run_meanfilt(data, window, dt):
 
-    win_size = int(window / dt)
-    footprint = np.hstack((np.ones(win_size), 0, np.ones(win_size)))
-    footprint = footprint / len(footprint)
+    footprint = np.hstack((np.ones(window), 0, np.ones(window)))
+    footprint = footprint / (len(footprint) - 1)
     psd = convolve1d(np.abs(data), footprint, axis=0)
 
     return psd
