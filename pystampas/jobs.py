@@ -16,7 +16,7 @@ import glob
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment
+from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment, crop_frequencies_multi
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
@@ -136,7 +136,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             for ft_map in ftmaps2:
                 ft_map.t0 = start
             inj_params['START'] -= offset
-            
+
             # Do frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
                 f1 = p['FREQ_NOTCH_FILES'][det1]
@@ -322,13 +322,14 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
             ftmap2 = concatenate_ftmaps(ftmaps2)
-            ftmaps2 = None
-            del ftmaps2
             ftmap2.t0 = win1[0]
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
-                ftmap1 = Cluster.load(f)
+                cluster = Cluster.load(f)
+                ftmap1 = cluster.reconstruct_ftmap()
+                crop_ftmaps2 = crop_frequencies_multi(ftmaps2, cluster.fmin, cluster.fmax)
+                ftmap2 = concatenate_ftmaps(crop_ftmaps2)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
                 #for tr in triggers:
                     #tr.realwin = i_win

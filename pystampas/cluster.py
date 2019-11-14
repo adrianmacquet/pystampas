@@ -62,14 +62,12 @@ class Cluster:
         return snr
 
     def save(self, fname):
-        ftmap = self.reconstruct_ftmap()
-        ftmap.write(fname, path='ABSOLUTE')
-
+        hickle.dump(self, fname)
     @classmethod
     def load(cls, fname):
-        ftmap = Spectrogram.read(fname)
+        cl = hickle.load(fname)
 
-        return ftmap
+        return cl
 
 class Trigger:
     def __init__(self, attributes):

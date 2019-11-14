@@ -41,7 +41,7 @@ def background_estimation(search_dir):
         plot_far(b, f, fname)
 
         # Diagnostic plots
-
+        diagnostic_plots(triggers, results_dir)
 
 def compute_far(statistic, lifetime=None):
     """Computes the false alarm rate curve for a list of triggers and a lifetime"""
@@ -91,5 +91,36 @@ def far(statistic, color, lab):
     plt.ylabel('Number of triggers')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.legend()
+
+def diagnostic_plots(triggers, folder):
+
+    t = (triggers['start'] + triggers['stop']) / 2
+    f = (triggers['fmin'] + triggers['fmax']) / 2
+    duration = triggers['stop'] - triggers['start']
+    df = triggers['fmax'] - triggers['fmin']
+
+    plt.figure()
+    plt.scatter(t, f, marker=',')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('Mean frequency [Hz]')
+    plt.savefig(folder + '/freq_vs_time.png')
+    plt.close()
+
+    plt.figure()
+    plt.scatter(f, duration, marker=',')
+    plt.ylabel('Duration [s]')
+    plt.xlabel('Mean frequency [Hz]')
+    plt.savefig(folder + '/dur_vs_freq.png')
+    plt.close()
+
+
+
+
+
+
+
+
+
+
 
 

@@ -140,6 +140,17 @@ def run_meanfilt(data, window, dt):
     return psd
 
 # Multi-resolution related functions
+
+def crop_frequencies_multi(ftmaps, fmin, fmax):
+
+    true_fmin = min(int(fmin/ftmap.df.value)* ftmap.df.value for ftmap in ftmaps) + ftmaps[0].f0.value
+    true_fmax = max((int(fmin/ftmap.df.value) + 1) * ftmap.df.value for ftmap in ftmaps) + ftmaps[0].f0.value
+
+    crop_ftmaps = np.zeros(len(ftmaps), dtype=Spectrogram)
+    for i in range(len(ftmaps)):
+        crop_ftmaps[i] = ftmaps.crop_frequencies(true_fmin, true_fmax)
+    return crop_ftmaps
+
 def concatenate_ftmaps(ft_maps):
     """Concatenates ft-maps of different resolution into a single ft-map.
     For each time and frequency bin the value is the one of the pixel with highest SNR.
@@ -167,6 +178,7 @@ def concatenate_ftmaps(ft_maps):
     data_cube = np.zeros((n_res, n_t, n_f), dtype=complex)
     for i in range(n_res):
         data_cube[i] = increase_ft_map_resolution(ft_maps[i], d_t, d_f)
+
 
     final_data = np.max(data_cube, axis=0)
 
