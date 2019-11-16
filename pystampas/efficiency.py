@@ -56,10 +56,54 @@ def efficiency_estimation(search_dir):
             plt.tight_layout()
             fig.savefig(results_dir + '/' + wvf + '/efficiency_' + veto +'.png')
 
+            fname = results_dir + '/' + wvf + '/' + veto
+            generate_diagnostic_plots(triggers, injs, fname, inj_params)
 
     # Missed / found
 
     # Diagnostic plots
+
+def generate_diagnostic_plots(triggers, injs, fname, inj_params):
+
+    # p_lambda of alpha
+    name = fname + '_plambda_of_alpha.png'
+    plt.figure()
+    plt.scatter(injs[:,0], triggers['p_lambda'])
+    plt.xscale('log')
+    plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
+    plt.xlabel(r'Amplitude factor $\alpha$')
+    plt.ylabel(r'$p_{Lambda}$')
+    plt.savefig(name)
+    plt.close()
+
+    # duration of p_lambda
+    name = fname + '_duration_of_plambda.png'
+    true_duration = inj_params['DURATION']
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.')
+    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']))
+    plt.xlabel(r'$p_{Lambda}$')
+    plt.ylabel('Duration [s]')
+    plt.savefig(name)
+    plt.close()
+    # fmin, fmax of p_lambda
+    name = fname + '_freq_of_plambda.png'
+    true_fmin = inj_params['FMIN']
+    true_fmax = inj_params['FMAX']
+
+    true_duration = inj_params['DURATION']
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], triggers['fmin'], label = 'fmin', marker = '.')
+    plt.scatter(triggers['p_lambda'], triggers['fmax'], label = 'fmax', marker = '.')
+
+    plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin')
+    plt.hlines(true_fmax, 0, np.max(triggers['p_lambda']), label = 'True fmax')
+    plt.legend()
+    plt.xlabel(r'$p_{Lambda}$')
+    plt.ylabel('Duration [s]')
+    plt.savefig(name)
+    plt.close()
+
 
 def compute_efficiency(triggers, injs, threshold=0.1):
 
@@ -117,4 +161,14 @@ def compute_hrss50(hrss, eff, err):
     popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, sigma=err)
     hrss_50 = 10**popt[1]
     return hrss_50
+
+
+def notch(ftmap, thr, rho):
+
+    N_sup = np.count_nonzero(ftmap.abs()[:].value>=thr, axis=0)
+    N_tot = ftmap.shape[0]
+    rho_d = N_sup/N_tot
+    do_notch = (rho_d>=thr)
+
+    return rho_d
 

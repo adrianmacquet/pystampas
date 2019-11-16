@@ -41,8 +41,8 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
         parameters
     Returns
     ----------
-    trigger : 'Trigger'
-        Coherent trigger
+    trigger : '[Trigger]'
+        Array of coherent triggers
     """
 
     print('Running stage 2 for one ft-map and one cluster')
@@ -63,8 +63,9 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     triggers = [dict]*n_minilags
 
     shift = np.arange(0, n_minilags, 1)*  lag
-    print(shift)
-    with ProcessPoolExecutor() as executor:
+
+
+    with ProcessPoolExecutor() as executor: # Multi-processing
         trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(ifo1)\
                                , repeat(ifo2), repeat(p), shift)
 
@@ -129,6 +130,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
         Detector 2
     p : 'dict'
         Parameters
+    shift : 'int'
+        Number of time bins to shift the data
     Return
     ----------
     trigger : 'Trigger'
@@ -142,10 +145,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
 
 
-    Y1 = ftmap1.value #filled with a lot of zeros
+    Y1 = ftmap1.value # sparse array
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
-    #Y1[Y2==0] = 0
     snr1 = np.sum(np.abs(Y1))
     snr2 = np.sum(np.abs(Y2))
 
@@ -195,7 +197,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
 
 
 
-def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters
@@ -212,13 +214,13 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
         Right ascension (in hours)
     dec : 'float'
         Declination (in degrees)
-
+    return_ftmap : 'bool', optional
+        If true the function returns the coherent ftmap for that trigger instead of its stat.
     """
 
     Y1 = ftmap1.value
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
-    Y1[Y2==0] = 0
 
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
@@ -231,14 +233,16 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
 
-
     phase = np.outer(Tau , f) #2d array
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
     Y = np.real(Q*Y1*np.conj(Y2))
     sigma = np.abs(Q)
 
-    P1 = np.abs(Y1)**2
+    if return_ftmap == True:
+        trigger = Spectrogram( Y / sigma, times = ftmap1.times, frequencies = ftmap1.frequencies)
+        return trigger
 
+    P1 = np.abs(Y1)**2
     P2 = np.abs(Y2)**2
 
     En1 = P1 - Y
@@ -250,6 +254,10 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec):
     Lambda = snr / (snr + remaining_power)
 
     return snr, Lambda
+
+
+#- All functions after are deorecated -#
+
 def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
@@ -309,7 +317,7 @@ def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
 
 
 # TESTED OK
-def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
+def compute_coherence3(ftmap1, ftmap2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
 
     Parameters

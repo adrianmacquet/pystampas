@@ -280,25 +280,21 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     det2 : 'str'
         Detector 2 name - From which ft-maps are taken
     cl_start, cl_stop : 'int'
-        indexes of the first and last windows from det1
+        indexes of the first and last windows from det1 to process
     lag_start, lag_stop : 'int'
-        indexes of the first and last windows from det2
+        indexes of the first and last windows from det2 to process
     """
 
     t0 = time.time()
     print('Beginning stage 2 job for ' + det1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
           + ' and lags ' + str(lag_start) + ' to ' + str(lag_stop) + '...')
-    p = read_params('bkg')
 
+    # Read parameters and windows files
+    p = read_params('bkg')
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
     win_file1 = 'dag/BKG/goodwindows_' + det1 + '.txt'
-    try:
-        wins = np.loadtxt(win_file)
-        iwins_det1 = np.loadtxt(win_file1, dtype=np.int64)
-    except OSError:
-        print('Failed to read windows files... Aborting')
-        sys.exit(1)
-
+    wins = np.loadtxt(win_file)
+    iwins_det1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
 
     # Loop over det1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
@@ -321,7 +317,6 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
-            ftmap2 = concatenate_ftmaps(ftmaps2)
             ftmap2.t0 = win1[0]
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
@@ -331,9 +326,6 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 crop_ftmaps2 = crop_frequencies_multi(ftmaps2, cluster.fmin, cluster.fmax)
                 ftmap2 = concatenate_ftmaps(crop_ftmaps2)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
-                #for tr in triggers:
-                    #tr.realwin = i_win
-                    #tr.lagwin = i_lag
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None
                 del ftmap1
@@ -345,18 +337,16 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for tr in all_triggers:
                 t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
-            #print(saved_triggers)
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname, data)
 
             del ftmap2
             del all_triggers
-            gc.collect()
-
-
+            gc.collect() # Call garabage collector to free some memory
 
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
+
 
 
 def job_psd(det, start_win, stop_win):
