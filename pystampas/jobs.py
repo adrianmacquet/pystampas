@@ -317,14 +317,17 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
+            ftmap2 = concatenate_ftmaps(ftmaps2)
             ftmap2.t0 = win1[0]
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
                 cluster = Cluster.load(f)
+                if cluster.fmin < 50 or cluster.duration == 512:
+                    continue
+                print('reconstruct_ftmap')
+                print(cluster.stop - cluster.start, cluster.fmin, cluster.fmax)
                 ftmap1 = cluster.reconstruct_ftmap()
-                crop_ftmaps2 = crop_frequencies_multi(ftmaps2, cluster.fmin, cluster.fmax)
-                ftmap2 = concatenate_ftmaps(crop_ftmaps2)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None

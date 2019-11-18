@@ -64,7 +64,7 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
 
     shift = np.arange(0, n_minilags, 1)*  lag
 
-
+    print(ftmap1.xspan, new_ftmap2.xspan, ftmap1.yspan, new_ftmap2.yspan)
     with ProcessPoolExecutor() as executor: # Multi-processing
         trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(ifo1)\
                                , repeat(ifo2), repeat(p), shift)

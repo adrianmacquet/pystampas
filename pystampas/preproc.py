@@ -146,7 +146,7 @@ def crop_frequencies_multi(ftmaps, fmin, fmax):
 
     crop_ftmaps = np.zeros(len(ftmaps), dtype=Spectrogram)
     for i in range(len(ftmaps)):
-        crop_ftmaps[i] = ftmaps.crop_frequencies(true_fmin, true_fmax)
+        crop_ftmaps[i] = ftmaps[i].crop_frequencies(true_fmin, true_fmax)
     return crop_ftmaps
 
 def concatenate_ftmaps(ft_maps):
