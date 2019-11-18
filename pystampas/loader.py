@@ -96,8 +96,8 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
-        #ftmap = read_spectrogram(f)
-        ftmap = Spectrogram.read(f, path='ABSOLUTE')
+        ftmap = read_spectrogram(f)
+        #ftmap = Spectrogram.read(f, path='ABSOLUTE')
         ft_map = ft_map.append(ftmap)
 
     ft_map = ft_map.crop(start=start, end=stop)
@@ -113,10 +113,12 @@ def read_spectrogram(fname):
     while 1:
         if not os.path.exists(lock_file):
             open(lock_file, 'w')
-            ftmap = Spectrogram.read(fname)
-            if os.path.exists(lock_file):
+            ftmap = Spectrogram.read(fname, path='ABSOLUTE')
+            try:
                 os.remove(lock_file)
-            
+            except:
+                pass
+
                 
             #print(os.path.exists(lock_file))
             return ftmap
