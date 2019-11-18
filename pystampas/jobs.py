@@ -16,7 +16,7 @@ import glob
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment, crop_frequencies_multi
+from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag

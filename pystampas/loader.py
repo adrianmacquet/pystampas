@@ -13,9 +13,8 @@ import os
 import h5py
 import time
 
-from gwpy.spectrogram import Spectrogram
 from pystampas import psd
-from pystampas.preproc import notch_frequency_segment
+from pystampas.preproc import notch_frequency_segment, FTmap
 
 def load_preproc(det, start, stop, params, idx):
     """Loads preproc files.
@@ -47,7 +46,7 @@ def load_preproc(det, start, stop, params, idx):
         print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
 
     n_res = len(params['DELTA_T'])
-    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+    ft_maps = np.zeros(n_res, dtype=FTmap)
 
     # Load ft-map for each resolution
     for i in range(n_res):
@@ -107,26 +106,8 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
 
 def read_spectrogram(fname):
 
-    lock_file = fname[:-2] + 'lock'
-    i = 0
-    ftmap = None
-    while 1:
-        if not os.path.exists(lock_file):
-            open(lock_file, 'w')
-            ftmap = Spectrogram.read(fname, path='ABSOLUTE')
-            try:
-                os.remove(lock_file)
-            except:
-                pass
+    ftmap = FTmap.load(fname)
 
-                
-            #print(os.path.exists(lock_file))
-            return ftmap
-            break
-        else:
-            print('File ' + fname + 'already open' + str(i))
-            i = i + 1
-            time.sleep(1.0)
     return ftmap
 
 def load_preproc_go(det, start, stop, params):

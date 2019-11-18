@@ -85,8 +85,7 @@ def check_inj_params(p):
 
     return True
 
-
-
+import numpy as np
 
 
 

@@ -11,10 +11,35 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
+import h5py
 from scipy.ndimage import median_filter, convolve1d
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.timedata import get_tsd
+
+
+class FTmap(Spectrogram):
+
+    def __init__(self, data, unit=None, t0=None, dt=None, f0=None, df=None,
+                times=None, frequencies=None,
+                name=None, channel=None, **kwargs):
+        super().__new__(Spectrogram, data, unit=None, t0=None, dt=None, f0=None, df=None,
+                times=None, frequencies=None,
+                name=None, channel=None, **kwargs)
+
+    def save(self, filename):
+        with h5py.File(filename, mode='w', swmr=True) as f:
+            dset = f.create_dataset('ftmap', data=self.value)
+            dset.attrs['t0'] = self.t0.value
+            dset.attrs['dt'] = self.dt.value
+            dset.attrs['f0'] = self.f0.value
+            dset.attrs['df'] = self.df.value
+    @classmethod
+    def load(cls, filename):
+        with h5py.File(filename, mode='r', swmr=True) as f:
+            metadata = f['ftmap'].attrs
+            result = FTmap(f['ftmap'][:], t0=metadata['t0'], dt=metadata['dt'], f0=metadata['f0'], df=metadata['df'])
+        return result
 
 # Main function
 def preproc_for_one_window(det, start, stop, params, inj_params=None):
@@ -28,7 +53,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
     injection_params : injection parameters (optionnal)
     Returns
     ----------
-    ft_maps : array of gwpy Spectrogram representing ft-maps for each resolution
+    ft_maps : array of FTmap representing ft-maps for each resolution
     """
 
     print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
@@ -43,7 +68,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
     tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params)
 
     # Build and save ft-maps
-    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+    ft_maps = np.zeros(n_res, dtype=FTmap)
     with ProcessPoolExecutor() as executor:
         res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
 
@@ -54,7 +79,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
-                ft_maps[i].write(fname, path='ABSOLUTE')
+                ft_maps[i].save(fname, path='ABSOLUTE')
 
     return ft_maps
 
@@ -71,6 +96,10 @@ def build_ftmap(tsd, start, stop, dt, df, p):
         ft-map time and frequency resolutions
     p : 'dict'
         parameters dictionary
+    Returns
+    -------
+    fftgram : 'FTmap'
+        ft-map
     """
 
     # Compute spectrogram (FFT)
@@ -91,7 +120,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
 def compute_fftgram(tsd, dt, df, params):
 
-    ft_map = tsd.fftgram(dt, overlap=dt/2)
+    ft_map = FTmap(tsd.fftgram(dt, overlap=dt/2))
     ft_map[:] = np.abs(np.real(ft_map)) + np.abs(np.imag(ft_map)) * 1j
 
     return ft_map
