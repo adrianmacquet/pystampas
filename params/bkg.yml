@@ -3,7 +3,7 @@ MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
 
 ## ::: PREPROC DATA ::: ##
-PREPROC_DIR : /home/adrian.macquet/dev/tuning_1day/preproc # path to preproc files
+PREPROC_DIR : preproc # path to preproc files
 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
@@ -25,10 +25,10 @@ BURSTEGARD :
 SAVE_CLUSTER : true    # save clusters on the disk
  
 ## ::: STAGE 2  ::: ##
-
+START_LAG : 1
 N_LAG         : 10      # Number of big lags to perform
 MINILAG_DT    : 16      # Time-shift between minilags 
-N_CLUSTER_JOB : 200     # Number of det1 windows per job - Only clusters are loaded
+N_CLUSTER_JOB : 5     # Number of det1 windows per job - Only clusters are loaded
 N_LAG_JOB     : 2       # Number of det2 windows per job - Keep low for memory issues
 
 CLUSTER_DIR : stage1/raw  # Path to stage 1 results

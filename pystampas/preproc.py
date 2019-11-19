@@ -79,7 +79,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
-                ft_maps[i].save(fname, path='ABSOLUTE')
+                ft_maps[i].save(fname)
 
     return ft_maps
 
@@ -209,7 +209,7 @@ def concatenate_ftmaps(ft_maps):
 
     final_data = np.max(data_cube, axis=0)
 
-    ft_map = Spectrogram(final_data, t0=start, dt=d_t, f0=fmin, df=d_f)
+    ft_map = FTmap(final_data, t0=start, dt=d_t, f0=fmin, df=d_f)
 
     return ft_map
 
