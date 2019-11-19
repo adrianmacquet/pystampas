@@ -16,7 +16,7 @@ from scipy.ndimage import median_filter, convolve1d
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.timedata import get_tsd
-
+from pystampas.supermap.concatenate import merge_ftmaps
 
 class FTmap(Spectrogram):
 
@@ -29,6 +29,8 @@ class FTmap(Spectrogram):
 
     def save(self, filename):
         with h5py.File(filename, mode='w', swmr=True) as f:
+            f.swmr_mode=True
+            print(f.swmr_mode)
             dset = f.create_dataset('ftmap', data=self.value)
             dset.attrs['t0'] = self.t0.value
             dset.attrs['dt'] = self.dt.value
@@ -36,7 +38,8 @@ class FTmap(Spectrogram):
             dset.attrs['df'] = self.df.value
     @classmethod
     def load(cls, filename):
-        with h5py.File(filename, mode='r', swmr=True) as f:
+        with h5py.File(filename, mode='r', swmr=True) as f:#
+            print(f.swmr_mode)
             metadata = f['ftmap'].attrs
             result = FTmap(f['ftmap'][:], t0=metadata['t0'], dt=metadata['dt'], f0=metadata['f0'], df=metadata['df'])
         return result
@@ -168,6 +171,21 @@ def run_meanfilt(data, window, dt):
 
 # Multi-resolution related functions
 
+def build_supermap(ftmaps):
+
+    if len(ftmaps) == 1:
+        return ftmaps[0]
+
+    res = ftmaps[0].value
+    dt = min([ftmap.dt.value for ftmap in ftmaps])
+    df = min([ftmap.df.value for ftmap in ftmaps])
+
+    for i in range(1, len(ftmaps)):
+        res = merge_ftmaps(res, ftmaps[i])
+
+    supermap = FTmap(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
+    return supermap
+
 def crop_frequencies_multi(ftmaps, fmin, fmax):
 
     true_fmin = min(int(fmin/ftmap.df.value)* ftmap.df.value for ftmap in ftmaps) + ftmaps[0].f0.value
@@ -178,7 +196,10 @@ def crop_frequencies_multi(ftmaps, fmin, fmax):
         crop_ftmaps[i] = ftmaps[i].crop_frequencies(true_fmin, true_fmax)
     return crop_ftmaps
 
-def concatenate_ftmaps(ft_maps):
+
+
+
+def concatenate_ftmaps2(ft_maps):
     """Concatenates ft-maps of different resolution into a single ft-map.
     For each time and frequency bin the value is the one of the pixel with highest SNR.
     Parameters
@@ -238,82 +259,6 @@ def notch_frequency_segment(specgram, freqs, fill_value=0.0+0j):
 
     specgram[:, i_notch] = fill_value
 
-def catmap(ftmaps):
-
-
-    start = ftmaps[0].xspan[0]
-    stop = ftmaps[0].xspan[1]
-    fmin = ftmaps[0].yspan[0]
-    fmax = ftmaps[0].yspan[1]
-    dt = min(list(f.dt.value for f in ftmaps))
-    df = min(list(f.df.value for f in ftmaps))
-
-    nt = int((stop - start) / dt)
-    nf = int((fmax - fmin) / df)
-
-    final_data = np.zeros((nt, nf), dtype=complex)
-
-    for i in range(len(ftmaps)):
-        print(i)
-        data = ftmaps[i].value
-        for i_t, t in enumerate(ftmaps[i].times.value):
-            i_t0 = int ((t - start) / dt)
-            i_t1 = i_t0 + int(ftmaps[i].dt.value / dt)
-
-            for i_f, f in enumerate(ftmaps[i].frequencies.value):
-                i_f0 = int ((f - fmin) / df)
-                i_f1 = i_f0 + int(ftmaps[i].df.value / df)
-
-                for j in range(i_t0, i_t1):
-                    for k in range(i_f0, i_f1):
-                        if np.abs(final_data[j,k]) < np.abs(data[i_t, i_f]):
-                            final_data[j,k] = data[i_t, i_f]
-
-    ftmap = Spectrogram(final_data, t0=start, dt=dt, fmin=fmin, df=df)
-
-    return ftmap
-
-#SAVE
-#def preproc_for_one_window(det, start, stop, params, inj_params=None):
-#    """Builds and saves ft-maps for one window and several resolutions.
-#    Parameters
-#    ----------
-#    det : detector ['H1', 'L1', 'V1']
-#    start : start time
-#    stop : end time
-#    params : preproc parameters
-#    injection_params : injection parameters (optionnal)
-#    Returns
-#    ----------
-#    ft_maps : array of gwpy Spectrogram representing ft-maps for each resolution
-#    """
-#
-#    print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
-#
-#    dt = params['DELTA_T']
-#    df = params['DELTA_F']
-#    buffer = params['TIME_BUFFER'] * np.max(dt)
-#    n_res = len(dt)
-#    params['DET'] = det
-#
-#    # Get time-domain data
-#    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params)
-#
-#    # Build and save ft-maps
-#    ft_maps = np.zeros(n_res, dtype=Spectrogram)
-#
-#    for i in range(n_res):
-#        print('Building ft-map with resolution ' + str(dt[i]) + 's / ' + str(df[i]) + ' Hz...')
-#        ft_maps[i] = build_ftmap(tsd, start, stop, dt[i], df[i], params)
-#
-#        if params['SAVE_PREPROC']:
-#            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
-#            os.makedirs(folder, exist_ok=True)
-#            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
-#            if not os.path.exists(fname):
-#                ft_maps[i].write(fname, path='ABSOLUTE')
-#
-#    return ft_maps
 
 
 
