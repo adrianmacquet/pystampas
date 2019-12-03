@@ -9,7 +9,7 @@ Created on Tue Jun  4 13:28:44 2019
 import hickle
 import numpy as np
 
-from gwpy.spectrogram import Spectrogram
+from pystampas.preproc import FTmap
 
 class Cluster:
     """Represents a (single-ifo) cluster.
@@ -39,8 +39,8 @@ class Cluster:
         n_t = int((self.stop - self.start) / self.dt)
         n_f = int((self.fmax - self.fmin) / self.df)
 
-        data = np.zeros((n_t, n_f))
-        ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df, dtype=np.complex)
+        data = np.zeros((n_t, n_f), dtype=complex)
+        ft_map = FTmap(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
         times = np.arange(self.start, self.stop, self.dt)
         freqs = np.arange(self.fmin, self.fmax, self.df)
         seeds = self.seeds

@@ -25,6 +25,7 @@ class FTmap(Spectrogram):
                 name=None, channel=None, **kwargs):
         super().__new__(Spectrogram, data, unit=None, t0=None, dt=None, f0=None, df=None,
                 times=None, frequencies=None,
+# Main function
                 name=None, channel=None, **kwargs)
 
     def save(self, filename):
@@ -36,6 +37,17 @@ class FTmap(Spectrogram):
             dset.attrs['dt'] = self.dt.value
             dset.attrs['f0'] = self.f0.value
             dset.attrs['df'] = self.df.value
+
+    def save_npz(self, filename):
+        np.savez(filename, data=self.value, times=self.times.value, frequencies=self.frequencies.value)
+
+    @classmethod
+    def load_npz(cls, filename):
+        npzFile = np.load(filename)
+
+        res = FTmap(npzFile['data'], times=npzFile['times'], frequencies=npzFile['frequencies'])
+        return res
+
     @classmethod
     def load(cls, filename):
         with h5py.File(filename, mode='r', swmr=True) as f:#
@@ -44,7 +56,6 @@ class FTmap(Spectrogram):
             result = FTmap(f['ftmap'][:], t0=metadata['t0'], dt=metadata['dt'], f0=metadata['f0'], df=metadata['df'])
         return result
 
-# Main function
 def preproc_for_one_window(det, start, stop, params, inj_params=None):
     """Builds and saves ft-maps for one window and several resolutions.
     Parameters
@@ -80,9 +91,9 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
-            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop)
             if not os.path.exists(fname):
-                ft_maps[i].save(fname)
+                ft_maps[i].save_npz(fname)
 
     return ft_maps
 

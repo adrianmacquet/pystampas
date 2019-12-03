@@ -16,7 +16,7 @@ import glob
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment
+from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment, FTmap
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
@@ -256,11 +256,12 @@ def job_stage1(det, start_win, stop_win, jobId):
                 np.save(npy_fname, data)
             print("clusters saved")
 
-            # Seeds in a hdf5 file
+            # Seeds in a npz file
             for j, cl in enumerate(clusters):
-                fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
+                fname = win_folder + '/cluster_' + str(i) + '_' + str(j)
                 if not os.path.exists(fname):
-                    cl.save(fname)
+                    clustermap = cl.reconstruct_ftmap
+                    clustermap.save(fname)
         del ftmaps, clusters
         gc.collect()
 
@@ -322,12 +323,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
-                cluster = Cluster.load(f)
-                if cluster.fmin < 50 or cluster.duration == 512:
-                    continue
-                print('reconstruct_ftmap')
-                print(cluster.stop - cluster.start, cluster.fmin, cluster.fmax)
-                ftmap1 = cluster.reconstruct_ftmap()
+                ftmap1 = FTmap.load(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None

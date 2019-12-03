@@ -63,4 +63,3 @@ cpdef complex[:,::1] merge_ftmaps(complex[:,::1] ftmap1, complex[:,::1] ftmap2):
 
 
 
-

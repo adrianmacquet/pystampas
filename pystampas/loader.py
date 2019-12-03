@@ -106,7 +106,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
 
 def read_spectrogram(fname):
 
-    ftmap = FTmap.load(fname)
+    ftmap = FTmap.load_npz(fname)
 
     return ftmap
 
