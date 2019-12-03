@@ -8,11 +8,11 @@ DO_MC     : true    # true for simulated data
 PSD_FILES :         # psd files used to generate simulated data   
   H1 : /home/adrian.macquet/pystampas/psd/O2_H1.dat
   L1 : /home/adrian.macquet/pystampas/psd/O2_L1.dat
-CALIBRATION : C01   
+CALIBRATION : C00   
 
 #- PARAMETERS SPACE -#
 FMAX    : 2020.0    
-FMIN    :   0.0 
+FMIN    :   10.0 
 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
@@ -22,17 +22,13 @@ DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)
 FREQUENCY_BUFFER : 20 # [Hz]  
 
-DO_HP    : false # High-pass filter
-HP_FREQ  : 22.0
-HP_ORDER : 6
-
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
 
 MMEDIAN:
   WINDOW : 20 # [Hz]
 
 MEAN:
-  SEGMENT_SIZE : 8.0 # [s]
+  SEGMENT_SIZE : 4 # [pixel]
          
 #- SAVING DATA -#
 SAVE_PREPROC   : true    

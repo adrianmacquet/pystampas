@@ -16,7 +16,7 @@ import glob
 import numpy as np
 
 from pystampas.cluster import Cluster
-from pystampas.preproc import preproc_for_one_window, concatenate_ftmaps, notch_frequency_segment, FTmap
+from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, FTmap, build_supermap
 from pystampas.loader import load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
@@ -157,7 +157,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
             # STAGE 2 (for both order in ifo pair)
             if len(clusters1) > 0:
-                supermap = concatenate_ftmaps(ftmaps2)
+                supermap = build_supermap(ftmaps2)
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, det1, det2, p)
@@ -167,7 +167,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 gc.collect()
 
             if len(clusters2) > 0:
-                supermap = concatenate_ftmaps(ftmaps1)
+                supermap = build_supermap(ftmaps1)
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, det2, det1, p)
@@ -318,7 +318,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
-            ftmap2 = concatenate_ftmaps(ftmaps2)
+            ftmap2 = build_supermap(ftmaps2)
             ftmap2.t0 = win1[0]
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)

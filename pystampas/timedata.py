@@ -43,8 +43,8 @@ def get_tsd(det, start, stop, params, inj_params=None):
         tsd = get_real_data(det, start, stop, params)
 
     # Do HP filter
-    if params['DO_HP'] == True:
-        tsd = tsd.highpass(params['HP_FREQ'])
+    #if params['DO_HP'] == True:
+        #tsd = tsd.highpass(params['HP_FREQ'])
 
     # Do injection
     if params.get('DO_INJ', False) == True:
