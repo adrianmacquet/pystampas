@@ -78,7 +78,7 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
 
         #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
-    files= sorted(glob.glob(folder + '/PREPROC*.h5'))
+    files= sorted(glob.glob(folder + '/PREPROC*'))
 
     for f in files:
         t_1, t_2 = re.findall('[0-9]{10}', f)
@@ -97,7 +97,8 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
         print('Loading ft-map from file ' + f + '...')
         ftmap = read_spectrogram(f)
         #ftmap = Spectrogram.read(f, path='ABSOLUTE')
-        ft_map = ft_map.append(ftmap)
+        
+        ft_map = ft_map.append(ftmap, inplace=False)
 
     ft_map = ft_map.crop(start=start, end=stop)
 
@@ -106,9 +107,9 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
 
 def read_spectrogram(fname):
 
-    ftmap = FTmap.load_npz(fname)
+    res = FTmap.load_npz(fname)
 
-    return ftmap
+    return res
 
 def load_preproc_go(det, start, stop, params):
 

@@ -260,8 +260,8 @@ def job_stage1(det, start_win, stop_win, jobId):
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j)
                 if not os.path.exists(fname):
-                    clustermap = cl.reconstruct_ftmap
-                    clustermap.save(fname)
+                    clustermap = cl.reconstruct_ftmap()
+                    clustermap.save_npz(fname)
         del ftmaps, clusters
         gc.collect()
 
@@ -323,7 +323,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
-                ftmap1 = FTmap.load(f)
+                ftmap1 = FTmap.load_npz(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None

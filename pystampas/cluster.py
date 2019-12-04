@@ -53,7 +53,8 @@ class Cluster:
                 if len(value) == 0:
                     ft_map[i,j] = 0
                 else:
-                    ft_map[i,j] = np.max(value)
+                    good_index = np.argmax(np.abs(value))
+                    ft_map[i,j] = value[good_index]
 
         return ft_map
 
