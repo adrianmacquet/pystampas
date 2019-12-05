@@ -6,15 +6,17 @@ Created on Fri May 10 10:34:24 2019
 @author: amacquet
 """
 
-import numpy as np
+import sys
 import glob
 import re
 import os
 import h5py
-import time
+
+import numpy as np
+from gwpy.spectrogram import Spectrogram
 
 from pystampas import psd
-from pystampas.preproc import notch_frequency_segment, FTmap
+from pystampas.preproc import notch_frequency_segment
 
 def load_preproc(det, start, stop, params, idx):
     """Loads preproc files.
@@ -46,11 +48,14 @@ def load_preproc(det, start, stop, params, idx):
         print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
 
     n_res = len(params['DELTA_T'])
-    ft_maps = np.zeros(n_res, dtype=FTmap)
+    ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
     # Load ft-map for each resolution
     for i in range(n_res):
-        ft_maps[i] = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+        ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+        if ftmap == -1:
+            return -1
+        ft_maps[i] = ftmap
 
     # Notch freauencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
@@ -92,12 +97,17 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
         print('Error : could not find files')
 
     ft_map = read_spectrogram(good_files[0])
+    if ft_map == -1:
+        return -1
+
     print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = read_spectrogram(f)
-        #ftmap = Spectrogram.read(f, path='ABSOLUTE')
-        
+        if ftmap == -1:
+            return -1
+
+
         ft_map = ft_map.append(ftmap, inplace=False)
 
     ft_map = ft_map.crop(start=start, end=stop)
@@ -107,8 +117,12 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
 
 def read_spectrogram(fname):
 
-    res = FTmap.load_npz(fname)
-
+    try:
+        res = Spectrogram.read(fname)
+    except Exception as error:
+        print(error + '\n' + fname, file=sys.stderr)
+        print('Error : impossible to read Spectrogram file ' + fname + '.')
+        return -1
     return res
 
 def load_preproc_go(det, start, stop, params):
