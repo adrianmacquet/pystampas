@@ -54,7 +54,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
-            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop)
+            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
                 ft_maps[i].write(fname)
 
@@ -89,8 +89,8 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
     # Crop buffers
     ftmap = fftgram.crop(start=start, end=stop)
-    ftmap = fftgram.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
-
+    ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
+    ftmap.name = 'pystampas ft-map'
     return ftmap
 
 def compute_fftgram(tsd, dt, df, params):

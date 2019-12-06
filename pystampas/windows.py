@@ -123,7 +123,7 @@ def intersect_segments(seg1, seg2):
     t_stop = start
 
     while(t_stop < stop):
-        print(i1, i2)
+        #print(i1, i2)
         t_start = max(seg1[i1,0], seg2[i2,0])
         t_stop = min(seg1[i1,1], seg2[i2,1])
 

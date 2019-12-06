@@ -164,6 +164,7 @@ def dag_stage1(det1, det2):
     np.savetxt(win_file, wins)
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + det1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + '.txt')
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + det1 + '.txt') 
     N_win = len(wins)
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')

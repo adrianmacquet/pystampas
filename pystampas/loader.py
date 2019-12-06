@@ -10,6 +10,7 @@ import sys
 import glob
 import re
 import os
+import time
 import h5py
 
 import numpy as np
@@ -53,8 +54,6 @@ def load_preproc(det, start, stop, params, idx):
     # Load ft-map for each resolution
     for i in range(n_res):
         ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
-        if ftmap == -1:
-            return -1
         ft_maps[i] = ftmap
 
     # Notch freauencies if requested
@@ -97,15 +96,13 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
         print('Error : could not find files')
 
     ft_map = read_spectrogram(good_files[0])
-    if ft_map == -1:
-        return -1
+    
 
     print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = read_spectrogram(f)
-        if ftmap == -1:
-            return -1
+        
 
 
         ft_map = ft_map.append(ftmap, inplace=False)
@@ -122,7 +119,18 @@ def read_spectrogram(fname):
     except Exception as error:
         print(error + '\n' + fname, file=sys.stderr)
         print('Error : impossible to read Spectrogram file ' + fname + '.')
-        return -1
+        sys.exit(1)
+    return res
+
+def read_spectrogram2(fname, idx):
+
+    temp_fname = fname[:-3] + '_' + str(idx) + '.h5'
+    os.popen('cp ' + fname + ' ' + temp_fname)
+    while not os.path.exists(temp_fname):
+        time.sleep(0.1)
+    print(temp_fname)
+    res = Spectrogram.read(temp_fname)
+    os.remove(temp_fname)
     return res
 
 def load_preproc_go(det, start, stop, params):
