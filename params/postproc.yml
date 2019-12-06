@@ -1,1 +1,13 @@
+
+
+WEB_FOLDER : '/home/adrian.macquet/dev/pystampas/tuning'
+
+CUTS :
+  RVETO : False
+  TR_VETO : False
+  SNR_FRAC :
+
+
+THRESHOLDS : [0.1,3.5, 4.0]
+
 VETOS : [noCut]

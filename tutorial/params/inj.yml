@@ -1,0 +1,77 @@
+## ::: DAG PARAMETERS ::: ##
+JOB_SIZE : 10  # Number of injections per job
+MAP_DUR  : 512.0 # Window duration
+OVERLAP  : 256.0 # Overlap between windows
+
+## ::: PREPROC PARAMETERS ::: ##
+SAMPLE_RATE : 4096.0
+
+## ::: PARAMETERS SPACE ::: ##
+FMAX    :   2020.0
+FMIN    :   10.0 
+DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
+DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+
+TIME_BUFFER      : 4.0  # [s]
+FREQUENCY_BUFFER : 20
+OVERLAP_SEGMENTS : true  # Overlap time segments when computing FFT
+
+## ::: MC ::: ##
+DO_MC   : true       # Use MC data or real data
+PSD_FILES :
+  H1 : /home/adrian.macquet/pystampas/psd/O2_H1.dat
+  L1 : /home/adrian.macquet/pystampas/psd/O2_L1.dat
+
+## ::: HIGH PASS FILTER ::: ## 
+DO_HP    : false
+HP_FREQ  : 22.0
+HP_ORDER : 6
+
+## ::: PSD ESTIMATION ::: ##
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null
+
+MMEDIAN:
+  WINDOW : 20 # [Hz]
+                
+SAVE_PREPROC   : false    
+PREPROC_DIR    : preproc 
+
+## ::: STAGE 1 PARAMETERS ::: ##
+DO_FREQUENCY_NOTCH : false
+FREQ_NOTCH_FILES: 
+  H1 : params/freqs_H1.txt
+  L1 : params/freqs_L1.txt  
+
+CLUSTERING_ALGORITHM : burstegard
+
+BURSTEGARD :
+  MIN_PIXEL : 80
+  RADIUS : 2
+  THR : 2.0
+
+SAVE_CLUSTER : false    # save incoherent clusters on the disk
+CLUSTERS_DIR : stage1  
+
+## ::: STAGE 2 PARAMETERS::: ##
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+
+DO_OFFSET : true
+
+SAVE_TRIGGER          : true    # Save basic caracteristics of triggers (sufficient to compute FAR and efficiency)
+TRIGGER_DIR           : inj 
+
+## ::: INJECTION PARAMETERS ::: ##
+DO_INJ : true
+INJ:
+  TIMES  : random
+  N_INJ  : 50     # Number of injections per alpha factor and waveform
+  RA     : random    # random or a number 
+  DEC    : random    # random or a number
+  IOTA   : random    # random or a number 
+  PSI    : random    # random or a number
+  MAX_DURATION : 100
+
+

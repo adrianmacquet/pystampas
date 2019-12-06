@@ -38,7 +38,9 @@ PREPROC_DIR    : preproc
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 DO_FREQUENCY_NOTCH : false
-FREQ_NOTCH_FILES  : [ params/freqs_H1.txt, params/freqs_L1.txt ] 
+FREQ_NOTCH_FILES: 
+  H1 : params/freqs_H1.txt
+  L1 : params/freqs_L1.txt  
 
 CLUSTERING_ALGORITHM : burstegard
 
@@ -63,16 +65,13 @@ TRIGGER_DIR           : inj
 
 ## ::: INJECTION PARAMETERS ::: ##
 DO_INJ : true
-WVF_FOLDER: /home/adrian.macquet/psStampas/waveforms
 INJ:
-  WVF  : [adiA]
-  ALPHAS : [0.001     , 0.00163789, 0.0026827 , 0.00439397, 0.00719686, 0.01178769, 0.01930698, 0.03162278, 0.05179475, 0.08483429, 0.13894955, 0.22758459, 0.37275937, 0.61054023, 1. ]
   TIMES  : random
   N_INJ  : 50     # Number of injections per alpha factor and waveform
   RA     : random    # random or a number 
   DEC    : random    # random or a number
   IOTA   : random    # random or a number 
   PSI    : random    # random or a number
-  MAX_DURATION : 300
+  MAX_DURATION : 100
 
 

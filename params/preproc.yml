@@ -1,6 +1,6 @@
 #- DAG -#
 MAP_DUR  : 512  # duration of ft-maps
-JOB_SIZE : 20   # number of ft-maps produced per job
+JOB_SIZE : 1   # number of ft-maps produced per job
 
 #- DATA -#
 SAMPLE_RATE : 4096.0 

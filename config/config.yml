@@ -15,6 +15,7 @@ PARAMS_FILES :
   BKG     : bkg.yml
   INJ     : inj.yml
   WVF     : waveforms.yml
+  POSTPROC : postproc.yml
 FREQUENCY_NOTCH :
   H1 : freqs_H1.txt
   L1 : freqs_L1.txt
