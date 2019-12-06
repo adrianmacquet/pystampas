@@ -19,6 +19,17 @@ from gwpy.spectrogram import Spectrogram
 from pystampas import psd
 from pystampas.preproc import notch_frequency_segment
 
+def load_spectrogram(filename):
+
+    try:
+        obj = np.load(filename)
+    except OSError as error:
+        print(error + '\n' + filename, file=sys.stderr)
+        sys.exit(1)
+    ftmap = Spectrogram(obj['data'], times=obj['times'], frequencies=obj['freqs'])
+
+    return ftmap
+
 def load_preproc(det, start, stop, params, idx):
     """Loads preproc files.
     Parameters
@@ -95,14 +106,14 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     if len(good_files) == 0:
         print('Error : could not find files')
 
-    ft_map = read_spectrogram(good_files[0])
-    
+    ft_map = load_spectrogram(good_files[0])
+
 
     print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
-        ftmap = read_spectrogram(f)
-        
+        ftmap = load_spectrogram(f)
+
 
 
         ft_map = ft_map.append(ftmap, inplace=False)
@@ -111,27 +122,6 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
 
     return ft_map
 
-
-def read_spectrogram(fname):
-
-    try:
-        res = Spectrogram.read(fname)
-    except Exception as error:
-        print(error + '\n' + fname, file=sys.stderr)
-        print('Error : impossible to read Spectrogram file ' + fname + '.')
-        sys.exit(1)
-    return res
-
-def read_spectrogram2(fname, idx):
-
-    temp_fname = fname[:-3] + '_' + str(idx) + '.h5'
-    os.popen('cp ' + fname + ' ' + temp_fname)
-    while not os.path.exists(temp_fname):
-        time.sleep(0.1)
-    print(temp_fname)
-    res = Spectrogram.read(temp_fname)
-    os.remove(temp_fname)
-    return res
 
 def load_preproc_go(det, start, stop, params):
 

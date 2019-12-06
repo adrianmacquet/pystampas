@@ -16,8 +16,8 @@ import glob
 import numpy as np
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap
-from pystampas.loader import load_preproc, read_spectrogram2
+from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap, save_spectrogram
+from pystampas.loader import load_preproc, load_spectrogram
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
 from pystampas.params import read_params, read_inj_params
@@ -271,8 +271,7 @@ def job_stage1(det, start_win, stop_win, jobId):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
                     clustermap = cl.reconstruct_ftmap()
-                    clustermap.name = 'pystampas cluster'
-                    clustermap.write(fname)
+                    save_spectrogram(clustermap, fname)
         del ftmaps, clusters
         gc.collect()
 
@@ -333,7 +332,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
-                ftmap1 = read_spectrogram2(f, jobId)
+                ftmap1 = load_spectrogram(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None

@@ -7,16 +7,28 @@ Created on Mon Apr  8 10:39:58 2019
 
 
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
-import h5py
 from scipy.ndimage import median_filter, convolve1d
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.timedata import get_tsd
 from pystampas.supermap.concatenate import merge_ftmaps
+
+def save_spectrogram(ftmap, filename):
+
+    data = ftmap[:].value
+    times = ftmap.times.value
+    freqs = ftmap.frequencies.value
+
+    try:
+        np.savez(filename, data=data, times=times, freqs=freqs)
+    except OSError as error:
+        print(error + '\n' + filename, file=sys.stderr)
+        sys.exit(1)
 
 
 def preproc_for_one_window(det, start, stop, params, inj_params=None):
@@ -56,8 +68,8 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(fname):
-                ft_maps[i].write(fname)
-
+                #ft_maps[i].write(fname)
+                save_spectrogram(ft_maps[i], fname)
     return ft_maps
 
 
@@ -90,7 +102,6 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     # Crop buffers
     ftmap = fftgram.crop(start=start, end=stop)
     ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
-    ftmap.name = 'pystampas ft-map'
     return ftmap
 
 def compute_fftgram(tsd, dt, df, params):
