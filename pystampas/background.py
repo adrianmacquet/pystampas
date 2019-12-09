@@ -8,40 +8,61 @@ Created on Wed Jul 10 10:57:21 2019
 
 import os
 
+import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('seaborn')
 
-from pystampas.params import read_params
 
 def background_estimation(search_dir):
 
-    params = read_params('postproc')
 
-    # Post-processing output will be put in the report/bkg-stage2 subfolder
-    results_dir = search_dir +'/report/bkg-stage2'
+    # Copy params files into the report folder
+    results_dir = search_dir +'/report/background'
     os.makedirs(results_dir, exist_ok=True)
     os.popen('cp ' + search_dir + '/params/bkg.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/params/postproc.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/analysis.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/meta.yml '  + results_dir)
 
-    # Read triggers for all kind of vetos
-    for veto in params['VETOS']:
-        fname_triggers = search_dir + '/stage2/results/triggers_' + veto + '.npy'
-        triggers = np.load(fname_triggers)
-        print(len(triggers))
-        # Compute and plot false alarm rate
-        b, f = compute_far(triggers['p_lambda'], 1)
-        fname = results_dir + '/far_' + veto + '_plambda.png'
-        plot_far(b, f, fname)
+    # Read trigger file and lifetime
+    fname_triggers = search_dir + '/stage2/results/triggers_H1L1.npy'
+    triggers = np.load(fname_triggers)
 
-        b, f = compute_far(np.sqrt(triggers['snr']), 1)
-        fname = results_dir + '/far_' + veto + '_snr.png'
-        plot_far(b, f, fname)
+    with open(search_dir + '/dag/BKG/lifetime_H1L1.txt', 'r') as f:
+        data = f.read().splitlines()
+        physical_time = float(data[0])
+        lifetime = float(data[1])
 
-        # Diagnostic plots
-        diagnostic_plots(triggers, results_dir)
+    loudest = np.max(triggers['p_lambda'])
+    dur = physical_time / 86400
+    print('Physical duration of the analysis : ' + format(dur, '.2f') + ' day(s)')
+    print('Lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' + format(lifetime / 31536000) + ' common year(s)).')
+    print('Loudest trigger has statistic p_lambda of ' + format(loudest, '.2f') + ' and FAR of ' + format(1/lifetime, '.2e') + '.')
+
+
+    # Compute and plot false alarm rate curves
+    b, f = compute_far(triggers['p_lambda'], 1)
+    fname = results_dir + '/far_H1L1_plambda.png'
+    plot_far(b, f, fname)
+
+    b, f = compute_far(np.sqrt(triggers['snr']), 1)
+    fname = results_dir + '/far_H1L1_snr.png'
+    plot_far(b, f, fname)
+
+    # Diagnostic plots
+    diagnostic_plots(triggers, results_dir)
+
+    # Informations
+    duration = triggers['stop'] - triggers['start']
+    info = {'Loudest' : float(loudest),
+            'FAR' : 1 / lifetime,
+            'Mean duration' : float(np.mean(duration)),
+            'Max duration' : float(np.max(duration)),
+            'Min duration' : float(np.min(duration))
+            }
+    with open(results_dir + '/triggers_infos.yml', 'w') as f:
+        yaml.dump(info, f)
 
 def compute_far(statistic, lifetime=None):
     """Computes the false alarm rate curve for a list of triggers and a lifetime"""
@@ -66,8 +87,7 @@ def plot_far(bins, N, fname):
     plt.bar(x,N,width = bar_width,color = 'b')
     plt.yscale('log')
     plt.ylabel(r'False Alarm Rate [$s^{-1}$]')
-    plt.xlabel('Coherent SNR')
-    plt.xlabel(r'$p_{\Lambda}$')
+    plt.xlabel('Detection statistic')
     plt.savefig(fname)
     plt.close()
 
@@ -96,8 +116,8 @@ def diagnostic_plots(triggers, folder):
 
     t = (triggers['start'] + triggers['stop']) / 2
     f = (triggers['fmin'] + triggers['fmax']) / 2
-    duration = triggers['stop'] - triggers['start']
-    df = triggers['fmax'] - triggers['fmin']
+    #duration = triggers['stop'] - triggers['start']
+    #df = triggers['fmax'] - triggers['fmin']
 
     plt.figure()
     plt.scatter(t, f, marker=',')
@@ -107,16 +127,53 @@ def diagnostic_plots(triggers, folder):
     plt.close()
 
     plt.figure()
-    plt.scatter(f, duration, marker=',')
-    plt.ylabel('Duration [s]')
-    plt.xlabel('Mean frequency [Hz]')
-    plt.savefig(folder + '/dur_vs_freq.png')
+    plt.scatter(t, triggers['p_lambda'], marker=',')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel(r'$p_{\Lambda}$')
+    plt.savefig(folder + '/plambda_vs_time.png')
     plt.close()
 
+    plt.figure()
+    plt.scatter(t, triggers['snr'], marker=',')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('SNR')
+    plt.savefig(folder + '/snr_vs_time.png')
+    plt.close()
 
+    plt.figure()
+    plt.hist(triggers['p_lambda'], 500)
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.savefig(folder + '/hist_plambda.png')
+    plt.close()
 
+    plt.figure()
+    plt.hist(triggers['snr'], 500)
+    plt.xlabel('SNR')
+    plt.savefig(folder + '/hist_snr.png')
+    plt.close()
 
+    plt.figure()
+    plt.hist(triggers['ra'], 500)
+    plt.xlabel('Reconstructed RA [Hr]')
+    plt.savefig(folder + '/hist_ra.png')
+    plt.close()
 
+    plt.figure()
+    plt.hist(triggers['ra'], 500)
+    plt.xlabel('Reconstructed DEC [deg.]')
+    plt.savefig(folder + '/hist_dec.png')
+    plt.close()
+
+    _, u = np.unique(triggers['start'], return_index=True)
+    clusters = triggers[u]
+
+    plt.figure()
+    for cl in clusters:
+        plt.plot([cl['start'], cl['stop']], [cl['fmin'], cl['fmax']])
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('frequency [Hz]')
+    plt.title('Original triggers repartition')
+    plt.savefig(folder + '/triggermap.png')
 
 
 

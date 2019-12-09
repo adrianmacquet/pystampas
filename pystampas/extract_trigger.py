@@ -75,7 +75,7 @@ def extract_triggers_inj(inj_dir, params):
         # Perform Vetos if requested
 
         # Save triggers and injs for all kinds of veto
-        fname = inj_dir + '/results/triggers_noCut_' + wvf + '.txt'
+        fname = inj_dir + '/results/triggers_H1L1_' + wvf + '.txt'
         np.savetxt(fname, good_triggers, fmt='%s')
         fname = inj_dir + '/results/injs_noCut_' + wvf + '.txt'
         np.savetxt(fname, injections)
@@ -103,7 +103,7 @@ def extract_triggers_bkg(triggers_dir, det1, det2):
     unique_triggers = all_triggers #remove_doubles(all_triggers)
 
     # Perform vetos if requested
-    fname = triggers_dir + '/results/triggers_noCut'
+    fname = triggers_dir + '/results/triggers_H1L1'
     np.save(fname, unique_triggers)
 
     #return unique_triggers
