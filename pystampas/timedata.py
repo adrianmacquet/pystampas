@@ -106,6 +106,9 @@ def get_real_data(det, start, stop, p):
     run_config = run_config[p['RUN']]
 
     i_det = run_config['DET'].index(det)
+    calib = p['DET']['CALIBRATION']
+    frames_type = run_config[calib]['FRAMES_TYPE'][i_det]
+
     frames_type = run_config[p['CALIBRATION']]['FRAMES_TYPE'][i_det]
     channel = run_config[p['CALIBRATION']]['CHANNELS'][i_det]
 
@@ -136,7 +139,7 @@ def get_simulated_data(det, start, stop, p):
     """
     T = stop - start
     fs = p['SAMPLE_RATE']
-    psd_file = p['PSD_FILES'][det]
+    psd_file = os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][det]
     psd = np.loadtxt(psd_file)
 
     h_t = generate_gaussian_noise(psd, T, fs)

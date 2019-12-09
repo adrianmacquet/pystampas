@@ -42,7 +42,7 @@ def new_injection(det, p):
     print('Setting up an injection at GPS time ' + str(start) + '...')
 
     # Get injection data : h_p, h_x
-    data_file = cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
+    data_file = os.environ.get('STAMPASDIR') + '/' + cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
     try:
         h = np.loadtxt(data_file)
     except OSError:
