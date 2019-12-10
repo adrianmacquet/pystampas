@@ -1,0 +1,18 @@
+FILE: adiA.yml
+XLABEL: distance
+LEGEND: ADI A
+FMIN: 135.0
+FMAX: 166.0
+FS: 4096
+DISTANCE: 1.0
+HRSS: 9.221E-21
+DURATION: 38.78
+TYPE: file
+ENERGY: 0.0213808
+PARAMETERS:
+  M: 5
+  a: 0.3
+  eps: 0.05
+  mdisk: 1.5
+DATA: data/adiA.dat
+

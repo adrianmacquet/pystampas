@@ -1,0 +1,18 @@
+FILE: adiD.yml
+XLABEL: distance
+LEGEND: ADI D
+FMIN: 119.0
+FMAX: 173.0
+FS: 4096
+DISTANCE: 1.0
+HRSS: 8.692E-21
+DURATION: 142.04296875
+TYPE: file
+ENERGY: 0.0170162
+PARAMETERS:
+  M: 3
+  a: 0.7
+  eps: 0.035
+  mdisk: 1.5
+DATA: data/adiD.dat
+

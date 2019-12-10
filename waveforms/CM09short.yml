@@ -1,0 +1,12 @@
+FILE: CM09short.yml
+XLABEL: distance
+LEGEND: CM09short
+FMIN: 79
+FMAX: 251
+FS: 4096
+DISTANCE: 100
+HRSS: 3.5749e-23
+DURATION: 470.39575
+TYPE: file
+DATA: data/CM09short.dat
+

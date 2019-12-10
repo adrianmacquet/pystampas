@@ -1,0 +1,12 @@
+FILE: ISCOchirpA.yml
+XLABEL: distance
+LEGEND: ISCO chirp A
+FMIN: 1049.0
+FMAX: 2048.0
+FS: 4096
+DISTANCE: 100
+HRSS: 3.395e-23
+DURATION: 238.615
+TYPE: file
+DATA: data/ISCOchirpA.dat
+

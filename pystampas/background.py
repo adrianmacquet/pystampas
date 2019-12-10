@@ -42,11 +42,11 @@ def background_estimation(search_dir):
 
 
     # Compute and plot false alarm rate curves
-    b, f = compute_far(triggers['p_lambda'], 1)
+    b, f = compute_far(triggers['p_lambda'], lifetime)
     fname = results_dir + '/far_H1L1_plambda.png'
     plot_far(b, f, fname)
 
-    b, f = compute_far(np.sqrt(triggers['snr']), 1)
+    b, f = compute_far(np.sqrt(triggers['snr']), lifetime)
     fname = results_dir + '/far_H1L1_snr.png'
     plot_far(b, f, fname)
 
@@ -159,7 +159,7 @@ def diagnostic_plots(triggers, folder):
     plt.close()
 
     plt.figure()
-    plt.hist(triggers['ra'], 500)
+    plt.hist(triggers['dec'], 500)
     plt.xlabel('Reconstructed DEC [deg.]')
     plt.savefig(folder + '/hist_dec.png')
     plt.close()

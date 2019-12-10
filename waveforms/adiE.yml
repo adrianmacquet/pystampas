@@ -1,0 +1,18 @@
+FILE: adiE.yml
+XLABEL: distance
+LEGEND: ADI E
+FMIN: 111.0
+FMAX: 260.0
+FS: 4096
+DISTANCE: 1.0
+HRSS: 2.514E-20
+DURATION: 76.2575683594
+TYPE: file
+ENERGY: 0.171069
+PARAMETERS:
+  M: 8
+  a: 0.99
+  eps: 0.065
+  mdisk: 1.5
+DATA: data/adiE.dat
+

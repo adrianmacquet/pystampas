@@ -137,6 +137,7 @@ def plot_efficiency(ax, alphas, eff, errors, title, params):
     distance = distance_0 / np.sqrt(alphas)
 
     ax[0].errorbar(hrss, eff, errors, marker='o')
+    ax[0].vlines(hrss_50,0,1)
     ax[0].minorticks_on()
     ax[0].semilogx()
     ax[0].set_xlim([np.min(hrss), np.max(hrss)])
@@ -158,8 +159,9 @@ def compute_hrss50(hrss, eff, err):
 
     def logistic_curve(x, k , x0):
         return 1 / (1 + np.exp(-k * (x - x0)))
-
-    popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, sigma=err, p0=[10, np.mean(hrss)])
+    print(np.mean(eff))
+    popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+    print(popt)
     hrss_50 = 10**popt[1]
     return hrss_50
 
