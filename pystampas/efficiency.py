@@ -8,7 +8,7 @@ Created on Fri Nov  8 09:26:52 2019
 
 import os
 
-import pandas as pd
+
 import numpy as np
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
@@ -68,7 +68,7 @@ def efficiency_estimation(search_dir):
 
 
         folder = results_dir + '/' + wvf + '/diagnostic'
-        os.makedirs(folder, exists_ok=True)
+        os.makedirs(folder, exist_ok=True)
         generate_diagnostic_plots(triggers, injs, folder, inj_params)
 
 
