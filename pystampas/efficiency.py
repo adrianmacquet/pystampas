@@ -8,6 +8,7 @@ Created on Fri Nov  8 09:26:52 2019
 
 import os
 
+import pandas as pd
 import numpy as np
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
@@ -31,42 +32,50 @@ def efficiency_estimation(search_dir):
     os.popen('cp ' + search_dir + '/analysis.yml '  + results_dir)
     os.popen('cp ' + search_dir + '/meta.yml '  + results_dir)
 
-    for wvf in os.listdir(search_dir + '/inj/raw'):
+    waveforms = os.listdir(search_dir + '/inj/raw')
+
+    for wvf in waveforms:
         os.makedirs(results_dir + '/' + wvf, exist_ok=True)
         inj_params = read_inj_params(wvf)
 
-        # Read triggers and injs for all kinds of vetos (performed in extract_triggers)
-        for veto in params['VETOS']:
-            fname_triggers = search_dir + '/inj/results/triggers_' + veto + '_' + wvf + '.txt'
-            fname_injs = search_dir + '/inj/results/injs_' + veto + '_' + wvf + '.txt'
-            triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
-            injs = np.loadtxt(fname_injs)
+        # Read triggers and injections
+        fname_triggers = search_dir + '/inj/results/triggers_H1L1_' + wvf + '.txt'
+        fname_injs = search_dir + '/inj/results/injs_H1L1_' + wvf + '.txt'
+        triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
+        injs = np.loadtxt(fname_injs)
 
-            # Compute and plot efficiency for different vetos and p_lambda thresholds
-            n_plots = len(params['THRESHOLDS'])
-            fig, ax = plt.subplots(nrows=n_plots, ncols=2, sharey=True)
+        # Compute and plot efficiency for different p_lambda thresholds
+        for i, thr in enumerate(params['THRESHOLDS']):
+            alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
 
-            for i, thr in enumerate(params['THRESHOLDS']):
-                alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
-                title = 'Threshold = ' + str(thr)
-                plot_efficiency(ax[i,:],alphas, efficiency, errors, title, inj_params)
-                data = np.vstack((alphas, efficiency, errors))
-                np.savetxt(results_dir + '/' + wvf + '/eff_' + veto + '_' + str(thr) + '.txt', data)
+            hrss = inj_params['HRSS'] * np.sqrt(alphas)
+            distance = inj_params['DISTANCE'] / np.sqrt(alphas)
 
-            plt.tight_layout()
-            fig.savefig(results_dir + '/' + wvf + '/efficiency_' + veto +'.png')
+            hrss50 = compute_hrss50(hrss, efficiency, errors)
+            temp = (hrss50 / inj_params['HRSS'])
+            dist50  = inj_params['DISTANCE'] / temp
+            plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, results_dir + '/' + wvf + '/efficiency_hrss_' + str(thr) + '.png')
+            plot_efficiency(distance, efficiency, errors, 'distance', dist50, results_dir + '/' + wvf + '/efficiency_dist_' + str(thr) + '.png')
 
-            fname = results_dir + '/' + wvf + '/' + veto
-            generate_diagnostic_plots(triggers, injs, fname, inj_params)
+            data = np.vstack((alphas, efficiency, errors))
+            np.savetxt(results_dir + '/' + wvf + '/eff_' + str(thr) + '.txt', data)
 
-    # Missed / found
+            with open(results_dir + '/' + wvf + '/values50.txt', 'w') as f:
+                f.write(wvf + '\n')
+                f.write(str(thr) + '\n')
+                f.write(str(hrss50) + '\n')
+                f.write(str(dist50) + '\n')
 
-    # Diagnostic plots
+
+        folder = results_dir + '/' + wvf + '/diagnostic'
+        os.makedirs(folder, exists_ok=True)
+        generate_diagnostic_plots(triggers, injs, folder, inj_params)
+
 
 def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     # p_lambda of alpha
-    name = fname + '_plambda_of_alpha.png'
+    name = fname + '/plambda_of_alpha.png'
     plt.figure()
     plt.scatter(injs[:,0], triggers['p_lambda'])
     plt.xscale('log')
@@ -77,7 +86,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # duration of p_lambda
-    name = fname + '_duration_of_plambda.png'
+    name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
     plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.')
@@ -87,7 +96,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
     # fmin, fmax of p_lambda
-    name = fname + '_freq_of_plambda.png'
+    name = fname + '/freq_of_plambda.png'
     true_fmin = inj_params['FMIN']
     true_fmax = inj_params['FMAX']
 
@@ -127,32 +136,25 @@ def compute_efficiency(triggers, injs, threshold=0.1):
     return alphas, efficiency, errors
 
 
-def plot_efficiency(ax, alphas, eff, errors, title, params):
+def plot_efficiency(x, eff, errors, xlabel, x50, title):
 
-    hrss_0 = params['HRSS']
-    hrss = hrss_0*np.sqrt(alphas)
-    hrss_50 = compute_hrss50(hrss, eff, errors)
-    print(hrss_50)
-    distance_0 = params['DISTANCE']
-    distance = distance_0 / np.sqrt(alphas)
+    if xlabel == 'hrss':
+        xtitle = r'hrss [$1 / \sqrt{Hz}$]'
+    elif xlabel == 'distance':
+        xtitle = r'Distance [Mpc]'
 
-    ax[0].errorbar(hrss, eff, errors, marker='o')
-    ax[0].vlines(hrss_50,0,1)
-    ax[0].minorticks_on()
-    ax[0].semilogx()
-    ax[0].set_xlim([np.min(hrss), np.max(hrss)])
-    ax[0].set_ylabel(r'Efficiency')
-    ax[0].set_xlabel(r'hrss [$1 / \sqrt{Hz}$]')
-    ax[0].set_title(title + '_hrss')
+    plt.figure()
 
-    ax[1].errorbar(distance, eff, errors, marker='x')
-    ax[1].legend()
-    ax[1].minorticks_on()
-    ax[1].semilogx()
-    ax[1].set_xlim([np.min(distance), np.max(distance)])
-    ax[1].set_ylabel(r'Efficiency')
-    ax[1].set_xlabel(r'Distance [Mpc]')
-    ax[1].set_title(title + '_distance')
+    plt.errorbar(x, eff, errors, marker='o')
+    plt.vlines(x50, 0, 1, label=xlabel + '@50%')
+    plt.minorticks_on()
+    plt.semilogx()
+    plt.xlim([np.min(x), np.max(x)])
+    plt.ylabel(r'Efficiency')
+    plt.xlabel(xtitle)
+    plt.legend()
+    plt.savefig(title)
+    plt.close()
 
 
 def compute_hrss50(hrss, eff, err):
@@ -166,12 +168,4 @@ def compute_hrss50(hrss, eff, err):
     return hrss_50
 
 
-def notch(ftmap, thr, rho):
-
-    N_sup = np.count_nonzero(ftmap.abs()[:].value>=thr, axis=0)
-    N_tot = ftmap.shape[0]
-    rho_d = N_sup/N_tot
-    do_notch = (rho_d>=thr)
-
-    return rho_d
 

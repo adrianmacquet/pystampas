@@ -46,6 +46,8 @@ def dag_preproc(det):
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     jobId = 1
     dag_file = 'dag/PREPROC/stampy_preproc_' + det + '.dag'
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
     with open(dag_file, 'w') as f:
         wstart = 0
         wstop = -1
@@ -58,6 +60,8 @@ def dag_preproc(det):
             f.write('DET=\"' + str(det) + '\" ')
             f.write('START_WIN=\"' + str(wstart) + '\" ')
             f.write('STOP_WIN=\"' + str(wstop) + '\" ')
+            f.write('scratchPath=\"' + scratchPath + '\" ')
+
             f.write('\n \n')
             jobId = jobId + 1
             wstart = wstop + 1
@@ -81,6 +85,10 @@ def dag_inj(det1, det2):
     os.makedirs('dag/INJ', exist_ok=True)
     os.makedirs('dag/logs/inj', exist_ok=True)
     os.makedirs('inj/raw', exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
+
+
 
     waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
@@ -128,6 +136,7 @@ def dag_inj(det1, det2):
                     f.write('WVF=\"' + wvf + '\" ')
                     f.write('ALPHA=\"' + str(alpha) + '\" ')
                     f.write('ISTART=\"' + str(istart) + '\" ')
+                    f.write('scratchPath=\"' + scratchPath + '\" ')
 
                     f.write('\n \n')
 
@@ -149,6 +158,8 @@ def dag_stage1(det1, det2):
     os.makedirs('stage1/raw', exist_ok=True)
     os.makedirs('stage1/raw/' + det1, exist_ok=True)
     os.makedirs('stage1/raw/' + det2, exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
 
     # Create windows file from segments
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
@@ -164,7 +175,7 @@ def dag_stage1(det1, det2):
     np.savetxt(win_file, wins)
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + det1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + '.txt')
-    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + det1 + '.txt') 
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + det1 + '.txt')
     N_win = len(wins)
 
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
@@ -188,6 +199,7 @@ def dag_stage1(det1, det2):
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                f.write('scratchPath=\"' + scratchPath + '\" ')
 
                 f.write('\n \n')
                 jobId = jobId + 1
@@ -205,6 +217,8 @@ def dag_stage2(det1, det2):
     os.makedirs('dag/logs/stage2', exist_ok=True)
     os.makedirs('stage2/' + det1 + det2, exist_ok=True)
     os.makedirs('stage2/' + det1 + det2 + '/summary', exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
 
     # Read windows file from stage 1
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
@@ -255,6 +269,7 @@ def dag_stage2(det1, det2):
                 f.write('LAG_START=\"' + str(lag_start) + '\" ')
                 f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                f.write('scratchPath=\"' + scratchPath + '\" ')
 
                 f.write('\n \n')
                 jobId = jobId + 1

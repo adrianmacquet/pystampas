@@ -77,7 +77,7 @@ def extract_triggers_inj(inj_dir, params):
         # Save triggers and injs for all kinds of veto
         fname = inj_dir + '/results/triggers_H1L1_' + wvf + '.txt'
         np.savetxt(fname, good_triggers, fmt='%s')
-        fname = inj_dir + '/results/injs_noCut_' + wvf + '.txt'
+        fname = inj_dir + '/results/injs_H1L1_' + wvf + '.txt'
         np.savetxt(fname, injections)
 
 

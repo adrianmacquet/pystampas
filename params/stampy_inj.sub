@@ -1,6 +1,6 @@
 executable = $ENV(STAMPASDIR)/bin/stampas
-output = dag/logs/inj/out.$(cluster)
-error = dag/logs/inj/err.$(cluster)
+output = $(scratchPath)/dag/logs/stage2/out.$(JOB_ID)
+error = $(scratchPath)/dag/logs/stage2/err.$(JOB_ID)
 arguments = $(CMD) $(DET1) $(DET2) $(WVF) $(ALPHA) $(ISTART) 
 requirements = OpSys == "LINUX"
 request_memory = 4086

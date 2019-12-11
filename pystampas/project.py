@@ -84,6 +84,8 @@ def new_project(folder, run, start, stop):
     with open('analysis.yml','w') as f :
         f.write("# Analysis config file\n")
         f.write("# syntax : yaml\n\n")
+        f.write("PROJECT_NAME : {}\n".format(folder))
+
         f.write("RUN : {}\n".format(run))
         f.write("START : {}\n".format(start))
         f.write("STOP : {}\n".format(stop))
