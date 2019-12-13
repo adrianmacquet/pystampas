@@ -96,7 +96,10 @@ def extract_triggers_bkg(triggers_dir, det1, det2):
         files = glob.glob(folder + '/' +w + '/*.npy')
         #print(folder +'/w')
         for f in files:
-            triggers = np.load(f)
+            try:
+                triggers = np.load(f)
+            except ValueError:
+                print(f)
             all_triggers = np.append(all_triggers, triggers)
 
 
