@@ -53,14 +53,15 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
     clusters = np.empty(0)
 
-    x_metric_1 = np.min(list(f.dt.value for f in ft_maps))
-    y_metric = np.min(list(f.df.value for f in ft_maps))
+    x_metric_1 = np.min(list(f.dt.value for f in ft_maps)) # 0.25
+    y_metric = np.min(list(f.df.value for f in ft_maps)) # 0.0625
 
     seeds = select_pixels_above_threshold(ft_maps, thr) # PixelMap
 
     if context == True:
         x_metric = x_metric_1 * 2
         seeds[:,2]*=2
+
     # Select pixels above threshold
 
     for i in range(len(seeds)):

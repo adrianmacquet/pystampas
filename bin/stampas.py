@@ -52,7 +52,7 @@ def parse_command_line():
     group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
                        help="Merge triggers, remove doubles and apply vetos")
 
-    group.add_argument("--efficiency_estimation", nargs=1, metavar=('search dir'), \
+    group.add_argument("--efficiency_estimation", nargs=2, metavar=('injections dir', 'threshold'),\
                        help="Runs post-processing for INJ dag")
 
     group.add_argument("--background_estimation", nargs=1, metavar=('search dir'), \
@@ -148,6 +148,7 @@ if args.extract_triggers:
     extract_triggers(args.extract_triggers[0], args.extract_triggers[1])
 
 if args.efficiency_estimation:
+    thr = float(args.efficiency_estimation[1])
     efficiency_estimation(args.efficiency_estimation[0])
 
 if args.background_estimation:

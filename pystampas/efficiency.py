@@ -19,57 +19,70 @@ from pystampas.jobs import trigger_type
 
 # Post-processing efficiency estimation
 
-def efficiency_estimation(search_dir):
+custom_type = np.dtype([('waveform', str), ('hrss50', float), ('dist50', float)])
 
-    os.chdir(search_dir)
-    params = read_params('postproc')
+def efficiency_estimation(injs_dir, thr):
 
-    # Post-processing output will be put in the report/inj subfolder
-    results_dir = search_dir +'/report/INJ'
+
+    # Post-processing output will be put in the report/injections subfolder
+    results_dir = './report/injections'
     os.makedirs(results_dir, exist_ok=True)
-    os.popen('cp ' + search_dir + '/params/inj.yml '  + results_dir)
-    os.popen('cp ' + search_dir + '/params/postproc.yml '  + results_dir)
-    os.popen('cp ' + search_dir + '/analysis.yml '  + results_dir)
-    os.popen('cp ' + search_dir + '/meta.yml '  + results_dir)
+    os.popen('cp ./params/inj.yml '  + results_dir)
+    os.popen('cp ./analysis.yml '  + results_dir)
+    os.popen('cp ./meta.yml '  + results_dir)
 
-    waveforms = os.listdir(search_dir + '/inj/raw')
+    waveforms = os.listdir(injs_dir + '/raw')
+    hrss_50 = np.zeros(len(waveforms))
+    dist_50 = np.zeros(len(waveforms))
 
-    for wvf in waveforms:
+    summary = np.zeros(0,dtype=custom_type)
+
+    for i, wvf in enumerate(waveforms):
+        print('Waveform : ' + wvf)
         os.makedirs(results_dir + '/' + wvf, exist_ok=True)
         inj_params = read_inj_params(wvf)
 
         # Read triggers and injections
-        fname_triggers = search_dir + '/inj/results/triggers_H1L1_' + wvf + '.txt'
-        fname_injs = search_dir + '/inj/results/injs_H1L1_' + wvf + '.txt'
+        fname_triggers = injs_dir + '/results/triggers_H1L1_' + wvf + '.txt'
+        fname_injs = injs_dir + '/results/injs_H1L1_' + wvf + '.txt'
         triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
         injs = np.loadtxt(fname_injs)
 
-        # Compute and plot efficiency for different p_lambda thresholds
-        for i, thr in enumerate(params['THRESHOLDS']):
-            alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
+        # Compute and plot efficiency
+        alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
 
-            hrss = inj_params['HRSS'] * np.sqrt(alphas)
-            distance = inj_params['DISTANCE'] / np.sqrt(alphas)
+        hrss = inj_params['HRSS'] * np.sqrt(alphas)
+        distance = inj_params['DISTANCE'] / np.sqrt(alphas)
 
-            hrss50 = compute_hrss50(hrss, efficiency, errors)
-            temp = (hrss50 / inj_params['HRSS'])
-            dist50  = inj_params['DISTANCE'] / temp
-            plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, results_dir + '/' + wvf + '/efficiency_hrss_' + str(thr) + '.png')
-            plot_efficiency(distance, efficiency, errors, 'distance', dist50, results_dir + '/' + wvf + '/efficiency_dist_' + str(thr) + '.png')
+        hrss50 = compute_hrss50(hrss, efficiency, errors)
+        temp = (hrss50 / inj_params['HRSS'])
+        dist50  = inj_params['DISTANCE'] / temp
 
-            data = np.vstack((alphas, efficiency, errors))
-            np.savetxt(results_dir + '/' + wvf + '/eff_' + str(thr) + '.txt', data)
+        hrss_50[i] = hrss50
+        dist_50[i] = dist50
 
-            with open(results_dir + '/' + wvf + '/values50.txt', 'w') as f:
-                f.write(wvf + '\n')
-                f.write(str(thr) + '\n')
-                f.write(str(hrss50) + '\n')
-                f.write(str(dist50) + '\n')
+        res = np.array([(wvf, hrss50, dist50)], dtype=custom_type)
+        summary = np.append(summary, res)
 
+        print('hrss @50% : ' + format(hrss50, '.3e'))
+        print('distance @50% : ' + format(dist50, '.3f'))
 
+        plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, results_dir + '/' + wvf + '/efficiency_hrss_' + str(thr) + '.png')
+        plot_efficiency(distance, efficiency, errors, 'distance', dist50, results_dir + '/' + wvf + '/efficiency_dist_' + str(thr) + '.png')
+
+        data = np.vstack((alphas, efficiency, errors))
+        np.savetxt(results_dir + '/' + wvf + '/eff_' + str(thr) + '.txt', data)
+
+        # Generate diagnostic plots
         folder = results_dir + '/' + wvf + '/diagnostic'
         os.makedirs(folder, exist_ok=True)
         generate_diagnostic_plots(triggers, injs, folder, inj_params)
+
+    np.savetxt(results_dir + '/summary.txt', summary, fmt='%s')
+
+    # Generate html pages
+
+    print('Post-processing done.')
 
 
 def generate_diagnostic_plots(triggers, injs, fname, inj_params):

@@ -9,7 +9,6 @@ This module contains the functions that create dag files for PREPROC, STAGE1, BK
 """
 import os
 import sys
-from itertools import permutations
 
 import numpy as np
 
@@ -301,6 +300,7 @@ def dag_stage2(det1, det2):
                 f.write('LAG_START=\"' + str(lag_start) + '\" ')
                 f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                f.write('scratchPath=\"' + scratchPath + '\" ')
 
                 f.write('\n \n')
                 jobId = jobId + 1
