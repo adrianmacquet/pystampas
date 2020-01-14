@@ -90,7 +90,7 @@ stampas --dag_stage1 H1 L1
 ```
 * Submit dag to condor :
 ```
-condor_submit_dag dag/PREPROC/stampy_stage1_H1L1.dag
+condor_submit_dag dag/BKG/stampy_stage1_H1L1.dag
 ```
 
 #### Stage 2
@@ -101,7 +101,7 @@ stampas --dag_stage2 H1 L1
 ```
 * Submit dag to condor :
 ```
-condor_submit_dag dag/PREPROC/stampy_stage2_H1L1.dag
+condor_submit_dag dag/BKG/stampy_stage2_H1L1.dag
 ```
 
 #### Post-processing
