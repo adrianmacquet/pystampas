@@ -2,7 +2,7 @@
 MAP_DUR  : 512  # duration of ft-maps
 JOB_SIZE : 10   # number of ft-maps produced per job
 
-#- TIME SERIES DATA -#
+#- DATA -#
 SAMPLE_RATE : 4096.0 
 DO_MC     : true    # Simulated or real data
 
@@ -11,17 +11,17 @@ CALIBRATION:
   L1 : C00
   V1 : V1Online
 
-#- FT-MAP PARAMETERS -#
+#- FT-MAPS -#
 FMAX    : 2020.0    
 FMIN    :   10.0 
 
 DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
 DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
 
- 
-#- PSD ESTIMATION -#
 TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)
-FREQUENCY_BUFFER : 20 # [Hz]  
+FREQUENCY_BUFFER : 20 # [Hz]    
+
+#- PSD ESTIMATION -#
 
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
 

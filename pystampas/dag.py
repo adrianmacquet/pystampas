@@ -16,6 +16,7 @@ from pystampas.params import read_params, read_yaml
 from pystampas.windows import windows_from_segments, segments_from_windows, intersect_segments
 from pystampas import injections as inj
 
+
 def dag_preproc(det):
     """Generates a preproc dag for a given detector"""
 
@@ -320,6 +321,66 @@ def dag_stage2(det1, det2):
         f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+
+def dag_bkg_onestage(det1, det2):
+    """Generates BKG dag for single stage analysis."""
+
+    # Read parameters
+    p = read_params('bkg-onestage')
+
+    # Create subdirectories
+    os.makedirs('dag/BKG_ONESTAGE', exist_ok=True)
+    os.makedirs('bkg_onestage/raw', exist_ok=True)
+    os.makedirs('bkg_onestage/raw/' + det1 + det2, exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
+    os.makedirs(scratchPath  + '/dag/logs/bkg_onestage', exist_ok=True)
+
+    # Create windows file from segments
+    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
+    segment_file1 = p['PREPROC_DIR'] + '/segments-' + det1 + '.txt'
+    segment_file2 = p['PREPROC_DIR'] + '/segments-' + det2 + '.txt'
+
+    segs1 = np.loadtxt(segment_file1, ndmin=2)
+    segs2 = np.loadtxt(segment_file2, ndmin=2)
+
+    segments = intersect_segments(segs1, segs2)
+
+    wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'], overlap=p['OVERLAP'])
+    np.savetxt(win_file, wins)
+
+    N_win = len(wins)
+
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
+
+    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
+    jobId = 1
+    dag_file = 'dag/BKG_ONESTAGE/pystampas_bkg_onestage_' + det1 + det2 + '.dag'
+    with open(dag_file,'w') as f:
+
+        wstart = 0
+        wstop = -1
+        while wstop < N_win - 1:
+            wstop = min(wstop + p['JOB_SIZE_STAGE1'], N_win - 1)
+
+            f.write('JOB '+ str(jobId) + ' dag/stampy_stage1.sub \n')
+            f.write('RETRY ' + str(jobId) + ' 1 \n')
+            f.write('VARS '+ str(jobId) + ' ')
+            f.write('CMD=\"--job_stage1\" ')
+            f.write('DET1=\"' + det1 + '\" ')
+            f.write('DET2=\"' + det1 + '\" ')
+            f.write('START_WIN=\"' + str(wstart) + '\" ')
+            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
+            f.write('JOB_ID=\"' + str(jobId) + '\" ')
+            f.write('scratchPath=\"' + scratchPath + '\" ')
+
+            f.write('\n \n')
+            jobId = jobId + 1
+            wstart = wstop + 1
+
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+
+
 
 def dag_psd(det):
     """Generates psd dag."""
