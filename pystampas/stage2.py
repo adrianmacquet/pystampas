@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Created on Mon May 20 11:49:36 2019
-
+1;5202;0c
 @author: amacquet
 """
 
@@ -232,8 +232,10 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
 
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
-
+    
     phase = np.outer(Tau , f) #2d array
+    #Q22 = np.dot(Epsilon2, np.exp(phase*0))
+    #Q11 = np.dot(Epsilon1, np.exp(phase*0))
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
     Y = np.real(Q*Y1*np.conj(Y2))
     sigma = np.abs(Q)
@@ -242,11 +244,11 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
         trigger = Spectrogram( Y / sigma, times = ftmap1.times, frequencies = ftmap1.frequencies)
         return trigger
 
-    P1 = np.abs(Y1)**2
-    P2 = np.abs(Y2)**2
+    P1 = np.abs(Y1)**2 
+    P2 = np.abs(Y2)**2 
 
-    En1 = (P1 - Y) / sigma
-    En2 = (P2 - Y) / sigma
+    En1 = (P1 - Y) #/ sigma
+    En2 = (P2 - Y) #/ sigma
     snr = np.sum(Y/sigma)
 
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)

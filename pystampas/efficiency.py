@@ -19,7 +19,7 @@ from pystampas.jobs import trigger_type
 
 # Post-processing efficiency estimation
 
-custom_type = np.dtype([('waveform', str), ('hrss50', float), ('dist50', float)])
+custom_type = np.dtype([('waveform', 'U20'), ('hrss50', float), ('dist50', float)])
 
 def efficiency_estimation(injs_dir, thr):
 
@@ -174,9 +174,13 @@ def compute_hrss50(hrss, eff, err):
 
     def logistic_curve(x, k , x0):
         return 1 / (1 + np.exp(-k * (x - x0)))
-    print(np.mean(eff))
-    popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
-    print(popt)
+    #print(np.mean(eff))
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+    except RuntimeError:
+        print('Fitting for hrss @50% did not converge')
+        popt = (0,0)
+    #print(popt)
     hrss_50 = 10**popt[1]
     return hrss_50
 

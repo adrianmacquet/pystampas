@@ -149,7 +149,7 @@ if args.extract_triggers:
 
 if args.efficiency_estimation:
     thr = float(args.efficiency_estimation[1])
-    efficiency_estimation(args.efficiency_estimation[0])
+    efficiency_estimation(args.efficiency_estimation[0], thr)
 
 if args.background_estimation:
 
