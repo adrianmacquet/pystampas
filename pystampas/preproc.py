@@ -133,6 +133,7 @@ def run_medfilt(data, window, df):
     """Evaluates the PSD by median filtering over the frequency axis."""
     print('Computing PSD - Median filtering')
     win_size = int(window / df)
+    win_size = window
     ones = np.ones(int(win_size/2))
     footprint = np.hstack((ones, 0, ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
