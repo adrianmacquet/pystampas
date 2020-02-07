@@ -42,12 +42,14 @@ def new_injection(det, p):
     print('Setting up an injection at GPS time ' + str(start) + '...')
 
     # Get injection data : h_p, h_x
-    data_file = os.environ.get('STAMPASDIR') + '/' + cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
-    try:
-        h = np.loadtxt(data_file)
-    except OSError:
-        print('Error : cannot read injection file ' + data_file + '.')
-
+    if inj_params['TYPE'] == 'file':
+        data_file = os.environ.get('STAMPASDIR') + '/' + cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
+        try:
+            h = np.loadtxt(data_file)
+        except OSError:
+            print('Error : cannot read injection file ' + data_file + '.')
+    else :
+        h = np.transpose(generate_adhoc_waveform(p['WVF']))
     # Compute h_p and h_x in the equatorial basis
     c_psi = np.cos(2.0 * psi)
     s_psi = np.sin(2.0 * psi)
@@ -69,7 +71,7 @@ def new_injection(det, p):
     print('Mean antenna factor : ' + str(np.mean(0.5 * np.sqrt(f_p**2 + f_x**2))))
     # Compute the strain amplitude expected in the detector
     h_strain = np.sqrt(alpha) * (h_p * f_p + h_x * f_x)
-
+    print(h_strain)
     # DEBUG
     #h_strain = h[:,0]
 
@@ -147,11 +149,20 @@ def generate_injection_parameters(p):
     return inj_params
 
 
+def generate_adhoc_waveform(waveform):
 
+    p = read_inj_params(waveform)
+    f0 = p['F0']
+    fdot = p['FDOT']
+    fddot = p['FDDOT']
+    hrss = p['HRSS']
 
+    t = np.arange(0, p['DURATION'], 1/p['FS'])
+    phi_t = f0*t + (1.0/2.0)*fdot*t**2 + (1.0/6.0)*fddot*t**3
+    h_p = hrss * np.cos(2*np.pi*phi_t)
+    h_x = hrss * np.sin(2*np.pi*phi_t)
 
-
-
+    return np.array([h_p, h_x])
 
 
 

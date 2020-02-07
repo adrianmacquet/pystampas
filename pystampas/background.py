@@ -15,7 +15,11 @@ plt.style.use('seaborn')
 
 
 def background_estimation(search_dir):
-
+    """Post-processing for background analysis.
+    Prerequisites :
+        - background processing is complete
+        - extract_triggers has been run
+    """
 
     # Copy params files into the report folder
     results_dir = search_dir +'/report/background'
@@ -51,17 +55,16 @@ def background_estimation(search_dir):
     plot_far(b, f, fname)
 
     # Diagnostic plots
-    diagnostic_plots(triggers, results_dir)
+    os.makedirs(results_dir + '/diagnostic', exist_ok=True)
+    diagnostic_plots(triggers, results_dir + '/diagnostic')
 
     # Informations
-    duration = triggers['stop'] - triggers['start']
-    info = {'Loudest' : float(loudest),
-            'FAR' : 1 / lifetime,
-            'Mean duration' : float(np.mean(duration)),
-            'Max duration' : float(np.max(duration)),
-            'Min duration' : float(np.min(duration))
+    info = {'PHYSICAL_LIFETIME' : physical_time,
+            'TOTAL_LIFETIME' : lifetime,
+            'LOUDEST' : float(loudest),
+            'FAR' : 1 / lifetime
             }
-    with open(results_dir + '/triggers_infos.yml', 'w') as f:
+    with open(results_dir + '/summary.yml', 'w') as f:
         yaml.dump(info, f)
 
 def compute_far(statistic, lifetime=None):
