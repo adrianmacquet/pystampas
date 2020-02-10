@@ -17,7 +17,8 @@ import numpy as np
 from gwpy.spectrogram import Spectrogram
 
 from pystampas import psd
-from pystampas.preproc import notch_frequency_segment
+from pystampas.preproc import notch_frequency_segment, preproc_for_one_window
+from pystampas.params import read_params
 def load_spectrogram(filename):
 
     try:
@@ -62,10 +63,13 @@ def load_preproc(det, start, stop, params, idx):
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
     # Load ft-map for each resolution
-
-    for i in range(n_res):
-        ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
-        ft_maps[i] = ftmap
+    if params['PREPROC_DIR'] == 'onthefly':
+        preproc_params = read_params('preproc')
+        ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
+    else:
+        for i in range(n_res):
+            ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+            ft_maps[i] = ftmap
 
     # Notch freauencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
