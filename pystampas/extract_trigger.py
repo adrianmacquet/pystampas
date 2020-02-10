@@ -9,7 +9,6 @@ import os
 import warnings
 import glob
 
-import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 

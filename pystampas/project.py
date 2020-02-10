@@ -80,6 +80,19 @@ def new_project(folder, run, start, stop):
 
     print('Condor sub files copied.')
 
+    # Copy post-processing scripts
+    src = os.environ["STAMPASDIR"] + '/postprocessing'
+    dest = '.'
+    os.popen('cp -r ' + src + ' ' + dest)
+
+    src = os.environ["STAMPASDIR"] + '/postproc_bkg.py'
+    dest = '.'
+    os.popen('cp ' + src + ' ' + dest)
+    src = os.environ["STAMPASDIR"] + '/postproc_inj.py'
+    dest = '.'
+    os.popen('cp ' + src + ' ' + dest)
+
+
     # Create ANALYSIS file
     with open('analysis.yml','w') as f :
         f.write("# Analysis config file\n")
