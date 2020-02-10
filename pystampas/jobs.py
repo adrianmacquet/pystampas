@@ -32,14 +32,14 @@ trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1',
 
 def job_preproc(det, wstart, wstop):
     """PREPROC condor job.
-    One preproc job consists in computing and saving a given number of ft-maps from a given detector.
+    One preproc job computes and saves a given number of ft-maps for a given detector.
     Parameters
     ----------
     det : detector name
     wstart : index of the first window to process
     wstop :  index of the last window to process (+1)
 
-    (Window indexes refer to a windows list created with the dag file.)
+    (Windows indexes refer to a windows list created with the dag file.)
     """
     t0 = time.time()
     print('Starting PREPROC job for detector ' + det + ' and windows ' + str(wstart) + ' to ' + \
@@ -191,7 +191,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
-            folder = 'inj/raw/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            folder = 'inj/' + det1 + det2 + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj)
             fname_inj = folder + '/inj_' + str(i_inj)

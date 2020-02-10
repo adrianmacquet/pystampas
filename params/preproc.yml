@@ -26,7 +26,7 @@ FREQUENCY_BUFFER : 20 # [Hz]
 PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
 
 MMEDIAN:
-  WINDOW : 20 # [Hz]
+  WINDOW : 20 # [bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
