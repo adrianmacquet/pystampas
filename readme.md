@@ -2,7 +2,6 @@
 
 
 
-
 # PYSTAMPAS
 
 ## Installation
@@ -105,15 +104,15 @@ condor_submit_dag dag/BKG/stampy_stage2_H1L1.dag
 ```
 
 #### Post-processing
-* Extract and merge triggers :
+
+Run *postproc_bkg.py* from the project directory
+
 ```
-stampas --extract_triggers . BKG
+python3 postproc_bkg.py
 ```
-* Generate FAR curve and diagnostic plots :
-```
-stampas --background_estimation .
-```
-Output of post-processing is stored in the *report* folder.
+
+The script will ask you to provide the result directory (here *stage2*), and the ifo pair used for the analysis. It generates FAR curves and diagnostic plots and saves them in *report/stage2*.
+
 
 ### Injections
 * Check analysis parameters in *params/inj.yml*
@@ -124,19 +123,19 @@ stampas --dag_inj H1 L1
 ```
 * Submit to condor :
 ```
-condor_submit_dag dag/PREPROC/stampy_stage2_H1L1.dag
+condor_submit_dag dag/PREPROC/stampy_inj_H1L1.dag
 ```
 #### Post-processing
 
-* Extract triggers and match triggers with injections :
+
+Run *postproc_inj.py* from the project directory
+
 ```
-stampas --extract_triggers . INJ
+python3 postproc_inj.py
 ```
-* Compute efficiency :
-```
-stampas --efficiency_estimation .
-```
-Output of post-processing is stored in the *report* folder.
+
+The script will ask you to provide the result directory (here *inj*), and the ifo pair used for the analysis. It generates efficiency curves, computes 50% efficiency and generates some diagnostic plots.
+
 
 
 
