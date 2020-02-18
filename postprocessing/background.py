@@ -11,7 +11,7 @@ import os
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
-plt.style.use('seaborn')
+plt.style.use('default')
 
 
 def estimate_background(results_folder, report_folder, ifos):
@@ -22,7 +22,7 @@ def estimate_background(results_folder, report_folder, ifos):
     """
 
     # Copy parameter files into the report directory
-    os.popen('cp /params/bkg.yml '  + report_folder)
+    os.popen('cp params/bkg.yml '  + report_folder)
     os.popen('cp analysis.yml '  + report_folder)
     os.popen('cp meta.yml '  + report_folder)
 

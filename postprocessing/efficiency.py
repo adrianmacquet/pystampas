@@ -12,7 +12,7 @@ import os
 import numpy as np
 from scipy.optimize import curve_fit
 import matplotlib.pyplot as plt
-plt.style.use('seaborn')
+plt.style.use('default')
 
 from pystampas.params import read_params, read_inj_params
 from pystampas.jobs import trigger_type
@@ -25,7 +25,7 @@ def estimate_efficiency(results_folder, report_folder, ifos, thr):
 
     # Post-processing output will be put in the report/injections subfolder
 
-    os.popen('cp /params/inj.yml '  + report_folder)
+    os.popen('cp params/inj.yml '  + report_folder)
     os.popen('cp analysis.yml '  + report_folder)
     os.popen('cp meta.yml '  + report_folder)
 
@@ -100,7 +100,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.')
+    plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.', c=injs[:,0])
     plt.hlines(true_duration, 0, np.max(triggers['p_lambda']))
     plt.xlabel(r'$p_{Lambda}$')
     plt.ylabel('Duration [s]')
@@ -113,8 +113,8 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['fmin'], label = 'fmin', marker = '.')
-    plt.scatter(triggers['p_lambda'], triggers['fmax'], label = 'fmax', marker = '.')
+    plt.scatter(triggers['p_lambda'], triggers['fmin'], label = 'fmin', marker = '.', c=injs[:,0])
+    plt.scatter(triggers['p_lambda'], triggers['fmax'], label = 'fmax', marker = '.',c=injs[:,0])
 
     plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin')
     plt.hlines(true_fmax, 0, np.max(triggers['p_lambda']), label = 'True fmax')
@@ -124,7 +124,13 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-
+    # p_lambda distribution
+    name = fname + '/hist_plambda.png'
+    nbins = int(len(triggers)**(1/3))
+    plt.hist(triggers['p_lambda'], nbins)
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.savefig(name)
+    plt.close()
 def compute_efficiency(triggers, injs, threshold=0.1):
 
     alphas = np.unique(injs[:,0])
@@ -173,9 +179,12 @@ def compute_hrss50(hrss, eff, err):
     def logistic_curve(x, k , x0):
         return 1 / (1 + np.exp(-k * (x - x0)))
     print(np.mean(eff))
-    popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
-    print(popt)
-    hrss_50 = 10**popt[1]
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+        print(popt)
+        hrss_50 = 10**popt[1]
+    except:
+        hrss_50 = -1
     return hrss_50
 
 
