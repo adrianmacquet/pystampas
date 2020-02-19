@@ -1,0 +1,36 @@
+START : 1266149255
+STOP  : 1266149755
+
+DET1 : H1
+DET2 : L1
+
+SAMPLE_RATE : 4096.0
+DO_MC       : true       # Use MC data or real data
+
+## ::: FT-MAPS ::: ##
+FMAX    :   2020.0
+FMIN    :   10.0 
+DELTA_F : [1.0]
+DELTA_T : [1.0]
+TIME_BUFFER      : 4.0  # [s]
+FREQUENCY_BUFFER : 20   # [Hz]
+
+## ::: PSD ESTIMATION ::: ##
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
+
+MMEDIAN:
+  WINDOW : 20 # [frequency bins]
+
+MEAN:
+  SEGMENT_SIZE : 4 # [time bins]
+
+
+## ::: COHERENCE ::: ##
+
+RA  : 0.0 # [Hrs]
+DEC : 0.0 # [Degrees]
+
+SAVE_PREPROC : false
+PREPROC_DIR  : preproc
+
+PLOT_FTMAP : true

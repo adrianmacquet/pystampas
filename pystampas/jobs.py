@@ -14,7 +14,6 @@ import time
 
 import glob
 import numpy as np
-from gwpy.spectrogram import Spectrogram
 
 from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap, save_spectrogram
 from pystampas.loader import load_preproc, load_spectrogram
@@ -144,7 +143,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
             inj_params['START'] += offset
             ftmaps2 = preproc_for_one_window(det2, start + offset, stop + offset, p, \
                                               inj_params=inj_params)
-            
+
             # Set fake GPS time
             for ft_map in ftmaps2:
                 ft_map.t0 = start

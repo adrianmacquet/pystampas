@@ -26,7 +26,6 @@ def dag_preproc(det):
 
     # Create subdirectories
     os.makedirs('dag/PREPROC', exist_ok=True)
-    os.makedirs('dag/logs/preproc', exist_ok=True)
     os.makedirs(p['PREPROC_DIR'], exist_ok=True)
     os.makedirs(p['PREPROC_DIR'] + '/' + det, exist_ok=True)
 
@@ -36,7 +35,8 @@ def dag_preproc(det):
     try:
         segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
-        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])    # If there is no segments file, assume data is continuous (eg for MC data)
+        # If there is no segments file, assume data is continuous (eg for MC data)
+        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
     np.savetxt(win_file, wins)
     N_win = len(wins)
@@ -45,16 +45,16 @@ def dag_preproc(det):
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     jobId = 1
-    dag_file = 'dag/PREPROC/stampy_preproc_' + det + '.dag'
+    dag_file = 'dag/PREPROC/pystampas_preproc_' + det + '.dag'
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath + '/dag/logs/preproc', exist_ok=True)
+    os.makedirs(scratchPath + '/logs/preproc', exist_ok=True)
     with open(dag_file, 'w') as f:
         wstart = 0
         wstop = -1
         while wstop < N_win - 1:
             wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
-            f.write('JOB '+ str(jobId) + ' dag/stampy_preproc.sub \n')
+            f.write('JOB '+ str(jobId) + ' dag/pystampas_preproc.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
             f.write('CMD=\"--job_preproc\" ')
@@ -84,12 +84,10 @@ def dag_inj(det1, det2):
 
     # Create subdirectories
     os.makedirs('dag/INJ', exist_ok=True)
-    os.makedirs('dag/logs/inj', exist_ok=True)
     os.makedirs('inj/raw', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath + '/dag/logs/inj', exist_ok=True)
-
+    os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
 
     waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
@@ -120,7 +118,7 @@ def dag_inj(det1, det2):
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     jobId = 1
-    dag_file = 'dag/INJ/stampy_inj_' + det1 + det2 + '.dag'
+    dag_file = 'dag/INJ/pystampas_inj_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             alphas = wvf_dic[wvf]
@@ -128,7 +126,7 @@ def dag_inj(det1, det2):
                 istart = 0
                 while istart < N_inj :
 
-                    f.write('JOB '+ str(jobId) + ' dag/stampy_inj.sub \n')
+                    f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
@@ -155,13 +153,13 @@ def dag_stage1(det1, det2):
 
     # Create subdirectories
     os.makedirs('dag/BKG', exist_ok=True)
-    os.makedirs('dag/logs/stage1', exist_ok=True)
-    os.makedirs('stage1/raw', exist_ok=True)
-    os.makedirs('stage1/raw/' + det1, exist_ok=True)
-    os.makedirs('stage1/raw/' + det2, exist_ok=True)
+    os.makedirs('stage1', exist_ok=True)
+    os.makedirs('stage1/' + det1, exist_ok=True)
+    os.makedirs('stage1/' + det2, exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath  + '/dag/logs/stage1', exist_ok=True)
+    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
+
     # Create windows file from segments
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
     segment_file1 = p['PREPROC_DIR'] + '/segments-' + det1 + '.txt'
@@ -183,16 +181,16 @@ def dag_stage1(det1, det2):
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     jobId = 1
-    dag_file = 'dag/BKG/stampy_stage1_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/pystampas_stage1_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
 
-        for det in [det1, det2]:#, det2]:
+        for det in [det1, det2]:
             wstart = 0
             wstop = -1
             while wstop < N_win - 1:
                 wstop = min(wstop + p['JOB_SIZE_STAGE1'], N_win - 1)
 
-                f.write('JOB '+ str(jobId) + ' dag/stampy_stage1.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/pystampas_stage1.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
@@ -215,13 +213,13 @@ def dag_stage2(det1, det2):
     p = read_params('bkg')
 
     # Create subdirectories
-    os.makedirs('dag/logs/stage2', exist_ok=True)
     os.makedirs('stage2/' + det1 + det2, exist_ok=True)
     os.makedirs('stage2/' + det1 + det2 + '/summary', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath + '/dag/logs/stage2', exist_ok=True)
-    # Read windows file from stage 1
+    os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
+
+    # Read windows file generated at stage 1
     win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
 
     try:
@@ -232,7 +230,8 @@ def dag_stage2(det1, det2):
 
     N_win_tot = len(wins)
     if p['N_LAG'] > N_win_tot:
-        print('Not enough windows to make all the lags.')
+        print('Not enough windows to make all the lags. Maximum number of lags is '\
+              + str(N_win_tot) + '.')
 
     # Look for windows that contain at least one cluster
     iwins_det1 = np.array(os.listdir('stage1/raw/' + det1), dtype=np.int64)
@@ -246,7 +245,7 @@ def dag_stage2(det1, det2):
 
     # Create and write the dag file : 1 job = N1 clusters * N2 big lags
     jobId = 1
-    dag_file = 'dag/BKG/stampy_stage2_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/pystampas_stage2_' + det1 + det2 + '.dag'
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
@@ -259,7 +258,7 @@ def dag_stage2(det1, det2):
             while lag_stop < p['N_LAG'] -1:
                 lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
                 #print(lag_stop, cl_stop)
-                f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage2\" ')
@@ -290,7 +289,7 @@ def dag_stage2(det1, det2):
             while lag_stop < p['N_LAG'] -1:
                 lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
                 print(lag_stop, cl_stop)
-                f.write('JOB '+ str(jobId) + ' dag/stampy_stage2.sub \n')
+                f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage2\" ')
@@ -321,6 +320,7 @@ def dag_stage2(det1, det2):
         f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+
 
 
 

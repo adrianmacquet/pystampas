@@ -39,6 +39,9 @@ def windows_from_segments2(seg_file, win_file, p, start = np.NINF, stop = np.inf
     return windows
 
 def windows_from_segments(segments, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
+    """Generates a list of windows based on a list of segments."""
+
+    #Output format : array([[start1, stop1], [start2, stop2], ...])
 
     dt_max = np.max(p['DELTA_T'])
     buffer = dt_max * p['TIME_BUFFER']
@@ -60,11 +63,8 @@ def windows_from_segments(segments, p, start = np.NINF, stop = np.inf, overlap=0
     return windows
 
 def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, overlap=0.0):
-    """
-    Divides a segment [seg_start seg_stop] into windows of duration map_duration. Manages overlap.
-    - Buffer
-    - %
-    """
+    """Divides a segment [seg_start seg_stop] into windows of duration map_duration"""
+
     start = np.ceil(seg_start / dt_max) * dt_max
     start = start + buffer
     win_start = start
@@ -92,7 +92,7 @@ def select_windows(wins, start, stop):
 
 
 def segments_from_windows(windows):
-
+    """Generate a segment list back from a windows list."""
     seg_starts = []
     seg_stops = []
 

@@ -1,4 +1,4 @@
-#!/home/adrian.macquet/venv/stampy/bin/python3.6
+#!/home/amacquet/PyStampas/pystampas/env/bin/python3
 
 import argparse
 from pystampas import project
