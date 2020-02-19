@@ -6,6 +6,8 @@ Created on Sat Feb  1 11:19:07 2020
 @author: amacquet
 """
 
+import os
+
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt

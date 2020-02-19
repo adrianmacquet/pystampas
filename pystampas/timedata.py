@@ -106,11 +106,9 @@ def get_real_data(det, start, stop, p):
     run_config = run_config[p['RUN']]
 
     i_det = run_config['DET'].index(det)
-    calib = p['DET']['CALIBRATION']
+    calib = p['CALIBRATION'][det]
     frames_type = run_config[calib]['FRAMES_TYPE'][i_det]
-
-    frames_type = run_config[p['CALIBRATION']]['FRAMES_TYPE'][i_det]
-    channel = run_config[p['CALIBRATION']]['CHANNELS'][i_det]
+    channel = run_config[calib]['CHANNELS'][i_det]
 
     # Get data
     print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + '...')

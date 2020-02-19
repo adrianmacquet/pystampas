@@ -1,11 +1,16 @@
-START : 1266149255
-STOP  : 1266149755
-
+START : 1266137255
+STOP  : 1266137755
+RUN : O3
 DET1 : H1
 DET2 : L1
 
 SAMPLE_RATE : 4096.0
-DO_MC       : true       # Use MC data or real data
+DO_MC       : false       # Use MC data or real data
+
+CALIBRATION :
+  H1 : C00
+  L1 : C00
+  V1 : V1Online
 
 ## ::: FT-MAPS ::: ##
 FMAX    :   2020.0
