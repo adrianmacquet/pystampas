@@ -85,14 +85,17 @@ def estimate_efficiency(results_folder, report_folder, ifos, thr):
 
 def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
+    plambda = triggers['p_lambda']
+    not_null = np.where(plambda>0)
     # p_lambda of alpha
     name = fname + '/plambda_of_alpha.png'
     plt.figure()
-    plt.scatter(injs[:,0], triggers['p_lambda'])
+    plt.scatter(injs[not_null,0], plambda[not_null])
     plt.xscale('log')
     plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
     plt.xlabel(r'Amplitude factor $\alpha$')
     plt.ylabel(r'$p_{Lambda}$')
+    plt.grid()
     plt.savefig(name)
     plt.close()
 
@@ -100,12 +103,15 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.', c=injs[:,0])
-    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']))
-    plt.xlabel(r'$p_{Lambda}$')
+    plt.scatter(plambda[not_null], triggers[not_null]['stop'] - triggers[not_null]['start'], marker='.', c=injs[not_null[0],0])
+    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']), label='Waveform duration')
+    plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel('Duration [s]')
+    plt.colorbar()
+    plt.legend()
     plt.savefig(name)
     plt.close()
+
     # fmin, fmax of p_lambda
     name = fname + '/freq_of_plambda.png'
     true_fmin = inj_params['FMIN']
@@ -113,9 +119,9 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['fmin'], label = 'fmin', marker = '.', c=injs[:,0])
-    plt.scatter(triggers['p_lambda'], triggers['fmax'], label = 'fmax', marker = '.',c=injs[:,0])
-
+    plt.scatter(plambda[not_null], triggers[not_null]['fmin'], label = 'fmin', marker = 'x', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], triggers[not_null]['fmax'], label = 'fmax', marker = 'o',c=injs[not_null[0],0])
+    plt.colorbar()
     plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin')
     plt.hlines(true_fmax, 0, np.max(triggers['p_lambda']), label = 'True fmax')
     plt.legend()
@@ -125,12 +131,39 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # p_lambda distribution
+    alphas = np.unique(injs[:,0])
     name = fname + '/hist_plambda.png'
     nbins = int(len(triggers)**(1/3))
-    plt.hist(triggers['p_lambda'], nbins)
+    plt.figure()
+    for alpha in alphas:
+        indexes = np.where(injs[:,0] == alpha)
+        good_plambda = plambda[indexes]
+        good_plambda = good_plambda[good_plambda>0]
+        plt.hist(good_plambda, nbins, histtype='step')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.savefig(name)
     plt.close()
+
+    # Autopowers of plambda
+    name = fname + '/e1_of_plambda.png'
+    plt.figure()
+    plt.scatter(plambda[not_null], triggers[not_null]['snr1'], marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Duration [s]')
+    plt.colorbar()
+    plt.savefig(name)
+    plt.close()
+
+    name = fname + '/e2_of_plambda.png'
+    plt.figure()
+    plt.scatter(plambda[not_null], triggers[not_null]['snr2'], marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Duration [s]')
+    plt.colorbar()
+    plt.savefig(name)
+    plt.close()
+
+
 def compute_efficiency(triggers, injs, threshold=0.1):
 
     alphas = np.unique(injs[:,0])
