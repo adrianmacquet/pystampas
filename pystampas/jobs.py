@@ -26,7 +26,7 @@ from pystampas import injections as inj
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
-                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2')])
+                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('npix', np.int32)])
 
 
 def job_preproc(det, wstart, wstop):

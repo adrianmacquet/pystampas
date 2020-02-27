@@ -148,6 +148,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     Y1 = ftmap1.value # sparse array
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
+    npix = len(Y1[Y1 !=0].flatten())
     snr1 = np.sum(np.abs(Y1))
     snr2 = np.sum(np.abs(Y2))
 
@@ -190,6 +191,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'dec':DEC,
                    'det1':det1.name,
                    'det2':det2.name,
+                   'npix':npix
                 }
         return trigger
 
@@ -232,7 +234,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
 
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
-    
+
     phase = np.outer(Tau , f) #2d array
     #Q22 = np.dot(Epsilon2, np.exp(phase*0))
     #Q11 = np.dot(Epsilon1, np.exp(phase*0))
@@ -244,8 +246,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
         trigger = Spectrogram( Y / sigma, times = ftmap1.times, frequencies = ftmap1.frequencies)
         return trigger
 
-    P1 = np.abs(Y1)**2 
-    P2 = np.abs(Y2)**2 
+    P1 = np.abs(Y1)**2
+    P2 = np.abs(Y2)**2
 
     En1 = (P1 - Y) #/ sigma
     En2 = (P2 - Y) #/ sigma
