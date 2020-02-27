@@ -178,7 +178,28 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
+    # Null energies of plambda
+    name = fname + '/e1null_of_plambda.png'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Null energy 1')
+    plt.yscale('log')
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
 
+    name = fname + '/e2null_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('Null energy 2')
+    plt.yscale('log')
+
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
 def compute_efficiency(triggers, injs, threshold=0.1):
 
     alphas = np.unique(injs[:,0])

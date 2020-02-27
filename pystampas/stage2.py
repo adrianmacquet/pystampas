@@ -172,7 +172,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     for r, d in zip(ra, dec):
         i+=1
 
-        snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
+        snr, l, e1_null, e2_null = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
             Lambda = l
@@ -191,7 +191,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'dec':DEC,
                    'det1':det1.name,
                    'det2':det2.name,
-                   'npix':npix
+                   'npix':npix,
+                   'e1_null':e1_null,
+                   'e2_null':e2_null,
                 }
         return trigger
 
@@ -257,7 +259,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
 
     Lambda = snr / (snr + remaining_power)
 
-    return snr, Lambda
+    return snr, Lambda, np.sum(En1) / np.sum(P1), np.sum(En2) / np.sum(P2)
 
 
 #- All functions after are deorecated -#
