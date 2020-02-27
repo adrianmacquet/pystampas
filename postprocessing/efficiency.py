@@ -88,7 +88,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plambda = triggers['p_lambda']
     not_null = np.where(plambda>0)
     # p_lambda of alpha
-    name = fname + '/plambda_of_alpha.png'
+    name = fname + '/plambda_of_alpha.svg'
     plt.figure()
     plt.scatter(injs[not_null,0], plambda[not_null])
     plt.xscale('log')
@@ -100,7 +100,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # duration of p_lambda
-    name = fname + '/duration_of_plambda.png'
+    name = fname + '/duration_of_plambda.svg'
     true_duration = inj_params['DURATION']
     plt.figure()
     plt.scatter(plambda[not_null], triggers[not_null]['stop'] - triggers[not_null]['start'], marker='.', c=injs[not_null[0],0])
@@ -113,7 +113,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # fmin, fmax of p_lambda
-    name = fname + '/freq_of_plambda.png'
+    name = fname + '/freq_of_plambda.svg'
     true_fmin = inj_params['FMIN']
     true_fmax = inj_params['FMAX']
 
@@ -132,7 +132,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     # p_lambda distribution
     alphas = np.unique(injs[:,0])
-    name = fname + '/hist_plambda.png'
+    name = fname + '/hist_plambda.svg'
     nbins = int(len(triggers)**(1/3))
     plt.figure()
     for alpha in alphas:
@@ -146,7 +146,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Autopowers of plambda
-    name = fname + '/e1_of_plambda.png'
+    name = fname + '/e1_of_plambda.svg'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr1']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -169,7 +169,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Npix of plambda
-    name = fname + '/npix_of_plambda.png'
+    name = fname + '/npix_of_plambda.svg'
     plt.figure()
     plt.scatter(plambda[not_null], triggers[not_null]['npix'], marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -179,7 +179,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Null energies of plambda
-    name = fname + '/e1null_of_plambda.png'
+    name = fname + '/e1null_of_plambda.svg'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
