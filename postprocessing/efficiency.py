@@ -99,6 +99,18 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
+    # SNR of alpha
+    name = fname + '/snr_of_alpha.svg'
+    plt.figure()
+    plt.scatter(injs[not_null,0], triggers[not_null]['snr'])
+    plt.xscale('log')
+    plt.yscale('log')
+    plt.xlabel('Amplitude factor')
+    plt.ylabel('Coherent SNR')
+    plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
+    plt.grid()
+    plt.savefig(name)
+    plt.close()
     # duration of p_lambda
     name = fname + '/duration_of_plambda.svg'
     true_duration = inj_params['DURATION']
@@ -109,6 +121,16 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.ylabel('Duration [s]')
     plt.colorbar(label='Amplitude factor')
     plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+    # SNR of plambda
+    name = fname + '/snr_of_plambda.svg'
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr']), c=injs[not_null[0], 0])
+    plt.colorbar(label='Amplitude factor')
+    plt.yscale('log')
+    plt.ylabel('Coherent SNR')
+    plt.grid()
     plt.savefig(name)
     plt.close()
 
