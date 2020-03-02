@@ -47,15 +47,19 @@ with open('params.yml', 'r') as f:
     p = yaml.load(f, Loader=yaml.FullLoader)
 
 p['PSD_FILES'] = {'H1' :  'psd/O2_H1.dat',
-                 'L1' :  'psd/O2_L1.dat'}
+                  'L1' :  'psd/O2_L1.dat'}
 
-max_dt = np.max(p['DELTA_T'])
-start = (p['START'] // max_dt) * max_dt
-stop = ((p['STOP'] // max_dt) + 1) * max_dt + 1
+if p['DO_INJ'] == True:
+    injection_params = p['INJ']
+else:
+    injection_params = None
 
-ftmaps1 = preproc_for_one_window(p['DET1'], start, stop, p)
+start = p['START']
+stop = p['STOP']
+
+ftmaps1 = preproc_for_one_window(p['DET1'], start, stop, p, injection_params)
 ftmap1 = build_supermap(ftmaps1)
-ftmaps2 = preproc_for_one_window(p['DET2'], start, stop, p)
+ftmaps2 = preproc_for_one_window(p['DET2'], start, stop, p, injection_params)
 ftmap2 = build_supermap(ftmaps2)
 
 det1 = Detector(p['DET1'])

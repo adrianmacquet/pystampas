@@ -5,7 +5,7 @@ DET1 : H1
 DET2 : L1
 
 SAMPLE_RATE : 4096.0
-DO_MC       : false       # Use MC data or real data
+DO_MC       : true       # Use MC data or real data
 
 CALIBRATION :
   H1 : C00
@@ -29,6 +29,15 @@ MMEDIAN:
 MEAN:
   SEGMENT_SIZE : 4 # [time bins]
 
+DO_INJ : true
+INJ:
+  WVF : adiA
+  ALPHA    : 0.01
+  START    : 1266137275
+  RA       : 0.0
+  DEC      : 0.0
+  IOTA     : 0.0
+  PSI      : 0.0
 
 ## ::: COHERENCE ::: ##
 
