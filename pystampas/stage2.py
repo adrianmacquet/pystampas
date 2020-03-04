@@ -149,8 +149,11 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
     npix = len(Y1[Y1 !=0].flatten())
-    snr1 = np.sum(np.abs(Y1))
-    snr2 = np.sum(np.abs(Y2))
+    snr1 = np.sum(np.abs(Y1)**2)
+    snr2 = np.sum(np.abs(Y2)**2)
+
+   # snr1 = np.sum(np.abs(Y1))
+    #snr2 = np.sum(np.abs(Y2))
 
     N_pos = p['N_SKY_POSITION']
 
@@ -169,6 +172,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr_max = np.NINF
     Lambda = np.NINF
     i=0
+    e1_0 = 0
+    e2_0 = 0
     for r, d in zip(ra, dec):
         i+=1
 
@@ -178,6 +183,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
             Lambda = l
             RA = r
             DEC = d
+            e1_0 = e1_null
+            e2_0 = e2_null
     if snr_max > np.NINF:
         trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
                    'snr':snr_max,
@@ -192,8 +199,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'det1':det1.name,
                    'det2':det2.name,
                    'npix':npix,
-                   'e1_null':e1_null,
-                   'e2_null':e2_null,
+                   'e1_null':e1_0,
+                   'e2_null':e2_0,
                 }
         return trigger
 
