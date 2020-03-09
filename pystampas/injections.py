@@ -59,6 +59,9 @@ def new_injection(det, p):
     h_p = a_p * c_psi * h[:,0] - a_x * s_psi * h[:,1]
     h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
 
+    h_p = h[:,0]
+    h_x = h[:,1]
+
     # Compute time delay and set time vector
     time_delay = ifo.compute_delay(start, ra, dec)
     start = start - time_delay
@@ -71,7 +74,7 @@ def new_injection(det, p):
     print('Mean antenna factor : ' + str(np.mean(0.5 * np.sqrt(f_p**2 + f_x**2))))
     # Compute the strain amplitude expected in the detector
     h_strain = np.sqrt(alpha) * (h_p * f_p + h_x * f_x)
-    print(h_strain)
+    #h_strain = np.sqrt(alpha) * (h_p * 1 + h_x * 1)
     # DEBUG
     #h_strain = h[:,0]
 
@@ -128,12 +131,12 @@ def generate_injection_parameters(p):
         dec = p['INJS']['DEC']
 
     if p['INJ']['PSI'] == 'random':
-        psi = np.random.random() * 24
+        psi = np.arccos(1 - 2 * np.random.random())
     else:
         psi = p['INJS']['PSI']
 
     if p['INJ']['IOTA'] == 'random':
-        iota = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
+        iota = 2 * np.pi * np.random.random()   # rad
     else:
         iota = p['INJS']['IOTA']
 

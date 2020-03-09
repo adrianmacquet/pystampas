@@ -248,7 +248,10 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     #Q22 = np.dot(Epsilon2, np.exp(phase*0))
     #Q11 = np.dot(Epsilon1, np.exp(phase*0))
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
+    #Q = np.exp(-2  * np.pi * phase * 1j)
     Y = np.real(Q*Y1*np.conj(Y2))
+    #Y = np.real(Y1*np.conj(Y2))
+
     sigma = np.abs(Q)
 
     if return_ftmap == True:
@@ -261,7 +264,6 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     En1 = (P1 - Y) #/ sigma
     En2 = (P2 - Y) #/ sigma
     snr = np.sum(Y/sigma)
-
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 
     Lambda = snr / (snr + remaining_power)
