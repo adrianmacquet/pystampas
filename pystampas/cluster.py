@@ -6,7 +6,6 @@ Created on Tue Jun  4 13:28:44 2019
 @author: amacquet
 """
 
-import hickle
 import numpy as np
 
 from gwpy.spectrogram import Spectrogram

@@ -1,5 +1,4 @@
-#!/home/adrian.macquet/venv/stampy/bin/python3.6
-
+#!/usr/bin/env python
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
