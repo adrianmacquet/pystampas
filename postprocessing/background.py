@@ -155,7 +155,65 @@ def diagnostic_plots(triggers, folder):
     plt.title('Original triggers repartition')
     plt.savefig(folder + '/triggermap.png')
 
+    # Autopowers of plambda
+    name = folder + '/snr_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['snr']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Autopower 1')
+    plt.yscale('log')
+    plt.savefig(name)
+    plt.close()
 
+
+    # Autopowers of plambda
+    name = folder + '/e1_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['snr1']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Autopower 1')
+    plt.yscale('log')
+    plt.savefig(name)
+    plt.close()
+
+    name = folder + '/e2_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['snr2']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('Autopower 2')
+    plt.yscale('log')
+    plt.savefig(name)
+    plt.close()
+
+    # Npix of plambda
+    name = folder + '/npix_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['npix']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Number of pixels')
+    plt.savefig(name)
+    plt.close()
+
+    # Null energies of plambda
+    name = folder + '/e1null_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['e1_null']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Null energy 1')
+    plt.yscale('log')
+    plt.savefig(name)
+    plt.close()
+
+    name = folder + '/e2null_of_plambda.svg'
+    plt.figure()
+    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['e2_null']))
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('Null energy 2')
+    plt.yscale('log')
+    plt.savefig(name)
+    plt.close()
 
 
 

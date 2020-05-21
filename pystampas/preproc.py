@@ -121,7 +121,7 @@ def compute_psd(fftgram, p):
 
     method = p['PSD_ESTIMATION_METHOD']
     if method == 'null' :
-        return 1.0
+        return fftgram * 0 + 1
     elif method == 'mmedian' :
         return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
 

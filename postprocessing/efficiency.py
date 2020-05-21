@@ -85,50 +85,141 @@ def estimate_efficiency(results_folder, report_folder, ifos, thr):
 
 def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
+    plambda = triggers['p_lambda']
+    not_null = np.where(plambda>0)
     # p_lambda of alpha
-    name = fname + '/plambda_of_alpha.png'
+    name = fname + '/plambda_of_alpha.svg'
     plt.figure()
-    plt.scatter(injs[:,0], triggers['p_lambda'])
+    plt.scatter(injs[not_null,0], plambda[not_null])
     plt.xscale('log')
     plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
     plt.xlabel(r'Amplitude factor $\alpha$')
-    plt.ylabel(r'$p_{Lambda}$')
+    plt.ylabel(r'$p_{\Lambda}$')
+    plt.grid()
     plt.savefig(name)
     plt.close()
 
-    # duration of p_lambda
-    name = fname + '/duration_of_plambda.png'
-    true_duration = inj_params['DURATION']
+    # SNR of alpha
+    name = fname + '/snr_of_alpha.svg'
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['stop'] - triggers['start'], marker='.', c=injs[:,0])
-    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']))
-    plt.xlabel(r'$p_{Lambda}$')
-    plt.ylabel('Duration [s]')
+    plt.scatter(injs[not_null,0], triggers[not_null]['snr'])
+    plt.xscale('log')
+    plt.yscale('log')
+    plt.xlabel('Amplitude factor')
+    plt.ylabel('Coherent SNR')
+    plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
+    plt.grid()
     plt.savefig(name)
     plt.close()
+    # duration of p_lambda
+    name = fname + '/duration_of_plambda.svg'
+    true_duration = inj_params['DURATION']
+    plt.figure()
+    plt.scatter(plambda[not_null], triggers[not_null]['stop'] - triggers[not_null]['start'], marker='.', c=injs[not_null[0],0])
+    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']), label='Waveform duration')
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Duration [s]')
+    plt.colorbar(label='Amplitude factor')
+    plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+    # SNR of plambda
+    name = fname + '/snr_of_plambda.svg'
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr']), c=injs[not_null[0], 0])
+    plt.colorbar(label='Amplitude factor')
+    plt.yscale('log')
+    plt.ylabel('Coherent SNR')
+    plt.grid()
+    plt.savefig(name)
+    plt.close()
+
     # fmin, fmax of p_lambda
-    name = fname + '/freq_of_plambda.png'
+    name = fname + '/freq_of_plambda.svg'
     true_fmin = inj_params['FMIN']
     true_fmax = inj_params['FMAX']
 
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(triggers['p_lambda'], triggers['fmin'], label = 'fmin', marker = '.', c=injs[:,0])
-    plt.scatter(triggers['p_lambda'], triggers['fmax'], label = 'fmax', marker = '.',c=injs[:,0])
-
-    plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin')
+    plt.scatter(plambda[not_null], triggers[not_null]['fmin'], label = 'fmin', marker = 'x', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], triggers[not_null]['fmax'], label = 'fmax', marker = 'o',c=injs[not_null[0],0])
+    plt.colorbar(label='Amplitude factor')
+    plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin', color='red')
     plt.hlines(true_fmax, 0, np.max(triggers['p_lambda']), label = 'True fmax')
     plt.legend()
     plt.xlabel(r'$p_{Lambda}$')
-    plt.ylabel('Duration [s]')
+    plt.ylabel('Frequecy [Hz]')
     plt.savefig(name)
     plt.close()
 
     # p_lambda distribution
-    name = fname + '/hist_plambda.png'
+    alphas = np.unique(injs[:,0])
+    name = fname + '/hist_plambda.svg'
     nbins = int(len(triggers)**(1/3))
-    plt.hist(triggers['p_lambda'], nbins)
+    plt.figure()
+    for alpha in alphas:
+        indexes = np.where(injs[:,0] == alpha)
+        good_plambda = plambda[indexes]
+        good_plambda = good_plambda[good_plambda>0]
+        plt.hist(good_plambda, nbins, histtype='step', label=str(alpha))
+    plt.legend()
     plt.xlabel(r'$p_{\Lambda}$')
+    plt.savefig(name)
+    plt.close()
+
+    # Autopowers of plambda
+    name = fname + '/e1_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr1']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Autopower 1')
+    plt.yscale('log')
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
+
+    name = fname + '/e2_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr2']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('Autopower 2')
+    plt.yscale('log')
+
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
+
+    # Npix of plambda
+    name = fname + '/npix_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], triggers[not_null]['npix'], marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Number of pixels')
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
+
+    # Null energies of plambda
+    name = fname + '/e1null_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.ylabel('Null energy 1')
+    plt.yscale('log')
+    plt.colorbar(label='Amplitude factor')
+    plt.savefig(name)
+    plt.close()
+
+    name = fname + '/e2null_of_plambda.svg'
+    plt.figure()
+    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('Null energy 2')
+    plt.yscale('log')
+
+    plt.colorbar(label='Amplitude factor')
     plt.savefig(name)
     plt.close()
 def compute_efficiency(triggers, injs, threshold=0.1):

@@ -43,22 +43,20 @@ def extract_injections_triggers(folder, det1, det2):
     waveforms = os.listdir(folder + '/' + det1 + det2)
 
     for wvf in waveforms:
-        print('Extracting INJ triggers for waveform ' + wvf + '...')
+        print('Extracting injections and triggers for waveform ' + wvf + '...')
         alphas = os.listdir(folder + '/' + det1 + det2 + '/' + wvf)
         good_triggers = np.empty(0, dtype=trigger_type)
         injections = np.empty(9)
 
         # Loop over alpha factors
         for j, alpha in enumerate(alphas):
-            if alpha == 'noWvf':
-                continue
             triggers_folder = folder + '/' + det1 + det2 + '/' + wvf + '/' + alpha
             n_inj = len(glob.glob(triggers_folder + '/inj*'))
-            # Loop over injections - Read inj parameters, triggers detected and triggers detected without inj
+
+            # Loop over injections - Read inj parameters and reconstructed triggers in overlapping windows
             for i in range(n_inj):
                 trigger_file = triggers_folder + '/triggers_' + str(i) + '.npy'
                 inj_file = triggers_folder +  '/inj_' + str(i) + '.npy'
-
                 try:
                     triggers = np.load(trigger_file)
                     inj = np.load(inj_file)

@@ -148,8 +148,12 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     Y1 = ftmap1.value # sparse array
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
-    snr1 = np.sum(np.abs(Y1))
-    snr2 = np.sum(np.abs(Y2))
+    npix = len(Y1[Y1 !=0].flatten())
+    snr1 = np.sum(np.abs(Y1)**2)
+    snr2 = np.sum(np.abs(Y2)**2)
+
+   # snr1 = np.sum(np.abs(Y1))
+    #snr2 = np.sum(np.abs(Y2))
 
     N_pos = p['N_SKY_POSITION']
 
@@ -168,15 +172,19 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr_max = np.NINF
     Lambda = np.NINF
     i=0
+    e1_0 = 0
+    e2_0 = 0
     for r, d in zip(ra, dec):
         i+=1
 
-        snr, l = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
+        snr, l, e1_null, e2_null = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
         if snr > snr_max :
             snr_max = snr
             Lambda = l
             RA = r
             DEC = d
+            e1_0 = e1_null
+            e2_0 = e2_null
     if snr_max > np.NINF:
         trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
                    'snr':snr_max,
@@ -190,6 +198,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'dec':DEC,
                    'det1':det1.name,
                    'det2':det2.name,
+                   'npix':npix,
+                   'e1_null':e1_0,
+                   'e2_null':e2_0,
                 }
         return trigger
 
@@ -232,30 +243,32 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
 
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
-    
+
     phase = np.outer(Tau , f) #2d array
     #Q22 = np.dot(Epsilon2, np.exp(phase*0))
     #Q11 = np.dot(Epsilon1, np.exp(phase*0))
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
+    #Q = np.exp(-2  * np.pi * phase * 1j)
     Y = np.real(Q*Y1*np.conj(Y2))
+    #Y = np.real(Y1*np.conj(Y2))
+
     sigma = np.abs(Q)
 
     if return_ftmap == True:
         trigger = Spectrogram( Y / sigma, times = ftmap1.times, frequencies = ftmap1.frequencies)
         return trigger
 
-    P1 = np.abs(Y1)**2 
-    P2 = np.abs(Y2)**2 
+    P1 = np.abs(Y1)**2
+    P2 = np.abs(Y2)**2
 
-    En1 = (P1 - Y) #/ sigma
-    En2 = (P2 - Y) #/ sigma
+    En1 = -(P1 - Y) #/ sigma
+    En2 = -(P2 - Y) #/ sigma
     snr = np.sum(Y/sigma)
-
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 
-    Lambda = snr / (snr + remaining_power)
+    Lambda = np.abs(snr) / (snr + remaining_power)
 
-    return snr, Lambda
+    return snr, Lambda, np.sum(En1) / np.sum(P1), np.sum(En2) / np.sum(P2)
 
 
 #- All functions after are deorecated -#
