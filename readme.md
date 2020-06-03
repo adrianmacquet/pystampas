@@ -1,8 +1,7 @@
 
 
 
-
-# PYSTAMPAS
+# PySTAMPAS
 
 ## Installation
 
@@ -11,34 +10,14 @@ Clone the git repository
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
 
-####  Virtual environment
-It is easier to use a virtual environment in order to avoid dependencies issues.
-To set up a virtual environment :
-```
-python36 -m venv path/to/venv
-```
-#### Dependencies:
-The project runs on python3.6+.
-Packages required are listed in *requirements.txt*. They can be installed by running
-
-```
-pip3 install -r requirements.txt
-```
-inside the virtual environment.
-#### Setting up environment variables
-To set up environment variables, either add the following in your *.bashrc*
-```
-export PYTHONPATH=$PYTHONPATH:path/to/pystampas
-export STAMPASDIR=path/to/pystampas
-export PATH=$PATH:path/to/pystampas/bin
-```
-or source *init.sh* from the pystampas root directory
+## Quick start
+To start using PySTAMPAS from CIT clusters run the initialization script :
 ```
 source init.sh
 ```
+This will set up environment variables and activate the virtual environment used by the pipeline (currently  igwn-py36).
 
-
-## Create a project
+### Create a project
 
 The *project* command creates a new project directory and copy all files required to perform an analysis.
 It takes 4 arguments :
@@ -60,13 +39,13 @@ The root folder contains several subdirectories :
 
 In addition, the file *analysis.yml* countains high-level informations : run, start and stop, and *meta.yml* summarises meta-informations such as date, version of the pipeline and host name. 
 
-## Tutorial
+### Tutorial
 
-A basic tutorial project is already set up. It consists in the analysis of one day of simulated data
+A basic tutorial project is already set up within the PySTAMPAS root folder. It consists in the analysis of one day of simulated data.
 
-### Preproc
+#### Preprocessing
 
-* Check parameters in *params/preproc.yml*
+* Check the parameters in *params/preproc.yml*
 * Set up the preproc dags for both H1 and L1 :
 ```
 stampas --dag_preproc H1
@@ -75,13 +54,13 @@ stampas --dag_preproc L1
 ```
 * Submit dags to condor :
 ```
-condor_submit_dag dag/PREPROC/stampy_preproc_H1.dag
+condor_submit_dag dag/PREPROC/pystampas_preproc_H1.dag
 
-condor_submit_dag dag/PREPROC/stampy_preproc_H1.dag
+condor_submit_dag dag/PREPROC/pystampas_preproc_H1.dag
 ```
 
-### Background estimation
-#### Stage 1
+#### Background estimation
+##### Stage 1
 * Check parameters for stage 1 in *params/bkg.yml*
 * Set up the dag for detector pair H1/L1:
 ```
@@ -89,10 +68,11 @@ stampas --dag_stage1 H1 L1
 ```
 * Submit dag to condor :
 ```
-condor_submit_dag dag/BKG/stampy_stage1_H1L1.dag
+condor_submit_dag dag/BKG/pystampas_stage1_H1L1.dag
 ```
 
-#### Stage 2
+##### Stage 2
+Once stage 1 is completed :
 * Check parameters for stage 2 in *params/bkg.yml*
 * Set up the dag for detector pair H1/L1:
 ```
@@ -100,21 +80,21 @@ stampas --dag_stage2 H1 L1
 ```
 * Submit dag to condor :
 ```
-condor_submit_dag dag/BKG/stampy_stage2_H1L1.dag
+condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
 ```
 
-#### Post-processing
+##### Post-processing
 
 Run *postproc_bkg.py* from the project directory
 
 ```
-python3 postproc_bkg.py
+python postproc_bkg.py
 ```
 
 The script will ask you to provide the result directory (here *stage2*), and the ifo pair used for the analysis. It generates FAR curves and diagnostic plots and saves them in *report/stage2*.
 
 
-### Injections
+####Injections
 * Check analysis parameters in *params/inj.yml*
 * Select waveforms and amplitude factors in *params/waveforms.yml*
 * Set up the dag for H1/L1
@@ -123,9 +103,9 @@ stampas --dag_inj H1 L1
 ```
 * Submit to condor :
 ```
-condor_submit_dag dag/PREPROC/stampy_inj_H1L1.dag
+condor_submit_dag dag/PREPROC/pystampas_inj_H1L1.dag
 ```
-#### Post-processing
+##### Post-processing
 
 
 Run *postproc_inj.py* from the project directory
@@ -135,6 +115,7 @@ python3 postproc_inj.py
 ```
 
 The script will ask you to provide the result directory (here *inj*), and the ifo pair used for the analysis. It generates efficiency curves, computes 50% efficiency and generates some diagnostic plots.
+
 
 
 
