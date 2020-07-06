@@ -201,6 +201,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'npix':npix,
                    'e1_null':e1_0,
                    'e2_null':e2_0,
+                   'e1' : snr1,
+                   'e2' : snr2
                 }
         return trigger
 
