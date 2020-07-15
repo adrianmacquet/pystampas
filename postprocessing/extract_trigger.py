@@ -15,6 +15,8 @@ import matplotlib.pyplot as plt
 
 from pystampas.params import read_params
 from pystampas.jobs import trigger_type
+from pystampas.loader import load_spectrogram
+
 plt.style.use('seaborn')
 
 warnings.filterwarnings("ignore")
@@ -113,6 +115,14 @@ def extract_background_triggers(folder, det1, det2):
     np.save(fname, all_triggers)
 
     #return unique_triggers
+
+cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
+                         ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
+                         ('snr_frac', np.float64)])
+
+
+
+
 
 def associate_injection(inj, triggers):
     """Tries to associate a trigger to an injection.

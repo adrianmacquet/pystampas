@@ -128,6 +128,10 @@ def compute_psd(fftgram, p):
     elif method == 'mean':
         return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'], fftgram.dt.value)
 
+    elif method == 'mediantime':
+        return run_medfilt_time(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.dt.value)
+
+
 
 def run_medfilt(data, window, df):
     """Evaluates the PSD by median filtering over the frequency axis."""
@@ -137,6 +141,18 @@ def run_medfilt(data, window, df):
     ones = np.ones(int(win_size/2))
     footprint = np.hstack((ones, 0, ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
+    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+
+    return psd
+
+def run_medfilt_time(data, window, df):
+    """Evaluates the PSD by median filtering over the time axis."""
+    print('Computing PSD - Median time filtering')
+    win_size = int(window / df)
+    win_size = window
+    ones = np.ones(int(win_size/2))
+    footprint = np.vstack((ones, 0, ones))
+    footprint = np.hstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
     psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
 
     return psd
