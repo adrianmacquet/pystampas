@@ -21,42 +21,43 @@ plt.style.use('default')
 from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
 
-print('Running pystampas INJ post-processing...')
+def run_injections_postprocessing():
+    print('Running pystampas INJ post-processing...')
 
-# Select injections directory
-inj_dir = input('Select results directory ')
-if not(os.path.exists(inj_dir)):
-    print(inj_dir + ' not found.')
-    exit(1)
+    # Select injections directory
+    inj_dir = input('Select results directory ')
+    if not(os.path.exists(inj_dir)):
+        print(inj_dir + ' not found.')
+        exit(1)
 
-# Select ifo pair
-ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) ')
-inverted_order = ifos[2:] + ifos[:2]
-if not (os.path.exists(inj_dir + '/' + ifos) or os.path.exists(inj_dir + '/' + inverted_order)):
-    print(inj_dir + '/' + ifos + ' not found.')
-    exit(1)
+    # Select ifo pair
+    ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) ')
+    inverted_order = ifos[2:] + ifos[:2]
+    if not (os.path.exists(inj_dir + '/' + ifos) or os.path.exists(inj_dir + '/' + inverted_order)):
+        print(inj_dir + '/' + ifos + ' not found.')
+        exit(1)
 
-# Extract triggers
+    # Extract triggers
 
-# Extract triggers
-skip = input('Skip extract triggers (y/n) ? ')
-if not(skip == 'y' or skip == 'yes' or skip == True):
-    extract_injections_triggers(inj_dir, ifos[2:], ifos[:2])
+    # Extract triggers
+    skip = input('Skip extract triggers (y/n) ? ')
+    if not(skip == 'y' or skip == 'yes' or skip == True):
+        extract_injections_triggers(inj_dir, ifos[2:], ifos[:2])
 
-# Efficiency estimation
+    # Efficiency estimation
 
-thr = input('Select statistic threshold for injection recovery')
-thr = float(thr)
+    thr = input('Select statistic threshold for injection recovery')
+    thr = float(thr)
 
-report_dir = 'report/' + inj_dir
-os.makedirs(report_dir, exist_ok=True)
-estimate_efficiency(inj_dir, report_dir, ifos, thr)
+    report_dir = 'report/' + inj_dir
+    os.makedirs(report_dir, exist_ok=True)
+    estimate_efficiency(inj_dir, report_dir, ifos, thr)
 
-# Generate html pages
-#html_dir = 'html'
-#os.makedirs(html_dir, exist_ok=True)
-#html.generate_html_bkg(report_dir)
-#os.popen('cp -r ' + report_dir + ' ' + html_dir)
+    # Generate html pages
+    #html_dir = 'html'
+    #os.makedirs(html_dir, exist_ok=True)
+    #html.generate_html_bkg(report_dir)
+    #os.popen('cp -r ' + report_dir + ' ' + html_dir)
 
 
 

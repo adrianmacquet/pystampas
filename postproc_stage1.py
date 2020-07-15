@@ -18,22 +18,23 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snr_frac', np.float64)])
 
-print('Analyzing stage 1 results...')
+def run_stage1_postprocessing():
+    print('Analyzing stage 1 results...')
 
-# Select stage1 directory
-go = False
-while go == False:
-    stage1_dir = input('Select stage 1 directory ')
-    if os.path.exists(stage1_dir):
-        go = True
-    else:
-        print(stage1_dir + ' not found.')
+    # Select stage1 directory
+    go = False
+    while go == False:
+        stage1_dir = input('Select stage 1 directory ')
+        if os.path.exists(stage1_dir):
+            go = True
+        else:
+            print(stage1_dir + ' not found.')
 
 
-dets = os.listdir(stage1_dir + '/raw')
+    dets = os.listdir(stage1_dir + '/raw')
 
-for det in dets:
-    extract_stage1_clusters(stage1_dir, det)
+    for det in dets:
+        extract_stage1_clusters(stage1_dir, det)
 
 
 def extract_stage1_clusters(stage1_dir, det):
