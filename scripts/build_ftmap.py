@@ -59,16 +59,18 @@ stop = p['STOP']
 
 ftmaps1 = preproc_for_one_window(p['DET1'], start, stop, p, injection_params)
 ftmap1 = build_supermap(ftmaps1)
-ftmap1.write('/home/adrian.macquet/public_html/H1_2.h5', path='ABSOLUTE')
+fig1 = ftmap1.abs().plot(vmin=0, vmax=2)
+fig1.savefig('/home/adrian.macquet/public_html/pystampas/O3/GRB200219A/ftmaps/GRB200019A_H1_meanPSD.png')
 ftmaps2 = preproc_for_one_window(p['DET2'], start, stop, p, injection_params)
 ftmap2 = build_supermap(ftmaps2)
-ftmap2.write('/home/adrian.macquet/public_html/L1_2.h5', path='ABSOLUTE')
+fig2 = ftmap2.abs().plot(vmin=0,vmax=2)
+fig2.savefig('/home/adrian.macquet/public_html/pystampas/O3/GRB200219A/ftmaps/GRB200219A_L1_meanPSD.png')
 det1 = Detector(p['DET1'])
 det2 = Detector(p['DET2'])
-coherent_ftmap = build_coherent_ftmap(ftmap1, ftmap2, det1, det2, p['RA'], p['DEC'])
+coherent_ftmap = build_coherent_ftmap(ftmap1, ftmap2, det1, det2, 22.8, -59.1)
 
 if p['PLOT_FTMAP'] == True:
-    f = coherent_ftmap.plot()
+    f = coherent_ftmap.plot(vmin=0, vmax=2)
     f.savefig('ftmap_' + str(start) + '_' + str(stop) + '_' + p['DET1'] + p['DET2'] + '.png')
 
 
