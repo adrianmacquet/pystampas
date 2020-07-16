@@ -131,7 +131,9 @@ def compute_psd(fftgram, p):
     elif method == 'mediantime':
         return run_medfilt_time(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.dt.value)
 
-
+    elif method == 'mean_allmap':
+        psd = np.repeat(np.mean(fftgram.abs().value, axis=0, keepdims=True), len(fftgram), axis=0)
+        return psd
 
 def run_medfilt(data, window, df):
     """Evaluates the PSD by median filtering over the frequency axis."""
