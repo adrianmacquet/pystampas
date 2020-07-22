@@ -263,8 +263,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     P1 = np.abs(Y1)**2
     P2 = np.abs(Y2)**2
 
-    En1 = -(P1 - Y) #/ sigma
-    En2 = -(P2 - Y) #/ sigma
+    En1 = -(P1 - Y/sigma) #/ sigma
+    En2 = -(P2 - Y/sigma) #/ sigma
     snr = np.sum(Y/sigma)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 

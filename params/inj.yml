@@ -16,7 +16,10 @@ INJ:
 ## ::: DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : true       # Use MC data or real data
-
+CALIBRATION:
+  H1 : C00
+  L1 : C00
+  V1 : ?
 ## ::: FT-MAPS ::: ##
 FMAX    :   2020.0
 FMIN    :   10.0 

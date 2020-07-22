@@ -112,7 +112,7 @@ def compute_fftgram(tsd, dt, df, params):
     ftmap = tsd.fftgram(dt, overlap=dt/2)
 
     # Why do that ?
-    ftmap[:] = np.abs(np.real(ftmap)) + np.abs(np.imag(ftmap)) * 1j
+    #ftmap[:] = np.abs(np.real(ftmap)) + np.abs(np.imag(ftmap)) * 1j
 
     return ftmap
 
