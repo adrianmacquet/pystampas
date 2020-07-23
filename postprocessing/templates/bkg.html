@@ -34,7 +34,7 @@
                 <h2> STAGE 1 results </h2>
                 <table class=tablestage1>
                 {% for key, value in stage1_infos.items() %}
-                    <tr><td><strong>{{key}}:</strong> </td><td>value</td></tr>
+                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
                 {% endfor %}
 
                 </table>
@@ -48,7 +48,7 @@
             <h3>Informations</h3>
             <table class=tablestage1>
             {% for key, value in stage2_infos.items() %}
-            <tr><td><strong>{{key}}:</strong> </td><td>value</td></tr>
+            <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
             {% endfor %}
             </table>
                                
@@ -68,4 +68,4 @@
 
 
     </body>
-</html>Test
+</html>

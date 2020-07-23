@@ -19,7 +19,7 @@ if ifos not in ['H1L1', 'L1H1', 'H1V1', 'V1H1', 'V1L1', 'L1V1']:
     print('Unknown detector pair')
     exit(1)
 
-analysis = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
+analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
 
 print('Copying dag information into report/')
 
@@ -34,13 +34,13 @@ with open('report/dag_infos.yml', 'w') as f:
     yaml.dump(dag_infos, f)
 
 
-if analysis == 'BKG':
+if analysis_type == 'BKG':
     run_background_postprocessing(ifos)
 
-elif analysis == 'INJ':
+elif analysis_type == 'INJ':
     run_injections_postprocessing(ifos)
 
-elif analysis == 'STAGE1' :
+elif analysis_type == 'STAGE1' :
     run_stage1_postprocessing(ifos)
 
 else:

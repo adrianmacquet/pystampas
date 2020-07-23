@@ -17,7 +17,7 @@ plt.style.use('default')
 
 
 from pystampas.jobs import trigger_type
-from html import make_bkg_html
+from generate_html import make_bkg_html
 
 def run_background_postprocessing(ifos):
 
@@ -40,10 +40,14 @@ def run_background_postprocessing(ifos):
     if not(skip == 'y' or skip == 'yes' or skip == True):
         extract_background_triggers(stage2_dir, ifos[2:], ifos[:2])
 
+    # Read veto parameters
+    with open('postprocessing/vetos.yml', 'r') as f:
+        vetos = yaml.load(f, Loader=yaml.FullLoader)
+
     # Background analysis
     report_dir = 'report/' + stage2_dir
     os.makedirs(report_dir, exist_ok=True)
-    analyze_background(stage2_dir + '/results', report_dir, ifos)
+    analyze_background(stage2_dir + '/results', report_dir, ifos, vetos)
 
     # Generate html pages
 
@@ -76,6 +80,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
     fname = stage2_dir + '/results/triggers_' + det1 + det2 + '_symmetrized'
     np.save(fname, all_triggers)
+    np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized')
 
 
 def analyze_background(results_dir, report_dir, ifos, vetos):
@@ -88,7 +93,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     # Copy parameter files into the report directory
     os.popen('cp params/bkg.yml '  + report_dir)
     os.popen('cp params/preproc.yml '  + report_dir)
-    os.popen('cp params/vetos.yml '  + report_dir)
+    os.popen('cp postprocessing/vetos.yml '  + report_dir)
     os.popen('cp analysis.yml '  + report_dir)
     os.popen('cp meta.yml '  + report_dir)
 
@@ -129,8 +134,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         print('Loudest trigger after unbalanced energy cut has p_lambda of ' + format(np.max(triggers[energy_ratio < threshold]['p_lambda']), '.2f'))
         results_stage2['Loudest trigger - Unbalanced energy'] = format(np.max(triggers[energy_ratio < threshold]['p_lambda']), '.2f')
 
-        b,f = compute_far(triggers[energy_ratio < threshold], lifetime)
-        fname = report_dir + '/far_' + ifos + '_unbalanced.png'
+        b,f = compute_far(triggers[energy_ratio < threshold]['p_lambda'], lifetime)
+        fname = report_dir + '/FARs/far_' + ifos + '_unbalanced.png'
         plot_far(b, f, fname, label='Unbalanced')
 
 
@@ -143,7 +148,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     plot_far(b, f, fname, label='No cut')
 
     b, f = compute_far(triggers_allCut['p_lambda'], lifetime)
-    fname = report_dir + '/far_' + ifos + '_allCut.png'
+    fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='all cuts')
 
     # Diagnostic plots
@@ -279,7 +284,7 @@ def diagnostic_plots(triggers, diagnostic_dir):
     # Null energies of plambda
     name = diagnostic_dir + '/e1null_of_plambda.png'
     plt.figure()
-    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['e1_null']))
+    plt.scatter(triggers['p_lambda'], triggers['e1_null'])
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel('Null energy 1')
     plt.yscale('log')
@@ -288,7 +293,7 @@ def diagnostic_plots(triggers, diagnostic_dir):
 
     name = diagnostic_dir + '/e2null_of_plambda.png'
     plt.figure()
-    plt.scatter(triggers['p_lambda'], np.sqrt(triggers['e2_null']))
+    plt.scatter(triggers['p_lambda'], triggers['e2_null'])
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel('Null energy 2')
