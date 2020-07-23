@@ -1,0 +1,17 @@
+# STAGE1
+SNR_FRAC:
+  THR : 0.2
+
+GLITCH_SHAPE:
+  THR : 5
+
+# STAGE2
+UNBALANCED_ENERGY:
+  THR : 10
+
+
+
+
+
+
+

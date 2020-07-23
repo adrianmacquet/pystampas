@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="style.css" />
+        <title>PySTAMPAS report page</title>
+    </head>
+
+    <body>
+        <h1> PySTAMPAS report page </h1>
+        <hr>
+
+            <div class = box>
+            <h2> DAG information </h2>
+
+                <h3> General information </h3>
+                <table>
+                {% for key, value in dag_infos.items() %}
+                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+                {% endfor %}   
+                </table>
+
+                <h3> Parameter files </h3>
+                <ul>
+                {% for key, value in parameter_files.items() %}
+                    <li><a href="{{value}}">{{key}}</a></li>
+                {% endfor %}
+                </ul>
+
+
+                </div>
+                
+                <div class = box>
+                <h2> STAGE 1 results </h2>
+                <table class=tablestage1>
+                {% for key, value in stage1_infos.items() %}
+                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+                {% endfor %}
+
+                </table>
+
+
+            </div>
+ 
+
+            <div class = box>
+            <h2> STAGE 2 results </h2>
+            <h3>Informations</h3>
+            <table class=tablestage1>
+            {% for key, value in stage2_infos.items() %}
+            <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+            {% endfor %}
+            </table>
+                               
+
+            <h3>FAR curves</h3>
+            {% for file in far_plots %}
+            <a target="_blank" href="{{file}}">
+            <img src="{{file}}"
+                 width = 500
+                 height = 350>
+            </a>
+            {% endfor %}
+            </div>
+
+
+
+
+
+    </body>
+</html>Test
