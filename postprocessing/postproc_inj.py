@@ -8,6 +8,7 @@ Created on Fri Nov  8 09:26:52 2019
 
 import os
 import glob
+import sys
 from itertools import permutations
 
 import yaml
@@ -21,28 +22,30 @@ plt.style.use('default')
 from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
 
-def run_injections_postprocessing():
+def run_injections_postprocessing(dets):
     print('Running pystampas INJ post-processing...')
 
     # Select injections directory
     inj_dir = input('Select results directory ')
     if not(os.path.exists(inj_dir)):
         print(inj_dir + ' not found.')
-        exit(1)
+        sys.exit(1)
 
-    # Select ifo pair
-    ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) ')
-    inverted_order = ifos[2:] + ifos[:2]
-    if not (os.path.exists(inj_dir + '/' + ifos) or os.path.exists(inj_dir + '/' + inverted_order)):
-        print(inj_dir + '/' + ifos + ' not found.')
-        exit(1)
+    html_dir = input('Select html directory ')
+    os.makedirs(html_dir, exist_ok=True)
+
+    with open('postprocessing/vetos.yml', 'r') as f:
+        vetos = yaml.load(f, Loader=yaml.FullLoader)
+
+    det1 = dets[0:2]
+    det2 = dets[2:4]
 
     # Extract triggers
 
     # Extract triggers
     skip = input('Skip extract triggers (y/n) ? ')
     if not(skip == 'y' or skip == 'yes' or skip == True):
-        extract_injections_triggers(inj_dir, ifos[2:], ifos[:2])
+        extract_injections_triggers(inj_dir, det1, det2)
 
     # Efficiency estimation
 
@@ -51,7 +54,7 @@ def run_injections_postprocessing():
 
     report_dir = 'report/' + inj_dir
     os.makedirs(report_dir, exist_ok=True)
-    estimate_efficiency(inj_dir, report_dir, ifos, thr)
+    estimate_efficiency(inj_dir, report_dir, dets, vetos, thr)
 
     # Generate html pages
     #html_dir = 'html'
@@ -146,7 +149,7 @@ def associate_injection(inj, triggers):
 
 custom_type = np.dtype([('waveform', str), ('hrss50', float), ('dist50', float)])
 
-def estimate_efficiency(inj_dir, report_dir, ifos, thr):
+def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
 
 
     os.popen('cp params/inj.yml '  + report_dir)
@@ -170,7 +173,8 @@ def estimate_efficiency(inj_dir, report_dir, ifos, thr):
         triggers = np.loadtxt(fname_triggers, dtype=trigger_type, ndmin=1)
         injs = np.loadtxt(fname_injs)
 
-        # Compute and plot efficiency
+        # Compute and plot efficiency for each veto
+
         alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
 
         hrss = inj_params['HRSS'] * np.sqrt(alphas)

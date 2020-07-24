@@ -85,12 +85,9 @@ def new_project(folder, run, start, stop):
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
-    src = os.environ["STAMPASDIR"] + '/postproc_bkg.py'
+    src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'
-    os.popen('cp ' + src + ' ' + dest)
-    src = os.environ["STAMPASDIR"] + '/postproc_inj.py'
-    dest = '.'
-    os.popen('cp ' + src + ' ' + dest)
+    os.popen('cp -r ' + src + ' ' + dest)
 
 
     # Create ANALYSIS file

@@ -80,7 +80,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
     fname = stage2_dir + '/results/triggers_' + det1 + det2 + '_symmetrized'
     np.save(fname, all_triggers)
-    np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized')
+    np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized', all_triggers)
 
 
 def analyze_background(results_dir, report_dir, ifos, vetos):
@@ -135,7 +135,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         results_stage2['Loudest trigger - Unbalanced energy'] = format(np.max(triggers[energy_ratio < threshold]['p_lambda']), '.2f')
 
         b,f = compute_far(triggers[energy_ratio < threshold]['p_lambda'], lifetime)
-        fname = report_dir + 'FARs/far_' + ifos + '_unbalanced.png'
+        fname = report_dir + '/FARs/far_' + ifos + '_unbalanced.png'
         plot_far(b, f, fname, label='Unbalanced')
 
 

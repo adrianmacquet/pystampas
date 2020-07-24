@@ -34,10 +34,12 @@ def run_stage1_postprocessing(dets):
 
     os.makedirs('report/stage1', exist_ok=True)
     
-    with open('vetos.yml', 'r') as f: 
+    with open('postprocessing/vetos.yml', 'r') as f: 
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    for det in dets:
+    det1 = dets[0:2]
+    det2 = dets[2:4]
+    for det in [det1, det2]:
         os.makedirs('report/stage1/' + det, exist_ok=True)
         extract_stage1_clusters(stage1_dir, det, vetos)
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
@@ -81,7 +83,8 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
             if 'GLITCH_SHAPE' in vetos:
                 threshold = vetos['GLITCH_SHAPE']['THR']
                 if tf_ratio >= threshold:
-                    os.popen('mv ' + f + ' ' + stage1_dir + '/vetoed/' + det)
+                    if os.path.exists(f):
+                        os.popen('mv ' + f + ' ' + stage1_dir + '/vetoed/' + det)
 
             all_clusters = np.append(all_clusters, cl)
 
