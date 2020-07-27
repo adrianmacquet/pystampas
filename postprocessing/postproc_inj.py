@@ -22,6 +22,8 @@ plt.style.use('default')
 from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
 
+from generate_html import make_inj_html
+
 def run_injections_postprocessing(dets):
     print('Running pystampas INJ post-processing...')
 
@@ -41,8 +43,6 @@ def run_injections_postprocessing(dets):
     det2 = dets[2:4]
 
     # Extract triggers
-
-    # Extract triggers
     skip = input('Skip extract triggers (y/n) ? ')
     if not(skip == 'y' or skip == 'yes' or skip == True):
         extract_injections_triggers(inj_dir, det1, det2)
@@ -57,10 +57,7 @@ def run_injections_postprocessing(dets):
     estimate_efficiency(inj_dir, report_dir, dets, vetos, thr)
 
     # Generate html pages
-    #html_dir = 'html'
-    #os.makedirs(html_dir, exist_ok=True)
-    #html.generate_html_bkg(report_dir)
-    #os.popen('cp -r ' + report_dir + ' ' + html_dir)
+    make_inj_html(html_dir, dets)
 
 
 
@@ -156,14 +153,18 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
     os.popen('cp analysis.yml '  + report_dir)
     os.popen('cp meta.yml '  + report_dir)
 
-    waveforms = os.listdir(inj_dir + '/' + ifos)
-    hrss_50 = np.zeros(len(waveforms))
-    dist_50 = np.zeros(len(waveforms))
+    waveforms = os.listdir('inj/H1L1')
+    hrss_50 = []
+    dist_50 = []
+    hrss0 = []
+    dist0 = []
 
-    summary = np.zeros(0,dtype=custom_type)
+
 
     for i, wvf in enumerate(waveforms):
         print('Waveform : ' + wvf)
+
+        #aveforms.append(wvf)
         os.makedirs(report_dir + '/' + wvf, exist_ok=True)
         inj_params = read_inj_params(wvf)
 
@@ -184,17 +185,18 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
         temp = (hrss50 / inj_params['HRSS'])
         dist50  = inj_params['DISTANCE'] / temp
 
-        hrss_50[i] = hrss50
-        dist_50[i] = dist50
-
-        res = np.array([(wvf, hrss50, dist50)], dtype=custom_type)
-        summary = np.append(summary, res)
+        hrss_50.append(format(hrss50, '.2e'))
+        dist_50.append(format(dist50, '.2e'))
+        hrss0.append(format(inj_params['HRSS'], '.2e'))
+        dist0.append(format(inj_params['DISTANCE'], '.2f'))
 
         print('hrss @50% : ' + format(hrss50, '.3e'))
         print('distance @50% : ' + format(dist50, '.3f'))
 
-        plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, report_dir + '/' + wvf + '/efficiency_hrss_' + str(thr) + '.png')
-        plot_efficiency(distance, efficiency, errors, 'distance', dist50, report_dir + '/' + wvf + '/efficiency_dist_' + str(thr) + '.png')
+        os.makedirs(report_dir + '/' + wvf + '/efficiencies', exist_ok=True)
+
+        plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, report_dir + '/' + wvf + '/efficiencies/efficiency_hrss_' + str(thr) + '.png')
+        plot_efficiency(distance, efficiency, errors, 'distance', dist50, report_dir + '/' + wvf + '/efficiencies/efficiency_dist_' + str(thr) + '.png')
 
         data = np.vstack((alphas, efficiency, errors))
         np.savetxt(report_dir + '/' + wvf + '/eff_' + str(thr) + '.txt', data)
@@ -204,7 +206,9 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
         os.makedirs(folder, exist_ok=True)
         generate_diagnostic_plots(triggers, injs, folder, inj_params)
 
-    np.savetxt(report_dir + '/summary.txt', summary, fmt='%s')
+    results = np.array([waveforms, hrss0, dist0, hrss_50, dist_50])
+    print(waveforms)
+    np.savetxt(report_dir + '/results.txt', np.transpose(results), fmt="%s")
 
     # Generate html pages
 
@@ -215,10 +219,11 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     plambda = triggers['p_lambda']
     not_null = np.where(plambda>0)
+
     # p_lambda of alpha
-    name = fname + '/plambda_of_alpha.svg'
+    name = fname + '/plambda_of_alpha.png'
     plt.figure()
-    plt.scatter(injs[not_null,0], plambda[not_null])
+    plt.scatter(injs[not_null,0], plambda[not_null], marker='x', s=0.1)
     plt.xscale('log')
     plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
     plt.xlabel(r'Amplitude factor $\alpha$')
@@ -228,7 +233,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # SNR of alpha
-    name = fname + '/snr_of_alpha.svg'
+    name = fname + '/snr_of_alpha.png'
     plt.figure()
     plt.scatter(injs[not_null,0], triggers[not_null]['snr'])
     plt.xscale('log')
@@ -240,7 +245,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
     # duration of p_lambda
-    name = fname + '/duration_of_plambda.svg'
+    name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
     plt.scatter(plambda[not_null], triggers[not_null]['stop'] - triggers[not_null]['start'], marker='.', c=injs[not_null[0],0])
@@ -253,7 +258,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # SNR of plambda
-    name = fname + '/snr_of_plambda.svg'
+    name = fname + '/snr_of_plambda.png'
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr']), c=injs[not_null[0], 0])
     plt.colorbar(label='Amplitude factor')
     plt.yscale('log')
@@ -263,7 +268,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # fmin, fmax of p_lambda
-    name = fname + '/freq_of_plambda.svg'
+    name = fname + '/freq_of_plambda.png'
     true_fmin = inj_params['FMIN']
     true_fmax = inj_params['FMAX']
 
@@ -282,7 +287,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
 
     # p_lambda distribution
     alphas = np.unique(injs[:,0])
-    name = fname + '/hist_plambda.svg'
+    name = fname + '/hist_plambda.png'
     nbins = int(len(triggers)**(1/3))
     plt.figure()
     for alpha in alphas:
@@ -296,7 +301,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Autopowers of plambda
-    name = fname + '/e1_of_plambda.svg'
+    name = fname + '/e1_of_plambda.png'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr1']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -306,7 +311,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    name = fname + '/e2_of_plambda.svg'
+    name = fname + '/e2_of_plambda.png'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr2']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -319,7 +324,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Npix of plambda
-    name = fname + '/npix_of_plambda.svg'
+    name = fname + '/npix_of_plambda.png'
     plt.figure()
     plt.scatter(plambda[not_null], triggers[not_null]['npix'], marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -329,7 +334,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.close()
 
     # Null energies of plambda
-    name = fname + '/e1null_of_plambda.svg'
+    name = fname + '/e1null_of_plambda.png'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -339,7 +344,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    name = fname + '/e2null_of_plambda.svg'
+    name = fname + '/e2null_of_plambda.png'
     plt.figure()
     plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
@@ -397,13 +402,12 @@ def compute_hrss50(hrss, eff, err):
 
     def logistic_curve(x, k , x0):
         return 1 / (1 + np.exp(-k * (x - x0)))
-    print(np.mean(eff))
     try:
         popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
-        print(popt)
         hrss_50 = 10**popt[1]
     except:
         hrss_50 = -1
+        print('Warning : fit for efficiency curve did not converge.')
     return hrss_50
 
 

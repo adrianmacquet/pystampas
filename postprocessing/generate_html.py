@@ -5,7 +5,7 @@ from flask import render_template
 
 import flask
 import yaml
-
+import numpy as np
 
 def make_bkg_html(html_dir, dets):
 
@@ -123,41 +123,76 @@ def make_inj_html(html_dir, dets):
     with open('report/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open('report/inj/results_injection.yml', 'r') as f:
-        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open('report/stage1/' + det2 + '/results_stage1.yml', 'r') as f:
-        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
+    parameter_files = {'INJ': 'report/inj/inj.yml'}
 
+    results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
+    waveforms = results[:,0]
+    hrss0 = results[:,1]
+    dist0 = results[:,2]
+    hrss50 = results[:,3]
+    dist50 = results[:,4]
 
-    parameter_files = {'PREPROC': 'report/stage2/preproc.yml',
-                       'BKG': 'report/stage2/bkg.yml'}
+    waveform_dir = np.zeros(len(waveforms), dtype='U20')
+    for i in range(len(waveforms)):
+        waveform_dir[i]  =  waveforms[i] + '.html'
+        make_waveform_html(html_dir, waveforms[i])
 
-    diagnostic_plots_det1 = glob.glob('report/stage1/' + det1+ '/diagnostic/*')
-    diagnostic_plots_det2 = glob.glob('report/stage1/' + det2+ '/diagnostic/*')
 
     with app.app_context():
 
-        rendered = render_template('stage1.html', \
-            det = det1,
+        rendered = render_template('inj.html', \
             dag_infos = dag_infos, \
             parameter_files = parameter_files, \
-            stage1_infos = stage1_infos_det1,
-            diagnostic_plots = diagnostic_plots_det1)
+            n_waveforms = len(waveforms),
+            waveforms = waveforms,
+            hrss0 = hrss0,
+            dist0 = dist0,
+            hrss50 = hrss50,
+            dist50=dist50,
+            waveform_dir = waveform_dir)
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/stage1_' + det1 + '.html', 'w') as f:
+        with open(html_dir + '/inj_' + dets + '.html', 'w') as f:
             f.write(rendered)
 
+
+def make_waveform_html(html_dir, waveform):
+
+    app = flask.Flask('my app')
+
+    # Open info files
+    with open('report/dag_infos.yml', 'r') as f:
+        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+
+
+    parameter_files = {'INJ': 'report/inj/inj.yml'}
+
+    results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
+
+    waveforms = results[:,0]
+    hrss0 = results[:,1]
+    dist0 = results[:,2]
+    hrss50 = results[:,3]
+    dist50 = results[:,4]
+    i = np.where(waveforms==waveform)[0][0]
+
+    efficiency = {'Nominal hrss' : hrss0[i],
+                  'Nominal Distance (Mpc)' : dist0[i],
+                  'hrss @50%' : hrss50[i],
+                  'Distance @50% (Mpc)' : dist50[i]}
+    diagnostic_plots = glob.glob('report/inj/' + waveform + '/diagnostic/*')
+    efficiency_plots = glob.glob('report/inj/' + waveform + '/efficiencies/*')
     with app.app_context():
 
-        rendered = render_template('stage1.html', \
-            det = det1,
+        rendered = render_template('waveform.html', \
+            waveform = waveform,
             dag_infos = dag_infos, \
             parameter_files = parameter_files, \
-            stage1_infos = stage1_infos_det2,
-            diagnostic_plots = diagnostic_plots_det2)
+            efficiency = efficiency,
+            efficiency_plots = efficiency_plots,
+            diagnostic_plots = diagnostic_plots)
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/stage1_' + det2 + '.html', 'w') as f:
+        with open(html_dir + '/' + waveform + '.html', 'w') as f:
             f.write(rendered)
 
 
