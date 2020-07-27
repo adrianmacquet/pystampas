@@ -5,6 +5,7 @@ JOB_SIZE : 10   # number of ft-maps produced per job
 #- DATA -#
 SAMPLE_RATE : 4096.0 
 DO_MC     : true    # Simulated or real data
+HP_FILTER : false 
 
 CALIBRATION:
   H1 : C00
@@ -13,24 +14,22 @@ CALIBRATION:
 
 #- FT-MAPS -#
 FMAX    : 2020.0    
-FMIN    :   10.0 
+FMIN    :   24.0 
 
-DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
-DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+DELTA_F : [0.25,  0.5,  1.0, 2.0]
+DELTA_T : [4.0,   2.0,  1.0, 0.5]
 
-TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)
-FREQUENCY_BUFFER : 20 # [Hz]    
-
+TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)    
+FREQUENCY_BUFFER : 0
 #- PSD ESTIMATION -#
 
-PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
+PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
 
 MMEDIAN:
   WINDOW : 20 # [bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
-
      
 #- I/O -#
 SAVE_PREPROC   : true    

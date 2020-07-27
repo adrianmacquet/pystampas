@@ -14,10 +14,10 @@ from gwpy.spectrogram import Spectrogram
 
 from pystampas.detectors import Detector
 
-trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
-                         ('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
-                         ('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         ('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
+#trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
+                         #('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
+                         #('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
+                         #('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
 
 
 class Trigger:
@@ -152,6 +152,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr1 = np.sum(np.abs(Y1)**2)
     snr2 = np.sum(np.abs(Y2)**2)
 
+    energy_per_dt = np.mean(np.abs(Y1), axis=1)
+    snrfrac1 = np.max(energy_per_dt) / np.sum(energy_per_dt)
+
    # snr1 = np.sum(np.abs(Y1))
     #snr2 = np.sum(np.abs(Y2))
 
@@ -202,7 +205,8 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'e1_null':e1_0,
                    'e2_null':e2_0,
                    'e1' : snr1,
-                   'e2' : snr2
+                   'e2' : snr2,
+                   'snrfrac1' : snrfrac1
                 }
         return trigger
 
