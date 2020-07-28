@@ -127,6 +127,7 @@ def make_inj_html(html_dir, dets):
     parameter_files = {'INJ': 'report/inj/inj.yml'}
 
     results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
+    results = np.atleast_2d(results) # in case there is only one waveform
     waveforms = results[:,0]
     hrss0 = results[:,1]
     dist0 = results[:,2]
@@ -168,7 +169,7 @@ def make_waveform_html(html_dir, waveform):
     parameter_files = {'INJ': 'report/inj/inj.yml'}
 
     results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
-
+    results = np.atleast_2d(results)
     waveforms = results[:,0]
     hrss0 = results[:,1]
     dist0 = results[:,2]
