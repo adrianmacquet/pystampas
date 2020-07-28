@@ -1,36 +1,37 @@
 #- DAG -#
 MAP_DUR  : 512  # duration of ft-maps
-JOB_SIZE : 1   # number of ft-maps produced per job
+JOB_SIZE : 10   # number of ft-maps produced per job
 
 #- DATA -#
 SAMPLE_RATE : 4096.0 
-DO_MC     : true    # true for simulated data
-PSD_FILES :         # psd files used to generate simulated data   
-  H1 : /home/adrian.macquet/pystampas/psd/O2_H1.dat
-  L1 : /home/adrian.macquet/pystampas/psd/O2_L1.dat
-CALIBRATION : C00   
+DO_MC     : true    # Simulated or real data
+HP_FILTER : false 
 
-#- PARAMETERS SPACE -#
+CALIBRATION:
+  H1 : C00
+  L1 : C00
+  V1 : V1Online
+
+#- FT-MAPS -#
 FMAX    : 2020.0    
-FMIN    :   10.0 
+FMIN    :   24.0 
 
-DELTA_F : [0.0625,  0.125,  0.25,  0.5,  1.0, 2.0]
-DELTA_T : [16.0,     8.0,    4.0,   2.0,  1.0, 0.5]
+DELTA_F : [0.25,  0.5,  1.0, 2.0]
+DELTA_T : [4.0,   2.0,  1.0, 0.5]
 
- 
-#- PREPROCESSING PARAMETERS-#
-TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)
-FREQUENCY_BUFFER : 20 # [Hz]  
+TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)    
+FREQUENCY_BUFFER : 0
+#- PSD ESTIMATION -#
 
-PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean
+PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
 
 MMEDIAN:
-  WINDOW : 20 # [Hz]
+  WINDOW : 20 # [bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
-         
-#- SAVING DATA -#
+     
+#- I/O -#
 SAVE_PREPROC   : true    
 PREPROC_DIR    : preproc  
 
