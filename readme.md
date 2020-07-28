@@ -1,7 +1,7 @@
 
 
 
-# PySTAMPAS
+# PySTAMPAS - Long transient GW pipeline
 
 ## Installation
 
@@ -35,13 +35,14 @@ The root folder contains several subdirectories :
 * *dag* : contains files relative to the DAGMan and high-level infrastructure (*.sub*, *.dag*, windows files...)
 * *params* : contains parameters files. There is one file per type of analysis (preprocessing, injections, and background/zero-lag).
 * *segments* : contains segment files
+*  *postprocessing* : contains post-processing scripts
 * *report* : contains the results of the analysis after post-processing
 
 In addition, the file *analysis.yml* countains high-level informations : run, start and stop, and *meta.yml* summarises meta-informations such as date, version of the pipeline and host name. 
 
 ### Tutorial
 
-A basic tutorial project is already set up within the PySTAMPAS root folder. It consists in the analysis of one day of simulated data.
+A basic tutorial project is already set up within the PySTAMPAS root folder. It consists in the analysis of one day of simulated data. 
 
 #### Preprocessing
 
@@ -61,8 +62,9 @@ condor_submit_dag dag/PREPROC/pystampas_preproc_H1.dag
 
 #### Background estimation
 ##### Stage 1
+Stage 1 consists in extracting clusters from single-detector tf-maps. 
 * Check parameters for stage 1 in *params/bkg.yml*
-* Set up the dag for detector pair H1/L1:
+* Set up the dag for detector pair H1/L1 (even if clustering is a single-detector process it is required to provide a detector pair to ensure windows correspondance at stage 2) :
 ```
 stampas --dag_stage1 H1 L1
 ```
@@ -72,6 +74,7 @@ condor_submit_dag dag/BKG/pystampas_stage1_H1L1.dag
 ```
 
 ##### Stage 2
+Stage2 consists in matching clusters from stage 1 pixel-by-pixel with tf-maps from the second detector to produce a coherent statistic. Time-shifts are performed to simulate background noise.
 Once stage 1 is completed :
 * Check parameters for stage 2 in *params/bkg.yml*
 * Set up the dag for detector pair H1/L1:
@@ -83,18 +86,8 @@ stampas --dag_stage2 H1 L1
 condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
 ```
 
-##### Post-processing
-
-Run *postproc_bkg.py* from the project directory
-
-```
-python postproc_bkg.py
-```
-
-The script will ask you to provide the result directory (here *stage2*), and the ifo pair used for the analysis. It generates FAR curves and diagnostic plots and saves them in *report/stage2*.
-
-
-####Injections
+#### Injections
+Inject waveforms in the data at several amplitudes and try to recover them to estimate the pipeline sensitivity.
 * Check analysis parameters in *params/inj.yml*
 * Select waveforms and amplitude factors in *params/waveforms.yml*
 * Set up the dag for H1/L1
@@ -105,16 +98,27 @@ stampas --dag_inj H1 L1
 ```
 condor_submit_dag dag/PREPROC/pystampas_inj_H1L1.dag
 ```
-##### Post-processing
+The injection dag performs preprocessing, stage 1 and stage 2 all at once and outputs for each waveform and each amplitude factor a list of injection parameters and a list of potential associated triggers.
 
-
-Run *postproc_inj.py* from the project directory
+#### Post-processing
+Post-processing scripts are independant from the main pipeline code and are copied directly into the *postprocessing* folder of the project repository.
+This folder also contains a *veto.yml* file which defines the glitch vetos that should be performed.
+From the project directory run
 
 ```
-python3 postproc_inj.py
+python3 postprocessing/run_postprocessing.py
 ```
 
-The script will ask you to provide the result directory (here *inj*), and the ifo pair used for the analysis. It generates efficiency curves, computes 50% efficiency and generates some diagnostic plots.
+The script will ask to provide several informations :
+* Detector used pair for the analysis 
+* Type of analysis (INJ / BKG / STAGE1)
+* Results directory
+* Directory of the html report pages (~/public_html/...)
+* Wether or not skip extract triggers (if it has already been done)
+For injections the script will ask for a statistic threshold to considered an injection as recovered.
+
+The results are summarized in html pages located in the html directory provided.
+
 
 
 
