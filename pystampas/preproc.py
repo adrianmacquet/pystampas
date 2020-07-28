@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 Created on Mon Apr  8 10:39:58 2019
-
 @author: amacquet
+
+Contains functions to build ft-maps (FFT, PSD estimation...).
 """
-
-
 import os
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -19,6 +18,9 @@ from pystampas.timedata import get_tsd
 from pystampas.supermap.concatenate import merge_ftmaps
 
 def save_spectrogram(ftmap, filename):
+    '''Saves a Spectrogram object in an npz format.'''
+
+    # This function was created because there were bugs when using hdf5 default Spectrogram format.
 
     data = ftmap[:].value
     times = ftmap.times.value
@@ -36,10 +38,10 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
     Parameters
     ----------
     det : detector ['H1', 'L1', 'V1']
-    start : start time
-    stop : end time
+    start : GPS start time
+    stop : GPS end time
     params : preproc parameters
-    injection_params : injection parameters (optionnal)
+    injection_params : injection parameters (optional)
     Returns
     ----------
     ft_maps : array of Spectrogram objects representing ft-maps for each resolution
@@ -74,12 +76,12 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
 
 
 def build_ftmap(tsd, start, stop, dt, df, p):
-    """Builds a ft-map from a time series.
+    """Builds a ft-map from a time series and parameters.
     Parameters
     ----------
-    tsd : gwpy TimeSeries object
-    start : start time
-    stop : end time
+    tsd : gwpy TimeSeries object containing strain data
+    start : GPS start time
+    stop : GPS end time
     dt : time resolution
     df : frequency resolution
     p : parameters dictionary
@@ -110,9 +112,6 @@ def compute_fftgram(tsd, dt, df, params):
     Time bins have a 50% overlap so the actual time resolution of the spectrogram is dt / 2.
     """
     ftmap = tsd.fftgram(dt, overlap=dt/2)
-
-    # Why do that ?
-    #ftmap[:] = np.abs(np.real(ftmap)) + np.abs(np.imag(ftmap)) * 1j
 
     return ftmap
 

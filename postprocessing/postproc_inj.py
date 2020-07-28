@@ -9,7 +9,6 @@ Created on Fri Nov  8 09:26:52 2019
 import os
 import glob
 import sys
-from itertools import permutations
 
 import yaml
 import numpy as np
@@ -244,6 +243,7 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.grid()
     plt.savefig(name)
     plt.close()
+
     # duration of p_lambda
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
@@ -303,23 +303,25 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     # Autopowers of plambda
     name = fname + '/e1_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr1']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], triggers[not_null]['snr1'], marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel('Autopower 1')
     plt.yscale('log')
     plt.colorbar(label='Amplitude factor')
+    plt.legend()
     plt.savefig(name)
     plt.close()
 
     name = fname + '/e2_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr2']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], triggers[not_null]['snr2'], marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel('Autopower 2')
     plt.yscale('log')
 
     plt.colorbar(label='Amplitude factor')
+    plt.legend()
     plt.savefig(name)
     plt.close()
 
@@ -330,31 +332,60 @@ def generate_diagnostic_plots(triggers, injs, fname, inj_params):
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel('Number of pixels')
     plt.colorbar(label='Amplitude factor')
+    plt.legend()
     plt.savefig(name)
     plt.close()
 
-    # Null energies of plambda
+    # Residual energies of plambda
     name = fname + '/e1null_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], np.abs(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
-    plt.ylabel('Null energy 1')
+    plt.ylabel(r'$E_1^0$')
     plt.yscale('log')
     plt.colorbar(label='Amplitude factor')
+    plt.legend()
     plt.savefig(name)
     plt.close()
 
     name = fname + '/e2null_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda[not_null], np.abs(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
-    plt.ylabel('Null energy 2')
+    plt.ylabel(r'$E_1^0$')
     plt.yscale('log')
-
     plt.colorbar(label='Amplitude factor')
+    plt.legend()
     plt.savefig(name)
     plt.close()
+
+    # SNRfrac
+    name = fname + '/snrfrac_of_plambda.png'
+    plt.figure()
+    plt.scatter(plambda[not_null], triggers[not_null]['snrfrac1'], marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel('SNRfrac1')
+    plt.colorbar(label='Amplitude factor')
+    plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+    # Autopower ratio
+    frac = triggers[not_null]['snr1'] / triggers[not_null]['snr2']
+    name = fname + '/eratio_of_plambda.png'
+    plt.figure()
+    plt.scatter(plambda[not_null], frac, marker='.', c=injs[not_null[0],0])
+    plt.xlabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.ylabel(r'$E_1 / E_2$')
+    plt.colorbar(label='Amplitude factor')
+    plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+
 def compute_efficiency(triggers, injs, threshold=0.1):
 
     alphas = np.unique(injs[:,0])

@@ -9,6 +9,8 @@ import numpy as np
 
 def make_bkg_html(html_dir, dets):
 
+    print('Generate html pages for bkg stage2...')
+
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp -r report ' + html_dir)
     os.popen('cp templates/style.css ' + html_dir)
@@ -55,9 +57,12 @@ def make_bkg_html(html_dir, dets):
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/bkg.html', 'w') as f:
             f.write(rendered)
-        print('html done')
+
+    print('html done.')
 
 def make_stage1_html(html_dir, dets):
+
+    print('Generate html pages for stage 1...')
 
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp -r report ' + html_dir)
@@ -109,7 +114,11 @@ def make_stage1_html(html_dir, dets):
         with open(html_dir + '/stage1_' + det2 + '.html', 'w') as f:
             f.write(rendered)
 
+    print('html done.')
+
 def make_inj_html(html_dir, dets):
+
+    print('Generate html pages for injection dag...')
 
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp -r report ' + html_dir)
@@ -156,6 +165,7 @@ def make_inj_html(html_dir, dets):
         with open(html_dir + '/inj_' + dets + '.html', 'w') as f:
             f.write(rendered)
 
+    print('html done.')
 
 def make_waveform_html(html_dir, waveform):
 

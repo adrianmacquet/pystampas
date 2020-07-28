@@ -18,7 +18,8 @@ INJ:
 ## ::: DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : true       # Use MC data or real data
-HP_FILTER : false
+HP_FILTER : false 
+  HP_FREQ: 22 # [Hz]
 
 CALIBRATION:
   H1 : C00
@@ -26,8 +27,8 @@ CALIBRATION:
   V1 : V1Online
 
 ## ::: FT-MAPS ::: ##
-FMAX    :   2020.0
-FMIN    :   10.0 
+FMAX    :   2000.0
+FMIN    :   24.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER      : 4  # [bins]

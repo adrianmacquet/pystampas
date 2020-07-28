@@ -15,7 +15,6 @@ PARAMS_FILES :
   BKG     : bkg.yml
   INJ     : inj.yml
   WVF     : waveforms.yml
-  POSTPROC : postproc.yml
 
 FREQUENCY_NOTCH :
   H1 : freqs_H1.txt
@@ -38,5 +37,5 @@ RUN_FILE : run.yml
 IFO_FILE : ifo.yml
 
 WVF_FOLDER: waveforms
-#WVF_FOLDER: /home/adrian.macquet/pystampas/waveforms 
+
 

@@ -4,6 +4,9 @@
 Created on Mon May 20 11:49:36 2019
 1;5202;0c
 @author: amacquet
+
+Contains functions to perform coherent analysis (cross-correlation between 2 ft-maps with a filter
+function).
 """
 
 from concurrent.futures import ProcessPoolExecutor
@@ -14,19 +17,9 @@ from gwpy.spectrogram import Spectrogram
 
 from pystampas.detectors import Detector
 
-#trigger_type = np.dtype([('snr', np.float64), ('lambda', np.float64), ('snr1', np.float64), ('snr2', np.float64),  ('start', np.float64), \
-                         #('stop', np.float64),  ('fmin', np.float64),  ('fmax', np.float64), \
-                         #('ra', np.float64), ('dec', np.float64), ('det1', 'U2'), \
-                         #('det2', 'U2'), ('realwin', np.int64), ('fakewin', np.int32)])
-
-
-class Trigger:
-    def __init__(self, snr, p_lambda):
-        self.snr = snr
-        self.p_lambda = p_lambda
 
 def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
-    """Runs stage 2 for one ft-map and one cluster.
+    """Runs stage 2 for one ft-map and one cluster and performs minilags (used for BKG analysis).
     Parameters
     ----------
     ftmap1 : 'Spectrogram'
@@ -41,11 +34,15 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
         parameters
     Returns
     ----------
-    trigger : '[Trigger]'
-        Array of coherent triggers
+    trigger : '[dict]'
+        Array of dictionnaries containing triggers informations
+
+    Notes
+    ----------
+    Mini-lags are performed by shifting ftmap2 circularly.
     """
 
-    print('Running stage 2 for one ft-map and one cluster')
+    print('Running stage 2 for one ft-map and one cluster.')
 
     # Create Detector objects
     ifo1 = Detector(det1)
@@ -62,15 +59,18 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
     triggers = [dict]*n_minilags
 
-    shift = np.arange(0, n_minilags, 1)*  lag
+    shift = np.arange(0, n_minilags, 1) *  lag
 
-    print(ftmap1.xspan, new_ftmap2.xspan, ftmap1.yspan, new_ftmap2.yspan)
-    with ProcessPoolExecutor() as executor: # Multi-processing
+    # print(ftmap1.xspan, new_ftmap2.xspan, ftmap1.yspan, new_ftmap2.yspan)
+
+    # Use parallel processing to perform mini-lags
+    with ProcessPoolExecutor() as executor:
         trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(ifo1)\
                                , repeat(ifo2), repeat(p), shift)
 
     for i, tr in enumerate(trigger):
         triggers[i] = tr
+
     return triggers
 
 def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
@@ -79,7 +79,7 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
     ----------
     ftmap1 : 'Spectrogram'
         ft-map from det 1 (contains cluster)
-    cl : 'Spectrogram'
+    ftmap2 : 'Spectrogram'
         ft-map from det 2
     det1 : 'str'
         detector 1
@@ -89,11 +89,11 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
         parameters
     Returns
     ----------
-    trigger : 'Trigger'
-        Coherent trigger
+    trigger : 'dict'
+        Dictionnary containing trigger informations
     """
 
-    print('Running stage 2 for one ft-map and one cluster')
+    print('Running stage 2 for one ft-map and one cluster.')
 
     # Create Detector objects
     ifo1 = Detector(det1)
@@ -117,13 +117,12 @@ def stage2_without_minilag(ftmap1, ftmap2, det1, det2, p):
 
 def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
-
     Parameters
     ----------
     ftmap1 : 'Spectrogram'
-        ft-map from det1
-    ftmap1 : 'Spectrogram'
-        ft-map reconstructed from the cluster pixels
+        ft-map from det1 - containing the cluster
+    ftmap2 : 'Spectrogram'
+        corresponding ft-map from det2
     det1 : 'Detector'
         Detector 1
     det2 : 'Detector'
@@ -131,11 +130,11 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     p : 'dict'
         Parameters
     shift : 'int'
-        Number of time bins to shift the data
+        Number of time bins to shift the data (for mini-lags)
     Return
     ----------
-    trigger : 'Trigger'
-        Coherent trigger
+    trigger : 'dict'
+        Dictionnary containing coherent trigger informations
     """
 
     if shift != None:
@@ -152,11 +151,12 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr1 = np.sum(np.abs(Y1)**2)
     snr2 = np.sum(np.abs(Y2)**2)
 
-    energy_per_dt = np.mean(np.abs(Y1), axis=1)
-    snrfrac1 = np.max(energy_per_dt) / np.sum(energy_per_dt)
+    # Compute single-detector SNRfrac
+    energy_per_dt1 = np.mean(np.abs(Y1), axis=1)
+    snrfrac1 = np.max(energy_per_dt1) / np.sum(energy_per_dt1)
 
-   # snr1 = np.sum(np.abs(Y1))
-    #snr2 = np.sum(np.abs(Y2))
+    energy_per_dt2 = np.mean(np.abs(Y2), axis=1)
+    snrfrac2 = np.max(energy_per_dt2) / np.sum(energy_per_dt2)
 
     N_pos = p['N_SKY_POSITION']
 
@@ -206,23 +206,21 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                    'e2_null':e2_0,
                    'e1' : snr1,
                    'e2' : snr2,
-                   'snrfrac1' : snrfrac1
-                }
+                   'snrfrac1' : snrfrac1,
+                   'snrfrac2' : snrfrac2
+                   }
         return trigger
 
     return
 
-
-
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
-
     Parameters
     ----------
-    ftmap2 : 'Spectrogram'
-        ft-map from det2
     ftmap1 : 'Spectrogram'
         ft-map reconstructed from the cluster pixels
+    ftmap2 : 'Spectrogram'
+        ft-map from det2
     det1 : 'Detector'
         Detector 1
     det2 : 'Detector'
@@ -232,7 +230,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     dec : 'float'
         Declination (in degrees)
     return_ftmap : 'bool', optional
-        If true the function returns the coherent ftmap for that trigger instead of its stat.
+        If true the function returns the coherent ftmap for that trigger instead of its stats.
     """
 
     Y1 = ftmap1.value
@@ -251,12 +249,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     Epsilon = np.diag(1/Epsilon)
 
     phase = np.outer(Tau , f) #2d array
-    #Q22 = np.dot(Epsilon2, np.exp(phase*0))
-    #Q11 = np.dot(Epsilon1, np.exp(phase*0))
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
-    #Q = np.exp(-2  * np.pi * phase * 1j)
     Y = np.real(Q*Y1*np.conj(Y2))
-    #Y = np.real(Y1*np.conj(Y2))
 
     sigma = np.abs(Q)
 
@@ -267,8 +261,8 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     P1 = np.abs(Y1)**2
     P2 = np.abs(Y2)**2
 
-    En1 = -(P1 - Y/sigma) #/ sigma
-    En2 = -(P2 - Y/sigma) #/ sigma
+    En1 = -(P1 - Y/sigma)
+    En2 = -(P2 - Y/sigma)
     snr = np.sum(Y/sigma)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
 
@@ -277,7 +271,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     return snr, Lambda, np.sum(En1) / np.sum(P1), np.sum(En2) / np.sum(P2)
 
 
-#- All functions after are deorecated -#
+#- All functions after are deprecated -#
 
 def compute_coherence_old(Y1, Y2, det1, det2, ra, dec, return_trigger=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.

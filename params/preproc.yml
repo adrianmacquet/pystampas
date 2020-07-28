@@ -6,6 +6,7 @@ JOB_SIZE : 10   # number of ft-maps produced per job
 SAMPLE_RATE : 4096.0 
 DO_MC     : true    # Simulated or real data
 HP_FILTER : false 
+  HP_FREQ: 22 # [Hz]
 
 CALIBRATION:
   H1 : C00
