@@ -37,8 +37,13 @@ def run_stage1_postprocessing(dets):
 
     os.makedirs('report/stage1', exist_ok=True)
 
-    html_dir = input('Select html directory ')
+    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
+    html_dir = input('Select html directory (default : ' + default_html_dir + ')')
+    if html_dir == '':
+        html_dir = default_html_dir
     os.makedirs(html_dir, exist_ok=True)
+
+    skip_extract = input('Skip extract clusters (y/n)')
 
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
@@ -47,7 +52,8 @@ def run_stage1_postprocessing(dets):
     det2 = dets[2:4]
     for det in [det1, det2]:
         os.makedirs('report/stage1/' + det, exist_ok=True)
-        extract_stage1_clusters(stage1_dir, det, vetos)
+        if skip_extract != 'y':
+            extract_stage1_clusters(stage1_dir, det, vetos)
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
         analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
 
@@ -118,7 +124,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     results_stage1['Total clusters extracted'] = len(clusters)
     remaining_clusters = np.copy(clusters)
 
-    labels = ['NoCut']
+    labels = ['All clusters']
     all_clusters = [clusters]
 
 
@@ -131,14 +137,14 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
         results_stage1['Removed by SNRfrac'] = n_snrfrac
         snrfrac_clusters = clusters[clusters['snr_frac'] >= threshold]
         all_clusters.append(snrfrac_clusters)
-        labels.append('SNRfrac')
+        labels.append('Vetoed by SNRfrac')
 
 
     results_stage1['Remaining after cuts'] = len(remaining_clusters)
     with open(report_dir + '/results_stage1.yml', 'w') as f:
         yaml.dump(results_stage1, f, sort_keys=False)
 
-    # Diagnostic plots
+    #--Diagnostic plots--#
 
     print('Generate diagnostic plots...')
 
@@ -151,8 +157,8 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     for i in range(len(all_clusters)):
         clusters = all_clusters[i]
         label = labels[i]
-        plt.hist(clusters['energy'], nbins, label=label)
-    plt.xlabel(r'$E$')
+        plt.hist(np.log10(clusters['energy']), nbins, label=label)
+    plt.xlabel(r'$\log{E}$')
     plt.legend()
     plt.title('Autopower distribution')
     fname = diagnostic_dir + '/hist_energy.png'
@@ -190,12 +196,57 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     plt.figure()
     for i in range(len(all_clusters)):
         clusters = all_clusters[i]
+        df = clusters['fmax'] - clusters['fmin']
         label = labels[i]
         plt.hist(df, nbins, label=label)
     plt.legend()
     plt.xlabel('Cluster frequency range')
     plt.title('Frequency range')
     fname = diagnostic_dir + '/hist_df.png'
+    plt.savefig(fname)
+    plt.close()
+
+    # fmin
+    plt.figure()
+    for i in range(len(all_clusters)):
+        clusters = all_clusters[i]
+        label = labels[i]
+        plt.hist(clusters['fmin'], nbins, label=label)
+    plt.legend()
+    plt.xlabel('fmin [Hz]')
+    plt.title('Distribution of fmin')
+    fname = diagnostic_dir + '/hist_fmin'
+    plt.savefig(fname)
+    plt.close()
+
+    # Mean frequency vs delta f (identify instrumental lines)
+    plt.figure()
+    for i in range(len(all_clusters)):
+        clusters = all_clusters[i]
+        label = labels[i]
+        fmean = (clusters['fmin'] + clusters['fmax']) / 2
+        df = clusters['fmax'] - clusters['fmin']
+        plt.scatter(df, fmean, marker='x', label=label)
+    plt.legend()
+    plt.xlabel('Frequency width [Hz]')
+    plt.ylabel('Mean frequency [Hz]')
+    fname = diagnostic_dir + '/freq_vs_df.png'
+    plt.savefig(fname)
+    plt.close()
+
+    # Autopower vs delta f
+    plt.figure()
+    for i in range(len(all_clusters)):
+        clusters = all_clusters[i]
+        label = labels[i]
+        df = (clusters['fmax'] - clusters['fmin'])
+        plt.scatter(df, clusters['energy'], label=label, marker='x')
+
+    plt.legend()
+    plt.yscale('log')
+    plt.ylabel(r'$E$')
+    plt.xlabel('Frequency width [Hz]')
+    fname = diagnostic_dir + '/energy_vs_df.png'
     plt.savefig(fname)
     plt.close()
 
@@ -222,6 +273,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
         plt.scatter(cl['energy'], cl['t_end'] - cl['t_start'], marker = 'x', s=0.5, label=label)
 
     plt.legend()
+    plt.xscale('log')
     plt.xlabel(r'$E$')
     plt.ylabel('Duration [s]')
     plt.title('Autopower vs duration')
@@ -237,6 +289,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
         plt.scatter(cl['energy'], (cl['fmax'] + cl['fmin']) / 2, marker = 'x', s=0.5, label=label)
 
     plt.legend()
+    plt.xscale('log')
     plt.xlabel(r'$E$')
     plt.ylabel('Mean frequency [Hz]')
     plt.title('Autopower vs frequency')
@@ -267,6 +320,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     plt.xscale('log')
     plt.xlabel('Autopower')
     plt.ylabel('SNRfrac')
+    plt.xscale('log')
     plt.title('SNRfrac vs autopower')
     plt.legend()
     fname = diagnostic_dir + '/snrfrac_vs_energy.png'

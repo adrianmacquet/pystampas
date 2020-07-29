@@ -35,7 +35,10 @@ def run_background_postprocessing(ifos):
         print('Error : path to stage2 dag results not found.')
         sys.exit(1)
 
+    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
     html_dir = input('Select html directory ')
+    if html_dir == '':
+        html_dir = default_html_dir
     os.makedirs(html_dir, exist_ok=True)
     # Extract triggers
     skip = input('Skip extract triggers (y/n) ? ')
@@ -127,7 +130,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     os.makedirs(report_dir + '/FARs', exist_ok=True)
     triggers_allCut = np.copy(triggers)
 
-    labels = ['NoCut']
+    labels = ['All triggers']
     all_triggers = [triggers]
 
     if 'UNBALANCED_ENERGY' in vetos:
@@ -146,7 +149,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         plot_far(b, f, fname, label='Unbalanced')
 
         all_triggers.append(unbalanced_triggers)
-        labels.append('Unbalanced')
+        labels.append('Vetoed by E1 >> E2')
 
     if 'SNR_FRAC' in vetos:
         if vetos['SNR_FRAC']['STAGE'] == 'STAGE2':
@@ -165,7 +168,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
             plot_far(b, f, fname, label='SNRfrac')
 
             all_triggers.append(highSNRfrac_triggers)
-            labels.append('SNRfrac')
+            labels.append('Vetoed by SNRfrac')
 
     print('Loudest trigger after all cuta has p_lambda of ' + format(np.max(triggers_allCut['p_lambda']), '.2f'))
     results_stage2['Loudest trigger - All cuts'] = format(np.max(triggers_allCut['p_lambda']), '.2f')

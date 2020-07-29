@@ -188,30 +188,29 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
             DEC = d
             e1_0 = e1_null
             e2_0 = e2_null
-    if snr_max > np.NINF:
-        trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
-                   'snr':snr_max,
-                   'snr1':snr1,
-                   'snr2':snr2,
-                   'start':ftmap1.xspan[0],
-                   'stop':ftmap1.xspan[1],
-                   'fmin':ftmap1.yspan[0],
-                   'fmax':ftmap1.yspan[1],
-                   'ra':RA,
-                   'dec':DEC,
-                   'det1':det1.name,
-                   'det2':det2.name,
-                   'npix':npix,
-                   'e1_null':e1_0,
-                   'e2_null':e2_0,
-                   'e1' : snr1,
-                   'e2' : snr2,
-                   'snrfrac1' : snrfrac1,
-                   'snrfrac2' : snrfrac2
-                   }
-        return trigger
+    
+    trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
+               'snr':snr_max,
+               'snr1':snr1,
+               'snr2':snr2,
+               'start':ftmap1.xspan[0],
+               'stop':ftmap1.xspan[1],
+               'fmin':ftmap1.yspan[0],
+               'fmax':ftmap1.yspan[1],
+               'ra':RA,
+               'dec':DEC,
+               'det1':det1.name,
+               'det2':det2.name,
+               'npix':npix,
+               'e1_null':e1_0,
+               'e2_null':e2_0,
+               'e1' : snr1,
+               'e2' : snr2,
+               'snrfrac1' : snrfrac1
+               }
+    return trigger
 
-    return
+    
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.

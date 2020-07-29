@@ -1,10 +1,9 @@
-# STAGE1
+NoCut : True # Do not remove 
+
 SNR_FRAC:
-  STAGE : STAGE2
+  STAGE : STAGE2 # Remove high SNRfrac triggers after stage1 or stage2 
   THR   : 0.2
 
-
-# STAGE2
 UNBALANCED_ENERGY:
   THR : 5
 

@@ -12,7 +12,9 @@ def make_bkg_html(html_dir, dets):
     print('Generate html pages for bkg stage2...')
 
     os.makedirs(html_dir, exist_ok=True)
+    print('cpreport')
     os.popen('cp -r report ' + html_dir)
+    print('cp css')
     os.popen('cp templates/style.css ' + html_dir)
     app = flask.Flask('my app')
 
@@ -24,11 +26,19 @@ def make_bkg_html(html_dir, dets):
     with open('report/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open('report/stage1/' + det1 + '/results_stage1.yml', 'r') as f:
+    try:
+        f = open('report/stage1/' + det1 + '/results_stage1.yml', 'r')
         stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
+    except:
+        print('No results found for stage1 ' + det1)
+        stage1_infos_det1 = {'No data' : ''}
 
-    with open('report/stage1/' + det2 + '/results_stage1.yml', 'r') as f:
+    try:
+        f = open('report/stage1/' + det2 + '/results_stage1.yml', 'r')
         stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
+    except:
+        print('No results found for stage1 ' + det2)
+        stage1_infos_det2 = {'No data' : ''}
 
 
     with open('report/stage2/results_stage2.yml', 'r') as f:
@@ -66,6 +76,7 @@ def make_stage1_html(html_dir, dets):
 
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp -r report ' + html_dir)
+    print('i')
     os.popen('cp templates/style.css ' + html_dir)
     app = flask.Flask('my app')
 
@@ -89,7 +100,7 @@ def make_stage1_html(html_dir, dets):
 
     diagnostic_plots_det1 = glob.glob('report/stage1/' + det1+ '/diagnostic/*')
     diagnostic_plots_det2 = glob.glob('report/stage1/' + det2+ '/diagnostic/*')
-
+    print(html_dir)
     with app.app_context():
 
         rendered = render_template('stage1.html', \

@@ -31,8 +31,11 @@ def run_injections_postprocessing(dets):
     if not(os.path.exists(inj_dir)):
         print(inj_dir + ' not found.')
         sys.exit(1)
-
+    
+    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
     html_dir = input('Select html directory ')
+    if html_dir == '':
+        html_dir = default_html_dir
     os.makedirs(html_dir, exist_ok=True)
 
     with open('postprocessing/vetos.yml', 'r') as f:
