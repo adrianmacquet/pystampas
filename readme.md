@@ -1,6 +1,5 @@
 
 
-
 # PySTAMPAS - Long transient GW pipeline
 
 ## Installation
@@ -96,7 +95,7 @@ stampas --dag_inj H1 L1
 ```
 * Submit to condor :
 ```
-condor_submit_dag dag/PREPROC/pystampas_inj_H1L1.dag
+condor_submit_dag dag/INJ/pystampas_inj_H1L1.dag
 ```
 The injection dag performs preprocessing, stage 1 and stage 2 all at once and outputs for each waveform and each amplitude factor a list of injection parameters and a list of potential associated triggers.
 
