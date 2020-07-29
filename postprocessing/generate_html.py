@@ -8,16 +8,15 @@ import yaml
 import numpy as np
 
 def make_bkg_html(html_dir, dets):
+    '''Generates html report pages for background analysis.'''
 
     print('Generate html pages for bkg stage2...')
 
     os.makedirs(html_dir, exist_ok=True)
-    print('cpreport')
     os.popen('cp -r report ' + html_dir)
-    print('cp css')
     os.popen('cp templates/style.css ' + html_dir)
-    app = flask.Flask('my app')
 
+    app = flask.Flask('my app')
 
     det1 = dets[0:2]
     det2 = dets[2:4]
@@ -26,6 +25,7 @@ def make_bkg_html(html_dir, dets):
     with open('report/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
+    # Try to read stage 1 results
     try:
         f = open('report/stage1/' + det1 + '/results_stage1.yml', 'r')
         stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
@@ -50,8 +50,8 @@ def make_bkg_html(html_dir, dets):
     far_plots = glob.glob('report/stage2/FARs/*')
     diagnostic_plots = glob.glob('report/stage2/diagnostic/*')
 
+    # Generate a html page from a template
     with app.app_context():
-
         rendered = render_template('bkg.html', \
             det1 = det1,
             det2 = det2,
@@ -68,18 +68,18 @@ def make_bkg_html(html_dir, dets):
         with open(html_dir + '/bkg.html', 'w') as f:
             f.write(rendered)
 
-    print('html done.')
+    print('html pages generated.')
 
 def make_stage1_html(html_dir, dets):
+    '''Generates html report pages for stage 1.'''
 
     print('Generate html pages for stage 1...')
 
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp -r report ' + html_dir)
-    print('i')
     os.popen('cp templates/style.css ' + html_dir)
-    app = flask.Flask('my app')
 
+    app = flask.Flask('my app')
 
     det1 = dets[0:2]
     det2 = dets[2:4]
@@ -100,7 +100,7 @@ def make_stage1_html(html_dir, dets):
 
     diagnostic_plots_det1 = glob.glob('report/stage1/' + det1+ '/diagnostic/*')
     diagnostic_plots_det2 = glob.glob('report/stage1/' + det2+ '/diagnostic/*')
-    print(html_dir)
+
     with app.app_context():
 
         rendered = render_template('stage1.html', \
@@ -125,9 +125,10 @@ def make_stage1_html(html_dir, dets):
         with open(html_dir + '/stage1_' + det2 + '.html', 'w') as f:
             f.write(rendered)
 
-    print('html done.')
+    print('html pages generated.')
 
 def make_inj_html(html_dir, dets):
+    '''Generates html report pages for injections analysis.'''
 
     print('Generate html pages for injection dag...')
 
@@ -155,10 +156,11 @@ def make_inj_html(html_dir, dets):
     dist50 = results[:,4]
 
     waveform_dir = np.zeros(len(waveforms), dtype='U20')
+
+    # Generate specific html page for each waveform
     for i in range(len(waveforms)):
         waveform_dir[i]  =  waveforms[i] + '.html'
         make_waveform_html(html_dir, waveforms[i])
-
 
     with app.app_context():
 
@@ -176,9 +178,10 @@ def make_inj_html(html_dir, dets):
         with open(html_dir + '/inj_' + dets + '.html', 'w') as f:
             f.write(rendered)
 
-    print('html done.')
+    print('html pages generated.')
 
 def make_waveform_html(html_dir, waveform):
+    '''Generates html report page for a specific waveform.'''
 
     app = flask.Flask('my app')
 

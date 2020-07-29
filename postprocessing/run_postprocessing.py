@@ -6,6 +6,7 @@ Created on Thu Jul  9 13:37:58 2020
 @author: amacquet
 """
 
+import os
 import sys
 
 import yaml
@@ -16,12 +17,23 @@ from postproc_stage1 import run_stage1_postprocessing
 
 print('Running PySTAMPAS postprocessing...')
 
-ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) ')
-if ifos not in ['H1L1', 'L1H1', 'H1V1', 'V1H1', 'V1L1', 'L1V1']:
-    print('Unknown detector pair')
+# Get inputs
+analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
+if analysis_type not in ['STAGE1', 'BKG', 'INJ']:
+    print('Unknown analysis type.')
     sys.exit(1)
 
-analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
+ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) : ')
+if ifos not in ['H1L1', 'L1H1', 'H1V1', 'V1H1', 'V1L1', 'L1V1']:
+    print('Unknown detector pair.')
+    sys.exit(1)
+
+default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
+html_dir = input('Select html directory (default ' + default_html_dir +') : ')
+if html_dir == '':
+    html_dir = default_html_dir
+os.makedirs(html_dir, exist_ok=True)
+
 
 print('Copying dag information into report/')
 
@@ -37,21 +49,14 @@ analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
 with open('report/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
-
 if analysis_type == 'BKG':
-    run_background_postprocessing(ifos)
+    run_background_postprocessing(ifos, html_dir)
 
 elif analysis_type == 'INJ':
-    run_injections_postprocessing(ifos)
+    run_injections_postprocessing(ifos, html_dir)
 
 elif analysis_type == 'STAGE1' :
-    run_stage1_postprocessing(ifos)
-
-else:
-    print('Wrong analysis type')
-    sys.exit(1)
+    run_stage1_postprocessing(ifos, html_dir)
 
 
-
-
-print('Post-processing done.')
+print('Post-processing done. Results are located in : ' + html_dir + '.')

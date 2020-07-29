@@ -14,32 +14,27 @@ from itertools import permutations
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
-plt.style.use('default')
-
-
 
 from pystampas.jobs import trigger_type
 from generate_html import make_bkg_html
 
-def run_background_postprocessing(ifos):
+def run_background_postprocessing(ifos, html_dir):
+    '''Performs post-processing for a background dag (extract triggers, apply vetos, compute FAR...)
+    '''
 
     # Select results dir
-    stage2_dir = input('Select background stage 2 directory ')
+    stage2_dir = input('Select background stage 2 directory (default : stage2/) :')
+    if stage2_dir == '':
+        stage2_dir = 'stage2'
     if not os.path.exists(stage2_dir):
         print(stage2_dir + ' not found.')
         sys.exit(1)
-
 
     inverted_order = ifos[2:] + ifos[:2]
     if not (os.path.exists(stage2_dir + '/' + ifos) or os.path.exists(stage2_dir + '/' + inverted_order)):
         print('Error : path to stage2 dag results not found.')
         sys.exit(1)
 
-    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
-    html_dir = input('Select html directory ')
-    if html_dir == '':
-        html_dir = default_html_dir
-    os.makedirs(html_dir, exist_ok=True)
     # Extract triggers
     skip = input('Skip extract triggers (y/n) ? ')
     if not(skip == 'y' or skip == 'yes' or skip == True):
@@ -59,7 +54,7 @@ def run_background_postprocessing(ifos):
     make_bkg_html(html_dir, ifos)
 
 def extract_background_triggers(stage2_dir, det1, det2):
-    """Extracts triggers generated at stage 2 and merge them into a single file.
+    """Extracts properties of triggers generated during stage 2 and save them into a single file.
     """
 
     os.makedirs(stage2_dir + '/results', exist_ok=True)
@@ -70,13 +65,15 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
         triggers_dir = stage2_dir + '/' + d1 + d2 + '/summary'
         windows = os.listdir(triggers_dir)
-        print('Pair ' + d1 + d2 + ' : ' + str(len(windows)) + ' windows to read...')
+        print(str(len(windows)) + ' windows to read.')
+        if len(windows >= 100):
+            print('This could take a while...')
 
         for i, w in enumerate(windows):
-            if i % 100 == 0:
-                r = 100 * i / len(windows)
-                print(format(r, '.0f') + ' %')
-            files = glob.glob(triggers_dir + '/' +w + '/*.npy')
+            if i % 50 == 0:
+                print(str(i) + '/' + str(len(windows)))
+
+            files = glob.glob(triggers_dir + '/' + w + '/*.npy')
             for f in files:
                 try:
                     triggers = np.load(f)
@@ -86,16 +83,16 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
     fname = stage2_dir + '/results/triggers_' + det1 + det2 + '_symmetrized'
     np.save(fname, all_triggers)
+
+    # Security in case detector order is inverted
     np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized', all_triggers)
 
 def analyze_background(results_dir, report_dir, ifos, vetos):
-    """Post-processing for background analysis.
-    Prerequisites :
-        - background processing is complete
-        - extract_triggers has been run
+    """Performs analysis of background triggers. Outputs FAR curves and all kind of diagnostic
+    plots.
     """
 
-    print('Analyze background triggers...')
+    print('Analyzing background triggers...')
 
     # Copy parameter files into the report directory
     os.popen('cp params/bkg.yml '  + report_dir)
@@ -116,15 +113,17 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     loudest = np.max(triggers['p_lambda'])
     dur = physical_time / 86400
     print('Physical duration of the analysis : ' + format(dur, '.2f') + ' day(s)')
-    print('Lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' + format(lifetime / 31536000) + ' common year(s)).')
-    print('Loudest trigger before vetos has statistic p_lambda of ' + format(loudest, '.2f') + ' and FAR of ' + format(1/lifetime, '.2e') + '.')
+    print('Lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' + format(lifetime / 31536000)\
+          + ' common year(s)).')
+    print('Loudest trigger before vetos has statistic p_lambda of ' + format(loudest, '.2f') + \
+          ' and FAR of ' + format(1/lifetime, '.2e') + '.')
 
     # Save basic results for html display
     results_stage2 = {'Total lifetime ': lifetime,
                       'Physical lifetime ': physical_time,
                       'FAR reached ': format(1/lifetime, '.2e') + 's^-1',
-                      'False-alarm probability ': format(physical_time / lifetime, '.2e'),
-                      'Loudest trigger - No Cut ' : format(loudest, '.2f')}
+                      'Loudest trigger - No Cut ' : format(loudest, '.2f')
+                      }
 
     # Vetos and FAR
     os.makedirs(report_dir + '/FARs', exist_ok=True)
@@ -133,46 +132,77 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     labels = ['All triggers']
     all_triggers = [triggers]
 
-    if 'UNBALANCED_ENERGY' in vetos:
-        energy_ratio = triggers['snr1'] / triggers['snr2']
-        threshold = vetos['UNBALANCED_ENERGY']['THR']
-        n_unbalanced = len(energy_ratio[energy_ratio >= threshold])
+    if 'UNBALANCED_ENERGY_DET1' in vetos:
+        energy_ratio1 = triggers['snr1'] / triggers['snr2']
+        er1 = triggers_allCut['snr1'] / triggers_allCut['snr2']
 
-        print(str(n_unbalanced) + ' triggers removed because of unbalanced energy.')
-        triggers_allCut = triggers_allCut[energy_ratio < threshold]
-        unbalanced_triggers = triggers[energy_ratio >= threshold]
-        print('Loudest trigger after unbalanced energy cut has p_lambda of ' + format(np.max(triggers[energy_ratio < threshold]['p_lambda']), '.2f'))
-        results_stage2['Loudest trigger - Unbalanced energy'] = format(np.max(triggers[energy_ratio < threshold]['p_lambda']), '.2f')
+        threshold = vetos['UNBALANCED_ENERGY_DET1']['THR']
+        n_unbalanced = len(energy_ratio1[energy_ratio1 >= threshold])
+        print(str(n_unbalanced) + ' triggers removed for having E1 > ' + str(threshold) + ' E2.')
 
-        b,f = compute_far(triggers[energy_ratio < threshold]['p_lambda'], lifetime)
-        fname = report_dir + '/FARs/far_' + ifos + '_unbalanced.png'
-        plot_far(b, f, fname, label='Unbalanced')
+        triggers_allCut = triggers_allCut[er1 < threshold]
+        unbalanced_triggers1 = triggers[energy_ratio1 >= threshold]
+        print('Loudest trigger after unbalanced energy cut E1 >> E2 has p_lambda of ' \
+              + format(np.max(triggers[energy_ratio1 < threshold]['p_lambda']), '.2f'))
+        results_stage2['Loudest trigger after E1 >> E2 cut'] = \
+        format(np.max(triggers[energy_ratio1 < threshold]['p_lambda']), '.2f')
 
-        all_triggers.append(unbalanced_triggers)
+        b,f = compute_far(triggers[energy_ratio1 < threshold]['p_lambda'], lifetime)
+        fname = report_dir + '/FARs/far_' + ifos + '_unbalanced1.png'
+        plot_far(b, f, fname, label='E1 <' + str(threshold) + 'E2')
+
+        all_triggers.append(unbalanced_triggers1)
         labels.append('Vetoed by E1 >> E2')
+
+    if 'UNBALANCED_ENERGY_DET2' in vetos:
+        energy_ratio2 = triggers['snr2'] / triggers['snr1']
+        er2 = triggers_allCut['snr2'] / triggers_allCut['snr1']
+
+        threshold = vetos['UNBALANCED_ENERGY_DET2']['THR']
+        n_unbalanced = len(energy_ratio2[energy_ratio2 >= threshold])
+        print(str(n_unbalanced) + ' triggers removed for having E2 > ' + str(threshold) + ' E1')
+
+        triggers_allCut = triggers_allCut[er2 < threshold]
+        unbalanced_triggers2 = triggers[energy_ratio2 >= threshold]
+        print('Loudest trigger after unbalanced energy cut E2 >> E1 has p_lambda of ' \
+              + format(np.max(triggers[energy_ratio2 < threshold]['p_lambda']), '.2f'))
+        results_stage2['Loudest trigger after E2 >> E1 cut'] = \
+        format(np.max(triggers[energy_ratio2 < threshold]['p_lambda']), '.2f')
+
+        b,f = compute_far(triggers[energy_ratio2 < threshold]['p_lambda'], lifetime)
+        fname = report_dir + '/FARs/far_' + ifos + '_unbalanced2.png'
+        plot_far(b, f, fname, label='E2 >' + str(threshold) + 'E1')
+
+        all_triggers.append(unbalanced_triggers2)
+        labels.append('Vetoed by E2 >> E1')
+
 
     if 'SNR_FRAC' in vetos:
         if vetos['SNR_FRAC']['STAGE'] == 'STAGE2':
             snrfrac = triggers['snrfrac1']
+            snrfrac_allCut = triggers_allCut['snrfrac1']
             threshold = vetos['SNR_FRAC']['THR']
             n_high_snrfrac = len(snrfrac[snrfrac >= threshold])
-
             print(str(n_high_snrfrac) + ' triggers removed because of SNRfrac energy.')
-            triggers_allCut = triggers_allCut[triggers_allCut['snrfrac1'] < threshold]
+
+            triggers_allCut = triggers_allCut[snrfrac_allCut < threshold]
             highSNRfrac_triggers = triggers[snrfrac >= threshold]
-            print('Loudest trigger after SNRfrac cut has p_lambda of ' + format(np.max(triggers[snrfrac < threshold]['p_lambda']), '.2f'))
-            results_stage2['Loudest trigger - SNRfrac'] = format(np.max(triggers[snrfrac < threshold]['p_lambda']), '.2f')
+            print('Loudest trigger after SNRfrac cut has p_lambda of ' + \
+                  format(np.max(triggers[snrfrac < threshold]['p_lambda']), '.2f'))
+            results_stage2['Loudest trigger after SNRfrac cut'] = \
+            format(np.max(triggers[snrfrac < threshold]['p_lambda']), '.2f')
 
             b,f = compute_far(triggers[snrfrac < threshold]['p_lambda'], lifetime)
             fname = report_dir + '/FARs/far_' + ifos + '_snrfrac.png'
-            plot_far(b, f, fname, label='SNRfrac')
+            plot_far(b, f, fname, label='Passed SNRfrac cut')
 
             all_triggers.append(highSNRfrac_triggers)
             labels.append('Vetoed by SNRfrac')
 
-    print('Loudest trigger after all cuta has p_lambda of ' + format(np.max(triggers_allCut['p_lambda']), '.2f'))
-    results_stage2['Loudest trigger - All cuts'] = format(np.max(triggers_allCut['p_lambda']), '.2f')
-
+    print('Loudest trigger after all cuts  has p_lambda of ' + \
+          format(np.max(triggers_allCut['p_lambda']), '.2f'))
+    results_stage2['Loudest trigger after all cuts'] = \
+    format(np.max(triggers_allCut['p_lambda']), '.2f')
 
 
     with open(report_dir + '/results_stage2.yml', 'w') as f:
@@ -185,7 +215,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     b, f = compute_far(triggers_allCut['p_lambda'], lifetime)
     fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
-    plot_far(b, f, fname, label='all cuts')
+    plot_far(b, f, fname, label='Passed all cuts')
 
     # Diagnostic plots
     os.makedirs(report_dir + '/diagnostic', exist_ok=True)
@@ -222,7 +252,7 @@ def plot_far(bins, N, fname, label=''):
 
 
 def diagnostic_plots(all_triggers, labels, diagnostic_dir):
-    '''Generate diagnostic plots.'''
+    '''Generates diagnostic plots for background analysis'''
 
     # Trigger distribution in t-f plane
     plt.figure()
@@ -396,6 +426,74 @@ def diagnostic_plots(all_triggers, labels, diagnostic_dir):
     plt.legend()
     plt.savefig(name)
     plt.close()
+
+    #--Focus on loud triggers--#
+    thr = 3.0
+    # Trigger distribution in t-f plane
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        louds = triggers[triggers['p_lambda'] >= thr]
+        label = labels[i]
+        plt.scatter((louds['start'] + louds['stop']) / 2, louds['fmin'], marker='x', s=0.1, label=label)
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('fmin [Hz]')
+    plt.savefig(diagnostic_dir + '/louds_fmin_vs_time.png')
+    plt.title('Loud triggers repartition - fmin')
+    plt.legend()
+    plt.close()
+
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        louds = triggers[triggers['p_lambda'] >= thr]
+        label = labels[i]
+        plt.scatter((louds['start'] + louds['stop']) / 2, louds['fmax'], marker='x', s=0.1, label=label)
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('fmax [Hz]')
+    plt.savefig(diagnostic_dir + '/louds_fmax_vs_time.png')
+    plt.title('Loud triggers repartition - fmax')
+    plt.legend()
+    plt.close()
+
+    # duration vs df
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        louds = triggers[triggers['p_lambda'] >= thr]
+        label = labels[i]
+        plt.scatter(louds['stop'] - louds['start'], louds['fmax'] - louds['fmin'], marker='x', s=0.1, label=label)
+    plt.xlabel('Duration [s]')
+    plt.ylabel('Frequency width [Hz]')
+    plt.savefig(diagnostic_dir + '/louds_df_vs_dur.png')
+    plt.title('Loud triggers df vs duration')
+    plt.legend()
+    plt.close()
+
+    # autopowers
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        louds = triggers[triggers['p_lambda'] >= thr]
+        label = labels[i]
+        plt.scatter(louds['snr1'], louds['snr2'], marker='x', s=0.1, label=label)
+    plt.xlabel(r'$E_1$')
+    plt.ylabel(r'$E_2$')
+    plt.xscale('log')
+    plt.yscale('log')
+    plt.savefig(diagnostic_dir + '/louds_e1_vs_e2.png')
+    plt.title('Loud triggers autopowers')
+    plt.legend()
+    plt.close()
+
+
+
+
+
+
+
+
+
 
 
 

@@ -4,10 +4,11 @@ SNR_FRAC:
   STAGE : STAGE2 # Remove high SNRfrac triggers after stage1 or stage2 
   THR   : 0.2
 
-UNBALANCED_ENERGY:
+UNBALANCED_ENERGY_DET1:
   THR : 5
 
-
+UNBALANCED_ENERGY_DET2:
+  THR : 5
 
 
 

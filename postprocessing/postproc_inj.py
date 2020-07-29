@@ -23,20 +23,16 @@ from pystampas.params import read_inj_params
 
 from generate_html import make_inj_html
 
-def run_injections_postprocessing(dets):
+def run_injections_postprocessing(dets, html_dir):
     print('Running pystampas INJ post-processing...')
 
     # Select injections directory
-    inj_dir = input('Select results directory ')
-    if not(os.path.exists(inj_dir)):
+    inj_dir = input('Select injections results directory (default : inj/) :')
+    if inj_dir == '':
+        inj_dir = 'inj'
+    if not os.path.exists(inj_dir):
         print(inj_dir + ' not found.')
         sys.exit(1)
-    
-    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
-    html_dir = input('Select html directory ')
-    if html_dir == '':
-        html_dir = default_html_dir
-    os.makedirs(html_dir, exist_ok=True)
 
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
@@ -51,8 +47,12 @@ def run_injections_postprocessing(dets):
 
     # Efficiency estimation
 
-    thr = input('Select statistic threshold for injection recovery')
-    thr = float(thr)
+    thr = input('Select statistic threshold for injection recovery : ')
+    try:
+        thr = float(thr)
+    except ValueError:
+        thr = 0.01
+        print('No threshold selected. Will assume 0.')
 
     report_dir = 'report/' + inj_dir
     os.makedirs(report_dir, exist_ok=True)
@@ -188,7 +188,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
         dist50  = inj_params['DISTANCE'] / temp
 
         hrss_50.append(format(hrss50, '.2e'))
-        dist_50.append(format(dist50, '.2e'))
+        dist_50.append(format(dist50, '.2f'))
         hrss0.append(format(inj_params['HRSS'], '.2e'))
         dist0.append(format(inj_params['DISTANCE'], '.2f'))
 

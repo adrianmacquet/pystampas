@@ -22,7 +22,7 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snr_frac', np.float64), ('tf_ratio', np.float64)])
 
-def run_stage1_postprocessing(dets):
+def run_stage1_postprocessing(dets, html_dir):
     print('Analyzing stage 1 results...')
 
     # Select stage1 directory
@@ -36,12 +36,6 @@ def run_stage1_postprocessing(dets):
             sys.exit(1)
 
     os.makedirs('report/stage1', exist_ok=True)
-
-    default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
-    html_dir = input('Select html directory (default : ' + default_html_dir + ')')
-    if html_dir == '':
-        html_dir = default_html_dir
-    os.makedirs(html_dir, exist_ok=True)
 
     skip_extract = input('Skip extract clusters (y/n)')
 
