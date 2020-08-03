@@ -41,6 +41,9 @@
 
             </div>
 
+            </div>
+
+
             <div class = box>
             <h2>Diagnostic plots</h2>
             {% for file in diagnostic_plots %}
@@ -52,6 +55,18 @@
             {% endfor %}
             </div>
 
+                
+            <div class = box>
+            <h2> Loudest events </h2>
+
+            <table class=tablestage1>
+                <tr><th>Index</th><th>Energy</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>ft-map</th</tr>
+            {% for i in range(0, n_loudest) %}
+                <tr></td><td>{{i}}</td><td>{{clusters[i]['energy']}}</td><td>{{clusters[i]['t_start']}}</td><td>{{clusters[i]['t_end'] - clusters[i]['t_start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snr_frac']}}</td><td><a href="report/stage1/{{det}}/loudest/cluster_{{i}}.png">ftmap</td></tr>
+            {% endfor %}
+            </table>
+
+            </div>
 
 
     </body>

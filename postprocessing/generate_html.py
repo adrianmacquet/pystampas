@@ -101,6 +101,9 @@ def make_stage1_html(html_dir, dets):
     diagnostic_plots_det1 = glob.glob('report/stage1/' + det1+ '/diagnostic/*')
     diagnostic_plots_det2 = glob.glob('report/stage1/' + det2+ '/diagnostic/*')
 
+    loudest_clusters_det1 = np.load('report/stage1/' + det1 + '/loudest/loudest_clusters.npy')
+    loudest_clusters_det2 = np.load('report/stage1/' + det2 + '/loudest/loudest_clusters.npy')
+
     with app.app_context():
 
         rendered = render_template('stage1.html', \
@@ -108,7 +111,10 @@ def make_stage1_html(html_dir, dets):
             dag_infos = dag_infos, \
             parameter_files = parameter_files, \
             stage1_infos = stage1_infos_det1,
-            diagnostic_plots = diagnostic_plots_det1)
+            diagnostic_plots = diagnostic_plots_det1,
+            n_loudest = len(loudest_clusters_det1),
+            clusters = loudest_clusters_det1)
+
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/stage1_' + det1 + '.html', 'w') as f:
             f.write(rendered)
@@ -120,7 +126,9 @@ def make_stage1_html(html_dir, dets):
             dag_infos = dag_infos, \
             parameter_files = parameter_files, \
             stage1_infos = stage1_infos_det2,
-            diagnostic_plots = diagnostic_plots_det2)
+            diagnostic_plots = diagnostic_plots_det2,
+            n_loudest = len(loudest_clusters_det2),
+            clusters = loudest_clusters_det2)
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/stage1_' + det2 + '.html', 'w') as f:
             f.write(rendered)

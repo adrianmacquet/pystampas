@@ -26,14 +26,10 @@ def run_stage1_postprocessing(dets, html_dir):
     print('Analyzing stage 1 results...')
 
     # Select stage1 directory
-    go = False
-    while go == False:
-        stage1_dir = input('Select stage 1 directory ')
-        if os.path.exists(stage1_dir):
-            go = True
-        else:
-            print(stage1_dir + ' not found.')
-            sys.exit(1)
+
+    stage1_dir = input('Select stage 1 directory (default : stage1/) : ')
+    if stage1_dir == '':
+        stage1_dir = 'stage1'
 
     os.makedirs('report/stage1', exist_ok=True)
 
@@ -50,7 +46,7 @@ def run_stage1_postprocessing(dets, html_dir):
             extract_stage1_clusters(stage1_dir, det, vetos)
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
         analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
-
+        extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
     make_stage1_html(html_dir, dets)
 
 
@@ -62,6 +58,8 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
 
     cluster_dir = stage1_dir + '/raw/' + det
     all_clusters = np.empty(0, dtype=cluster_type)
+    all_clusters_files = []
+
     print('Analyzing clusters in ' +cluster_dir)
 
     # Loop over all reconstructed clusters
@@ -92,14 +90,14 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
 #                        os.popen('mv ' + f + ' ' + stage1_dir + '/vetoed/' + det)
 
             all_clusters = np.append(all_clusters, cl)
-
+            all_clusters_files.append(f)
 
     print(str(len(all_clusters)) + ' clusters extracted.')
     # Save cluster caracteristics
     os.makedirs(stage1_dir + '/results', exist_ok=True)
     fname = stage1_dir + '/results/clusters_' + det
     np.save(fname, all_clusters)
-
+    np.savetxt(stage1_dir + '/results/cluster_list_' + det + '.txt', np.array(all_clusters_files), fmt='%s')
 
 
 
@@ -120,8 +118,6 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
 
     labels = ['All clusters']
     all_clusters = [clusters]
-
-
 
     if 'SNR_FRAC' in vetos:
         threshold = vetos['SNR_FRAC']['THR']
@@ -186,7 +182,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     plt.savefig(fname)
     plt.close()
 
-    # Frequency range
+    # Frequency range-clusters['p_lambda']
     plt.figure()
     for i in range(len(all_clusters)):
         clusters = all_clusters[i]
@@ -320,6 +316,42 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     fname = diagnostic_dir + '/snrfrac_vs_energy.png'
     plt.savefig(fname)
     plt.close()
+
+def extract_loudest_clusters(stage1_dir, report_dir, det):
+
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
+    clusters = np.load(stage1_dir + '/results/clusters_' + det + '.npy')
+    cluster_files = np.genfromtxt(stage1_dir + '/results/cluster_list_' + det + '.txt', dtype=str)
+
+    if len(clusters) > 100:
+        idx = (-clusters['energy']).argsort()[:100]
+        loudest_clusters = clusters[idx]
+    else:
+        loudest_clusters = clusters
+
+    idx2 = np.argsort(-loudest_clusters['energy'])
+
+    loudest_clusters_files = cluster_files[idx2]
+
+    for i, f in enumerate(loudest_clusters_files):
+        ftmap = load_spectrogram(f)
+        plt.figure()
+        vmax = np.max(ftmap.abs().value)
+        ftmap.abs().plot(vmin=0, vmax=vmax)
+        plt.savefig(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        plt.close()
+    np.save(report_dir + '/loudest/loudest_clusters', loudest_clusters[idx2])
+    np.savetxt(report_dir + '/loudest/loudest_files.txt', loudest_clusters_files, fmt='%s')
+
+
+
+
+
+
+
+
+
+
 
 
 

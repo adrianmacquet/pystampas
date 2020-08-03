@@ -4,13 +4,13 @@
 Created on Fri May 10 10:34:24 2019
 
 @author: amacquet
+Contains functions to search and load preproc files and stage1 clusters.
 """
 
 import sys
 import glob
 import re
 import os
-import time
 import h5py
 
 import numpy as np
@@ -19,6 +19,7 @@ from gwpy.spectrogram import Spectrogram
 from pystampas import psd
 from pystampas.preproc import notch_frequency_segment, preproc_for_one_window
 from pystampas.params import read_params
+
 def load_spectrogram(filename):
 
     try:
@@ -74,7 +75,6 @@ def load_preproc(det, start, stop, params, idx):
     # Notch freauencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
         freq_file = params['FREQ_NOTCH_FILES'][det]
-        print(freq_file)
         try:
             freqs = np.loadtxt(freq_file)
         except OSError:

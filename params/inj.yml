@@ -1,25 +1,24 @@
-## ::: DAG ::: ##
+## ::: DAG PARAMETERS ::: ##
 JOB_SIZE : 10  # Number of injections per job
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
 
 ## ::: INJECTIONS ::: ##
-
 DO_INJ : true
 INJ:
-  TIMES  : random
-  N_INJ  : 50     # Number of injections per alpha factor and waveform
-  RA     : random    # random or a number 
-  DEC    : random    # random or a number
-  IOTA   : random    # random or a number 
-  PSI    : random    # random or a number
+  TIMES  : random   
+  N_INJ  : 50       # Number of injections per alpha factor and waveform
+  RA     : random     
+  DEC    : random    
+  IOTA   : random    
+  PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
 
-## ::: DATA ::: ##
+## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : true       # Use MC data or real data
-HP_FILTER : false 
-  HP_FREQ: 22 # [Hz]
+DO_HP       : false      # Use high-pass filter 
+HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
 
 CALIBRATION:
   H1 : C00
@@ -34,10 +33,15 @@ DELTA_T : [4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER      : 4  # [bins]
 FREQUENCY_BUFFER : 0
 
-SAVE_PREPROC : false
+SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
 
 ## ::: PSD ESTIMATION ::: ##
-PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean
+
+# null : no PSD estimation
+# mmedian : median over neighbouring frequency bins
+# mean : average over neighbouring time segments
+# mean_allmap : average over whole time segment
+PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
 
 MMEDIAN:
   WINDOW : 20 # [Hz]
@@ -60,7 +64,7 @@ BURSTEGARD :
   RADIUS : 2
   THR : 2.0
 
-SAVE_CLUSTER : false    # save incoherent clusters on the disk
+SAVE_CLUSTER : false    # save single-detector clusters on the disk
 CLUSTERS_DIR : stage1  
 
 ## ::: STAGE 2 ::: ##
@@ -69,10 +73,10 @@ N_SKY_POSITION : 100 # number of sky position to test
 RA  : random
 DEC : random
 
-DO_OFFSET : false # Do not use for now - bugged
+DO_OFFSET : false # Shift the data by the length of one window to avoid recovering real signal - Do not use for now - bugged
 
-SAVE_TRIGGER          : true    # Save basic caracteristics of triggers
-TRIGGER_DIR           : inj 
+SAVE_TRIGGER : true    
+TRIGGER_DIR  : inj 
 
 
 

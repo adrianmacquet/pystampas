@@ -168,7 +168,7 @@ def run_meanfilt(data, window, dt):
 
     return psd
 
-def notch_frequency_segment(ftmap, freqs, fill_value=0.0+0j):
+def notch_frequency_segment(ftmap, freqs, fill_value=np.nan):
     """Notches a frequency segment of a ft-map.
     Parameters
     ----------

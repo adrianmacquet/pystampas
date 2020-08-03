@@ -1,33 +1,40 @@
 #- DAG -#
-MAP_DUR  : 512  # duration of ft-maps
+MAP_DUR  : 512  # duration of ft-maps [s]
 JOB_SIZE : 10   # number of ft-maps produced per job
 
 #- DATA -#
-SAMPLE_RATE : 4096.0 
-DO_MC     : true    # Simulated or real data
-HP_FILTER : false 
-  HP_FREQ: 22 # [Hz]
+SAMPLE_RATE : 4096.0  # 
+DO_MC       : true    # Use simulated gaussian noise (true) or real data (false) ## To be put in analysis.yml ?
+DO_HP       : false   # Apply high-pass filter (to avoid PSD fluctuations at low frequency)
+HP_FREQ     : 22      # Cutoff frequency of the HP filter [Hz]
 
-CALIBRATION:
+CALIBRATION:    # Calibration to be used for each detector (if real data analysis)
   H1 : C00
   L1 : C00
   V1 : V1Online
 
 #- FT-MAPS -#
-FMAX    : 2020.0    
-FMIN    :   24.0 
+FMAX    : 2020.0    # [Hz]
+FMIN    :   24.0    # [Hz]
 
-DELTA_F : [0.25,  0.5,  1.0, 2.0]
-DELTA_T : [4.0,   2.0,  1.0, 0.5]
+# Resolutions of ft-maps (Keep DF = 1 / DT)
+DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz]
+DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
 
-TIME_BUFFER      : 4  # Number of time bins before and after each map (to ensure phase continuity between maps)    
-FREQUENCY_BUFFER : 0
+TIME_BUFFER      : 4  # Number of time bins computed before and after each map (to ensure phase continuity between maps)    
+FREQUENCY_BUFFER : 0  # Number of frequency bins to remove (keep to 0 unless using mmedian PSD estimation)
+
 #- PSD ESTIMATION -#
+
+# null : no PSD estimation
+# mmedian : median over neighbouring frequency bins
+# mean : average over neighbouring time segments
+# mean_allmap : average over whole time segment
 
 PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
 
 MMEDIAN:
-  WINDOW : 20 # [bins]
+  WINDOW : 20 # [frequency bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
