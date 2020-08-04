@@ -77,6 +77,7 @@ def load_preproc(det, start, stop, params, idx):
         freq_file = params['FREQ_NOTCH_FILES'][det]
         try:
             freqs = np.loadtxt(freq_file)
+            print('Doing frequency notch')
         except OSError:
             print('Warning : no frequency notch file found.')
             freqs = []

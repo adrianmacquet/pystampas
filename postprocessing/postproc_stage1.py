@@ -331,7 +331,7 @@ def extract_loudest_clusters(stage1_dir, report_dir, det):
 
     idx2 = np.argsort(-loudest_clusters['energy'])
 
-    loudest_clusters_files = cluster_files[idx2]
+    loudest_clusters_files = cluster_files[idx][idx2]
 
     for i, f in enumerate(loudest_clusters_files):
         ftmap = load_spectrogram(f)
