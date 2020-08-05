@@ -1,6 +1,6 @@
-NoCut : True # Do not remove 
+noCut : True # Do not remove 
 
-SNR_FRAC:
+SNRfrac:
   STAGE : STAGE2 # Remove high SNRfrac triggers after stage1 or stage2 
   THR   : 0.2
 

@@ -93,8 +93,14 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
             if context == True:
                 candidate_cluster[:,2] /= 2.0
             cluster = Cluster(candidate_cluster, x_metric_1, y_metric)
-            if 1: #cluster.duration < 512.0: # and cluster.compute_snr() >= 10000:
+
+            # ResolutionFrac
+            frac = len(candidate_cluster[candidate_cluster[:,2] == 0.25]) / len(candidate_cluster)
+            if frac < 0.8: #cluster.duration < 512.0: # and cluster.compute_snr() >= 10000:
                 clusters = np.append(clusters, cluster)
+
+
+
     total_time = time.clock() - total_time
     print(total_time, cluster_time, )
     print('cluster_time : ')

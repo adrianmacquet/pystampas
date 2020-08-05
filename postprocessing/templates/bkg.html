@@ -27,7 +27,12 @@
                 {% endfor %}
                 </ul>
 
-
+                <h3> Vetos used </h3>
+                <ul>
+                {% for key, value in vetos.items() %}
+                    <li><a href="{{value}}">{{key}}</a></li>
+                {% endfor %}
+                </ul>
                 </div>
                 
                 <div class = box>

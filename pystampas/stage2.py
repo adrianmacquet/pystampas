@@ -151,12 +151,14 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr1 = np.sum(np.abs(Y1)**2)
     snr2 = np.sum(np.abs(Y2)**2)
 
-    # Compute single-detector SNRfrac
+    # Compute single-detector SNRfracs
     energy_per_dt1 = np.mean(np.abs(Y1), axis=1)
     snrfrac1 = np.max(energy_per_dt1) / np.sum(energy_per_dt1)
 
     energy_per_dt2 = np.mean(np.abs(Y2), axis=1)
     snrfrac2 = np.max(energy_per_dt2) / np.sum(energy_per_dt2)
+
+
 
     N_pos = p['N_SKY_POSITION']
 
@@ -177,6 +179,10 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     i=0
     e1_0 = 0
     e2_0 = 0
+    RA = np.nan
+    DEC = np.nan
+    e1_0 = np.nan
+    e2_0 = np.nan
     for r, d in zip(ra, dec):
         i+=1
 
@@ -188,7 +194,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
             DEC = d
             e1_0 = e1_null
             e2_0 = e2_null
-    
+
     trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
                'snr':snr_max,
                'snr1':snr1,
@@ -210,7 +216,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                }
     return trigger
 
-    
+
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     """Computes the coherent SNR and p_lambda statistic for a given cluster and sky position.
@@ -235,7 +241,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     Y1 = ftmap1.value
     Y2 = ftmap2.value
     Y2[Y1==0] = 0
-
+    Y1[Y2==0] = 0
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
 

@@ -323,8 +323,8 @@ def extract_loudest_clusters(stage1_dir, report_dir, det):
     clusters = np.load(stage1_dir + '/results/clusters_' + det + '.npy')
     cluster_files = np.genfromtxt(stage1_dir + '/results/cluster_list_' + det + '.txt', dtype=str)
 
-    if len(clusters) > 100:
-        idx = (-clusters['energy']).argsort()[:100]
+    if len(clusters) > 20:
+        idx = (-clusters['energy']).argsort()[:20]
         loudest_clusters = clusters[idx]
     else:
         loudest_clusters = clusters
