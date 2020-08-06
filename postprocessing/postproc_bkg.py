@@ -22,9 +22,10 @@ from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_pl
 
 
 def run_background_postprocessing(ifos, html_dir):
-    '''Performs post-processing for a background dag (extract triggers, apply vetos, compute FAR...)
-    '''
-    
+    '''Performs post-processing for a background dag (STAGE 2).'''
+
+    print('Post-processing for stage 2...\n')
+
     # Select results directory
     stage2_dir = input('Select background stage 2 directory (default : stage2/) :')
     if stage2_dir == '':
@@ -33,6 +34,7 @@ def run_background_postprocessing(ifos, html_dir):
         print('Error : ' + stage2_dir + ' not found.')
         sys.exit(1)
 
+    # Check for inverse ifo order (L1H1 / H1L1)
     inverted_order = ifos[2:] + ifos[:2]
     if not (os.path.exists(stage2_dir + '/' + ifos) and os.path.exists(stage2_dir + '/' + inverted_order)):
         print('Error : path to stage2 triggers not found.')
@@ -74,7 +76,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
     all_triggers = np.empty(0, dtype=trigger_type)
 
     for d1, d2 in permutations([det1, det2]):
-        print('Extracting BKG triggers from ' + stage2_dir + '/' + d1 + d2 + '...')
+        print('Extracting BKG triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
 
         single_pair_triggers = np.empty(0, dtype=trigger_type)
 
@@ -101,17 +103,17 @@ def extract_background_triggers(stage2_dir, det1, det2):
     np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized_noCut', all_triggers)
 
 def apply_veto(stage2_dir, ifos, vetos, cut):
-
+    '''Wrapper for veto function'''
     triggers = np.load(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_noCut.npy')
     triggers = apply_cut(triggers, vetos, cut)
     np.save(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_' + cut , triggers)
 
 def analyze_background(results_dir, report_dir, ifos, vetos):
-    """Performs analysis of background triggers. Outputs FAR curves and all kind of diagnostic
+    '''Performs analysis of background triggers. Outputs FAR curves and all kind of diagnostic
     plots.
-    """
+    '''
 
-    print('Analyzing background triggers from ' + results_dir + '...')
+    print('Analyzing background triggers from ' + results_dir + '...\n')
 
     # Copy parameter files into the report directory
     os.popen('cp params/bkg.yml '  + report_dir)
@@ -140,7 +142,6 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
                       'FAR reached': format(1/lifetime, '.2e') + 's^-1'
                      }
 
-
     # Analyze BKG for each cut (+ noCut and allCut) and symmetrized results
     nc_triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
     n_all_triggers = len(nc_triggers)
@@ -152,7 +153,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         triggers = np.load(fname_triggers)
         print(str(len(triggers)) + ' triggers reconstructed.')
 
-        loudest = np.max(triggers['p_lambda'])
+        loudest = np.nanmax(triggers['p_lambda'])
         print('Loudest trigger afer ' + cut + ' has p_lambda of ' + format(loudest, '.2f'))
         results_stage2['Loudest after ' + cut] = format(loudest, '.2f')
         results_stage2['Triggers removed by ' + cut] = n_all_triggers - len(triggers)
@@ -172,14 +173,14 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     triggers = np.load(fname_triggers)
     print(str(len(triggers)) + ' triggers reconstructed.')
 
-    loudest = np.max(triggers['p_lambda'])
+    loudest = np.nanmax(triggers['p_lambda'])
     print('Loudest trigger after all cuts has p_lambda of ' + format(loudest, '.2f'))
     results_stage2['Loudest after all cuts'] = format(loudest, '.2f')
     results_stage2['Remaining after all cuts'] = len(triggers)
 
     b, f = compute_far(triggers['p_lambda'], lifetime)
     fname = report_dir + '/FARs/far_' + ifos + '_noCut.png'
-    plot_far(b, f, fname, label='noCut')
+    plot_far(b, f, fname, label='allCut')
 
     generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
 

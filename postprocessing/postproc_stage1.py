@@ -23,17 +23,24 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('snr_frac', np.float64), ('tf_ratio', np.float64)])
 
 def run_stage1_postprocessing(dets, html_dir):
-    print('Analyzing stage 1 results...')
+    '''Performs post-processing for STAGE 1.'''
+
+    print('Post-processing for stage 1...\n')
 
     # Select stage1 directory
-
     stage1_dir = input('Select stage 1 directory (default : stage1/) : ')
     if stage1_dir == '':
         stage1_dir = 'stage1'
 
+    if not os.path.exists(stage1_dir + '/raw'):
+        print('Error : ' + stage1_dir + '/raw' + ' not found.')
+        sys.exit(1)
+
     os.makedirs('report/stage1', exist_ok=True)
 
+    # Propose to skip cluster extraction if it has already been done
     skip_extract = input('Skip extract clusters (y/n)')
+
 
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
@@ -47,26 +54,28 @@ def run_stage1_postprocessing(dets, html_dir):
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
         analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
         extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
+
     make_stage1_html(html_dir, dets)
 
 
 def extract_stage1_clusters(stage1_dir, det, vetos):
-    """Extracts clusters extracted at stage 1.
+    """Extracts clusters generated at stage 1.
     """
-
+    print('Extracting clusters from ' + det + '...')
     os.makedirs(stage1_dir + '/vetoed/' + det, exist_ok=True)
 
     cluster_dir = stage1_dir + '/raw/' + det
     all_clusters = np.empty(0, dtype=cluster_type)
     all_clusters_files = []
 
-    print('Analyzing clusters in ' +cluster_dir)
-
     # Loop over all reconstructed clusters
     windows = os.listdir(cluster_dir)
-    print(str(len(windows)) + ' contain at least one cluster.')
+    print(str(len(windows)) + 'windows contain at least one cluster.')
 
     for i, w in enumerate(windows):
+        if i % 50 == 0:
+            print(str(i) + '/' + str(len(windows)))
+
         cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
 
         for f in cluster_files:
@@ -82,35 +91,35 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
             cl = np.array([cluster_descr], dtype=cluster_type)
 
             # Perform vetos if requested
-#            if 'SNR_FRAC' in vetos:
-#                threshold = vetos['SNR_FRAC']['THR']
-#                if snr_frac >= threshold:
-#                    # Move cluster to veto directory
-#                    if os.path.exists(f):
-#                        os.popen('mv ' + f + ' ' + stage1_dir + '/vetoed/' + det)
+            if 'SNRfrac' in vetos:
+                if vetos['SNRfrac']['STAGE'] == 'STAGE1':
+                    threshold = vetos['SNR_FRAC']['THR']
+                    if snr_frac >= threshold:
+                        # Delete cluster
+                        if os.path.exists(f):
+                            os.popen('rm ' + f)
 
             all_clusters = np.append(all_clusters, cl)
             all_clusters_files.append(f)
 
     print(str(len(all_clusters)) + ' clusters extracted.')
-    # Save cluster caracteristics
+
+    # Save cluster caracteristics in stage1/results
     os.makedirs(stage1_dir + '/results', exist_ok=True)
     fname = stage1_dir + '/results/clusters_' + det
     np.save(fname, all_clusters)
     np.savetxt(stage1_dir + '/results/cluster_list_' + det + '.txt', np.array(all_clusters_files), fmt='%s')
 
-
-
-
 def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
+    '''Extracts generic information on the cluster distribution and generates diagnostic plots.'''
 
+    print('Analyzing clusters from ' + det + '...\n')
     clusters = np.load(cluster_descr)
 
     duration = clusters['t_end'] - clusters['t_start']
     df = clusters['fmax'] - clusters['fmin']
 
     # Collect generic information
-
     results_stage1 = {}
 
     results_stage1['Total clusters extracted'] = len(clusters)
@@ -135,8 +144,6 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
         yaml.dump(results_stage1, f, sort_keys=False)
 
     #--Diagnostic plots--#
-
-    print('Generate diagnostic plots...')
 
     nbins = int(1 + 3 * np.log(len(clusters)))
     diagnostic_dir = report_dir + '/diagnostic'
@@ -209,6 +216,19 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     plt.savefig(fname)
     plt.close()
 
+    # fmin
+    plt.figure()
+    for i in range(len(all_clusters)):
+        clusters = all_clusters[i]
+        label = labels[i]
+        plt.hist(clusters['fmax'], nbins, label=label)
+    plt.legend()
+    plt.xlabel('fmin [Hz]')
+    plt.title('Distribution of fmax')
+    fname = diagnostic_dir + '/hist_fmax.png'
+    plt.savefig(fname)
+    plt.close()
+
     # Mean frequency vs delta f (identify instrumental lines)
     plt.figure()
     for i in range(len(all_clusters)):
@@ -254,6 +274,35 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     fname = diagnostic_dir + '/tf_distribution.png'
     plt.savefig(fname)
     plt.close()
+
+    plt.figure()
+    for i in range(len(all_clusters)):
+        cl = all_clusters[i]
+        label = labels[i]
+        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmin'], marker = 'x', s=0.5, label=label)
+
+    plt.legend()
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('fmin [Hz]')
+    plt.title('Cluster repartition in TF plane - fmin')
+    fname = diagnostic_dir + '/tf_distribution_fmin.png'
+    plt.savefig(fname)
+    plt.close()
+
+    plt.figure()
+    for i in range(len(all_clusters)):
+        cl = all_clusters[i]
+        label = labels[i]
+        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmax'], marker = 'x', s=0.5, label=label)
+
+    plt.legend()
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('fmin [Hz]')
+    plt.title('Cluster repartition in TF plane - fmax')
+    fname = diagnostic_dir + '/tf_distribution_fmax.png'
+    plt.savefig(fname)
+    plt.close()
+
 
     # Energy vs duration
     plt.figure()
@@ -318,6 +367,9 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     plt.close()
 
 def extract_loudest_clusters(stage1_dir, report_dir, det):
+    '''Extract and plots ft-maps of loudest clusters.'''
+
+    print('Generating ft-maps for loudest ' + det + ' clusters...')
 
     os.makedirs(report_dir + '/loudest', exist_ok=True)
     clusters = np.load(stage1_dir + '/results/clusters_' + det + '.npy')

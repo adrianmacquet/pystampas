@@ -4,6 +4,7 @@
 Created on Thu Jul  9 13:37:58 2020
 
 @author: amacquet
+Main script for post-processing
 """
 
 import os
@@ -15,7 +16,7 @@ from postproc_bkg import run_background_postprocessing
 from postproc_inj import run_injections_postprocessing
 from postproc_stage1 import run_stage1_postprocessing
 
-print('Running PySTAMPAS postprocessing...')
+print('Running PySTAMPAS postprocessing...\n')
 
 # Get inputs
 analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
@@ -28,15 +29,14 @@ if ifos not in ['H1L1', 'L1H1', 'H1V1', 'V1H1', 'V1L1', 'L1V1']:
     print('Unknown detector pair.')
     sys.exit(1)
 
-default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + os.path.split(os.getcwd())[1]
+default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + \
+                    os.path.split(os.getcwd())[1]
 html_dir = input('Select html directory (default ' + default_html_dir +') : ')
 if html_dir == '':
     html_dir = default_html_dir
 os.makedirs(html_dir, exist_ok=True)
 
-
-print('Copying dag information into report/')
-
+# Copy dag informations into report directory
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
 
@@ -49,6 +49,7 @@ analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
 with open('report/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
+# Run postprocessing
 if analysis_type == 'BKG':
     run_background_postprocessing(ifos, html_dir)
 

@@ -27,8 +27,8 @@ from plots import generate_diagnostic_plots_inj, plot_efficiency
 
 
 def run_injections_postprocessing(dets, html_dir):
-    print('Running pystampas INJ post-processing...')
-    
+    print('Post-processing for injections...\n')
+
     # Select injections directory
     inj_dir = input('Select injections results directory (default : inj/) :')
     if inj_dir == '':
@@ -79,7 +79,7 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
         inj/results/injs_H1L1_adiA_noCut.txt
         ...
     """
-    print('Extracting triggers...')
+
     # Manage inverted det order case
     if not os.path.exists(inj_dir + '/' + det1 + det2):
         det1, det2 = det2, det1
@@ -98,11 +98,8 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 
             # Merge triggers and apply cut
             triggers = merge_triggers(triggers_dir)
-            print(len(triggers))
-            print('before')
             triggers = apply_cut(triggers, vetos, cut)
-            print(len(triggers))
-            print('after')
+
             # Associate triggers with injections
             inj_files = glob.glob(triggers_dir + '/inj*')
             for f in inj_files:
@@ -139,7 +136,6 @@ def associate_injection(inj, triggers):
     inj_stop = inj[2]
     inj_fmin = inj[3]
     inj_fmax = inj[4]
-
 
     # Select triggers that overlap the injection in time and frequency range
     overlap = np.where((triggers['start'] < inj_stop)&(triggers['stop'] > inj_start)&(triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin))
@@ -232,10 +228,6 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
         # Save basic results for each waveform (50% efficiency)
         results = np.array([waveforms, hrss0, dist0, hrss_50, dist_50])
         np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), fmt="%s")
-
-    print('Post-processing done.')
-
-
 
 
 def compute_efficiency(triggers, injs, threshold=0.1):

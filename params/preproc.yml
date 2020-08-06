@@ -15,6 +15,9 @@ CALIBRATION:    # Calibration to be used for each detector (if real data analysi
   L1 : C00
   V1 : V1Online
 
+PSD_FILES:
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
 #- FT-MAPS -#
 FMAX    : 2020.0    # [Hz]
 FMIN    :   24.0    # [Hz]
