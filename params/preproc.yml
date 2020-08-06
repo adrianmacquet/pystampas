@@ -7,6 +7,8 @@ SAMPLE_RATE : 4096.0  #
 DO_MC       : true    # Use simulated gaussian noise (true) or real data (false) ## To be put in analysis.yml ?
 DO_HP       : false   # Apply high-pass filter (to avoid PSD fluctuations at low frequency)
 HP_FREQ     : 22      # Cutoff frequency of the HP filter [Hz]
+DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
+GATING_THR  : 5
 
 CALIBRATION:    # Calibration to be used for each detector (if real data analysis)
   H1 : C00

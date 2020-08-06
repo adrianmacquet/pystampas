@@ -25,7 +25,7 @@ FREQ_NOTCH_FILES  :
 CLUSTERING_ALGORITHM : burstegard # burstegard | stochtrack | magnetar...
 
 BURSTEGARD :
-  MIN_PIXEL : 20
+  MIN_PIXEL : 30
   RADIUS    : 2
   THR       : 1.90
 

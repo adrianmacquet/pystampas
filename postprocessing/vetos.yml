@@ -1,10 +1,10 @@
-noCut : True # Do not remove 
+noCut : True # D 
 
-SNRfrac:
-  STAGE : STAGE2 # Remove high SNRfrac triggers after stage1 or stage2 
+SNRfrac:       	 # Remove cluster that have a significant fraction of power in one single time bin 
+  STAGE : STAGE2 # Remove high SNRfrac triggers after stage1 or stage2
   THR   : 0.2
 
-UNBALANCED_ENERGY_DET1:
+UNBALANCED_ENERGY_DET1:	
   THR : 5
 
 UNBALANCED_ENERGY_DET2:

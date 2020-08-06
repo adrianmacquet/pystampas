@@ -96,8 +96,8 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
             # ResolutionFrac
             frac = len(candidate_cluster[candidate_cluster[:,2] == 0.25]) / len(candidate_cluster)
-            if frac < 0.8: #cluster.duration < 512.0: # and cluster.compute_snr() >= 10000:
-                clusters = np.append(clusters, cluster)
+            #if frac < 0.8: #cluster.duration < 512.0: # and cluster.compute_snr() >= 10000:
+            clusters = np.append(clusters, cluster)
 
 
 

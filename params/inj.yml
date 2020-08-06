@@ -16,9 +16,11 @@ INJ:
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
-DO_MC       : true       # Use MC data or real data
-DO_HP       : false      # Use high-pass filter 
+DO_MC       : false       # Use MC data or real data
+DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
+DO_GATING   : true
+GATING_THR  : 5
 
 CALIBRATION:
   H1 : C00
@@ -62,7 +64,7 @@ CLUSTERING_ALGORITHM : burstegard
 BURSTEGARD :
   MIN_PIXEL : 30
   RADIUS : 2
-  THR : 2.0
+  THR : 1.90
 
 SAVE_CLUSTER : false    # save single-detector clusters on the disk
 CLUSTERS_DIR : stage1  

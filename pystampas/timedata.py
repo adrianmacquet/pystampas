@@ -8,6 +8,7 @@ Created on Sun Jul 21 13:47:37 2019
 
 import os
 import yaml
+import sys
 
 import numpy as np
 from scipy.interpolate import interp1d
@@ -46,6 +47,10 @@ def get_tsd(det, start, stop, params, inj_params=None):
     if params['DO_HP'] == True:
         tsd = tsd.highpass(params['HP_FREQ'])
 
+    # Do Gating
+    if params['DO_GATING'] == True:
+        tsd = tsd.gate(threshold=params['GATING_THR'])
+        tsd = tsd.gate(threshold=params['GATING_THR'])
     # Do injection
     if params.get('DO_INJ', False) == True:
         tsd = do_injection(tsd, det, inj_params)
@@ -112,8 +117,16 @@ def get_real_data(det, start, stop, p):
 
     # Get data
     print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + '...')
-    tsd = TimeSeries.find(channel, start, stop, frametype=frames_type)
-
+    #n_retry = 20
+    #for i in range(n_retry):
+        #try:
+    tsd = TimeSeries.get(channel, start, stop, frametype=frames_type)
+        #except Exception as e:
+         #   print('Error when retrieving data (try ' + str(i + 1 ) + '.')
+          #  print(e)
+            
+       # else:
+       #     break
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
