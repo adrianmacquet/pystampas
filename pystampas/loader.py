@@ -16,7 +16,6 @@ import h5py
 import numpy as np
 from gwpy.spectrogram import Spectrogram
 
-from pystampas import psd
 from pystampas.preproc import notch_frequency_segment, preproc_for_one_window
 from pystampas.params import read_params
 
