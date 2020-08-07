@@ -21,8 +21,8 @@ def merge_triggers(triggers_dir):
     for f in trigger_files:
         triggers = np.load(f)
         all_triggers = np.append(all_triggers, triggers)
-
-    return all_triggers
+        
+    return all_triggers[all_triggers["p_lambda"] > np.NINF]
 
 def apply_cut(triggers, vetos, cut):
 

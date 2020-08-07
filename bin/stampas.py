@@ -2,9 +2,7 @@
 import argparse
 from pystampas import project
 from pystampas import dag, jobs
-from pystampas.extract_trigger import extract_triggers
-from pystampas.efficiency import efficiency_estimation
-from pystampas.background import background_estimation
+
 
 print('STAMPY - Python implementation of STAMP')
 
