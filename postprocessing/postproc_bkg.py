@@ -189,8 +189,18 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         yaml.dump(results_stage2, f, sort_keys=False)
 
     # Make diagnostic plots for all cuts at once
-    generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
 
+    do_diagnostic = input('Generate superposed diagnostic plot for all cuts (y/n) : ')
+    if do_diagnostic == 'y':
+        all_triggers=[all_triggers[0], all_triggers[-1]]
+        labels=[labels[0], labels[-1]]
+
+        generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
+
+    if len(triggers[triggers['p_lambda'] > 2.8]) > 0:
+        os.makedirs(report_dir + '/loudest', exist_ok=True)
+        generate_diagnostic_plots_bkg(triggers[triggers['p_lambda'] > 2.8], 'loudest', \
+                                      report_dir + '/loudest')
 
 def compute_far(statistic, lifetime=1):
     '''Computes the false alarm rate curve for a list of triggers and a lifetime'''
@@ -220,7 +230,6 @@ def plot_far(bins, N, fname, label=''):
     plt.legend()
     plt.savefig(fname)
     plt.close()
-
 
 
 

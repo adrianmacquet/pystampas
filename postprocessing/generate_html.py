@@ -73,7 +73,10 @@ def make_bkg_html(html_dir, dets):
 
     far_plots = glob.glob('report/stage2/FARs/*')
     diagnostic_plots = glob.glob('report/stage2/diagnostic/*.png')
-
+    if os.path.exists('report/stage2/loudest'):
+        loudest_plots = glob.glob('report/stage2/loudest/loudest*.png')
+    else:
+        loudest_plots = None
     # Generate a html page from a template
     with app.app_context():
         rendered = render_template('bkg.html', \
@@ -88,7 +91,8 @@ def make_bkg_html(html_dir, dets):
             diagnostic_plots = diagnostic_plots,
             stage1_det1 = 'stage1_' + det1 + '.html',
             stage1_det2 = 'stage1_' + det2 + '.html',
-            vetos = vetos_list)
+            vetos = vetos_list,
+            loudest_plots = loudest_plots)
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/bkg.html', 'w') as f:
             f.write(rendered)
@@ -227,7 +231,7 @@ def make_inj_html(html_dir, dets):
             dist50=dist50,
             waveform_dir = waveform_dir)
         os.makedirs(html_dir, exist_ok=True)
-        
+
         with open(html_dir + '/inj_' + dets + '.html', 'w') as f:
             f.write(rendered)
 

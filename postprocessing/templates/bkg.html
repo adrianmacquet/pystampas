@@ -75,8 +75,7 @@
                  height = 350>
             </a>
             {% endfor %}
-            </div>
-
+        
             <h3>Diagnostic plots</h3>
             {% for file in diagnostic_plots %}
             <a target="_blank" href="{{file}}">
@@ -87,8 +86,15 @@
             {% endfor %}
             </div>
 
-
-
-
+            {% if loudest_plots is defined %}
+            <h3>Loudest triggers</h3>
+            {% for file in loudest_plots %}
+            <a target="_blank" href="{{file}}">
+            <img src="{{file}}"
+                 width = 500
+                 height = 350>
+            </a>
+            {% endfor %}
+            {% endif %}
     </body>
 </html>

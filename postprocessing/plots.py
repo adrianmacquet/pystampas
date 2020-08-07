@@ -481,6 +481,10 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
 #    plt.legend()
 #    plt.close()
 
+def set_axes(x, y):
+    plt.xlim((np.min(x), np.max(x)))
+    plt.ylim((np.min(x), np.max(x)))
+
 def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     '''Generates diagnostic plots for a single cut.'''
     # Variables of interest : p_lambda, t_start, duration, fmin, fmax, df, SNR, E1, E2, E1_0, E2_0,
@@ -511,10 +515,8 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plot_distribution(triggers['ra'], 'ra')
     plot_distribution(triggers['dec'], 'dec')
 
+    pl = triggers['p_lambda']
     # Scatter plots
-
-    _, unique = np.unique(triggers['start'], return_index=True)
-    u_triggers = triggers[unique]
 
     plt.figure()
     plt.scatter(triggers['start'],triggers['p_lambda'], marker='x', s=0.1)
@@ -541,13 +543,13 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.figure()
     plt.scatter(triggers['fmax'] - triggers['fmin'], triggers['p_lambda'], marker='x', s=0.1)
     plt.xlabel('Duration [s]')
-    plt.ylabel(r'$p_{\Lambda}$')
+    plt.ylabel(r'$\Delta f$')
     plt.savefig(diagnostic_dir + '/plambda_df.png')
     plt.close()
 
 
     plt.figure()
-    plt.scatter(u_triggers['snr1'],u_triggers['p_lambda'], marker='x', s=0.1)
+    plt.scatter(triggers['snr1'], triggers['p_lambda'], marker='x', s=0.1)
     plt.xscale('log')
     plt.xlabel(r'$E_1$')
     plt.ylabel(r'$p_{\Lambda}$')
@@ -579,29 +581,35 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.close()
 
     plt.figure()
-    plt.scatter(triggers['snr1'], triggers['snr2'], marker='x', s=0.1)
+    plt.scatter(triggers['snr1'], triggers['snr2'], marker='x', s=0.1, c=pl)
+    plt.colorbar(label=r'$p_{\Lambda}$')
     plt.xlabel(r'$E_1$')
-    plt.xlabel(r'$E_2$')
+    plt.ylabel(r'$E_2$')
     plt.xscale('log')
     plt.yscale('log')
+    plt.legend()
     plt.savefig(diagnostic_dir + '/e1_e2.png')
     plt.close()
 
     plt.figure()
-    plt.scatter(triggers['e1_null'], triggers['e2_null'], marker='x', s=0.1)
+    plt.scatter(np.abs(triggers['e1_null']), np.abs(triggers['e2_null']), marker='x', s=0.1, c=pl)
+    plt.colorbar(label=r'$p_{\Lambda}$')
+    plt.legend()
     plt.xlabel(r'$E_1$')
     plt.xlabel(r'$E_2$')
     plt.xscale('log')
     plt.yscale('log')
-    plt.savefig(diagnostic_dir + '/e1_e2.png')
+    plt.savefig(diagnostic_dir + '/e1_e2_null.png')
     plt.close()
 
     # Lines
     plt.figure()
     plt.scatter(triggers['stop'] - triggers['start'], triggers['fmax'] - triggers['fmin'], \
-                marker = 'x', s=0.1, c=triggers['p_lambda'])
+                marker = 'x', s=0.1, c=pl)
     plt.colorbar(label=r'$p_{\Lambda}$')
     plt.xlabel('Duration [s]')
     plt.ylabel(r'&\Delta f& [Hz]')
+    plt.legend()
+    plt.savefig(diagnostic_dir + '/dur_vs_df')
     plt.close()
 

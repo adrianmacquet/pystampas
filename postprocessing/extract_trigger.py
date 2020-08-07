@@ -42,16 +42,29 @@ def apply_cut(triggers, vetos, cut):
     if cut == 'ShortestResolution':
         triggers = triggers[triggers['resfrac'] < vetos['ShortestResolution']['THR']]
 
+    if cut == 'TFratio':
+        tf_ratio = (triggers['fmax'] - triggers['fmin']) / (triggers['stop'] - triggers['start'])
+        triggers = triggers[tf_ratio < vetos['TFratio']['THR']]
+
+    if cut == 'MinDuration':
+        dur = triggers['stop'] - triggers['start']
+        triggers = triggers[dur > vetos['MinDuration']['THR']]
+
     if cut == 'allCut':
         snrfrac = triggers['snrfrac1']
         energy_frac1 = triggers['snr1'] / triggers['snr2']
         energy_frac2 = triggers['snr2'] / triggers['snr1']
+        tf_ratio = (triggers['fmax'] - triggers['fmin']) / (triggers['stop'] - triggers['start'])
+        dur = triggers['stop'] - triggers['start']
 
         thr1 = vetos['SNRfrac']['THR']
         thr2 = vetos['UNBALANCED_ENERGY_DET1']['THR']
         thr3 = vetos['UNBALANCED_ENERGY_DET1']['THR']
+        thr4 = vetos['TFratio']['THR']
+        thr5 = vetos['MinDuration']['THR']
 
-        triggers = triggers[(snrfrac < thr1)&(energy_frac1 < thr2)&(energy_frac2 < thr3)]
+        triggers = triggers[(snrfrac < thr1)&(energy_frac1 < thr2)&(energy_frac2 < thr3)&\
+                            (tf_ratio > thr4)&(dur > thr5)]
 
     n_cut = n_triggers - len(triggers)
     print(str(n_cut) + ' triggers have been vetoed by ' + cut + '.')

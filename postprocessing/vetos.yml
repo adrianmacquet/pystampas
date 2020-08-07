@@ -5,12 +5,16 @@ SNRfrac:
   THR   : 0.2
 
 UNBALANCED_ENERGY_DET1:
-  THR : 5
+  THR : 10
 
 UNBALANCED_ENERGY_DET2:
-  THR : 5
+  THR : 10
 
+TFratio:
+  THR : 10
 
+MinDuration:
+  THR : 5 #[s]
 
 
 

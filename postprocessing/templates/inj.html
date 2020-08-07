@@ -27,26 +27,21 @@
                 {% endfor %}
                 </ul>
 
-                <h3> Vetos </h3>
-                <ul>
-                {% for veto, thr in vetos.items() %}
-                    <li>{{veto}} : {{thr}}</li>
-                {% endfor %}
-                </ul>
-
                 </div>
                 
-                <div class = box>
-                <h2> Results after all cuts</h2>
+               <div class = box>
+            <h2>Dectection efficiency</h2>
 
+            {% for j in range(n_cuts) %}
+                <h3>{{cuts[j]}}</h3>
                 <table class=tablestage1>
                     <tr><th>Waveform</th><th>Nominal hrss</th><th>Nominal distance</th><th>hrss@50%</th><th>Distance@50%</th></tr>
                 {% for i in range(0, n_waveforms) %}
-                    <tr><td><a href="{{waveform_dir[i]}}">{{waveforms[i]}}</a> </td><td>{{hrss0[i]}}</td><td>{{dist0[i]}}</td><td>{{hrss50[i]}}</td><td>{{dist50[i]}}</td></tr>
+                    <tr><td><a href="{{waveform_dir[j][i]}}">{{waveforms[i]}}</a> </td><td>{{hrss0[j][i]}}</td><td>{{dist0[j][i]}}</td><td>{{hrss50[j][i]}}</td><td>{{dist50[j][i]}}</td></tr>
                 {% endfor %}
                 </table>
-
-                </div>
+            {% endfor %}
+            </div>
 
 
 

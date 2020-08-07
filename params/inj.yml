@@ -19,8 +19,9 @@ SAMPLE_RATE : 4096.0
 DO_MC       : false       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
-DO_GATING   : true
-GATING_THR  : 5
+DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
+GATING_THR  : 5       
+GATING_N    : 2       # Number of times the gating is repeated
 
 CALIBRATION:
   H1 : C00

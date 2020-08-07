@@ -49,8 +49,9 @@ def get_tsd(det, start, stop, params, inj_params=None):
 
     # Do Gating
     if params['DO_GATING'] == True:
-        tsd = tsd.gate(threshold=params['GATING_THR'])
-        tsd = tsd.gate(threshold=params['GATING_THR'])
+        for _ in range(params['GATING_N']):
+            tsd = tsd.gate(threshold=params['GATING_THR'])
+
     # Do injection
     if params.get('DO_INJ', False) == True:
         tsd = do_injection(tsd, det, inj_params)
@@ -124,7 +125,7 @@ def get_real_data(det, start, stop, p):
         #except Exception as e:
          #   print('Error when retrieving data (try ' + str(i + 1 ) + '.')
           #  print(e)
-            
+
        # else:
        #     break
     # Resample data to the required sample rate
