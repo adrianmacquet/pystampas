@@ -490,6 +490,8 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     # Variables of interest : p_lambda, t_start, duration, fmin, fmax, df, SNR, E1, E2, E1_0, E2_0,
     # ra, dec
 
+    print('Generating diagnostic plots...')
+
     diagnostic_dir = diagnostic_dir + '/' + label
     os.makedirs(diagnostic_dir, exist_ok=True)
 

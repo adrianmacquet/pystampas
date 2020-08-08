@@ -26,9 +26,9 @@ from pystampas import injections as inj
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
-                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('npix', np.int32), \
-                         ('e1_null', np.float64), ('e2_null', np.float64), ('e1', np.float64), \
-                         ('e2', np.float64), ('snrfrac1', np.float64)])
+                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('npix', np.int32),\
+                         ('e1_null', np.float64), ('e2_null', np.float64),\
+                         ('snrfrac1', np.float64), ('cluster', 'U50')])
 
 
 def job_preproc(det, wstart, wstop):
@@ -174,6 +174,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, det1, det2, p)
+                    trigger1['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger1)
                 del clustermap
                 del supermap
@@ -184,6 +185,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, det2, det1, p)
+                    trigger1['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger2)
                 del clustermap
                 del supermap
@@ -335,6 +337,8 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for f in cl_files:
                 ftmap1 = load_spectrogram(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
+                for tr in triggers:
+                    tr['cluster'] = f
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None
                 del ftmap1

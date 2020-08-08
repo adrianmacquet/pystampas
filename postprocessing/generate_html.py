@@ -73,6 +73,7 @@ def make_bkg_html(html_dir, dets):
 
     far_plots = glob.glob('report/stage2/FARs/*')
     diagnostic_plots = glob.glob('report/stage2/diagnostic/*.png')
+    loudest_triggers = np.load('report/stage2/loudest/loudest_triggers_allCut.npy')
     if os.path.exists('report/stage2/loudest'):
         loudest_plots = glob.glob('report/stage2/loudest/loudest*.png')
     else:
@@ -92,7 +93,9 @@ def make_bkg_html(html_dir, dets):
             stage1_det1 = 'stage1_' + det1 + '.html',
             stage1_det2 = 'stage1_' + det2 + '.html',
             vetos = vetos_list,
-            loudest_plots = loudest_plots)
+            loudest_plots = loudest_plots,
+            n_loudest = len(loudest_triggers),
+            clusters = loudest_triggers)
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/bkg.html', 'w') as f:
             f.write(rendered)

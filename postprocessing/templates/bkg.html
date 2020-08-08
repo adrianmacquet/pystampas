@@ -86,8 +86,18 @@
             {% endfor %}
             </div>
 
-            {% if loudest_plots is defined %}
+
             <h3>Loudest triggers</h3>
+
+            <table class=tablestage1>
+                <tr><th>Index</th><th>plambda</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>DET1</th><th>DET2</th><th>E1</th><th>E2</th><th>ft-map</th</tr>
+            {% for i in range(0, n_loudest) %}
+                <tr></td><td>{{i + 1}}</td><td>{{clusters[i]['p_lambda']}}</td><td>{{clusters[i]['start']}}</td><td>{{clusters[i]['stop'] - clusters[i]['start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snr_frac']}}</td><td>{{clusters[i]['DET1']}}</td><td>{{clusters[i]['DET2']}}</td><td>{{clusters[i]['snr1']}}</td><td>{{clusters[i]['snr2']}}</td><td><a href="report/stage2/loudest/cluster_{{i}}.png">ftmap</td></tr>
+            {% endfor %}
+            </table>
+
+
+            {% if loudest_plots is defined %}
             {% for file in loudest_plots %}
             <a target="_blank" href="{{file}}">
             <img src="{{file}}"

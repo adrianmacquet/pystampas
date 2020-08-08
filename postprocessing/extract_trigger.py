@@ -21,7 +21,7 @@ def merge_triggers(triggers_dir):
     for f in trigger_files:
         triggers = np.load(f)
         all_triggers = np.append(all_triggers, triggers)
-        
+
     return all_triggers[all_triggers["p_lambda"] > np.NINF]
 
 def apply_cut(triggers, vetos, cut):
@@ -64,7 +64,7 @@ def apply_cut(triggers, vetos, cut):
         thr5 = vetos['MinDuration']['THR']
 
         triggers = triggers[(snrfrac < thr1)&(energy_frac1 < thr2)&(energy_frac2 < thr3)&\
-                            (tf_ratio > thr4)&(dur > thr5)]
+                            (tf_ratio < thr4)&(dur > thr5)]
 
     n_cut = n_triggers - len(triggers)
     print(str(n_cut) + ' triggers have been vetoed by ' + cut + '.')

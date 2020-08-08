@@ -16,6 +16,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from pystampas.jobs import trigger_type
+from pystampas.loader import load_spectrogram
+
 from generate_html import make_bkg_html
 from extract_trigger import merge_triggers, apply_cut
 from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg
@@ -58,6 +60,7 @@ def run_background_postprocessing(ifos, html_dir):
     os.makedirs(report_dir, exist_ok=True)
     analyze_background(stage2_dir + '/results', report_dir, ifos, vetos)
 
+
     # Generate html pages
 
     make_bkg_html(html_dir, ifos)
@@ -96,9 +99,21 @@ def extract_background_triggers(stage2_dir, det1, det2):
             single_pair_triggers = np.append(all_triggers, triggers)
 
         np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
+
+    print(len(all_triggers) + 'triggers extracted.\n')
+
+    # Remove low significance triggers to gain time
+    plambda_thr = input('Select threshold on p_lambda to analyze triggers (default 3.0) : ')
+    try:
+        plambda_thr = float(plambda_thr)
+    except:
+        plambda_thr = 3.0
+
+    all_triggers = all_triggers[all_triggers['p_lambda'] >= plambda_thr]
+
     fname = stage2_dir + '/results/triggers_' + det1 + det2 + '_symmetrized_noCut'
     np.save(fname, all_triggers)
-    print(len(all_triggers))
+
     # Security in case detector order is inverted
     np.save(stage2_dir + '/results/triggers_' + det2 + det1 + '_symmetrized_noCut', all_triggers)
 
@@ -143,6 +158,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
                      }
 
     # Analyze BKG for each cut (+ noCut and allCut) and symmetrized results
+
+
     nc_triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
     n_all_triggers = len(nc_triggers)
     all_triggers = []
@@ -181,7 +198,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     b, f = compute_far(triggers['p_lambda'], lifetime)
     fname = report_dir + '/FARs/far_' + ifos + '_noCut.png'
     plot_far(b, f, fname, label='allCut')
-
+    extract_loudest_triggers(triggers, report_dir)
     generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
 
     # Save results summary
@@ -232,4 +249,37 @@ def plot_far(bins, N, fname, label=''):
     plt.close()
 
 
+def extract_loudest_triggers(triggers, report_dir):
+    '''Extracts and plots ft-maps of loudest triggers.
+    Warning : It plots the single-detector ft-map from det1, not the coherent one.
+    '''
+
+    print('Generating ft-maps for loudest triggers...')
+
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
+
+    # Select loudest triggers and sort them in decreasing order
+    if len(triggers) > 100:
+        idx = (-triggers['p_lambda']).argsort()[:100]
+        loudest_triggers = triggers[idx]
+    else:
+        loudest_triggers = triggers
+
+    idx2 = np.argsort(-loudest_triggers['p_lambda'])
+    loudest_triggers = loudest_triggers[idx2]
+
+    # Get cluster files associated with loudest triggers
+    cluster_files = triggers['cluster']
+    loudest_clusters_files = cluster_files[idx][idx2]
+
+    for i, f in enumerate(loudest_clusters_files):
+        ftmap = load_spectrogram(f)
+        plt.figure()
+        vmax = np.max(ftmap.abs().value)
+        ftmap.abs().plot(vmin=0, vmax=vmax)
+        plt.savefig(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        plt.close()
+
+    np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers[idx2])
+    np.savetxt(report_dir + '/loudest/loudest_trigger_files.txt', loudest_clusters_files, fmt='%s')
 

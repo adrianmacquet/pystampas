@@ -16,7 +16,7 @@ import numpy as np
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.detectors import Detector
-
+from pystampas.preproc import save_spectrogram
 
 def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     """Runs stage 2 for one ft-map and one cluster and performs minilags (used for BKG analysis).
@@ -210,10 +210,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                'npix':npix,
                'e1_null':e1_0,
                'e2_null':e2_0,
-               'e1' : snr1,
-               'e2' : snr2,
                'snrfrac1' : snrfrac1
                }
+
     return trigger
 
 
