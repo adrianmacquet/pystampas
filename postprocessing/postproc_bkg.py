@@ -19,7 +19,7 @@ from pystampas.jobs import trigger_type
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_bkg_html
-from extract_trigger import merge_triggers, apply_cut
+from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
 from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg
 
 
@@ -100,7 +100,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
         np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
 
-    print(len(all_triggers) + 'triggers extracted.\n')
+    print(str(len(all_triggers)) + 'triggers extracted.\n')
 
     # Remove low significance triggers to gain time
     plambda_thr = input('Select threshold on p_lambda to analyze triggers (default 3.0) : ')
@@ -119,8 +119,17 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
 def apply_veto(stage2_dir, ifos, vetos, cut):
     '''Wrapper for veto function'''
+
     triggers = np.load(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_noCut.npy')
-    triggers = apply_cut(triggers, vetos, cut)
+    if cut == 'noCut':
+        return
+    if cut != 'allCut':
+        triggers = apply_single_cut(triggers, vetos, cut)
+
+    if cut == 'allCut':
+        all_cuts = list(vetos.keys())
+        triggers = apply_multiple_cuts(triggers, vetos, all_cuts)
+
     np.save(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_' + cut , triggers)
 
 def analyze_background(results_dir, report_dir, ifos, vetos):
@@ -150,7 +159,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     print('Physical duration of the analysis : ' + format(dur, '.2f') + ' day(s)')
     print('Lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' + format(lifetime / 31536000)\
-          + ' common year(s)).')
+          + ' common year(s)).\n')
 
     results_stage2 = {'Total lifetime': lifetime,
                       'Physical lifetime': physical_time,
@@ -159,11 +168,9 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     # Analyze BKG for each cut (+ noCut and allCut) and symmetrized results
 
+    triggers_noCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
+    n_all_triggers = len(triggers_noCut)
 
-    nc_triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
-    n_all_triggers = len(nc_triggers)
-    all_triggers = []
-    labels= []
     for cut in vetos.keys():
         print(cut + ' :')
         fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_' + cut +'.npy'
@@ -175,49 +182,43 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         results_stage2['Loudest after ' + cut] = format(loudest, '.2f')
         results_stage2['Triggers removed by ' + cut] = n_all_triggers - len(triggers)
 
+        print('Generating false alarm rate curve...')
         b, f = compute_far(triggers['p_lambda'], lifetime)
         fname = report_dir + '/FARs/far_' + ifos + '_' + cut + '.png'
         plot_far(b, f, fname, label=cut)
 
+        print('Generating diagnostic plots...')
         generate_diagnostic_plots_bkg(triggers, cut, report_dir + '/diagnostic')
-
-        all_triggers.append(triggers)
-        labels.append(cut)
 
     # All cuts
     print('All cuts :')
     fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy'
-    triggers = np.load(fname_triggers)
+    triggers_allCut = np.load(fname_triggers)
     print(str(len(triggers)) + ' triggers reconstructed.')
 
-    loudest = np.nanmax(triggers['p_lambda'])
+    loudest = np.nanmax(triggers_allCut['p_lambda'])
     print('Loudest trigger after all cuts has p_lambda of ' + format(loudest, '.2f'))
     results_stage2['Loudest after all cuts'] = format(loudest, '.2f')
-    results_stage2['Remaining after all cuts'] = len(triggers)
+    results_stage2['Remaining after all cuts'] = len(triggers_allCut)
 
-    b, f = compute_far(triggers['p_lambda'], lifetime)
+    b, f = compute_far(triggers_allCut['p_lambda'], lifetime)
     fname = report_dir + '/FARs/far_' + ifos + '_noCut.png'
     plot_far(b, f, fname, label='allCut')
-    extract_loudest_triggers(triggers, report_dir)
-    generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
+    extract_loudest_triggers(triggers_allCut, report_dir)
+    generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
 
     # Save results summary
     with open(report_dir + '/results_stage2.yml', 'w') as f:
         yaml.dump(results_stage2, f, sort_keys=False)
 
-    # Make diagnostic plots for all cuts at once
+    # Make comparative diagnostic between noCut and allCut
 
-    do_diagnostic = input('Generate superposed diagnostic plot for all cuts (y/n) : ')
-    if do_diagnostic == 'y':
-        all_triggers=[all_triggers[0], all_triggers[-1]]
-        labels=[labels[0], labels[-1]]
+    all_triggers=[triggers_noCut, triggers_allCut]
+    labels=['noCut', 'allCut']
 
-        generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
+    print('Generating comparative plots between noCut and allCut...')
 
-    if len(triggers[triggers['p_lambda'] > 2.8]) > 0:
-        os.makedirs(report_dir + '/loudest', exist_ok=True)
-        generate_diagnostic_plots_bkg(triggers[triggers['p_lambda'] > 2.8], 'loudest', \
-                                      report_dir + '/loudest')
+    generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
 
 def compute_far(statistic, lifetime=1):
     '''Computes the false alarm rate curve for a list of triggers and a lifetime'''

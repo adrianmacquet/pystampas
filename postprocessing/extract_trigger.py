@@ -24,49 +24,71 @@ def merge_triggers(triggers_dir):
 
     return all_triggers[all_triggers["p_lambda"] > np.NINF]
 
-def apply_cut(triggers, vetos, cut):
+# Write veto functions here
+def apply_snrfrac(triggers, thr):
+    triggers = triggers[triggers['snrfrac1'] < thr]
+    return triggers
+
+def apply_unbalanced_energy(triggers, thr):
+    energy_frac1 = triggers['snr1'] / triggers['snr2']
+    energy_frac2 = triggers['snr2'] / triggers['snr1']
+    triggers = triggers[(energy_frac1 < thr)&(energy_frac2 < thr)]
+    return triggers
+
+def apply_tfratio(triggers, thr):
+    tf_ratio = (triggers['fmax'] - triggers['fmin']) / (triggers['stop'] - triggers['start'])
+    triggers = triggers[tf_ratio < thr]
+    return triggers
+
+def apply_min_duration(triggers, thr):
+    dur = triggers['stop'] - triggers['start']
+    triggers = triggers[dur > thr]
+    return triggers
+
+def apply_max_residual_energy(triggers, thr):
+    e1_0 = np.abs(triggers['e1_null'])
+    e2_0 = np.abs(triggers['e2_null'])
+    triggers = triggers[(e1_0 < thr)&(e2_0 < thr)]
+    return triggers
+
+def apply_single_cut(triggers, vetos, cut):
 
     print('Applying ' + cut + ' over ' + str(len(triggers)) + ' triggers...')
     n_triggers = len(triggers)
+
+    if cut == 'noCut':
+        return triggers
+
     if cut == 'SNRfrac':
-        triggers = triggers[triggers['snrfrac1'] < vetos['SNRfrac']['THR']]
+        triggers = apply_snrfrac(triggers, vetos['SNRfrac']['THR'])
 
-    if cut == 'UNBALANCED_ENERGY_DET1':
-        energy_frac = triggers['snr1'] / triggers['snr2']
-        triggers = triggers[energy_frac < vetos['UNBALANCED_ENERGY_DET1']['THR']]
-
-    if cut == 'UNBALANCED_ENERGY_DET2':
-        energy_frac = triggers['snr2'] / triggers['snr1']
-        triggers = triggers[energy_frac < vetos['UNBALANCED_ENERGY_DET2']['THR']]
-
-    if cut == 'ShortestResolution':
-        triggers = triggers[triggers['resfrac'] < vetos['ShortestResolution']['THR']]
+    if cut == 'UnbalancedEnergy':
+        triggers = apply_unbalanced_energy(triggers, vetos['UnbalancedEnergy']['THR'])
 
     if cut == 'TFratio':
-        tf_ratio = (triggers['fmax'] - triggers['fmin']) / (triggers['stop'] - triggers['start'])
-        triggers = triggers[tf_ratio < vetos['TFratio']['THR']]
+        triggers = apply_tfratio(triggers, vetos['TFratio']['THR'])
 
     if cut == 'MinDuration':
-        dur = triggers['stop'] - triggers['start']
-        triggers = triggers[dur > vetos['MinDuration']['THR']]
+        triggers = apply_min_duration(triggers, vetos['MinDuration']['THR'])
 
-    if cut == 'allCut':
-        snrfrac = triggers['snrfrac1']
-        energy_frac1 = triggers['snr1'] / triggers['snr2']
-        energy_frac2 = triggers['snr2'] / triggers['snr1']
-        tf_ratio = (triggers['fmax'] - triggers['fmin']) / (triggers['stop'] - triggers['start'])
-        dur = triggers['stop'] - triggers['start']
-
-        thr1 = vetos['SNRfrac']['THR']
-        thr2 = vetos['UNBALANCED_ENERGY_DET1']['THR']
-        thr3 = vetos['UNBALANCED_ENERGY_DET1']['THR']
-        thr4 = vetos['TFratio']['THR']
-        thr5 = vetos['MinDuration']['THR']
-
-        triggers = triggers[(snrfrac < thr1)&(energy_frac1 < thr2)&(energy_frac2 < thr3)&\
-                            (tf_ratio < thr4)&(dur > thr5)]
+    if cut == 'MaxResidualEnergy':
+        triggers = apply_max_residual_energy(triggers, vetos['MaxResidualEnergy']['THR'])
 
     n_cut = n_triggers - len(triggers)
     print(str(n_cut) + ' triggers have been vetoed by ' + cut + '.')
 
     return triggers
+
+def apply_multiple_cuts(triggers, vetos, cuts):
+
+    for cut in cuts:
+        triggers = apply_single_cut(triggers, vetos, cut)
+
+    return triggers
+
+
+
+
+
+
+

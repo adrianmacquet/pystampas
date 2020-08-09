@@ -22,7 +22,7 @@ from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
 
 from generate_html import make_inj_html
-from extract_trigger import merge_triggers, apply_cut
+from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
 from plots import generate_diagnostic_plots_inj, plot_efficiency
 
 
@@ -98,8 +98,13 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 
             # Merge triggers and apply cut
             triggers = merge_triggers(triggers_dir)
-            triggers = apply_cut(triggers, vetos, cut)
+            if cut == 'allCut':
+                all_cuts = list(vetos.keys())
+                triggers = apply_multiple_cuts(triggers, vetos, all_cuts)
 
+            else:
+                triggers = apply_single_cut(triggers, vetos, cut
+                                            )
             # Associate triggers with injections
             inj_files = glob.glob(triggers_dir + '/inj*')
             for f in inj_files:
@@ -119,6 +124,7 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['det1'] = 'X1'
 null_trigger['det2'] = 'X2'
+null_trigger['cluster'] = 'inj'
 
 def associate_injection(inj, triggers):
     """Tries to associate a trigger to an injection.
