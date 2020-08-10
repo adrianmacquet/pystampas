@@ -49,12 +49,12 @@ def new_project(folder, run, start, stop):
 
 
     # Copy LVC runs information file
-    f = cfg.get('RUN_FILE')
-    src = os.environ["STAMPASDIR"] + '/config/' + f
-    dest = cfg['DIRECTORIES']['LOG_DIR'] + '/' + f
-    os.popen('cp ' + src + ' ' + dest)
-
-    print('Run information file copied.')
+#    f = cfg.get('RUN_FILE')
+#    src = os.environ["STAMPASDIR"] + '/config/' + f
+#    dest = cfg['DIRECTORIES']['LOG_DIR'] + '/' + f
+#    os.popen('cp ' + src + ' ' + dest)
+#
+#    print('Run information file copied.')
 
     # Copy default parameters files
     for f in cfg['PARAMS_FILES'].values() :
