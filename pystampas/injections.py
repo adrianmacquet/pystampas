@@ -46,6 +46,8 @@ def new_injection(det, p):
         data_file = os.environ.get('STAMPASDIR') + '/' + cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
         try:
             h = np.loadtxt(data_file)
+            if h.shape[1] == 3: # Some wvf files have a time column
+                h = h[:, 1:3]
         except OSError:
             print('Error : cannot read injection file ' + data_file + '.')
     else :
