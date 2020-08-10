@@ -379,6 +379,7 @@ def extract_loudest_clusters(stage1_dir, report_dir, det):
         idx = (-clusters['energy']).argsort()[:20]
         loudest_clusters = clusters[idx]
     else:
+        idx = (-clusters['energy']).argsort()
         loudest_clusters = clusters
 
     idx2 = np.argsort(-loudest_clusters['energy'])

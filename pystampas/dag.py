@@ -97,7 +97,7 @@ def dag_inj(det1, det2):
     segments_file = 'segments/segments-' + det1 + det2 + '.txt'
     win_file = 'dag/INJ/windows-' + det1 + det2 + '.txt'
     try:
-        segments = np.loadtxt(segments_file)
+        segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])

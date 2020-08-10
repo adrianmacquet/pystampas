@@ -202,7 +202,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     results_stage2['Remaining after all cuts'] = len(triggers_allCut)
 
     b, f = compute_far(triggers_allCut['p_lambda'], lifetime)
-    fname = report_dir + '/FARs/far_' + ifos + '_noCut.png'
+    fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='allCut')
     extract_loudest_triggers(triggers_allCut, report_dir)
     generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')

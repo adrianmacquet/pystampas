@@ -257,7 +257,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     Y = np.real(Q*Y1*np.conj(Y2))
 
     sigma = np.abs(Q)
-
+    sigma[Y==0] = 1 # Avoid dividing by zero
     if return_ftmap == True:
         trigger = Spectrogram( Y / sigma, times = ftmap1.times, frequencies = ftmap1.frequencies)
         return trigger
