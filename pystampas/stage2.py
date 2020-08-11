@@ -18,6 +18,24 @@ from gwpy.spectrogram import Spectrogram
 from pystampas.detectors import Detector
 from pystampas.preproc import save_spectrogram
 
+null_trigger = {'p_lambda': 0,
+           'snr': 0,
+           'snr1':0,
+           'snr2':0,
+           'start':0,
+           'stop':0,
+           'fmin':0,
+           'fmax':0,
+           'ra':0,
+           'dec':0,
+           'det1':'X1',
+           'det2':'X2',
+           'npix':0,
+           'e1_null':0,
+           'e2_null':0,
+           'snrfrac1' : 0
+           }
+
 def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     """Runs stage 2 for one ft-map and one cluster and performs minilags (used for BKG analysis).
     Parameters
@@ -151,14 +169,15 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     snr1 = np.sum(np.abs(Y1)**2)
     snr2 = np.sum(np.abs(Y2)**2)
 
+    if snr2 == 0:
+        print('Data from det2 has been notched.')
+        return null_trigger
     # Compute single-detector SNRfracs
     energy_per_dt1 = np.mean(np.abs(Y1), axis=1)
     snrfrac1 = np.max(energy_per_dt1) / np.sum(energy_per_dt1)
 
     energy_per_dt2 = np.mean(np.abs(Y2), axis=1)
     snrfrac2 = np.max(energy_per_dt2) / np.sum(energy_per_dt2)
-
-
 
     N_pos = p['N_SKY_POSITION']
 
