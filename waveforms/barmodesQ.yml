@@ -1,3 +1,4 @@
+DATA: data/barmodesQ.txt
 DISTANCE: 100
 DURATION: 234.9028
 ENERGY: 0.0041038
@@ -6,5 +7,4 @@ FMAX: 398
 FMIN: 50
 HRSS: 2.321e-23
 LEGEND: Bar modes Q
-TYPE: ascii
-type: FILE
+TYPE: file

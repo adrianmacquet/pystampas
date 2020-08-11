@@ -1,3 +1,4 @@
+DATA: data/barmodesU.txt
 DISTANCE: 100
 DURATION: 585.676
 ENERGY: 0.0044138
@@ -6,5 +7,4 @@ FMAX: 356
 FMIN: 44
 HRSS: 2.8323e-23
 LEGEND: Bar modes U
-TYPE: ascii
-type: FILE
+TYPE: file

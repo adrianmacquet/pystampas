@@ -1,3 +1,4 @@
+DATA: data/barmodesS.txt
 DISTANCE: 100
 DURATION: 9559.9363
 ENERGY: 0.005413
@@ -6,5 +7,4 @@ FMAX: 356
 FMIN: 44
 HRSS: 4.0536e-23
 LEGEND: Bar modes S
-TYPE: ascii
-type: FILE
+TYPE: file
