@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_stage1_html
-
+from plots import generate_stage1_plots
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snr_frac', np.float64), ('tf_ratio', np.float64)])
@@ -70,7 +70,9 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
 
     # Loop over all reconstructed clusters
     windows = os.listdir(cluster_dir)
-    print(str(len(windows)) + 'windows contain at least one cluster.')
+    print(str(len(windows)) + ' windows contain at least one cluster.')
+    if len(windows) > 100:
+        print('This may take a while...')
 
     for i, w in enumerate(windows):
         if i % 50 == 0:
@@ -116,9 +118,6 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
     print('Analyzing clusters from ' + det + '...\n')
     clusters = np.load(cluster_descr)
 
-    duration = clusters['t_end'] - clusters['t_start']
-    df = clusters['fmax'] - clusters['fmin']
-
     # Collect generic information
     results_stage1 = {}
 
@@ -145,226 +144,233 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
 
     #--Diagnostic plots--#
 
-    nbins = int(1 + 3 * np.log(len(clusters)))
     diagnostic_dir = report_dir + '/diagnostic'
     os.makedirs(diagnostic_dir, exist_ok=True)
 
-    # Autopower distribution
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.hist(np.log10(clusters['energy']), nbins, label=label)
-    plt.xlabel(r'$\log{E}$')
-    plt.legend()
-    plt.title('Autopower distribution')
-    fname = diagnostic_dir + '/hist_energy.png'
-    plt.savefig(fname)
-    plt.close()
+    generate_stage1_plots(clusters, diagnostic_dir)
 
-    # Number of pixels
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.hist(clusters['npix'], nbins, label=label)
+#    # Autopower distribution
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.hist(np.log10(clusters['energy']), nbins, label=label)
+#    plt.xlabel(r'$\log{E}$')
+#    plt.legend()
+#    plt.title('Autopower distribution')
+#    fname = diagnostic_dir + '/hist_energy.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Number of pixels
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.hist(clusters['npix'], nbins, label=label)
+#
+#    plt.xlabel('number of pixels')
+#    plt.legend()
+#    fname = diagnostic_dir + '/hist_npix.png'
+#    plt.title('Number of pixels distribution')
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Duration
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.hist(duration, nbins, label=label)
+#    plt.legend()
+#    plt.xlabel('Cluster duration [s]')
+#    fname = diagnostic_dir + '/hist_duration.png'
+#    plt.title('Duration distribution')
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Frequency range-clusters['p_lambda']
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        df = clusters['fmax'] - clusters['fmin']
+#        label = labels[i]
+#        plt.hist(df, nbins, label=label)
+#    plt.legend()
+#    plt.xlabel('Cluster frequency range')
+#    plt.title('Frequency range')
+#    fname = diagnostic_dir + '/hist_df.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # fmin
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.hist(clusters['fmin'], nbins, label=label)
+#    plt.legend()
+#    plt.xlabel('fmin [Hz]')
+#    plt.title('Distribution of fmin')
+#    fname = diagnostic_dir + '/hist_fmin'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # fmin
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.hist(clusters['fmax'], nbins, label=label)
+#    plt.legend()
+#    plt.xlabel('fmin [Hz]')
+#    plt.title('Distribution of fmax')
+#    fname = diagnostic_dir + '/hist_fmax.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Mean frequency vs delta f (identify instrumental lines)
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        fmean = (clusters['fmin'] + clusters['fmax']) / 2
+#        df = clusters['fmax'] - clusters['fmin']
+#        plt.scatter(df, fmean, marker='x', label=label)
+#    plt.legend()
+#    plt.xlabel('Frequency width [Hz]')
+#    plt.ylabel('Mean frequency [Hz]')
+#    fname = diagnostic_dir + '/freq_vs_df.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Autopower vs delta f
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        df = (clusters['fmax'] - clusters['fmin'])
+#        plt.scatter(df, clusters['energy'], label=label, marker='x')
+#
+#    plt.legend()
+#    plt.yscale('log')
+#    plt.ylabel(r'$E$')
+#    plt.xlabel('Frequency width [Hz]')
+#    fname = diagnostic_dir + '/energy_vs_df.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Time-frequency distribution
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        cl = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter((cl['t_start'] + cl['t_end']) / 2, (cl['fmin'] + cl['fmax']) / 2, marker = 'x', s=0.5, label=label)
+#
+#    plt.legend()
+#    plt.xlabel('GPS time [s]')
+#    plt.ylabel('frequency [Hz]')
+#    plt.title('Cluster repartition in TF plane')
+#    fname = diagnostic_dir + '/tf_distribution.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        cl = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmin'], marker = 'x', s=0.5, label=label)
+#
+#    plt.legend()
+#    plt.xlabel('GPS time [s]')
+#    plt.ylabel('fmin [Hz]')
+#    plt.title('Cluster repartition in TF plane - fmin')
+#    fname = diagnostic_dir + '/tf_distribution_fmin.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        cl = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmax'], marker = 'x', s=0.5, label=label)
+#
+#    plt.legend()
+#    plt.xlabel('GPS time [s]')
+#    plt.ylabel('fmin [Hz]')
+#    plt.title('Cluster repartition in TF plane - fmax')
+#    fname = diagnostic_dir + '/tf_distribution_fmax.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#
+#    # Energy vs duration
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        cl = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter(cl['energy'], cl['t_end'] - cl['t_start'], marker = 'x', s=0.5, label=label)
+#
+#    plt.legend()
+#    plt.xscale('log')
+#    plt.xlabel(r'$E$')
+#    plt.ylabel('Duration [s]')
+#    plt.title('Autopower vs duration')
+#    fname = diagnostic_dir + '/energy_vs_duration.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    # Energy vs frequency
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        cl = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter(cl['energy'], (cl['fmax'] + cl['fmin']) / 2, marker = 'x', s=0.5, label=label)
+#
+#    plt.legend()
+#    plt.xscale('log')
+#    plt.xlabel(r'$E$')
+#    plt.ylabel('Mean frequency [Hz]')
+#    plt.title('Autopower vs frequency')
+#    fname = diagnostic_dir + '/energy_vs_frequency.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#
+#    # SNRfrac
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter(clusters['t_start'], clusters['snr_frac'], marker ='x',s=0.5, label=label)
+#    plt.xlabel('GPS time [s]')
+#    plt.ylabel('SNRfrac')
+#    plt.legend()
+#    plt.title('SNRfrac vs time')
+#    fname = diagnostic_dir + '/snrfrac_vs_time.png'
+#    plt.savefig(fname)
+#    plt.close()
+#
+#    plt.figure()
+#    for i in range(len(all_clusters)):
+#        clusters = all_clusters[i]
+#        label = labels[i]
+#        plt.scatter(clusters['energy'], clusters['snr_frac'], marker ='x',s=0.5, label=label)
+#    plt.xscale('log')
+#    plt.xlabel('Autopower')
+#    plt.ylabel('SNRfrac')
+#    plt.xscale('log')
+#    plt.title('SNRfrac vs autopower')
+#    plt.legend()
+#    fname = diagnostic_dir + '/snrfrac_vs_energy.png'
+#    plt.savefig(fname)
+#    plt.close()
 
-    plt.xlabel('number of pixels')
-    plt.legend()
-    fname = diagnostic_dir + '/hist_npix.png'
-    plt.title('Number of pixels distribution')
-    plt.savefig(fname)
-    plt.close()
-
-    # Duration
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.hist(duration, nbins, label=label)
-    plt.legend()
-    plt.xlabel('Cluster duration [s]')
-    fname = diagnostic_dir + '/hist_duration.png'
-    plt.title('Duration distribution')
-    plt.savefig(fname)
-    plt.close()
-
-    # Frequency range-clusters['p_lambda']
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        df = clusters['fmax'] - clusters['fmin']
-        label = labels[i]
-        plt.hist(df, nbins, label=label)
-    plt.legend()
-    plt.xlabel('Cluster frequency range')
-    plt.title('Frequency range')
-    fname = diagnostic_dir + '/hist_df.png'
-    plt.savefig(fname)
-    plt.close()
-
-    # fmin
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.hist(clusters['fmin'], nbins, label=label)
-    plt.legend()
-    plt.xlabel('fmin [Hz]')
-    plt.title('Distribution of fmin')
-    fname = diagnostic_dir + '/hist_fmin'
-    plt.savefig(fname)
-    plt.close()
-
-    # fmin
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.hist(clusters['fmax'], nbins, label=label)
-    plt.legend()
-    plt.xlabel('fmin [Hz]')
-    plt.title('Distribution of fmax')
-    fname = diagnostic_dir + '/hist_fmax.png'
-    plt.savefig(fname)
-    plt.close()
-
-    # Mean frequency vs delta f (identify instrumental lines)
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        fmean = (clusters['fmin'] + clusters['fmax']) / 2
-        df = clusters['fmax'] - clusters['fmin']
-        plt.scatter(df, fmean, marker='x', label=label)
-    plt.legend()
-    plt.xlabel('Frequency width [Hz]')
-    plt.ylabel('Mean frequency [Hz]')
-    fname = diagnostic_dir + '/freq_vs_df.png'
-    plt.savefig(fname)
-    plt.close()
-
-    # Autopower vs delta f
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        df = (clusters['fmax'] - clusters['fmin'])
-        plt.scatter(df, clusters['energy'], label=label, marker='x')
-
-    plt.legend()
-    plt.yscale('log')
-    plt.ylabel(r'$E$')
-    plt.xlabel('Frequency width [Hz]')
-    fname = diagnostic_dir + '/energy_vs_df.png'
-    plt.savefig(fname)
-    plt.close()
-
-    # Time-frequency distribution
-    plt.figure()
-    for i in range(len(all_clusters)):
-        cl = all_clusters[i]
-        label = labels[i]
-        plt.scatter((cl['t_start'] + cl['t_end']) / 2, (cl['fmin'] + cl['fmax']) / 2, marker = 'x', s=0.5, label=label)
-
-    plt.legend()
-    plt.xlabel('GPS time [s]')
-    plt.ylabel('frequency [Hz]')
-    plt.title('Cluster repartition in TF plane')
-    fname = diagnostic_dir + '/tf_distribution.png'
-    plt.savefig(fname)
-    plt.close()
-
-    plt.figure()
-    for i in range(len(all_clusters)):
-        cl = all_clusters[i]
-        label = labels[i]
-        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmin'], marker = 'x', s=0.5, label=label)
-
-    plt.legend()
-    plt.xlabel('GPS time [s]')
-    plt.ylabel('fmin [Hz]')
-    plt.title('Cluster repartition in TF plane - fmin')
-    fname = diagnostic_dir + '/tf_distribution_fmin.png'
-    plt.savefig(fname)
-    plt.close()
-
-    plt.figure()
-    for i in range(len(all_clusters)):
-        cl = all_clusters[i]
-        label = labels[i]
-        plt.scatter((cl['t_start'] + cl['t_end']) / 2, cl['fmax'], marker = 'x', s=0.5, label=label)
-
-    plt.legend()
-    plt.xlabel('GPS time [s]')
-    plt.ylabel('fmin [Hz]')
-    plt.title('Cluster repartition in TF plane - fmax')
-    fname = diagnostic_dir + '/tf_distribution_fmax.png'
-    plt.savefig(fname)
-    plt.close()
 
 
-    # Energy vs duration
-    plt.figure()
-    for i in range(len(all_clusters)):
-        cl = all_clusters[i]
-        label = labels[i]
-        plt.scatter(cl['energy'], cl['t_end'] - cl['t_start'], marker = 'x', s=0.5, label=label)
-
-    plt.legend()
-    plt.xscale('log')
-    plt.xlabel(r'$E$')
-    plt.ylabel('Duration [s]')
-    plt.title('Autopower vs duration')
-    fname = diagnostic_dir + '/energy_vs_duration.png'
-    plt.savefig(fname)
-    plt.close()
-
-    # Energy vs frequency
-    plt.figure()
-    for i in range(len(all_clusters)):
-        cl = all_clusters[i]
-        label = labels[i]
-        plt.scatter(cl['energy'], (cl['fmax'] + cl['fmin']) / 2, marker = 'x', s=0.5, label=label)
-
-    plt.legend()
-    plt.xscale('log')
-    plt.xlabel(r'$E$')
-    plt.ylabel('Mean frequency [Hz]')
-    plt.title('Autopower vs frequency')
-    fname = diagnostic_dir + '/energy_vs_frequency.png'
-    plt.savefig(fname)
-    plt.close()
 
 
-    # SNRfrac
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.scatter(clusters['t_start'], clusters['snr_frac'], marker ='x',s=0.5, label=label)
-    plt.xlabel('GPS time [s]')
-    plt.ylabel('SNRfrac')
-    plt.legend()
-    plt.title('SNRfrac vs time')
-    fname = diagnostic_dir + '/snrfrac_vs_time.png'
-    plt.savefig(fname)
-    plt.close()
 
-    plt.figure()
-    for i in range(len(all_clusters)):
-        clusters = all_clusters[i]
-        label = labels[i]
-        plt.scatter(clusters['energy'], clusters['snr_frac'], marker ='x',s=0.5, label=label)
-    plt.xscale('log')
-    plt.xlabel('Autopower')
-    plt.ylabel('SNRfrac')
-    plt.xscale('log')
-    plt.title('SNRfrac vs autopower')
-    plt.legend()
-    fname = diagnostic_dir + '/snrfrac_vs_energy.png'
-    plt.savefig(fname)
-    plt.close()
 
 def extract_loudest_clusters(stage1_dir, report_dir, det):
     '''Extract and plots ft-maps of loudest clusters.'''

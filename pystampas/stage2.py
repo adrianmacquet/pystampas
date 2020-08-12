@@ -60,7 +60,7 @@ def stage2_with_minilags(ftmap1, ftmap2, det1, det2, p):
     Mini-lags are performed by shifting ftmap2 circularly.
     """
 
-    print('Running stage 2 for one ft-map and one cluster.')
+    print('Running stage 2 for one ft-map and one cluster...')
 
     # Create Detector objects
     ifo1 = Detector(det1)
@@ -186,12 +186,12 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     if p['RA'] == 'random':
         ra = np.random.random(N_pos) * 24
     else:
-        ra = p['RA']
+        ra = [p['RA']]
 
     if p['DEC'] == 'random':
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
     else:
-        dec = p['DEC']
+        dec = [p['DEC']]
 
     snr_max = np.NINF
     Lambda = np.NINF

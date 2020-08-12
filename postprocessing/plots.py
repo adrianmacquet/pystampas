@@ -11,6 +11,8 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
+# INJECTIONS plots
+
 def plot_efficiency(x, eff, errors, xlabel, x50, title):
 
     if xlabel == 'hrss':
@@ -245,6 +247,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.legend()
     plt.savefig(name)
     plt.close()
+
+# BKG plots
 
 def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir):
     '''Generates diagnostic plots for background analysis. All cuts are superposed'''
@@ -490,8 +494,6 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     # Variables of interest : p_lambda, t_start, duration, fmin, fmax, df, SNR, E1, E2, E1_0, E2_0,
     # ra, dec
 
-    print('Generating diagnostic plots...')
-
     diagnostic_dir = diagnostic_dir + '/' + label
     os.makedirs(diagnostic_dir, exist_ok=True)
 
@@ -518,8 +520,10 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plot_distribution(triggers['dec'], 'dec')
 
     pl = triggers['p_lambda']
+
     # Scatter plots
 
+    # GPS start - plambda
     plt.figure()
     plt.scatter(triggers['start'],triggers['p_lambda'], marker='x', s=0.1)
     plt.xlabel('GPS Start [s]')
@@ -527,14 +531,17 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/plambda_start.png')
     plt.close()
 
+    # Freq - plambda
     plt.figure()
     plt.scatter(triggers['fmin'], triggers['p_lambda'], marker='x', s=0.1, label='fmin')
     plt.scatter(triggers['fmax'], triggers['p_lambda'], marker='.', s=0.1, label='fmax')
     plt.xlabel('Frequency [Hz]')
     plt.ylabel(r'$p_{\Lambda}$')
+    plt.legend()
     plt.savefig(diagnostic_dir + '/plambda_freq.png')
     plt.close()
 
+    # Duration - plambda
     plt.figure()
     plt.scatter(triggers['stop'] - triggers['start'], triggers['p_lambda'], marker='x', s=0.1)
     plt.xlabel('Duration [s]')
@@ -542,14 +549,15 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/plambda_duration.png')
     plt.close()
 
+    # df - plambda
     plt.figure()
     plt.scatter(triggers['fmax'] - triggers['fmin'], triggers['p_lambda'], marker='x', s=0.1)
-    plt.xlabel('Duration [s]')
-    plt.ylabel(r'$\Delta f$')
+    plt.ylabel(r'$p_{\Lambda}$')
+    plt.xlabel(r'$\Delta f$')
     plt.savefig(diagnostic_dir + '/plambda_df.png')
     plt.close()
 
-
+    # Autopowers - plambda
     plt.figure()
     plt.scatter(triggers['snr1'], triggers['p_lambda'], marker='x', s=0.1)
     plt.xscale('log')
@@ -566,6 +574,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/plambda_e2.png')
     plt.close()
 
+    # Residual energies - plambda
     plt.figure()
     plt.scatter(np.abs(triggers['e1_null']), triggers['p_lambda'], marker='x', s=0.1)
     plt.xlabel(r'$E_1^0$')
@@ -582,6 +591,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/plambda_e20.png')
     plt.close()
 
+    # E1 - E2
     plt.figure()
     plt.scatter(triggers['snr1'], triggers['snr2'], marker='x', s=0.1, c=pl)
     plt.colorbar(label=r'$p_{\Lambda}$')
@@ -593,6 +603,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/e1_e2.png')
     plt.close()
 
+    # E10 - E20
     plt.figure()
     plt.scatter(np.abs(triggers['e1_null']), np.abs(triggers['e2_null']), marker='x', s=0.1, c=pl)
     plt.colorbar(label=r'$p_{\Lambda}$')
@@ -604,14 +615,77 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/e1_e2_null.png')
     plt.close()
 
-    # Lines
+
+# STAGE 1 plots
+
+def generate_stage1_plots(clusters, diagnostic_dir):
+    '''Generates diagnostic plots for stage1 post-processing.'''
+    # Distribution in frequency (for frequency notch tuning)
     plt.figure()
-    plt.scatter(triggers['stop'] - triggers['start'], triggers['fmax'] - triggers['fmin'], \
-                marker = 'x', s=0.1, c=pl)
-    plt.colorbar(label=r'$p_{\Lambda}$')
-    plt.xlabel('Duration [s]')
-    plt.ylabel(r'&\Delta f& [Hz]')
+    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5, label='fmin')
+    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5, label='fmax')
+    plt.yscale('log')
     plt.legend()
-    plt.savefig(diagnostic_dir + '/dur_vs_df')
+    plt.xlabel('Frequency [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_f.png')
+
+    # Time-frequency distribution
+    plt.figure()
+    fmean =  (clusters['fmin'] + clusters['fmax']) / 2
+    tmean = (clusters['t_start'] + clusters['t_end']) / 2
+    plt.scatter(tmean, fmean, marker = 'x', s=0.5, c=np.log(clusters['energy']))
+    plt.colorbar(label=r'$\log E$')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('frequency [Hz]')
+    plt.title('Clusters repartition in TF plane')
+    fname = diagnostic_dir + '/tf_distribution.png'
+    plt.savefig(fname)
     plt.close()
+
+    # Distribution in duration
+    dur = clusters('t_end') - clusters['t_start']
+    plt.figure()
+    plt.scatter(dur, clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Duration [s]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_dur.png')
+
+    # Distribution in time
+    plt.figure()
+    plt.scatter(tmean, clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_time.png')
+
+    # Distribution in df
+    df = clusters['fmax'] - clusters['fmin']
+    plt.figure()
+    plt.scatter(df, clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Frequency width [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_df.png')
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

@@ -28,7 +28,7 @@ BURSTEGARD :
   MIN_PIXEL : 30
   RADIUS    : 2
   THR       : 1.90
-
+  SELECT_CLUSTER : loudest # loudest | all | longest
 
 #LONETRACK :
 #  TRACKS : 

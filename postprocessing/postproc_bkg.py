@@ -100,7 +100,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
         np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
 
-    print(str(len(all_triggers)) + 'triggers extracted.\n')
+    print(str(len(all_triggers)) + ' triggers extracted.\n')
 
     # Remove low significance triggers to gain time
     plambda_thr = input('Select threshold on p_lambda to analyze triggers (default 3.0) : ')
@@ -194,7 +194,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     print('All cuts :')
     fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy'
     triggers_allCut = np.load(fname_triggers)
-    print(str(len(triggers)) + ' triggers reconstructed.')
+    print(str(len(triggers_allCut)) + ' triggers reconstructed.')
 
     loudest = np.nanmax(triggers_allCut['p_lambda'])
     print('Loudest trigger after all cuts has p_lambda of ' + format(loudest, '.2f'))

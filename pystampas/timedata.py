@@ -38,17 +38,17 @@ def get_tsd(det, start, stop, params, inj_params=None):
     """
 
     # Get raw data
-    if params['DO_MC'] == True:
+    if params.get('DO_MC', False) == True:
         tsd = get_simulated_data(det, start, stop, params)
     else:
         tsd = get_real_data(det, start, stop, params)
 
     # Do HP filter
-    if params['DO_HP'] == True:
+    if params.get('DO_HP', False) == True:
         tsd = tsd.highpass(params['HP_FREQ'])
 
-    # Do Gating
-    if params['DO_GATING'] == True:
+    # Do Gating (remove peaks in timeseries)
+    if params.get('DO_GATING', False) == True:
         for _ in range(params['GATING_N']):
             tsd = tsd.gate(threshold=params['GATING_THR'])
 
@@ -102,7 +102,7 @@ def get_real_data(det, start, stop, p):
     Returns
     -------
     resampled_psd : 'TimeSeries'
-        TimeSeries object containing the data resampled to required fs
+        TimeSeries object containing the data resampled at required fs
     """
 
     # Get run configuration
@@ -117,7 +117,7 @@ def get_real_data(det, start, stop, p):
     channel = run_config[calib]['CHANNELS'][i_det]
 
     # Get data
-    print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + '...')
+    print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
     #n_retry = 20
     #for i in range(n_retry):
         #try:
@@ -132,7 +132,6 @@ def get_real_data(det, start, stop, p):
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
     return resampled_tsd
-
 
 def get_simulated_data(det, start, stop, p):
     """Generates a TimeSeries of simulated data from a given psd.

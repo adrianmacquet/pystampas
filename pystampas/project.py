@@ -47,7 +47,6 @@ def new_project(folder, run, start, stop):
     os.mkdir('dag/logs')
     print('Subdirectories created.')
 
-
     # Copy LVC runs information file
 #    f = cfg.get('RUN_FILE')
 #    src = os.environ["STAMPASDIR"] + '/config/' + f

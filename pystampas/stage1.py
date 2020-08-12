@@ -6,6 +6,7 @@ Created on Mon May 20 11:15:34 2019
 @author: amacquet
 """
 
+import numpy as np
 
 from pystampas.algorithms import burstegard
 
@@ -42,9 +43,24 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
 
         print(str(len(clusters)) + ' cluster(s) found.')
 
+        # Apply selection over clusters
+        energy = list(cl.compute_snr() for cl in clusters)
+        dur = list(cl.stop - cl.start for cl in clusters)
+
+        select = p['BURSTEGARD'].get('SELECT_CLUSTER', 'all')
+
+        if select == 'loudest':
+            loudest = np.argmax(energy)
+            clusters = np.array([clusters[loudest]])
+
+        if select == 'longest':
+            longest = np.argmax(dur)
+            clusters = np.array([clusters[longest]])
+
     elif cluster_method == 'seedless':
         print('Seedless not implemented yet')
         exit(1)
+
 
     return clusters
 
