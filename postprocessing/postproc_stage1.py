@@ -17,10 +17,10 @@ import matplotlib.pyplot as plt
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_stage1_html
-from plots import generate_stage1_plots
+from plots import generate_stage1_plots, plot_ftmap
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
-                         ('snr_frac', np.float64), ('tf_ratio', np.float64)])
+                         ('snr_frac', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
 
 def run_stage1_postprocessing(dets, html_dir):
     '''Performs post-processing for STAGE 1.'''
@@ -89,7 +89,7 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
             snr_frac = np.max(energy_per_dt) / np.sum(energy_per_dt)
             tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
             cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
-                             cluster.yspan[1], npix, energy, snr_frac, tf_ratio)
+                             cluster.yspan[1], npix, energy, snr_frac, tf_ratio, f)
             cl = np.array([cluster_descr], dtype=cluster_type)
 
             # Perform vetos if requested
@@ -394,10 +394,9 @@ def extract_loudest_clusters(stage1_dir, report_dir, det):
 
     for i, f in enumerate(loudest_clusters_files):
         ftmap = load_spectrogram(f)
-        plt.figure()
         vmax = np.max(ftmap.abs().value)
-        ftmap.abs().plot(vmin=0, vmax=vmax)
-        plt.savefig(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
+        fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')
         plt.close()
     np.save(report_dir + '/loudest/loudest_clusters', loudest_clusters[idx2])
     np.savetxt(report_dir + '/loudest/loudest_files.txt', loudest_clusters_files, fmt='%s')

@@ -20,7 +20,7 @@ from pystampas.loader import load_spectrogram
 
 from generate_html import make_bkg_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
-from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg
+from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg, plot_ftmap
 
 
 def run_background_postprocessing(ifos, html_dir):
@@ -275,10 +275,9 @@ def extract_loudest_triggers(triggers, report_dir):
 
     for i, f in enumerate(loudest_clusters_files):
         ftmap = load_spectrogram(f)
-        plt.figure()
         vmax = np.max(ftmap.abs().value)
-        ftmap.abs().plot(vmin=0, vmax=vmax)
-        plt.savefig(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
+        fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')
         plt.close()
 
     np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers[idx2])

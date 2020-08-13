@@ -11,6 +11,14 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 
+
+def plot_ftmap(ftmap, vmin=0, vmax=2, logscale=False):
+    figure = ftmap.plot(vmin=vmin, vmax=vmax)
+    ax = figure.gca()
+    ax.colorbar(label='Whitened PSD')
+
+    return figure
+
 # INJECTIONS plots
 
 def plot_efficiency(x, eff, errors, xlabel, x50, title):
@@ -644,7 +652,7 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.close()
 
     # Distribution in duration
-    dur = clusters('t_end') - clusters['t_start']
+    dur = clusters['t_end'] - clusters['t_start']
     plt.figure()
     plt.scatter(dur, clusters['energy'], marker='x', s=0.5)
     plt.yscale('log')
