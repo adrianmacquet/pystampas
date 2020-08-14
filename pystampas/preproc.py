@@ -68,9 +68,8 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
         if params['SAVE_PREPROC']:
             folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
-            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop) + '.h5'
+            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop)
             if not os.path.exists(fname):
-                #ft_maps[i].write(fname)
                 save_spectrogram(ft_maps[i], fname)
     return ft_maps
 
@@ -79,7 +78,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     """Builds a ft-map from a time series and parameters.
     Parameters
     ----------
-    tsd : gwpy TimeSeries object containing strain data
+    tsd : gwpy TimeSeries object
     start : GPS start time
     stop : GPS end time
     dt : time resolution

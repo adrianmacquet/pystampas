@@ -40,7 +40,7 @@ def job_preproc(det, wstart, wstop):
     wstart : index of the first window to process
     wstop :  index of the last window to process (+1)
 
-    (Windows indexes refer to a windows list created with the dag file.)
+    (Windows indices refer to a windows list created with the dag file.)
     """
     t0 = time.time()
     print('Starting PREPROC job for detector ' + det + ' and windows ' + str(wstart) + ' to ' + \

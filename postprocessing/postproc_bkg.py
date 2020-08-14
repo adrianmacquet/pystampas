@@ -214,7 +214,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     # Make comparative diagnostic between noCut and allCut
 
     all_triggers=[triggers_noCut, triggers_allCut]
-    labels=['noCut', 'allCut']
+    labels=['Vetoed', 'Remaining']
 
     print('Generating comparative plots between noCut and allCut...')
 
