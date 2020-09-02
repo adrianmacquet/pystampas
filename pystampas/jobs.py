@@ -185,7 +185,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, det2, det1, p)
-                    trigger1['cluster'] = 'inj'
+                    trigger2['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger2)
                 del clustermap
                 del supermap

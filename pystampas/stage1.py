@@ -42,7 +42,8 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
         clusters = burstegard.burstegard(ft_maps, thr, radius, min_pix)
 
         print(str(len(clusters)) + ' cluster(s) found.')
-
+        if len(clusters) <= 1:
+            return clusters
         # Apply selection over clusters
         energy = list(cl.compute_snr() for cl in clusters)
         dur = list(cl.stop - cl.start for cl in clusters)
