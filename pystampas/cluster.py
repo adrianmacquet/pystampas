@@ -11,11 +11,11 @@ import numpy as np
 from gwpy.spectrogram import Spectrogram
 
 class Cluster:
-    """Represents a (single-ifo) cluster.
-    A Cluster consists in an array of Pixels plus other informations such are t_start, t_stop,
-    fmin, fmax...
-    """
+    '''Represents a cluster of pixels in a ft-map.
+    '''
+
     def __init__(self, seeds, dt, df):
+
         self.start = np.min(seeds[:,0])
         self.stop = np.max(seeds[:,0] + seeds[:,2])
         self.fmin = np.min(seeds[:,1])
@@ -27,12 +27,8 @@ class Cluster:
         self.duration = self.stop - self.start
 
     def reconstruct_ftmap(self):
-        """Reconstructs a ft-map from that cluster.
-        Returns
-        ----------
-        ft-map : 'gwpy.spectrogram.Spectrogram'
-            a Spectrogram object containing the reconstructed ft-map.
-        """
+        '''Builds a ft-map from the cluster seeds.
+        '''
 
         # Build a Spectrogram with the correct parameters
         n_t = int((self.stop - self.start) / self.dt)

@@ -23,10 +23,11 @@ class Detector :
             p = yaml.load(fp, Loader=yaml.FullLoader)
         self.params = p['DETECTORS'][name]
         self.name = name
-        # Compute the response tensor of the detector
+        # Compute the response tensor of the detector (in Earth co-rotating basis)
         x_arm = arm_position(self.params['XARM']['AZ'], self.params['XARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
         y_arm = arm_position(self.params['YARM']['AZ'], self.params['YARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
-
+        self.x_arm = x_arm
+        self.y_arm = y_arm
         self.response = 0.5 * (np.outer(x_arm, x_arm) - np.outer(y_arm, y_arm))
 
     def compute_antenna_factor(self, time, ra, dec):
@@ -51,7 +52,7 @@ class Detector :
         ----------
         Tested OK
         """
-        psi = np.pi/12*gps_to_sidereal(time) - ra
+        psi = np.pi/12*(gps_to_sidereal(time) - ra)
         theta = -np.pi/2 + (np.pi/180)*dec
 
         cp = np.cos(psi)
@@ -68,7 +69,7 @@ class Detector :
         p_x[2,1] = p_x[1,2]
 
 
-        F_p = np.sum(p_p*self.response)
+        F_p = np.sum(self.response*p_p) # F+ = det.response : e+
         F_x = np.sum(p_x*self.response)
 
         return F_p, F_x
@@ -96,7 +97,7 @@ class Detector :
         Tested OK
         """
 
-        psi = np.pi/12*gps_to_sidereal(time) - ra
+        psi = np.pi/12*(gps_to_sidereal(time) - ra)
         theta = -np.pi/2 + (np.pi/180)*dec
         Omega1 = -np.cos(psi) * np.sin(theta)
         Omega2 = np.sin(psi) * np.sin(theta)

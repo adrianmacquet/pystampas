@@ -66,7 +66,7 @@ def new_injection(det, p):
 
     # Compute time delay and set time vector
     time_delay = ifo.compute_delay(start, ra, dec)
-    start = start - time_delay
+    start = start + time_delay
     times = np.linspace(start, start + inj_params['DURATION'], len(h))
 
     print('Time delay for ifo ' + det + ' : ' + str(time_delay) + ' s.')

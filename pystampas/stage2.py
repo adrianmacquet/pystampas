@@ -264,7 +264,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     f = ftmap1.frequencies.value
 
     # Compute the filter function Q
-    Tau = det1.compute_delay(t, ra, dec) - det2.compute_delay(t,ra,dec)
+    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
     F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
     F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
