@@ -15,6 +15,19 @@ DETECTORS:
        ALT: 1.2500e-05
     SAMPLE_RATE: 16384
 
+  H2:
+    POSITION: 
+      LAT: 0.8108
+      LON: -2.0841
+      HEIGHT: 142.5540
+    XARM:
+      AZ: -0.6283
+      ALT: -6.1950e-04
+    YARM:
+       AZ: 4.0841
+       ALT: 1.2500e-05
+    SAMPLE_RATE: 16384
+
   L1:
     POSITION:
       LAT: 0.5334

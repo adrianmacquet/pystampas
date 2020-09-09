@@ -1,20 +1,45 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Thu Apr 18 13:31:55 2019
-
-@author: amacquet
-
-This modules contains class and functions related to detectors :
-response, time delay, antenna factors...
+Detector class and functions to compute antenna patterns and time delay.
 """
 
-import yaml
 import os
+
+import yaml
 import numpy as np
 
+# Comment ok
+
 class Detector :
-    """Represents a GW detector."""
+    """Represent a GW detector.
+
+    Attributes
+    ----------
+    name : str
+        Name of the detector.
+    position : 3x1 numpy array of floats
+        Coordinates of the position vector of the detector.
+    x_arm : 3x1 numpy array of floats
+        Coordinates of the unit vector parallel to the x-arm.
+    y_arm : 3x1 numpy array of floats
+        Coordinates of the unit vector parallel to the y-arm.
+    response : 3x3 numpy array of floats
+        Coordinates of the response tensor of the detector.
+    params : dict
+        Dictionary containing relevant informations about the detector.
+
+    Methods
+    -------
+    compute_antenna_factor(time, ra, dec)
+        Return antenna factors for both polarizations for a given time and sky position.
+    compute_delay(time, ra, dec)
+        Return delay of arrival between the detector and the center of the Earth for a given time
+        and sky position.
+    Notes
+    -----
+    Coordinates of geometric objects are expressed in an Earth-centered, Earth-fixed basis (ECEF).
+    """
     def __init__(self, name):
 
         # Read detector config file
@@ -23,6 +48,7 @@ class Detector :
             p = yaml.load(fp, Loader=yaml.FullLoader)
         self.params = p['DETECTORS'][name]
         self.name = name
+
         # Compute the response tensor of the detector (in Earth co-rotating basis)
         x_arm = arm_position(self.params['XARM']['AZ'], self.params['XARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
         y_arm = arm_position(self.params['YARM']['AZ'], self.params['YARM']['ALT'], self.params['POSITION']['LAT'], self.params['POSITION']['LON'])
@@ -30,27 +56,26 @@ class Detector :
         self.y_arm = y_arm
         self.response = 0.5 * (np.outer(x_arm, x_arm) - np.outer(y_arm, y_arm))
 
+        self.position = position(self.params['POSITION']['LAT'], self.params['POSITION']['LON'], self.params['POSITION']['HEIGHT'])
+
     def compute_antenna_factor(self, time, ra, dec):
-        """Computes the + and x antenna factors for this detector for a given time and sky position.
+        """Compute the + and x antenna factors for this detector for a given time and sky position.
 
         Parameters
         ----------
         time : 'float'
-            time of arrival at the center of the Earth
+            GPS time of arrival at the center of the Earth
         ra : 'float'
             right ascension of the GW source (in hours)
         dec : 'float'
             declination of the GW source (in degrees)
 
         Returns
-        ----------
+        -------
         F_p : 'float'
             P-Polarization antenna factor
         F_x : 'float'
             X-Polarization antenna factor
-        Notes
-        ----------
-        Tested OK
         """
         psi = np.pi/12*(gps_to_sidereal(time) - ra)
         theta = -np.pi/2 + (np.pi/180)*dec
@@ -75,26 +100,21 @@ class Detector :
         return F_p, F_x
 
     def compute_delay(self, time, ra, dec):
-        """Computes the delay of arrival of a GW between this detector and the center of the Earth.
+        """Compute the delay of arrival of a GW between the detector and the center of the Earth.
 
         Parameters
         ----------
-        time : 'float'
-            time of arrival at the center of the Earth
-        ra : 'float'
+        time : float
+            GPS time of arrival at the center of the Earth
+        ra : float
             right ascension of the GW source (in hours)
-        dec : 'float'
+        dec : float
             declination of the GW source (in degrees)
 
         Returns
-        ----------
-        Delay : 'float'
+        -------
+        Delay : float
             Time delay (in seconds)
-
-        Notes
-        ----------
-        - The speed of light is hard-coded
-        Tested OK
         """
 
         psi = np.pi/12*(gps_to_sidereal(time) - ra)
@@ -110,34 +130,24 @@ class Detector :
 
         return delay
 
-
-
-
-# CONVERSION FUNCTIONS
-
 def arm_position(az, alt, lat, lon):
-    """Computes the coordinates of the unit vector associated to an arm in the Earth-fixed basis.
+    """Compute the coordinates of the unit vector associated to an arm in the Earth-fixed basis.
 
     Parameters
     ----------
-    az : 'float'
-        azimuth of the arm
-    arm : 'float'
+    az : float
+        azimuth of the arm [rad]
+    alt : float
         relative elevation of the arm
-    lat : 'float'
-        latitude of the detector
-    lon :'float'
-        longitude of the detector
+    lat : float
+        latitude of the detector [rad]
+    lon :float
+        longitude of the detector [rad]
 
-    Returns :
-    ----------
-    u : 'numpy array'
+    Returns
+    -------
+    u : numpy array
         Coordinates of the unit vector in the Earth-fixed basis
-
-    Notes :
-    ----------
-    Join a link to a document which describes the geometry with more details
-    Tested OK
     """
     # Compute the coordinates of the arm in the (East, North, Up) basis of the detector
     loc = np.array([np.cos(alt)*np.sin(az),np.cos(alt)*np.cos(az), np.sin(alt)] )
@@ -154,29 +164,22 @@ def arm_position(az, alt, lat, lon):
     return u
 
 def position(lat, lon, z):
-    """Computes the position vector of a detector in the Earth-fixed basis .
+    """Compute the position vector of a detector in the Earth-fixed basis.
 
     Parameters
     ----------
-    lat : 'float'
+    lat : float
         latitude of the detector (in radians)
-    lon : 'float'
+    lon : float
         longitude of the detector (in radians)
-    z : 'float'
+    z : float
         altitude of the detector (in meters)
     Returns
-    ----------
-    pos : 'numpy array'
+    -------
+    pos : numpy array
         Coordinates of the position vector in the Earth-fixed basis
-
-    Notes
-    ----------
-    - Contains hard-coded values.
-    - TODO : put references for these values
-    Tested OK
     """
     # Semimajor and Semiminor axis of the Earth
-    # Hard-coded or put them in a config file ?
     a = 6.378137e+6
     b = 6.356752314e+6
 
@@ -191,7 +194,7 @@ def position(lat, lon, z):
 
 
 def gps_to_sidereal(gps):
-    """Converts GPS time into sideral time.
+    """Convert GPS time into sideral time.
 
     Parameters
     ----------
@@ -199,15 +202,9 @@ def gps_to_sidereal(gps):
         gps time to convert
 
     Returns
-    ----------
+    -------
     sT : 'float'
         sidereal time (in hours)
-
-    Notes
-    ----------
-    - Contains hard-coded values.
-    - TODO : put references for these values
-    Tested OK
     """
 
     wearth = 2.0 * np.pi * (1.0/365.2425 + 1.0) / 86400.0

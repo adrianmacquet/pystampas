@@ -9,19 +9,17 @@ Created on Fri Apr 19 14:11:11 2019
 import sys, os, yaml, datetime, pathlib
 
 def new_project(folder, run, start, stop):
-    """Creates a repository for a new project.
+    """Create a repository for a new project.
     Parameters
     ----------
-    folder : 'str'
+    folder : str
         name of the repository
-    run : 'str'
+    run : str
         observation run
-    start : 'float', optional
+    start : float, optional
         analysis start time
-    stop : 'float', optional
+    stop : float
         analysis end time
-    calib : 'str'
-        calibration
     """
 
     # Create project directory

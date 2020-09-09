@@ -20,6 +20,22 @@ from pystampas.preproc import notch_frequency_segment, preproc_for_one_window
 from pystampas.params import read_params
 
 def load_spectrogram(filename):
+    """Load a spectrogram and generate the corresponding Spectrogram object.
+
+    Parameters
+    ----------
+    filename : str
+        Path to the file.
+
+    Returns
+    -------
+    ftmap : gwpy.spectrogram.Spectrogram
+        Ft-map.
+
+    Notes
+    -----
+    For now ft-maps are saved in numpy npz format.
+    """
 
     try:
         obj = np.load(filename)
@@ -31,20 +47,23 @@ def load_spectrogram(filename):
     return ftmap
 
 def load_preproc(det, start, stop, params, idx):
-    """Loads preproc files.
+    """Load preproc files.
+
     Parameters
     ----------
-    det : 'str'
-        detector name
-    start, stop : 'float'
-        start and end GPS times
-    p : 'dict'
-        parameters dictionnary
+    det : str
+        Name of the detector.
+    start : float
+        Start GPS time.
+    stop : float
+        End GPS time.
+    params : dict
+        Parameters dictionnary.
 
     Returns
-    ----------
-    ft_maps : '[Spectrogram]'
-        array of Spectrogram objects containing ft-maps of several resolutions
+    -------
+    ft_maps : list of gwpy.spectrogram.Spectrogram
+        List of Spectrogram objects containing ft-maps of several resolutions.
     """
 
     print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Wed Apr 10 13:57:13 2019
-
-@author: amacquet
+Windows and segments arithmetic.
 """
 
 import numpy as np

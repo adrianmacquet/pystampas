@@ -1,9 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Created on Mon Apr  8 10:39:58 2019
-@author: amacquet
-
-Contains functions to build ft-maps (FFT, PSD estimation...).
+Functions related to preprocessing.
 """
 import os
 import sys
@@ -17,8 +14,18 @@ from gwpy.spectrogram import Spectrogram
 from pystampas.timedata import get_tsd
 from pystampas.supermap.concatenate import merge_ftmaps
 
+# Comment ok
+
 def save_spectrogram(ftmap, filename):
-    '''Saves a Spectrogram object in an npz format.'''
+    """Save a Spectrogram object in an npz format.
+
+    Parameters
+    ----------
+    ftmap : gwpy.spectrogram.Spectrogram
+        Ft-map to save.
+    filename : str
+        Path to file.
+    """
 
     # This function was created because there were bugs when using hdf5 default Spectrogram format.
 
@@ -33,30 +40,42 @@ def save_spectrogram(ftmap, filename):
         sys.exit(1)
 
 
-def preproc_for_one_window(det, start, stop, params, inj_params=None):
-    """Builds and saves ft-maps for one window and several resolutions.
+def preproc_for_one_window(ifo, start, stop, params, inj_params=None):
+    """Build and save ft-maps for one window and several resolutions.
+
     Parameters
     ----------
-    det : detector ['H1', 'L1', 'V1']
-    start : GPS start time
-    stop : GPS end time
-    params : preproc parameters
-    injection_params : injection parameters (optional)
+    ifo : str
+        Name of the detector ['H1', 'L1', 'V1'].
+    start : float
+        GPS start time.
+    stop : float
+        GPS end time.
+    params : dict
+        Dictionnary containing preprocessing parameters.
+    injection_params : dict, optional
+        Dictionnary containing injection parameters .
+
     Returns
-    ----------
-    ft_maps : array of Spectrogram objects representing ft-maps for each resolution
+    -------
+    ft_maps : Array of gwpy.spectrogram.Spectrogram
+        Array of gwpy Spectrogram objects representing ft-maps for each resolution.
+
+    Notes
+    -----
+    An injection is automatically performed if 'inj_params' is defined.
     """
 
-    print('Preprocessing for window ' + det + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
+    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
 
     dt = params['DELTA_T']
     df = params['DELTA_F']
     buffer = params['TIME_BUFFER'] * np.max(dt)
     n_res = len(dt)
-    params['DET'] = det
+    params['ifo'] = ifo
 
     # Get time series
-    tsd = get_tsd(det, start - buffer, stop + buffer, params, inj_params)
+    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj_params)
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
@@ -66,7 +85,7 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
     for i, ftmap in enumerate(res):
         ft_maps[i] = ftmap
         if params['SAVE_PREPROC']:
-            folder = params['PREPROC_DIR'] + '/' + det + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
+            folder = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
             os.makedirs(folder, exist_ok=True)
             fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop)
             if not os.path.exists(fname):
@@ -75,19 +94,32 @@ def preproc_for_one_window(det, start, stop, params, inj_params=None):
 
 
 def build_ftmap(tsd, start, stop, dt, df, p):
-    """Builds a ft-map from a time series and parameters.
+    """Build a ft-map from a time series and parameters.
+
     Parameters
     ----------
-    tsd : gwpy TimeSeries object
-    start : GPS start time
-    stop : GPS end time
-    dt : time resolution
-    df : frequency resolution
-    p : parameters dictionary
+    tsd : gwpy.timeseries.TimeSeries
+        Strain time-series from which to build the ft-map.
+    start : float
+        GPS start time.
+    stop : float
+        GPS end time.
+    dt : float
+        Time resolution of the ft-map.
+    df : float
+        frequency resolution of the ft-map.
+    p : dict
+        Dictionary of parameters.
 
     Returns
     -------
-    ftmap : gwpy Spectrogram object
+    ftmap : gwpy.spectrogram.Spectrogram
+        Spectrogram containing the ft-map and its metadata.
+
+    Notes
+    -----
+    'dt' is the length of the time segments over which the FFT is computed. Because of the 50 %
+    overlap, 'ftmap' has in fact a time resolution of dt/2.
     """
 
     # Compute spectrogram (FFT)
@@ -100,22 +132,56 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     # Whighten the data
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
 
-    # Crop buffers
+    # Cut buffers
     ftmap = fftgram.crop(start=start, end=stop)
     ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
     return ftmap
 
 def compute_fftgram(tsd, dt, df, params):
-    """Computes the non-averaged spectrogram of a given time series using gwpy TimeSeries fftgram
-    method.
-    Time bins have a 50% overlap so the actual time resolution of the spectrogram is dt / 2.
-    """
-    ftmap = tsd.fftgram(dt, overlap=dt/2)
+    """Compute the complex non-averaged spectrogram of a given time series.
 
-    return ftmap
+    Parameters
+    ----------
+    tsd : gwpy.timeseries.TimeSeries
+        Strain time-series from which to build the fftgram
+    dt : float
+        Time resolution of the fftgram.
+    df : float
+        frequency resolution of the fftgram.
+    params : dict
+        Dictionary of parameters.
+
+    Returns
+    -------
+    fftgram : gwpy.spectrogram.Spectrogram
+        Spectrogram containing the fftgram and its metadata.
+
+    Notes
+    -----
+    This function is just a wrapper that calls gwpy.timeseries.TimeSeries.fftgram().
+    """
+
+    fftgram = tsd.fftgram(dt, overlap=dt/2)
+
+    return fftgram
 
 def compute_psd(fftgram, p):
-    """Calls the PSD estimation method specified in the parameters."""
+    """Compute the PSD for a given fftgram.
+
+    The PSD is computed using the method specified in the parameters.
+
+    Parameters
+    ----------
+    fftgram : gwpy.spectrogram.Spectrogram
+        Spectrogram containing complex fft values.
+    p : dict
+        Dictionary of parameters.
+
+    Returns
+    -------
+    psd : 2D numpy array of floats
+        Array containing the estimated value of the PSD for each pixel of the fftgram.
+    """
 
     method = p['PSD_ESTIMATION_METHOD']
     if method == 'null' :
@@ -133,10 +199,22 @@ def compute_psd(fftgram, p):
         psd = np.repeat(np.mean(fftgram.abs().value, axis=0, keepdims=True), len(fftgram), axis=0)
         return psd
 
-def run_medfilt(data, window, df):
-    """Evaluates the PSD by median filtering over the frequency axis."""
+def run_medfilt(data, window):
+    """Evaluates the PSD by median filtering over the frequency axis.
+
+    Parameters
+    ----------
+    data : 2d numpy array of complex
+        Array containing the fftgram.
+    window : int
+        Length of the moving median window [pixels].
+
+    Returns
+    -------
+    psd : 2D numpy array of floats
+    Array containing the estimated value of the PSD for each pixel of the fftgram.
+    """
     print('Computing PSD - Median filtering')
-    win_size = int(window / df)
     win_size = window
     ones = np.ones(int(win_size/2))
     footprint = np.hstack((ones, 0, ones))
@@ -157,8 +235,21 @@ def run_medfilt_time(data, window, df):
 
     return psd
 
-def run_meanfilt(data, window, dt):
-    """Evaluates the PSD by moving average over the time axis."""
+def run_meanfilt(data, window):
+    """Evaluates the PSD by moving average over the time axis.
+
+    Parameters
+    ----------
+    data : 2d numpy array of complex
+        Array containing the fftgram.
+    window : int
+        Length of the moving average window [pixels].
+
+    Returns
+    -------
+    psd : 2D numpy array of floats
+    Array containing the estimated value of the PSD for each pixel of the fftgram.
+    """
 
     print('Computing PSD - Moving average')
     footprint = np.hstack((np.ones(window), 0, np.ones(window)))
@@ -169,11 +260,15 @@ def run_meanfilt(data, window, dt):
 
 def notch_frequency_segment(ftmap, freqs, fill_value=0):
     """Notches a frequency segment of a ft-map.
+
     Parameters
     ----------
-    ftmap : gwpy Spectrogram object
-    freqs : frequency segment to notch [fmin, fmax]
-    fill_value : optional
+    ftmap : gwpy.spectrogram.Spectrogram
+        Ft-map over which to perform notch.
+    freqs : list
+        Frequency segment to notch [fmin, fmax].
+    fill_value : str, optional
+        Filling value for the notched pixels.
     """
     i_start = int(np.floor((freqs[0] - ftmap.f0.value) / ftmap.df.value))
     i_stop = int(np.ceil((freqs[1] - ftmap.f0.value) / ftmap.df.value))
@@ -183,7 +278,22 @@ def notch_frequency_segment(ftmap, freqs, fill_value=0):
 
 
 def build_supermap(ftmaps):
-    """Concatenates ftmaps of different resolutions into a single "supermap"."""
+    """Concatenates ft-maps of different resolutions into a single "supermap".
+
+    Parameters
+    ----------
+    ft_maps : Array of gwpy.spectrogram.Spectrogram
+        Array of gwpy Spectrogram objects representing ft-maps for each resolution.
+
+    Returns
+    -------
+    supermap : gwpt.spectrogram.Spectrogram
+        Spectrogram object containing the concatenated ft-map.
+
+    Notes
+    -----
+    This function calls pystampas.supermap.merge_ftmaps() which is written in Cython.
+    """
     if len(ftmaps) == 1:
         return ftmaps[0]
 
@@ -197,77 +307,3 @@ def build_supermap(ftmaps):
 
     supermap = Spectrogram(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
     return supermap
-
-
-# END
-
-def crop_frequencies_multi(ftmaps, fmin, fmax):
-
-    true_fmin = min(int(fmin/ftmap.df.value)* ftmap.df.value for ftmap in ftmaps) + ftmaps[0].f0.value
-    true_fmax = max((int(fmin/ftmap.df.value) + 1) * ftmap.df.value for ftmap in ftmaps) + ftmaps[0].f0.value
-
-    crop_ftmaps = np.zeros(len(ftmaps), dtype=Spectrogram)
-    for i in range(len(ftmaps)):
-        crop_ftmaps[i] = ftmaps[i].crop_frequencies(true_fmin, true_fmax)
-    return crop_ftmaps
-
-
-
-
-def concatenate_ftmaps2(ft_maps):
-    """Concatenates ft-maps of different resolution into a single ft-map.
-    For each time and frequency bin the value is the one of the pixel with highest SNR.
-    Parameters
-    ----------
-    ft_maps : '[gwpy.spectrogram.Spectrogram]'
-        array of Spectrogram that will be concatenated
-
-    Returns
-    ----------
-    ft_map : 'gwpy.spectrogram.Spectrogram'
-        Concatenated ft-map
-    """
-
-    start = np.min(list(ft_map.t0.value for ft_map in ft_maps))
-    fmin = np.min(list(ft_map.f0.value for ft_map in ft_maps))
-
-    d_t = np.min(list(ft_map.dt.value for ft_map in ft_maps))
-    d_f = np.min(list(ft_map.df.value for ft_map in ft_maps))
-
-    n_res = len(ft_maps)
-    n_t = np.max(list(np.shape(ft_map)[0] for ft_map in ft_maps))
-    n_f = np.max(list(np.shape(ft_map)[1] for ft_map in ft_maps))
-
-    data_cube = np.zeros((n_res, n_t, n_f), dtype=complex)
-    for i in range(n_res):
-        data_cube[i] = increase_ft_map_resolution(ft_maps[i], d_t, d_f)
-
-
-    final_data = np.max(data_cube, axis=0)
-
-    ft_map = FTmap(final_data, t0=start, dt=d_t, f0=fmin, df=d_f)
-
-    return ft_map
-
-def increase_ft_map_resolution(ft_map, new_dt, new_df):
-
-    t_mult = ft_map.dt.value / new_dt
-    f_mult = ft_map.df.value / new_df
-
-    if not (t_mult.is_integer() and f_mult.is_integer()):
-        print('Impossible to concatenate ft-maps')
-        return -1
-
-    data = ft_map[:].value
-    new_data = np.repeat(data, repeats=int(t_mult), axis = 0)
-    new_data = np.repeat(new_data, repeats=int(f_mult), axis = 1)
-
-    return new_data
-
-
-
-
-
-
-
-

@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Thu Apr 11 12:15:51 2019
-
-@author: amacquet
-
-This module contains the functions that create dag files for PREPROC, STAGE1, BKG and INJ.
+Functions related to dag management.
 """
 import os
 import sys
@@ -16,9 +12,16 @@ from pystampas.params import read_params, read_yaml
 from pystampas.windows import windows_from_segments, segments_from_windows, intersect_segments
 from pystampas import injections as inj
 
+# Comment ok
 
-def dag_preproc(det):
-    """Generates a preproc dag for a given detector."""
+def dag_preproc(ifo):
+    """Set up preprocessing HTCondor dag for a given detector.
+
+    Parameters
+    ----------
+    ifo : str
+        name of the detector [H1 / L1 / V1].
+    """
 
     print('Creating preproc dag... \n')
     # Read and check parameters
@@ -27,12 +30,12 @@ def dag_preproc(det):
     # Create subdirectories
     os.makedirs('dag/PREPROC', exist_ok=True)
     os.makedirs(p['PREPROC_DIR'], exist_ok=True)
-    os.makedirs(p['PREPROC_DIR'] + '/' + det, exist_ok=True)
+    os.makedirs(p['PREPROC_DIR'] + '/' + ifo, exist_ok=True)
 
     # Create windows file from segments
     print('Generate windows from segments...')
-    win_file = 'dag/PREPROC/windows-' + det + '.txt'
-    segments_file = 'segments/segments-' + det + '.txt'
+    win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
+    segments_file = 'segments/segments-' + ifo + '.txt'
     try:
         segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
@@ -52,7 +55,7 @@ def dag_preproc(det):
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     print('\n Generating dag file...')
     jobId = 1
-    dag_file = 'dag/PREPROC/pystampas_preproc_' + det + '.dag'
+    dag_file = 'dag/PREPROC/pystampas_preproc_' + ifo + '.dag'
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
     os.makedirs(scratchPath + '/logs/preproc', exist_ok=True)
@@ -65,7 +68,7 @@ def dag_preproc(det):
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
             f.write('CMD=\"--job_preproc\" ')
-            f.write('DET=\"' + str(det) + '\" ')
+            f.write('ifo=\"' + str(ifo) + '\" ')
             f.write('START_WIN=\"' + str(wstart) + '\" ')
             f.write('STOP_WIN=\"' + str(wstop) + '\" ')
             f.write('scratchPath=\"' + scratchPath + '\" ')
@@ -77,14 +80,22 @@ def dag_preproc(det):
     # Compute and save new segments
     # (because of buffers and window slicing we lose a bit of data)
     new_segments = segments_from_windows(wins)
-    np.savetxt(p['PREPROC_DIR'] + '/segments-' + det + '.txt', new_segments, fmt='%.0f')
+    np.savetxt(p['PREPROC_DIR'] + '/segments-' + ifo + '.txt', new_segments, fmt='%.0f')
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
-def dag_inj(det1, det2):
-    """Generates an injection dag for a given pair of detectors."""
+def dag_inj(ifo1, ifo2):
+    """Set up injections HTCondor dag for a given detector.
+
+    Parameters
+    ----------
+    ifo1 : str
+        name of the detector 1 [H1 / L1 / V1].
+    ifo2 : str
+        name of the detector 2 [H1 / L1 / V1].
+    """
 
     print('Creating injections dag...')
 
@@ -105,8 +116,8 @@ def dag_inj(det1, det2):
 
     # Create windows file from segments
     print('Generate windows from segments...')
-    segments_file = 'segments/segments-' + det1 + det2 + '.txt'
-    win_file = 'dag/INJ/windows-' + det1 + det2 + '.txt'
+    segments_file = 'segments/segments-' + ifo1 + ifo2 + '.txt'
+    win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
         segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
@@ -144,7 +155,7 @@ def dag_inj(det1, det2):
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     print('Writing dag file...')
     jobId = 1
-    dag_file = 'dag/INJ/pystampas_inj_' + det1 + det2 + '.dag'
+    dag_file = 'dag/INJ/pystampas_inj_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             alphas = wvf_dic[wvf]
@@ -156,8 +167,8 @@ def dag_inj(det1, det2):
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
-                    f.write('DET1=\"' + det1 + '\" ')
-                    f.write('DET2=\"' + det2 + '\" ')
+                    f.write('ifo1=\"' + ifo1 + '\" ')
+                    f.write('ifo2=\"' + ifo2 + '\" ')
                     f.write('WVF=\"' + wvf + '\" ')
                     f.write('ALPHA=\"' + str(alpha) + '\" ')
                     f.write('ISTART=\"' + str(istart) + '\" ')
@@ -171,8 +182,16 @@ def dag_inj(det1, det2):
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
-def dag_stage1(det1, det2):
-    '''Generates background stage1 dag.'''
+def dag_stage1(ifo1, ifo2):
+    """Set up stage 1 HTCondor dag for a given detector.
+
+    Parameters
+    ----------
+    ifo1 : str
+        name of the detector 1 [H1 / L1 / V1].
+    ifo2 : str
+        name of the detector 2 [H1 / L1 / V1].
+    """
 
     print('Creating stage 1 dag...\n')
 
@@ -189,9 +208,9 @@ def dag_stage1(det1, det2):
     # Create windows file from segments
     # Segments should have been generated during preprocessing
     print('Generate windows from segments...')
-    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
-    segment_file1 = p['PREPROC_DIR'] + '/segments-' + det1 + '.txt'
-    segment_file2 = p['PREPROC_DIR'] + '/segments-' + det2 + '.txt'
+    win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
+    segment_file1 = p['PREPROC_DIR'] + '/segments-' + ifo1 + '.txt'
+    segment_file2 = p['PREPROC_DIR'] + '/segments-' + ifo2 + '.txt'
 
     try:
         segs1 = np.loadtxt(segment_file1, ndmin=2)
@@ -206,9 +225,9 @@ def dag_stage1(det1, det2):
 
     wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'], overlap=p['OVERLAP'])
     np.savetxt(win_file, wins)
-    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det1 + '.txt')
-    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + '.txt')
-    os.popen('cp ' + win_file + ' dag/BKG/windows-' + det2 + det1 + '.txt')
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo1 + '.txt')
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + '.txt')
+    os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + ifo1 + '.txt')
 
     N_win = len(wins)
     total_time = N_win * p['MAP_DUR']
@@ -223,10 +242,10 @@ def dag_stage1(det1, det2):
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     print('Writing dag file...')
     jobId = 1
-    dag_file = 'dag/BKG/pystampas_stage1_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/pystampas_stage1_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
 
-        for det in [det1, det2]:
+        for ifo in [ifo1, ifo2]:
             wstart = 0
             wstop = -1
             while wstop < N_win - 1:
@@ -236,7 +255,7 @@ def dag_stage1(det1, det2):
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
-                f.write('DET=\"' + det + '\" ')
+                f.write('ifo=\"' + ifo + '\" ')
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
@@ -249,25 +268,33 @@ def dag_stage1(det1, det2):
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
-def dag_stage2(det1, det2):
-    """Generates background stage2 dag."""
+def dag_stage2(ifo1, ifo2):
+    """Set up stage 2 HTCondor dag for a given detector.
+
+    Parameters
+    ----------
+    ifo1 : str
+        name of the detector 1 [H1 / L1 / V1].
+    ifo2 : str
+        name of the detector 2 [H1 / L1 / V1].
+    """
 
     print('Generating stage2 dag...\n')
     # Read parameters
     p = read_params('bkg')
 
     # Create subdirectories
-    os.makedirs('stage2/' + det1 + det2, exist_ok=True)
-    os.makedirs('stage2/' + det1 + det2 + '/summary', exist_ok=True)
-    os.makedirs('stage2/' + det2 + det1, exist_ok=True)
-    os.makedirs('stage2/' + det2 + det1 + '/summary', exist_ok=True)
+    os.makedirs('stage2/' + ifo1 + ifo2, exist_ok=True)
+    os.makedirs('stage2/' + ifo1 + ifo2 + '/summary', exist_ok=True)
+    os.makedirs('stage2/' + ifo2 + ifo1, exist_ok=True)
+    os.makedirs('stage2/' + ifo2 + ifo1 + '/summary', exist_ok=True)
 
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
     os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
 
     # Read windows file generated at stage 1
-    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
+    win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
     print('Read windows file ' + win_file + ' generated at stage1...\n')
     try:
         wins = np.loadtxt(win_file)
@@ -282,19 +309,19 @@ def dag_stage2(det1, det2):
         sys.exit(1)
 
     # Look for windows that contain at least one cluster
-    iwins_det1 = np.array(os.listdir('stage1/raw/' + det1), dtype=np.int64)
-    iwins_det2 = np.array(os.listdir('stage1/raw/' + det2), dtype=np.int64)
-    wins_det1 = wins[iwins_det1]
-    wins_det2 = wins[iwins_det2]
-    np.savetxt('dag/BKG/goodwindows_' + det1 + '.txt', iwins_det1, fmt='%d')
-    np.savetxt('dag/BKG/goodwindows_' + det2 + '.txt', iwins_det2, fmt='%d')
-    N_win_cl1 = len(wins_det1)
-    N_win_cl2 = len(wins_det2)
+    iwins_ifo1 = np.array(os.listdir('stage1/raw/' + ifo1), dtype=np.int64)
+    iwins_ifo2 = np.array(os.listdir('stage1/raw/' + ifo2), dtype=np.int64)
+    wins_ifo1 = wins[iwins_ifo1]
+    wins_ifo2 = wins[iwins_ifo2]
+    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
+    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
+    N_win_cl1 = len(wins_ifo1)
+    N_win_cl2 = len(wins_ifo2)
 
     # Create and write the dag file : 1 job = N1 clusters * N2 big lags
     print('Writing dag file...')
     jobId = 1
-    dag_file = 'dag/BKG/pystampas_stage2_' + det1 + det2 + '.dag'
+    dag_file = 'dag/BKG/pystampas_stage2_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
@@ -310,8 +337,8 @@ def dag_stage2(det1, det2):
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage2\" ')
-                f.write('DET1=\"' + det1 + '\" ')
-                f.write('DET2=\"' + det2 + '\" ')
+                f.write('ifo1=\"' + ifo1 + '\" ')
+                f.write('ifo2=\"' + ifo2 + '\" ')
                 f.write('CL_START=\"' + str(cl_start) + '\" ')
                 f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
                 f.write('LAG_START=\"' + str(lag_start) + '\" ')
@@ -325,7 +352,7 @@ def dag_stage2(det1, det2):
 
             cl_start = cl_stop + 1
 
-        # DET2 - DET1
+        # ifo2 - ifo1
         cl_start = 0
         cl_stop = -1
         while cl_stop < N_win_cl2 -1:
@@ -341,8 +368,8 @@ def dag_stage2(det1, det2):
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage2\" ')
-                f.write('DET1=\"' + det2 + '\" ')
-                f.write('DET2=\"' + det1 + '\" ')
+                f.write('ifo1=\"' + ifo2 + '\" ')
+                f.write('ifo2=\"' + ifo1 + '\" ')
                 f.write('CL_START=\"' + str(cl_start) + '\" ')
                 f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
                 f.write('LAG_START=\"' + str(lag_start) + '\" ')
@@ -363,61 +390,12 @@ def dag_stage2(det1, det2):
     n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
     bkg_lifetime = real_lifetime * n_minilag * p['N_LAG']
 
-    with open('dag/BKG/lifetime_' + det1 + det2 + '.txt', 'w') as f:
+    with open('dag/BKG/lifetime_' + ifo1 + ifo2 + '.txt', 'w') as f:
         f.write(str(real_lifetime) + '\n')
         f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
-
-
-#-- END --#
-
-
-def dag_psd(det):
-    """Generates psd dag."""
-
-    # Read parameters
-    p = read_params('preproc')
-
-    # Create subdirectories
-    os.makedirs('dag/PSD', exist_ok=True)
-    os.makedirs('dag/logs/psd', exist_ok=True)
-    os.makedirs('psd/' + det, exist_ok=True)
-
-    # Create windows file from segments
-    win_file = 'dag/PSD/windows-' + det + '.txt'
-    segment_file = p['PREPROC_DIR'] + '/segments-' + det + '.txt'
-
-    segments = np.loadtxt(segment_file, ndmin=2)
-    wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'])
-    np.savetxt(win_file, wins)
-    N_win = len(wins)
-
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' window(s).')
-
-    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
-    jobId = 1
-    dag_file = 'dag/PSD/stampy_psd_' + det + '.dag'
-    with open(dag_file,'w') as f:
-        wstart = 0
-        wstop = -1
-        while wstop < N_win - 1:
-            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
-
-            f.write('JOB '+ str(jobId) + ' dag/stampy_psd.sub \n')
-            f.write('RETRY ' + str(jobId) + ' 1 \n')
-            f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_psd\" ')
-            f.write('DET=\"' + det + '\" ')
-            f.write('START_WIN=\"' + str(wstart) + '\" ')
-            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
-
-            f.write('\n \n')
-            jobId = jobId + 1
-            wstart = wstop + 1
-
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
 
 
 

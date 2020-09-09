@@ -1,35 +1,42 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Mon May 20 11:15:34 2019
+Functions related to stage 1 of the analysis (the clustering step).
 
-@author: amacquet
+Notes
+-----
+New clustering algorithms should be connected to the main pipeline here.
 """
 
 import numpy as np
 
 from pystampas.algorithms import burstegard
 
-def stage1_for_one_window(ft_maps, det, start, stop, p):
-    """Stage 1 for one window.
+# Comment ok
+
+def stage1_for_one_window(ft_maps, ifo, start, stop, p):
+    """Run a clustering algorithm over a given window.
+
     Parameters
     ----------
-    ft_maps : '[Spectrogram]'
-        array of gwpy Spectrogram objects
-    det : 'str'
-        detector
-    start : 'float'
-        window start time
+    ft_maps : Array of gwpy.spectrogram.Spectrogram
+        Array of gwpy Spectrogram objects representing ft-maps for each resolution.
+    ifo : str
+        Name of the detector
+    start : float
+        Window start GPS time.
     stop : 'float'
-        window end time
-    p : 'dict'
-        parameters
+        Window end GPS time.
+    p : dict
+        Dictionary containing parameters for clustering
+
     Returns
     -------
-    clusters : '[Cluster]'
-        array of Cluster objects
+    clusters : list of gwpy.cluster.Cluster
+        List of clusters extracted.
     """
-    print('Stage 1 for window '+ det + ' [' + str(start) + ' ' + str(stop) + ']')
+
+    print('Stage 1 for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Call clustering algorithm
     cluster_method = p['CLUSTERING_ALGORITHM']
@@ -44,6 +51,7 @@ def stage1_for_one_window(ft_maps, det, start, stop, p):
         print(str(len(clusters)) + ' cluster(s) found.')
         if len(clusters) <= 1:
             return clusters
+
         # Apply selection over clusters
         energy = list(cl.compute_snr() for cl in clusters)
         dur = list(cl.stop - cl.start for cl in clusters)

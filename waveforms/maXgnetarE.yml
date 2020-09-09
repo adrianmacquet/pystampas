@@ -1,0 +1,12 @@
+DATA: data/maXgnetarE.txt
+DISTANCE: 1
+DURATION: 400
+ENERGY: 0.00832174
+FILE: maXgnetarE_tapered.dat
+FMAX: 1450
+FMIN: 1171
+HRSS: 7.86e-22
+LEGEND: Magnetar E
+PARAMETERS:
+  eB: 0.01
+TYPE: file

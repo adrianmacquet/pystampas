@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Wed Apr 17 16:13:56 2019
-
-@author: amacquet
-
 Functions called by condor jobs.
 """
 import os
@@ -23,34 +19,42 @@ from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
 from pystampas import injections as inj
 
+# Comment ok
+
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
-                         ('dec', np.float64), ('det1', 'U2'), ('det2', 'U2'), ('npix', np.int32),\
+                         ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
                          ('snrfrac1', np.float64), ('cluster', 'U50')])
 
 
-def job_preproc(det, wstart, wstop):
-    """PREPROC condor job.
-    One preproc job computes and saves a given number of ft-maps for a given detector.
+def job_preproc(ifo, wstart, wstop):
+    """Function called by PREPROC HTCondor jobs.
+
+    One preproc job builds and saves a given number of ft-maps for a given detector.
+
     Parameters
     ----------
-    det : detector name
-    wstart : index of the first window to process
-    wstop :  index of the last window to process (+1)
+    ifo : str
+        Name of the detector.
+    wstart : int
+        Index of the first window to process.
+    wstop :  int
+        Index of the last window to process.
 
-    (Windows indices refer to a windows list created with the dag file.)
+    Notes
+    -----
+    Windows index refer to a windows list located in dag/PREPROC.
     """
+
     t0 = time.time()
-    print('Starting PREPROC job for detector ' + det + ' and windows ' + str(wstart) + ' to ' + \
+    print('Starting PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
           str(wstop) + '...')
 
-    # Read and set parameters
+    # Read parameters and windows file
     p = read_params('preproc')
-
-    # Read windows file
-    win_file = 'dag/PREPROC/windows-' + det + '.txt'
+    win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
 
     try:
         wins = np.loadtxt(win_file)
@@ -61,31 +65,38 @@ def job_preproc(det, wstart, wstop):
 
     # Loop over windows to analyze and call main preproc function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
-        preproc_for_one_window(det, start, stop, p)
+        preproc_for_one_window(ifo, start, stop, p)
 
     t1 = time.time()
-    print('Job done in ' + str((t1 - t0) / 60) + ' min.')
+    print('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
 
-def job_inj(det1, det2, wvf, alpha, istart):
-    """Injection condor job.
-    One injection job consists in performing several injections for a given waveform, amplitude
-    factor and detector pair.
+def job_inj(ifo1, ifo2, wvf, alpha, istart):
+    """Function called by INJ HTCondor jobs.
+
+    One job performs a given number of injections for a given waveform and amplitude factor.
 
     Parameters
     ----------
-    det1 : detector 1
-    det2 : detector 2
-    wvf : waveform
-    alpha : amplitude factor
-    istart :  index of first injection to perform in the injections list
-
-    (det1 and det2 are treated symmetricaly)
+    ifo1 : str
+        Name of detector 1.
+    ifo2 : str
+        Name of detector 2.
+    wvf : str
+        Name of the waveform.
+    alpha : float
+        Amplitude factor.
+    istart : int
+        Index of the first window to process.
+    Notes
+    -----
+    Windows index refer to a windows list located in dag/INJ.
+    The detectors 'ifo1' and 'ifo2' are treated symmetrically.
     """
 
     t0 = time.time()
     print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
 
-    # Read parameters, times, windows...
+    # Read parameter files
     p = read_params('inj')
     p_inj = read_inj_params(wvf)
     inj_times_file = 'dag/INJ/injection_times.txt'
@@ -97,7 +108,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
         print('Error : impossible to read injection times file ' + inj_times_file + '.')
         sys.exit(1)
 
-    win_file = 'dag/INJ/windows-' + det1 + det2 + '.txt'
+    win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
         wins = np.loadtxt(win_file)
     except OSError as error:
@@ -141,9 +152,9 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 offset = 0.0
 
             # PREPROC
-            ftmaps1 = preproc_for_one_window(det1, start, stop, p, inj_params=inj_params)
+            ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj_params=inj_params)
             inj_params['START'] += offset
-            ftmaps2 = preproc_for_one_window(det2, start + offset, stop + offset, p, \
+            ftmaps2 = preproc_for_one_window(ifo2, start + offset, stop + offset, p, \
                                               inj_params=inj_params)
 
             # Set fake GPS time
@@ -153,8 +164,8 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
             # Do frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
-                f1 = p['FREQ_NOTCH_FILES'][det1]
-                f2 = p['FREQ_NOTCH_FILES'][det2]
+                f1 = p['FREQ_NOTCH_FILES'][ifo1]
+                f2 = p['FREQ_NOTCH_FILES'][ifo2]
                 freqs1 = np.loadtxt(f1)
                 freqs2 = np.loadtxt(f2)
                 for seg1 in freqs1:
@@ -165,15 +176,15 @@ def job_inj(det1, det2, wvf, alpha, istart):
                         notch_frequency_segment(ftmap2, seg2)
 
             # STAGE 1
-            clusters1 = stage1_for_one_window(ftmaps1, det1, start, stop, p)
-            clusters2 = stage1_for_one_window(ftmaps2, det2, start, stop, p)
+            clusters1 = stage1_for_one_window(ftmaps1, ifo1, start, stop, p)
+            clusters2 = stage1_for_one_window(ftmaps2, ifo2, start, stop, p)
 
             # STAGE 2 (for both order in ifo pair)
             if len(clusters1) > 0:
                 supermap = build_supermap(ftmaps2)
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
-                    trigger1 = stage2_without_minilag(clustermap, supermap, det1, det2, p)
+                    trigger1 = stage2_without_minilag(clustermap, supermap, ifo1, ifo2, p)
                     trigger1['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger1)
                 del clustermap
@@ -184,7 +195,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
                 supermap = build_supermap(ftmaps1)
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
-                    trigger2 = stage2_without_minilag(clustermap, supermap, det2, det1, p)
+                    trigger2 = stage2_without_minilag(clustermap, supermap, ifo2, ifo1, p)
                     trigger2['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger2)
                 del clustermap
@@ -194,7 +205,7 @@ def job_inj(det1, det2, wvf, alpha, istart):
 
         # Save triggers and injection parameters
         if p['SAVE_TRIGGER'] == True:
-            folder = 'inj/' + det1 + det2 + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            folder = 'inj/' + ifo1 + ifo2 + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj)
             fname_inj = folder + '/inj_' + str(i_inj)
@@ -213,32 +224,40 @@ def job_inj(det1, det2, wvf, alpha, istart):
             np.save(fname_trig, data)
 
     t1 = time.time()
-    print('Job done in ' + str((t1 - t0) / 60) +' min.')
+    print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
 
-def job_stage1(det, start_win, stop_win, jobId):
-    """STAGE 1 job.
-    One job consists in running the chosen clustering algorithm over a given number of windows.
+def job_stage1(ifo, start_win, stop_win, jobId):
+    """Function called by STAGE1 HTCondor jobs.
+
+    One job analyzes a given number of windows for a given detector.
+
     Parameters
     ----------
-    det : detector
-    start_win : index of the first window to process
-    stop_win : index of the last window to process (+1)
-
-    Windows indexes work with a windows file generated previously.
+    ifo : str
+        Name of the detector.
+    start_win : int
+        Index of the first window to process.
+    stop_win : int
+        Index of the last window to process.
+    jobId : int
+        Index of the job in the dag.
+    Notes
+    -----
+    Windows index refer to a windows list located in dag/BKG.
     """
 
     t0 = time.time()
-    print('Starting STAGE1 job for detector ' + det + ' and windows ' + str(start_win) + ' to ' + \
+    print('Starting STAGE1 job for ifoector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
           str(stop_win) + '...')
 
 
-    folder = 'stage1/raw/' + det
+    folder = 'stage1/raw/' + ifo
     os.makedirs(folder, exist_ok=True) # Just a backstop
 
     # Read parameters
     p = read_params('bkg')
     # Read windows file (generated by dag_bkg)
-    win_file = 'dag/BKG/windows-' + det + '.txt'
+    win_file = 'dag/BKG/windows-' + ifo + '.txt'
     try:
         wins = np.loadtxt(win_file)
     except OSError as error:
@@ -249,8 +268,8 @@ def job_stage1(det, start_win, stop_win, jobId):
     # Loop over windows to analyze
     for i in range(start_win, stop_win + 1):
         current_win = wins[i]
-        ftmaps = load_preproc(det, current_win[0], current_win[1], p, jobId)
-        clusters = stage1_for_one_window(ftmaps, det, current_win[0], current_win[1], p)
+        ftmaps = load_preproc(ifo, current_win[0], current_win[1], p, jobId)
+        clusters = stage1_for_one_window(ftmaps, ifo, current_win[0], current_win[1], p)
 
         if len(clusters) > 0 and p['SAVE_CLUSTER'] == True:
 
@@ -282,51 +301,67 @@ def job_stage1(det, start_win, stop_win, jobId):
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
 
 #@profile
-def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
-    """
-    STAGE 2 job.
-    One job consists in building coherent triggers by matching a given number of clusters from
-    det1 with a given number of ftmaps from det2.
+def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
+    """Function called by STAGE2 HTCondor jobs.
+
+    Clusters from 'ifo1' are cross-correlated with ft-maps from 'ifo2' to produce coherent triggers.
+    One job analyzes a given number of clusters and performs a given number of time-shifts.
+
     Parameters
     ----------
-    det1 : detector 1 - From which clusters are taken
-    det2 : detector 2 - From which ft-maps are taken
-    cl_start, cl_stop : indexes of the first and last windows from det1 to process
-    lag_start, lag_stop : indexes of the first and last windows from det2 to process
+    ifo1 : str
+        Name of detector 1.
+    ifo2 : str
+        Name of detector 2.
+    cl_start : int
+        Index of the first cluster to process.
+    cl_stop : int
+        Index of the last cluster to process.
+    lag_start : int
+        Index of the first lag to perform.
+    lag_stop : int
+        Index of the last lag to perform.
+    jobId : int
+        Index of the job in the dag.
+
+    Notes
+    -----
+    Windows and clusters index refer to a windows list located in dag/BKG.
+    'ifo1' and 'ifo2' are NOT treated symmetrically.
     """
 
     t0 = time.time()
-    print('Beginning stage 2 job for ' + det1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
+    print('Beginning stage 2 job for ' + ifo1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
           + ' and lags ' + str(lag_start) + ' to ' + str(lag_stop) + '...')
 
     # Read parameters and windows files
     p = read_params('bkg')
-    win_file = 'dag/BKG/windows-' + det1 + det2 + '.txt'
-    win_file1 = 'dag/BKG/goodwindows_' + det1 + '.txt'
+    win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
+    win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
     wins = np.loadtxt(win_file)
-    iwins_det1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
+    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
 
-    # Loop over det1 windows that have clusters
+    # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
-        i_win = iwins_det1[i]
+        i_win = iwins_ifo1[i]
 
         print('Stage 2 for window ' + str(i_win) + '...')
         win1 = wins[i_win]
-        folder = 'stage1/raw/' + det1 + '/' + format(i_win, '05')
+        folder = 'stage1/raw/' + ifo1 + '/' + format(i_win, '05')
         cl_files = glob.glob(folder + '/cluster*')
 
-        save_folder = 'stage2/' + det1 + det2 + '/summary/' + str(i_win)
+        save_folder = 'stage2/' + ifo1 + ifo2 + '/summary/' + str(i_win)
         os.makedirs(save_folder, exist_ok=True)
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
 
             all_triggers = []
-            # Load ft-map from det2
+            # Load ft-map from ifo2
             i_lag = (i_win + lag + p['START_LAG']) % len(wins)
-            print('Lag ' + str(lag) + ' for ' + det1 + ' window ' + str(i_win) + ' : ' + det2 + \
+            print('Lag ' + str(lag) + ' for ' + ifo1 + ' window ' + str(i_win) + ' : ' + ifo2 + \
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
-            ftmaps2 = load_preproc(det2, win2[0], win2[1], p, jobId)
+            ftmaps2 = load_preproc(ifo2, win2[0], win2[1], p, jobId)
             if ftmaps2 == -1:
                 continue
 
@@ -336,7 +371,7 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
                 ftmap1 = load_spectrogram(f)
-                triggers = stage2_with_minilags(ftmap1, ftmap2, det1, det2, p)
+                triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
                 for tr in triggers:
                     tr['cluster'] = f
                 all_triggers = np.append(all_triggers, triggers)
@@ -356,81 +391,6 @@ def job_stage2(det1, det2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             del ftmap2
             del all_triggers
             gc.collect() # Call garbage collector to free some memory
-
-    t1 = time.time()
-    print('Job done in ' + str((t1 - t0) / 60) +' min.')
-
-#        if len(triggers) > 0 and p['SAVE_TRIGGERS'] == True:
-#
-#            # Save clusters main characteristics in a .npy file
-#            win_folder = folder + '/' + format(i, '05')
-#            os.makedirs(win_folder, exist_ok=True)
-#            npy_fname = win_folder + '/recap'
-#            start = np.array(list(cl.start for cl in clusters))
-#            stop = np.array(list(cl.stop for cl in clusters))
-#            fmin = np.array(list(cl.fmin for cl in clusters))
-#            fmax = np.array(list(cl.fmax for cl in clusters))
-#            npix = np.array(list(cl.nb_pix for cl in clusters))
-#            snr = np.array(list(cl.compute_snr() for cl in clusters))
-#            data = np.transpose(np.array([start, stop, fmin, fmax, npix, snr]))
-#            if not os.path.exists(npy_fname):
-#                np.save(npy_fname, data)
-#            print("clusters saved")
-#
-#            # Save cluster seeds in a ftmap
-#            for j, cl in enumerate(clusters):
-#                fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
-#                if not os.path.exists(fname):
-#                    clustermap = cl.reconstruct_ftmap()
-#                    save_spectrogram(clustermap, fname)
-#        del ftmaps, clusters
-#        gc.collect()
-#
-#    t1 = time.time()
-#    print('Job done in ' + str((t1 - t0) / 60) +' min.')
-
-
-
-
-# END
-
-def job_psd(det, start_win, stop_win):
-
-    t0 = time.time()
-    print('Starting PSD job for detector ' + det + ' and windows ' + str(start_win) + ' to ' + \
-          str(stop_win) + '...')
-
-
-    folder = 'psd/' + det
-
-    # Read parameters
-    p = read_params('preproc')
-    # Read windows file (generated by dag_bkg)
-    win_file = 'dag/PSD/windows-' + det + '.txt'
-    try:
-        wins = np.loadtxt(win_file)
-    except OSError:
-        print('Failed to read windows file (' + win_file + ')... Aborting')
-        sys.exit(1)
-
-    # Loop over windows to analyze
-    for i in range(start_win, stop_win + 1):
-        current_win = wins[i]
-        ftmaps = load_preproc(det, current_win[0], current_win[1], p, jobId)
-
-        for ftmap in ftmaps:
-            dt = ftmap.dt.value * 2
-            df = ftmap.df.value
-            freqs = ftmap.frequencies.value
-            psd = np.mean(ftmap.abs().value, axis=0)
-            path = folder + '/RES-' + str(dt) + 's-' + str(df) + 'Hz'
-            os.makedirs(path, exist_ok=True)
-            fname = path + '/psd_' + format(i, '05')
-            data = np.column_stack((freqs, psd))
-            np.save(fname, data)
-
-        del ftmaps
-        gc.collect()
 
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')

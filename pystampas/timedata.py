@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Sun Jul 21 13:47:37 2019
+Functions related to strain time-series retrieving and processing.
 
-@author: amacquet
+Notes
+-----
+Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
 import yaml
-import sys
 
 import numpy as np
 from scipy.interpolate import interp1d
@@ -17,24 +18,28 @@ from gwpy.timeseries import TimeSeries
 
 from pystampas.injections import new_injection
 
+# Comment ok
 
 def get_tsd(det, start, stop, params, inj_params=None):
-    """Generic function to get time-series data.
+    """Return a time-series corresponding to the specified parameters.
 
     Parameters
     ----------
-    det : 'str'
-        detector name(H1, L1 or V1)
-    start, stop : 'float'
-        start and end GPS times
-    params : 'dict'
-        parameters
-    inj_params : 'dict', optional
+    det : str
+        Name of the detector [H1 / L1 / V1].
+    start : float
+        start GPS time.
+    stop : float
+        end GPS time.
+    params : dict
+        Dictionary of parameters.
+    inj_params : dict, optional
+        Dictionary containing injection parameters.
 
-    Returns
+    Return
     -------
-    tsd : 'TimeSeries'
-        gwpy TimeSeries object
+    tsd : gwpy.timeseries.TimeSeries
+        Requested time-series.
     """
 
     # Get raw data

@@ -1,18 +1,48 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Tue Jun  4 13:28:44 2019
-
-@author: amacquet
+Cluster class representing output of stage 1.
 """
 
 import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
+# Comment ok
+
 class Cluster:
-    '''Represents a cluster of pixels in a ft-map.
-    '''
+    """Represent a cluster of pixels in a ft-map.
+
+    Attributes
+    ----------
+    start : float
+        GPS start time.
+    stop : float
+        GPS end time
+    fmin : float
+        Lower frequency.
+    fmax : float
+        higher frequency.
+    dt : float
+        Time resolution of the pixels
+    df : float
+        Frequency resolution of the pixels
+    seeds :
+
+    nb_pix : int
+        Number of seeds in the cluster.
+    duration : float
+        Duration of the cluster.
+
+    Methods
+    -------
+    reconstruct_ftmap() :
+        Build a ft-map from the list of seeds.
+
+    Notes
+    -----
+    This is implemented for burstegard or other seed-based clustering algorithms.
+    """
 
     def __init__(self, seeds, dt, df):
 
@@ -26,9 +56,30 @@ class Cluster:
         self.nb_pix = len(seeds)
         self.duration = self.stop - self.start
 
+    def update_caracteristics(self):
+        """Update cluster caracteristics."""
+        self.start = np.min(self.seeds[:,0])
+        self.stop = np.max(self.seeds[:,0] + self.seeds[:,2])
+        self.fmin = np.min(self.seeds[:,1])
+        self.fmax = np.max(self.seeds[:,1] + self.seeds[:,3])
+        self.nb_pix = len(self.seeds)
+        self.duration = self.stop - self.start
+
+    #TODO: Cythonize this method (not urgent)
     def reconstruct_ftmap(self):
-        '''Builds a ft-map from the cluster seeds.
-        '''
+        """Builds a ft-map from the cluster seeds.
+
+        The resulting ft-map has resolution min(dt)*min(df). Each pixel has the value of the most
+        energetic seed that overlap.
+
+        Returns
+        -------
+        ft_map : gwpy.spectrogram.Spectrogram
+            ft-map of the cluster
+        Notes
+        -----
+        The resulting ft-map has 0 value outside of the pixels that overlap with cluster seeds.
+        """
 
         # Build a Spectrogram with the correct parameters
         n_t = int((self.stop - self.start) / self.dt)
@@ -53,20 +104,18 @@ class Cluster:
 
         return ft_map
 
-    def compute_snr(self):
-        snr = np.sum(np.sqrt(self.seeds[:,4]**2 + self.seeds[:,5]**2))
-        return snr
+    def merge(self, other):
+        """Merge two clusters.
 
-    def save(self, fname):
-        hickle.dump(self, fname)
-    @classmethod
-    def load(cls, fname):
-        cl = hickle.load(fname)
+        Parameters
+        ----------
+        other : gwpy.cluster.Cluster
+            Cluster to merge.
+        """
 
-        return cl
+        self.seeds = np.append(self.seeds, other.seeds)
+        self.update_caracteristics()
 
-class Trigger:
-    def __init__(self, attributes):
-        for key in attributes:
-            setattr(self, key, attributes[key])
+
+
 
