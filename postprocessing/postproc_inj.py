@@ -103,12 +103,15 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
                 triggers = apply_multiple_cuts(triggers, vetos, all_cuts)
 
             else:
-                triggers = apply_single_cut(triggers, vetos, cut
-                                            )
+                triggers = apply_single_cut(triggers, vetos, cut)
             # Associate triggers with injections
             inj_files = glob.glob(triggers_dir + '/inj*')
             for f in inj_files:
-                inj = np.load(f)
+                try:
+                    inj = np.load(f)
+                except Exception as e:
+                    print('Error occured when reading file ' + f + ' :')
+                    print(e)
                 matching_trigger = associate_injection(inj, triggers)
                 good_triggers = np.append(good_triggers, matching_trigger)
                 injections = np.vstack((injections, inj))
@@ -122,8 +125,8 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 
 
 null_trigger = np.zeros(1, dtype=trigger_type)
-null_trigger['det1'] = 'X1'
-null_trigger['det2'] = 'X2'
+null_trigger['ifo1'] = 'X1'
+null_trigger['ifo2'] = 'X2'
 null_trigger['cluster'] = 'inj'
 
 def associate_injection(inj, triggers):
@@ -172,7 +175,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
     os.popen('cp meta.yml '  + report_dir)
     os.popen('cp postprocessing/vetos.yml '  + report_dir)
 
-    waveforms = os.listdir('inj/H1L1')
+    waveforms = os.listdir('inj/H2L1')
 
     # Compute efficiency separately for each veto
     cuts = list(vetos.keys())

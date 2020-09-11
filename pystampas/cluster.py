@@ -65,6 +65,9 @@ class Cluster:
         self.nb_pix = len(self.seeds)
         self.duration = self.stop - self.start
 
+    def compute_snr(self):
+        energy = np.sum(self.seeds[:,4]**2 + self.seeds[:,5]**2)
+        return energy
     #TODO: Cythonize this method (not urgent)
     def reconstruct_ftmap(self):
         """Builds a ft-map from the cluster seeds.

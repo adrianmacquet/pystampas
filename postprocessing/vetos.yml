@@ -10,8 +10,8 @@ UnbalancedEnergy:
 #TFratio:
 #  THR : 10
 
-MinDuration:
-  THR : 5 #[s]
+#MinDuration:
+#  THR : 5 #[s]
 
 
 

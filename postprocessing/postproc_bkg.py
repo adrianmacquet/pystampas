@@ -151,7 +151,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     os.makedirs(report_dir + '/diagnostic', exist_ok=True)
 
     # Read lifetime
-    with open('dag/BKG/lifetime_H1L1.txt', 'r') as f:
+    with open('dag/BKG/lifetime_H2L1.txt', 'r') as f:
         data = f.read().splitlines()
         physical_time = float(data[0])
         lifetime = float(data[1])
@@ -194,6 +194,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     print('All cuts :')
     fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy'
     triggers_allCut = np.load(fname_triggers)
+    #frac = triggers_allCut['snr1'] / triggers_allCut['snr2']
+    #triggers_allCut = triggers_allCut[frac < 3]
     print(str(len(triggers_allCut)) + ' triggers reconstructed.')
 
     loudest = np.nanmax(triggers_allCut['p_lambda'])

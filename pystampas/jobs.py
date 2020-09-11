@@ -214,14 +214,14 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
                                   p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], \
                                   inj_params['IOTA'], inj_params['PSI']])
 
-            np.save(fname_inj, injection)
+            np.save(fname_inj, injection, allow_pickle=False)
 
             saved_triggers = []
             for tr in triggers:
                 t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)
-            np.save(fname_trig, data)
+            np.save(fname_trig, data, allow_pickle=False)
 
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
@@ -386,7 +386,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
             data = np.array(saved_triggers, dtype=trigger_type)
-            np.save(fname, data)
+            np.save(fname, data, allow_pickle=False)
 
             del ftmap2
             del all_triggers

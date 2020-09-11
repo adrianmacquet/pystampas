@@ -19,8 +19,13 @@ def merge_triggers(triggers_dir):
     trigger_files = glob.glob(triggers_dir + '/triggers*')
 
     for f in trigger_files:
-        triggers = np.load(f)
-        all_triggers = np.append(all_triggers, triggers)
+        try:
+            triggers = np.load(f)
+            all_triggers = np.append(all_triggers, triggers)
+        except Exception as e:
+            print('Error occured when reading file ' + f + ' :')
+            print(e)
+        
 
     return all_triggers[all_triggers["p_lambda"] > np.NINF]
 

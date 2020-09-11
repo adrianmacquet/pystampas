@@ -286,7 +286,7 @@ def make_bkg_cut_html(html_dir, cut):
     app = flask.Flask('my app')
 
     diagnostic_plots = glob.glob('report/stage2/diagnostic/' + cut + '/*')
-    far_plot = 'report/stage2/FARs/far_H1L1_' + cut + '.png'
+    far_plot = 'report/stage2/FARs/far_H2L1_' + cut + '.png'
 
     with app.app_context():
 

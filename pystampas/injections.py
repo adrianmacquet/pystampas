@@ -164,22 +164,22 @@ def generate_injection_parameters(p):
     if p['INJ']['RA'] == 'random':
         ra = np.random.random() * 24
     else:
-        ra = p['INJS']['RA']
+        ra = p['INJ']['RA']
 
     if p['INJ']['DEC'] == 'random':
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
     else:
-        dec = p['INJS']['DEC']
+        dec = p['INJ']['DEC']
 
     if p['INJ']['PSI'] == 'random':
         psi = np.arccos(1 - 2 * np.random.random())
     else:
-        psi = p['INJS']['PSI']
+        psi = p['INJ']['PSI']
 
     if p['INJ']['IOTA'] == 'random':
         iota = 2 * np.pi * np.random.random()   # rad
     else:
-        iota = p['INJS']['IOTA']
+        iota = p['INJ']['IOTA']
 
     inj_params = {
             'WVF': p['INJ']['WVF'],

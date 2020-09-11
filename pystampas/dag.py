@@ -119,7 +119,7 @@ def dag_inj(ifo1, ifo2):
     segments_file = 'segments/segments-' + ifo1 + ifo2 + '.txt'
     win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
+        segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
         print('No segment file found. Will assume continuous data segment.')
