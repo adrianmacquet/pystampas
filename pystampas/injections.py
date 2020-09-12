@@ -107,6 +107,8 @@ class Injection:
 
     def save(self, filename):
         inj_infos = vars(self)
+        for v in inj_infos.values():
+            v = str(v)
         with open(filename, 'w') as f:
             yaml.dump(inj_infos, f)
 
