@@ -95,7 +95,8 @@ class Injection:
 
         else:
             f_p, f_x = det.compute_antenna_factor(self.realstart, self.ra, self.dec)
-
+            f_p = np.repeat(f_p, len(times))
+            f_x = np.repeat(f_x, len(times))
         print('Mean antenna factor : ' + str(np.mean(np.sqrt(f_p**2 + f_x**2))))
         self.f_p[ifo] = f_p[0]
         self.f_x[ifo] = f_x[0]
@@ -209,6 +210,9 @@ def generate_injection_parameters(p):
             'IOTA': iota,
             'PSI': psi
             }
+    if 'T0' in p:
+        inj_params['T0'] = p['T0']
+
     return inj_params
 
 # Not used

@@ -205,7 +205,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
     for r, d in zip(ra, dec):
         i+=1
 
-        snr, l, e1_null, e2_null = compute_coherence(ftmap1, ftmap2, det1, det2, r, d)
+        snr, l, e1_null, e2_null = compute_coherence(ftmap1, ftmap2, det1, det2, r, d, p)
         if snr > snr_max :
             snr_max = snr
             Lambda = l
@@ -282,15 +282,20 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False
         Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(t0, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t0, ra, dec)
-
+        print(t0, ra, dec)
+        print(Tau, np.sqrt(F1_p**2 + F1_x**2))
     else:
         Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
+    if isinstance(Epsilon, float) == True:
+        Epsilon = np.repeat(Epsilon, len(t))
     Epsilon = np.diag(1/Epsilon)
-
+    
+    if isinstance(Tau, float) == True:
+        Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
     Y = np.real(Q*Y1*np.conj(Y2))
