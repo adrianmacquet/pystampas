@@ -16,11 +16,11 @@ from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
 
-from pystampas.injections import new_injection
+from pystampas.injections import Injection
 
 # Comment ok
 
-def get_tsd(det, start, stop, params, inj_params=None):
+def get_tsd(det, start, stop, params, inj=None):
     """Return a time-series corresponding to the specified parameters.
 
     Parameters
@@ -33,8 +33,8 @@ def get_tsd(det, start, stop, params, inj_params=None):
         end GPS time.
     params : dict
         Dictionary of parameters.
-    inj_params : dict, optional
-        Dictionary containing injection parameters.
+    inj : pystampas.injections.Injection, optional
+        Injection object.
 
     Return
     -------
@@ -59,29 +59,30 @@ def get_tsd(det, start, stop, params, inj_params=None):
 
     # Do injection
     if params.get('DO_INJ', False) == True:
-        tsd = do_injection(tsd, det, inj_params)
+        tsd = do_injection(tsd, det, inj)
 
     return tsd
 
-def do_injection(tsd, det, params_inj):
-    """Injects a waveform in a time series.
+def do_injection(tsd, ifo, inj):
+    """Inject a waveform in a time series.
+
     Parameters
     ----------
-    tsd : 'TimeSeries'
+    tsd : gwpy.timeseries.TimeSeries
         original time series
-    det : 'str'
+    ifo : str
         detector name
-    params_inj : 'dict'
-        injection parameters
+    inj : pystampas.injections.Injection
+        Injection object.
 
     Returns
     -------
-    tsd : 'TimeSeries'
+    tsd : TimeSeries
         new TimeSeries object with waveform injected
     """
 
     # Generate injection strain amplitude in the detector
-    t_inj, h_inj = new_injection(det, params_inj)
+    t_inj, h_inj = inj.generate_time_series(ifo)
 
     # Interpolate injection times with tsd times
     f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
@@ -89,7 +90,7 @@ def do_injection(tsd, det, params_inj):
 
     tsd_inj = TimeSeries(new_h, times = tsd.times.value)
     tsd = tsd.inject(tsd_inj)
-    print('Waveform injected in ' + det + ' at GPS time ' + str(t_inj[0]))
+    print('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
 
     return tsd
 

@@ -14,10 +14,10 @@ import numpy as np
 from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap, save_spectrogram
 from pystampas.loader import load_preproc, load_spectrogram
 from pystampas.stage1 import stage1_for_one_window
-from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
+from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag, compute_coherence
 from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
-from pystampas import injections as inj
+from pystampas.injections import Injection, generate_injection_parameters
 
 # Comment ok
 
@@ -127,8 +127,10 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
         p['INJ']['START'] = start
 
         # Generate injection parameters (position and polarization)
-        inj_params = inj.generate_injection_parameters(p)
+        inj_params = generate_injection_parameters(p)
 
+        # Instanciante Injection object
+        inj = Injection(inj_params)
         # Select window(s) that overlap the injection (between 2 and 3)
         i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
         good_wins = wins[i_good_wins]
@@ -139,28 +141,15 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             print(str(len(good_wins)) + ' window(s) overlap the injection.')
 
         triggers = []
+
         # Perform analysis on these windows only
         for i, current_win in enumerate(good_wins):
             start = current_win[0]
             stop = current_win[1]
 
-            # Manage offset
-            if p['DO_OFFSET'] == True:
-                lag_win = wins[(i + 1) % len(wins)]
-                offset = lag_win[0] - start
-            else:
-                offset = 0.0
-
             # PREPROC
-            ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj_params=inj_params)
-            inj_params['START'] += offset
-            ftmaps2 = preproc_for_one_window(ifo2, start + offset, stop + offset, p, \
-                                              inj_params=inj_params)
-
-            # Set fake GPS time
-            for ft_map in ftmaps2:
-                ft_map.t0 = start
-            inj_params['START'] -= offset
+            ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj)
+            ftmaps2 = preproc_for_one_window(ifo2, start, stop, p, inj)
 
             # Do frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
@@ -208,13 +197,9 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             folder = 'inj/' + ifo1 + ifo2 + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj)
-            fname_inj = folder + '/inj_' + str(i_inj)
-            stop = inj_params['START'] + p_inj['DURATION']
-            injection = np.array([inj_params['ALPHA'], inj_params['START'], stop, p_inj['FMIN'], \
-                                  p_inj['FMAX'], inj_params['RA'], inj_params['DEC'], \
-                                  inj_params['IOTA'], inj_params['PSI']])
+            fname_inj = folder + '/inj_' + str(i_inj) + '.yml'
 
-            np.save(fname_inj, injection, allow_pickle=False)
+            inj.save(fname_inj)
 
             saved_triggers = []
             for tr in triggers:
@@ -385,8 +370,11 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for tr in all_triggers:
                 t = tuple(attr for attr in tr.values())
                 saved_triggers.append(t)
+
             data = np.array(saved_triggers, dtype=trigger_type)
             np.save(fname, data, allow_pickle=False)
+
+
 
             del ftmap2
             del all_triggers

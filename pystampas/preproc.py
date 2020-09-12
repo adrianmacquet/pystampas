@@ -40,7 +40,7 @@ def save_spectrogram(ftmap, filename):
         sys.exit(1)
 
 
-def preproc_for_one_window(ifo, start, stop, params, inj_params=None):
+def preproc_for_one_window(ifo, start, stop, params, inj=None):
     """Build and save ft-maps for one window and several resolutions.
 
     Parameters
@@ -53,8 +53,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj_params=None):
         GPS end time.
     params : dict
         Dictionnary containing preprocessing parameters.
-    injection_params : dict, optional
-        Dictionnary containing injection parameters .
+    injs : pystampas.injections.Injection, optional
+        Injection object.
 
     Returns
     -------
@@ -75,7 +75,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj_params=None):
     params['ifo'] = ifo
 
     # Get time series
-    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj_params)
+    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
 
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)

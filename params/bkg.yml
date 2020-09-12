@@ -39,6 +39,14 @@ SAVE_CLUSTER : true    # save clusters on the disk (in $project/stage1)
  
 ## ::: STAGE 2 PARAMETERS::: ##
 
+# Sky direction
+FIXED_ANTENNA_PATTERN : false
+
+N_SKY_POSITION : 100 # number of sky position to test
+RA  : random
+DEC : random
+T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
+
 START_LAG :   1         
 N_LAG         : 10      # Number of big lags to perform
 MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
@@ -46,11 +54,6 @@ N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loa
 N_LAG_JOB     : 2       # Number of det2 windows per job
 
 CLUSTER_DIR : stage1/raw  # Path to stage 1 results
-
-N_SKY_POSITION : 100 # number of sky position to test
-RA  : random
-DEC : random
-
 SAVE_TRIGGERS : true    
  
 

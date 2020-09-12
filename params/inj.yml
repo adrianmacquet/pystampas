@@ -13,7 +13,7 @@ INJ:
   IOTA   : random    
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
-
+  T0 : null
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : false       # Use MC data or real data
@@ -72,9 +72,12 @@ CLUSTERS_DIR : stage1
 
 ## ::: STAGE 2 ::: ##
 
+FIXED_ANTENNA_PATTERN : false
+
 N_SKY_POSITION : 100 # number of sky position to test
 RA  : random
 DEC : random
+T0  : null
 
 DO_OFFSET : false # Shift the data by the length of one window to avoid recovering real signal - Do not use for now - bugged
 

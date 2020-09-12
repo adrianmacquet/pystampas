@@ -4,7 +4,7 @@ from pystampas import project
 from pystampas import dag, jobs
 
 
-print('STAMPY - Python implementation of STAMP')
+print('-- PySTAMP --')
 
 def parse_command_line():
 

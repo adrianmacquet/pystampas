@@ -236,7 +236,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
 
 
 
-def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
+def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False):
     """Computes the coherent statistic for a trigger and a given sky position.
 
     ----------
@@ -277,9 +277,16 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
     f = ftmap1.frequencies.value
 
     # Compute the filter function Q
-    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
-    F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
-    F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
+    if p.get('FIXED_ANTENNA_PATTERN', False) == True:
+        t0 = p['T0']
+        Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)
+        F1_p, F1_x = det1.compute_antenna_factor(t0, ra, dec)
+        F2_p, F2_x = det2.compute_antenna_factor(t0, ra, dec)
+
+    else:
+        Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
+        F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
+        F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     Epsilon = np.diag(1/Epsilon)
