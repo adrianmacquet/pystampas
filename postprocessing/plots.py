@@ -45,13 +45,18 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
 def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     '''Makes diagnostic plots for each waveform.'''
 
+
+    recovered = np.where(triggers['p_lambda'] > 0)
+    triggers = triggers[recovered]
+    injs = injs[recovered]
+
     plambda = triggers['p_lambda']
-    not_null = np.where(plambda>0) # Exclude null triggers (i.e unreconstruced injections)
+    log_alpha = np.log10(injs['alpha'])
 
     # p_lambda of alpha
     name = fname + '/plambda_of_alpha.png'
     plt.figure()
-    plt.scatter(injs[not_null,0], plambda[not_null])
+    plt.scatter(injs['alpha'], plambda)
     plt.xscale('log')
     plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
     plt.xlabel(r'Amplitude factor $\alpha$')
@@ -63,7 +68,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     # SNR of alpha
     name = fname + '/snr_of_alpha.png'
     plt.figure()
-    plt.scatter(injs[not_null,0], triggers[not_null]['snr'])
+    plt.scatter(injs['alpha'], triggers['snr'])
     plt.xscale('log')
     plt.yscale('log')
     plt.xlabel('Amplitude factor')
@@ -75,7 +80,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     # SNR of plambda
     name = fname + '/snr_of_plambda.png'
-    plt.scatter(plambda[not_null], np.sqrt(triggers[not_null]['snr']), c=injs[not_null[0], 0])
+    plt.scatter(plambda, np.sqrt(triggers['snr']), c=log_alpha)
     plt.colorbar(label='Amplitude factor')
     plt.yscale('log')
     plt.xlabel(r'$p_{\Lambda}$')
@@ -91,7 +96,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['stop'] - triggers[not_null]['start'], marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['stop'] - triggers['start'], marker='.', c=log_alpha)
     plt.hlines(true_duration, 0, np.max(triggers['p_lambda']), label='Waveform duration')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
@@ -109,8 +114,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['fmin'], label = 'fmin', marker = 'x', c=injs[not_null[0],0])
-    plt.scatter(plambda[not_null], triggers[not_null]['fmax'], label = 'fmax', marker = 'o',c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['fmin'], label = 'fmin', marker = 'x', c=log_alpha)
+    plt.scatter(plambda, triggers['fmax'], label = 'fmax', marker = 'o', c=log_alpha)
     plt.colorbar(label='Amplitude factor')
     plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin', color='red')
     plt.grid()
@@ -127,7 +132,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     nbins = int(len(triggers)**(1/3))
     plt.figure()
     for alpha in alphas:
-        indexes = np.where(injs[:,0] == alpha)
+        indexes = np.where(injs['alpha'] == alpha)
         good_plambda = plambda[indexes]
         good_plambda = good_plambda[good_plambda>0]
         plt.hist(good_plambda, nbins, histtype='step', label=format(alpha, '.2e'))
@@ -139,7 +144,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     # Autopowers of plambda
     name = fname + '/e1_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['snr1'], marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['snr1'], marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel(r'$E_1$')
     plt.yscale('log')
@@ -150,7 +155,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     name = fname + '/e2_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['snr2'], marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['snr2'], marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel(r'$E_2$')
@@ -162,7 +167,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     # Npix of plambda
     name = fname + '/npix_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['npix'], marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['npix'], marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel('Number of pixels')
     plt.colorbar(label='Amplitude factor')
@@ -173,13 +178,13 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     # Residual energies of plambda
     name = fname + '/e1null_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.abs(triggers[not_null]['e1_null']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, np.abs(triggers['e1_null']), marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel(r'$E_1^0$')
     plt.yscale('log')
     plt.grid()
-    ymin = np.min(np.abs(triggers[not_null]['e1_null']))
-    ymax = np.max(np.abs(triggers[not_null]['e1_null']))
+    ymin = np.min(np.abs(triggers['e1_null']))
+    ymax = np.max(np.abs(triggers['e1_null']))
     plt.ylim((ymin, ymax))
     plt.colorbar(label='Amplitude factor')
     plt.savefig(name)
@@ -187,13 +192,13 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     name = fname + '/e2null_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], np.abs(triggers[not_null]['e2_null']), marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, np.abs(triggers['e2_null']), marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel(r'$E_2^0$')
     plt.yscale('log')
-    ymin = np.min(np.abs(triggers[not_null]['e2_null']))
-    ymax = np.max(np.abs(triggers[not_null]['e2_null']))
+    ymin = np.min(np.abs(triggers['e2_null']))
+    ymax = np.max(np.abs(triggers['e2_null']))
     plt.ylim((ymin, ymax))
     plt.colorbar(label='Amplitude factor')
     plt.savefig(name)
@@ -202,7 +207,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     # SNRfrac
     name = fname + '/snrfrac_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], triggers[not_null]['snrfrac1'], marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, triggers['snrfrac1'], marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel('SNRfrac1')
@@ -211,10 +216,10 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.close()
 
     # Autopower ratio
-    frac = triggers[not_null]['snr1'] / triggers[not_null]['snr2']
+    frac = triggers['snr1'] / triggers['snr2']
     name = fname + '/eratio_of_plambda.png'
     plt.figure()
-    plt.scatter(plambda[not_null], frac, marker='.', c=injs[not_null[0],0])
+    plt.scatter(plambda, frac, marker='.', c=log_alpha)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
     plt.ylabel(r'$E_1 / E_2$')
@@ -224,8 +229,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     name = fname + '/e1_of_e2.png'
     plt.figure()
-    plt.scatter(triggers[not_null]['snr1'], triggers[not_null]['snr2'], marker='.', c=injs[not_null[0],0])
-    x = np.linspace(np.min(triggers[not_null]['snr1']), np.max(triggers[not_null]['snr1']), 100)
+    plt.scatter(triggers['snr1'], triggers['snr2'], marker='.', c=log_alpha)
+    x = np.linspace(np.min(triggers['snr1']), np.max(triggers['snr1']), 100)
     plt.plot(x,x, label=r'$E_1=E_2$')
     plt.xlabel(r'$E_1$')
     plt.xscale('log')
@@ -237,19 +242,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    #TFratio
-    duration = triggers[not_null]['stop'] - triggers[not_null]['start']
-    df = triggers[not_null]['fmax'] - triggers[not_null]['fmin']
 
-    name = fname + '/TFratio_of_plambda.png'
-    plt.figure()
-    plt.scatter(triggers[not_null]['p_lambda'], df / duration, marker='.', c=injs[not_null[0],0])
-    plt.xlabel(r'$p_{\Lambda}$')
-    plt.grid()
-    plt.ylabel('TFratio (df/dt)')
-    plt.colorbar(label='Amplitude factor')
-    plt.savefig(name)
-    plt.close()
 
 # BKG plots
 

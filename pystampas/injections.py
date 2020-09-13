@@ -10,11 +10,36 @@ import yaml
 import numpy as np
 
 from pystampas.detectors import Detector
-from pystampas.params import read_inj_params
+from pystampas.params import read_inj_params, read_yaml
 
 # Comment ok
 class Injection:
+    """Represents an injection.
 
+    Attributes
+    ----------
+    waveform : str
+        Waveform name
+    start : float
+        GPS start time of the injection
+    alpha : float
+        amplitude factor
+    ra : float
+        right ascension [hr]
+    dec : float
+        declination [deg]
+    iota : float
+        inclination of the source [rad]
+    psi : float
+        polarization angle of the source [rad]
+
+    Methods
+    -------
+    generate_time_series(str)
+        Generate the strain time series that is seen in a detector
+    save(str)
+        Save the injection attributes into a yaml file.
+    """
     def __init__(self, params):
 
         self.waveform = params['WVF']
@@ -106,12 +131,30 @@ class Injection:
 
         return times, h_strain
 
+    def to_dict(self):
+        inj_infos = {'waveform': self.waveform,
+                     'alpha' : float(self.alpha),
+                     'ra' : float(self.ra),
+                     'dec': float(self.dec),
+                     'iota' : float(self.iota),
+                     'psi' : float(self.psi),
+                     'start' : float(self.start),
+                     'realstart' : float(self.realstart)
+                     }
+        return inj_infos
+
+
     def save(self, filename):
-        inj_infos = vars(self)
-        for v in inj_infos.values():
-            v = str(v)
+        inj_infos = self.to_dict()
+
+
         with open(filename, 'w') as f:
             yaml.dump(inj_infos, f)
+
+    @classmethod
+    def load_dict(cls, filename):
+        inj_params = read_yaml(filename)
+        return inj_params
 
 def generate_injection_times(windows, N_inj, duration):
     """Generates random starting times for injections.
