@@ -6,11 +6,13 @@ Created on Tue Aug  4 15:44:16 2020
 @author: amacquet
 """
 
+import os
 import glob
 
 import numpy as np
 
 from pystampas.jobs import trigger_type
+from pystampas.injections import Injection
 
 def merge_triggers(triggers_dir):
 
@@ -25,7 +27,7 @@ def merge_triggers(triggers_dir):
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
-        
+
 
     return all_triggers[all_triggers["p_lambda"] > np.NINF]
 
@@ -91,9 +93,49 @@ def apply_multiple_cuts(triggers, vetos, cuts):
 
     return triggers
 
+inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
+                     ('dec', np.float64), ('iota', np.float64),  ('psi', np.float64), \
+                     ('start', np.float64), ('realstart', np.float64)])
 
 
+def extract_injections(inj_dir, det1, det2):
 
+    print('Extracting injections...\n')
+
+    # Manage inverted det order case
+    if not os.path.exists(inj_dir + '/' + det1 + det2):
+        det1, det2 = det2, det1
+    waveforms = os.listdir(inj_dir + '/' + det1 + det2)
+    os.makedirs(inj_dir + '/results', exist_ok=True)
+
+    for wvf in waveforms:
+        print('Waveform : ' + wvf)
+        alphas = os.listdir(inj_dir + '/' + det1 + det2 + '/' + wvf)
+        injections = []
+
+        # Loop over amplitude factors
+        for j, alpha in enumerate(alphas):
+            triggers_dir = inj_dir + '/' + det1 + det2 + '/' + wvf + '/' + alpha
+
+            inj_files = glob.glob(triggers_dir + '/inj*')
+            for f in inj_files:
+                try:
+                    inj = Injection.load_dict(f)
+                except Exception as e:
+                    print('Error occured when reading file ' + f + ' :')
+                    print(e)
+                injections = np.append(injections, inj)
+
+        fname = inj_dir + '/results/injections_' + det1 + det2 + '_' + wvf
+        saved_inj = []
+        for inj in injections:
+            t = (inj['waveform'], inj['alpha'], inj['ra'], inj['dec'], inj['iota'], inj['psi'], inj['start'], inj['realstart'])
+            saved_inj.append(t)
+
+        data = np.array(saved_inj, dtype=inj_type)
+        np.save(fname, data, allow_pickle=False)
+
+        print('Injections file created : ' + fname + '.npy.\n')
 
 
 

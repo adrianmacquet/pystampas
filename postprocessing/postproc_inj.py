@@ -23,7 +23,7 @@ from pystampas.params import read_inj_params
 from pystampas.injections import Injection
 
 from generate_html import make_inj_html
-from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
+from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts, extract_injections
 from plots import generate_diagnostic_plots_inj, plot_efficiency
 
 inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
@@ -52,7 +52,8 @@ def run_injections_postprocessing(dets, html_dir):
 
     skip = input('Skip extract triggers (y/n) ? ') # Skip if already done to save time
     if not(skip == 'y' or skip == 'yes' or skip == True):
-
+        # Extract injections
+        extract_injections(inj_dir, det1, det2)
         for cut in vetos.keys():
             extract_injections_triggers(inj_dir, det1, det2, vetos, cut=cut)
 
@@ -92,17 +93,22 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
     os.makedirs(inj_dir + '/results', exist_ok=True)
 
     for wvf in waveforms:
-        print('Extracting injections and triggers for waveform ' + wvf + '...')
+        print('Extract triggers for waveform ' + wvf + 'and apply ' + cut + '...')
         alphas = os.listdir(inj_dir + '/' + det1 + det2 + '/' + wvf)
-        good_triggers = []
+        good_triggers = np.empty(0, dtype=trigger_type)
         injections = []
 
+        # Read parameters and injections
         p = read_inj_params(wvf)
-
+        fname_inj = inj_dir + '/results/injections_' + det1 + det2 + '_' + wvf + '.npy'
+        injections = np.load(fname_inj)
+        
         # Loop over amplitude factors
         for j, alpha in enumerate(alphas):
             triggers_dir = inj_dir + '/' + det1 + det2 + '/' + wvf + '/' + alpha
-
+            
+            good_i = np.where(injections['alpha']==float(alpha))
+            good_injs = injections[good_i]
             # Merge triggers and apply cut
             triggers = merge_triggers(triggers_dir)
             if cut == 'allCut':
@@ -111,43 +117,21 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 
             else:
                 triggers = apply_single_cut(triggers, vetos, cut)
+
             # Associate triggers with injections
-            inj_files = glob.glob(triggers_dir + '/inj*')
-            for f in inj_files:
-                try:
-                    inj = Injection.load_dict(f)
-                except Exception as e:
-                    print('Error occured when reading file ' + f + ' :')
-                    print(e)
-                matching_trigger = associate_injection(inj, triggers, p['DURATION'])
+            for inj in good_injs:
+                matching_trigger = associate_injection(inj, triggers, p['DURATION'], p['FMIN'], p['FMAX'])
                 good_triggers = np.append(good_triggers, matching_trigger)
-                injections = np.append(injections, inj)
-
-        fname = inj_dir + '/results/injs_' + det1 + det2 + '_' + wvf + '_' + cut
-        saved_inj = []
-        for inj in injections:
-            t = tuple(attr for attr in inj.values())
-            saved_inj.append(t)
-
-        data = np.array(saved_inj, dtype=inj_type)
-        np.save(fname, data, allow_pickle=False)
 
         fname = inj_dir + '/results/triggers_' + det1 + det2 + '_' + wvf + '_' + cut
-        saved_triggers = []
-        for tr in good_triggers:
-            t = tuple(attr for attr in tr.values())
-            saved_triggers.append(t)
-
-        data = np.array(saved_inj, dtype=trigger_type)
-        np.save(fname, data, allow_pickle=False)
-
+        np.save(fname, good_triggers)
 
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['ifo1'] = 'X1'
 null_trigger['ifo2'] = 'X2'
 null_trigger['cluster'] = 'inj'
 
-def associate_injection(inj, triggers, duration):
+def associate_injection(inj, triggers, duration, fmin, fmax):
     """Tries to associate a trigger to an injection.
     Parameters
     ----------
@@ -161,8 +145,8 @@ def associate_injection(inj, triggers, duration):
     """
     inj_start = inj['start']
     inj_stop = inj['start'] + duration
-    inj_fmin = inj['fmin']
-    inj_fmax = inj['fmax']
+    inj_fmin = fmin
+    inj_fmax = fmax
 
     # Select triggers that overlap the injection in time and frequency range
     overlap = np.where((triggers['start'] < inj_stop)&(triggers['stop'] > inj_start)&(triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin))
@@ -215,8 +199,8 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             # Read triggers and injections
             fname_triggers = inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_' + cut  + '.npy'
-            fname_injs = inj_dir + '/results/injs_' + ifos + '_' + wvf + '_' + cut + '.npy'
-            triggers = np.loadtxt(fname_triggers)
+            fname_injs = inj_dir + '/results/injections_' + ifos + '_' + wvf + '.npy'
+            triggers = np.load(fname_triggers)
             injs = np.load(fname_injs)
 
             # Compute and plot efficiency for this waveform
@@ -262,11 +246,12 @@ def compute_efficiency(triggers, injs, threshold=0.1):
     alphas = np.unique(injs['alpha'])
     efficiency = np.zeros(len(alphas))
     errors = np.zeros(len(alphas))
-
+    
     # Loop over alpha factors
     for j, alpha in enumerate(alphas):
 
         i_triggers = np.where(injs['alpha'] == alpha)
+        
         good_triggers = triggers[i_triggers]
         n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
         efficiency[j] = n_recovered / len(good_triggers)

@@ -372,6 +372,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 saved_triggers.append(t)
 
             data = np.array(saved_triggers, dtype=trigger_type)
+            print('data type : ' + str(type(data)))
             np.save(fname, data, allow_pickle=False)
 
 

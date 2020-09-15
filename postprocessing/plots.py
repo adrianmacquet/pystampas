@@ -58,7 +58,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.figure()
     plt.scatter(injs['alpha'], plambda)
     plt.xscale('log')
-    plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
+    plt.xlim((np.min(injs["alpha"]), np.max(injs["alpha"])))
     plt.xlabel(r'Amplitude factor $\alpha$')
     plt.ylabel(r'$p_{\Lambda}$')
     plt.grid()
@@ -73,7 +73,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.yscale('log')
     plt.xlabel('Amplitude factor')
     plt.ylabel(r'$SNR_{\Gamma}$')
-    plt.xlim((np.min(injs[:,0]), np.max(injs[:,0])))
+    plt.xlim((np.min(injs['alpha']), np.max(injs['alpha'])))
     plt.grid()
     plt.savefig(name)
     plt.close()
@@ -127,7 +127,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.close()
 
     # p_lambda distribution
-    alphas = np.unique(injs[:,0])
+    alphas = np.unique(injs['alpha'])
     name = fname + '/hist_plambda.png'
     nbins = int(len(triggers)**(1/3))
     plt.figure()

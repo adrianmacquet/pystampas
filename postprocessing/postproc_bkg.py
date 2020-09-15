@@ -76,12 +76,12 @@ def extract_background_triggers(stage2_dir, det1, det2):
     """
 
     os.makedirs(stage2_dir + '/results', exist_ok=True)
-    all_triggers = np.empty(0, dtype=trigger_type)
-
+    #all_triggers = np.empty(0, dtype=trigger_type)
+    all_triggers = []
     for d1, d2 in permutations([det1, det2]):
         print('Extracting BKG triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
 
-        single_pair_triggers = np.empty(0, dtype=trigger_type)
+        #single_pair_triggers = np.empty(0, dtype=trigger_type)
 
         triggers_dir = stage2_dir + '/' + d1 + d2 + '/summary'
         windows = os.listdir(triggers_dir)
@@ -95,11 +95,12 @@ def extract_background_triggers(stage2_dir, det1, det2):
 
             # Merge all triggers coming from this window (i.e all lags * minilags)
             triggers = merge_triggers(triggers_dir + '/' + w)
-            all_triggers = np.append(all_triggers, triggers)
-            single_pair_triggers = np.append(all_triggers, triggers)
-
-        np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
-
+            for t in triggers:
+                all_triggers.append(t)
+            #single_pair_triggers = np.append(all_triggers, triggers)
+        
+        #np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
+    all_triggers = np.array(all_triggers)
     print(str(len(all_triggers)) + ' triggers extracted.\n')
 
     # Remove low significance triggers to gain time
@@ -151,7 +152,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     os.makedirs(report_dir + '/diagnostic', exist_ok=True)
 
     # Read lifetime
-    with open('dag/BKG/lifetime_H2L1.txt', 'r') as f:
+    with open('dag/BKG/lifetime_H1L1.txt', 'r') as f:
         data = f.read().splitlines()
         physical_time = float(data[0])
         lifetime = float(data[1])
@@ -194,8 +195,6 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     print('All cuts :')
     fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy'
     triggers_allCut = np.load(fname_triggers)
-    #frac = triggers_allCut['snr1'] / triggers_allCut['snr2']
-    #triggers_allCut = triggers_allCut[frac < 3]
     print(str(len(triggers_allCut)) + ' triggers reconstructed.')
 
     loudest = np.nanmax(triggers_allCut['p_lambda'])

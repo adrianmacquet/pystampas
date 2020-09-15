@@ -37,7 +37,7 @@ def dag_preproc(ifo):
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
     segments_file = 'segments/segments-' + ifo + '.txt'
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
+        segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
         # If there is no segments file, assume data is continuous (eg for MC data)
         print('No segment file found. Will assume continuous data segment.')

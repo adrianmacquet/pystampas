@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="style.css" />
+        <title>PySTAMPAS report page</title>
+    </head>
+
+    <body>
+        <h1> PySTAMPAS report page - INJ - {{waveform}} - {{cut}} </h1>
+        <hr>
+
+            <h3> Efficiency results </h3>
+            <table>
+            {% for key, value in efficiency.items() %}
+                <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+            {% endfor %}   
+            </table>
+
+            <div class = box>
+            <h3> Efficiency curves </h3>              
+
+            {% for file in efficiency_plots %}
+            <a target="_blank" href="{{file}}">
+            <img src="{{file}}"
+                 width = 500
+                 height = 350>
+            </a>
+
+            </div>
+
+            <div class = box>
+            <h3>Diagnostic plots</h3>
+            {% for file in diagnostic_plots %}
+            <a target="_blank" href="{{file}}">
+            <img src="{{file}}"
+                 width = 500
+                 height = 350>
+            </a>
+            {% endfor %}
+            </div>
+
+
+
+
+    </body>
+</html>
