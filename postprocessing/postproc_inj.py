@@ -7,7 +7,6 @@ Created on Fri Nov  8 09:26:52 2019
 """
 
 import os
-import glob
 import sys
 
 import yaml
@@ -20,7 +19,6 @@ plt.style.use('default')
 
 from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
-from pystampas.injections import Injection
 
 from generate_html import make_inj_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts, extract_injections
@@ -102,11 +100,11 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
         p = read_inj_params(wvf)
         fname_inj = inj_dir + '/results/injections_' + det1 + det2 + '_' + wvf + '.npy'
         injections = np.load(fname_inj)
-        
+
         # Loop over amplitude factors
         for j, alpha in enumerate(alphas):
             triggers_dir = inj_dir + '/' + det1 + det2 + '/' + wvf + '/' + alpha
-            
+
             good_i = np.where(injections['alpha']==float(alpha))
             good_injs = injections[good_i]
             # Merge triggers and apply cut
@@ -246,12 +244,12 @@ def compute_efficiency(triggers, injs, threshold=0.1):
     alphas = np.unique(injs['alpha'])
     efficiency = np.zeros(len(alphas))
     errors = np.zeros(len(alphas))
-    
+
     # Loop over alpha factors
     for j, alpha in enumerate(alphas):
 
         i_triggers = np.where(injs['alpha'] == alpha)
-        
+
         good_triggers = triggers[i_triggers]
         n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
         efficiency[j] = n_recovered / len(good_triggers)
@@ -279,7 +277,16 @@ def compute_hrss50(hrss, eff, err):
     return hrss_50
 
 
+def compute_energy(hrss, r, f):
 
+    egw = (hrss * r * 3.08e16 * f * np.pi) **2
+
+    m_sun = 1.988e30 * (3e8)**2
+
+    c = 2.99e8
+    G = 6.67e-11
+
+    return egw * c**3 / (G * m_sun)
 
 
 

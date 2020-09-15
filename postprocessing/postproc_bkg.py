@@ -15,7 +15,6 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
-from pystampas.jobs import trigger_type
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_bkg_html
@@ -98,7 +97,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
             for t in triggers:
                 all_triggers.append(t)
             #single_pair_triggers = np.append(all_triggers, triggers)
-        
+
         #np.save(stage2_dir + '/results/triggers_' + d1 + d2 + '_noCut', single_pair_triggers)
     all_triggers = np.array(all_triggers)
     print(str(len(all_triggers)) + ' triggers extracted.\n')
@@ -265,6 +264,7 @@ def extract_loudest_triggers(triggers, report_dir):
         idx = (-triggers['p_lambda']).argsort()[:100]
         loudest_triggers = triggers[idx]
     else:
+        idx = (-triggers['p_lambda']).argsort()
         loudest_triggers = triggers
 
     idx2 = np.argsort(-loudest_triggers['p_lambda'])
