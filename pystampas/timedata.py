@@ -51,7 +51,7 @@ def get_tsd(det, start, stop, params, inj=None):
         tsd = read_data_from_file(params['FILE'][det], params, start, stop)
     else:
         tsd = get_real_data(det, start, stop, params)
-        
+
     # Do HP filter
     if params.get('DO_HP', False) == True:
         tsd = tsd.highpass(params['HP_FREQ'])
@@ -68,11 +68,11 @@ def get_tsd(det, start, stop, params, inj=None):
     return tsd
 
 def read_data_from_file(fname, params, start, stop):
-    
+
     tsd = TimeSeries.read(fname)
     tsd = tsd.resample(params['SAMPLE_RATE'])
     tsd = tsd.crop(start,stop)
-    
+
     return tsd
 
 

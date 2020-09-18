@@ -12,9 +12,10 @@ import numpy as np
 from pystampas.detectors import Detector
 from pystampas.params import read_inj_params, read_yaml
 
-# Comment ok
 class Injection:
     """Represents an injection.
+
+    An Injection consists in a waveform and its localization and orientation parameters.
 
     Attributes
     ----------
@@ -32,7 +33,8 @@ class Injection:
         inclination of the source [rad]
     psi : float
         polarization angle of the source [rad]
-
+    realstart : float
+        GPS time for which antenna factors and delay are computed
     Methods
     -------
     generate_time_series(str)
@@ -63,13 +65,13 @@ class Injection:
         Returns
         -------
         times : numpy array of floats
-            Array of times index.
+            Array of times index
         h_strain : numpy array of floats
-            Strain time-series to inject.
+            Strain time-series to inject
 
         Notes
         -----
-        Also add time delay and mean antenna response to attributes
+        Also add time delay and mean antenna response to attributes.
         """
 
         # Read parameters
@@ -132,6 +134,7 @@ class Injection:
         return times, h_strain
 
     def to_dict(self):
+        """Return a dictionary containing injection parameters."""
         inj_infos = {'waveform': self.waveform,
                      'alpha' : float(self.alpha),
                      'ra' : float(self.ra),
@@ -145,14 +148,16 @@ class Injection:
 
 
     def save(self, filename):
+        """Save a dictionary containing injection parameters into a yaml file.
+        """
         inj_infos = self.to_dict()
-
 
         with open(filename, 'w') as f:
             yaml.dump(inj_infos, f)
 
     @classmethod
     def load_dict(cls, filename):
+        """Load a yaml file into a dictionary"""
         inj_params = read_yaml(filename)
         return inj_params
 

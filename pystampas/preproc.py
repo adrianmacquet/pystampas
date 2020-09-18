@@ -190,7 +190,7 @@ def compute_psd(fftgram, p):
         return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
     elif method == 'mean':
-        return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'], fftgram.dt.value)
+        return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'])
 
     elif method == 'mediantime':
         return run_medfilt_time(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.dt.value)

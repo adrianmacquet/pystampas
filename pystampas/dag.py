@@ -398,6 +398,100 @@ def dag_stage2(ifo1, ifo2):
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
+def dag_stage2_zerolag(ifo1, ifo2):
+    """Set up stage 2 HTCondor dag for a given detector and zero-lag analysis
+
+    Parameters
+    ----------
+    ifo1 : str
+        name of the detector 1 [H1 / L1 / V1].
+    ifo2 : str
+        name of the detector 2 [H1 / L1 / V1].
+    """
+
+    print('Generate stage2 dag for zero-lag analysis...\n')
+    # Read parameters
+    p = read_params('bkg')
+
+    # Create subdirectories
+    os.makedirs('stage2_zerolag/' + ifo1 + ifo2, exist_ok=True)
+    os.makedirs('stage2_zerolag/' + ifo1 + ifo2 + '/summary', exist_ok=True)
+    os.makedirs('stage2_zerolag/' + ifo2 + ifo1, exist_ok=True)
+    os.makedirs('stage2_zerolag/' + ifo2 + ifo1 + '/summary', exist_ok=True)
+
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    os.makedirs(scratchPath, exist_ok=True)
+    os.makedirs(scratchPath + '/logs/stage2_zerolag', exist_ok=True)
+
+    # Read windows file generated at stage 1
+    win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
+    print('Read windows file ' + win_file + ' generated at stage1...\n')
+    try:
+        wins = np.loadtxt(win_file)
+    except OSError:
+        print('Error : cannot read windows file. Check stage1 results.')
+        sys.exit(1)
+
+    # Look for windows that contain at least one cluster
+    iwins_ifo1 = np.array(os.listdir('stage1/raw/' + ifo1), dtype=np.int64)
+    iwins_ifo2 = np.array(os.listdir('stage1/raw/' + ifo2), dtype=np.int64)
+    wins_ifo1 = wins[iwins_ifo1]
+    wins_ifo2 = wins[iwins_ifo2]
+    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
+    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
+    N_win_cl1 = len(wins_ifo1)
+    N_win_cl2 = len(wins_ifo2)
+
+    # Create and write the dag file : 1 job = N1 clusters to process
+    print('Write dag file...')
+    jobId = 1
+    dag_file = 'dag/BKG/pystampas_stage2_zerolag' + ifo1 + ifo2 + '.dag'
+    with open(dag_file,'w') as f:
+        cl_start = 0
+        cl_stop = -1
+        while cl_stop < N_win_cl1 -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl1 -1)
+
+            f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2_zerolag.sub \n')
+            f.write('RETRY ' + str(jobId) + ' 1 \n')
+            f.write('VARS '+ str(jobId) + ' ')
+            f.write('CMD=\"--job_stage2\" ')
+            f.write('ifo1=\"' + ifo1 + '\" ')
+            f.write('ifo2=\"' + ifo2 + '\" ')
+            f.write('CL_START=\"' + str(cl_start) + '\" ')
+            f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
+            f.write('JOB_ID=\"' + str(jobId) + '\" ')
+            f.write('scratchPath=\"' + scratchPath + '\" ')
+
+            f.write('\n \n')
+            jobId = jobId + 1
+
+            cl_start = cl_stop + 1
+
+        # ifo2 - ifo1
+        cl_start = 0
+        cl_stop = -1
+        while cl_stop < N_win_cl2 -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl2 -1)
+
+            f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2_zerolag.sub \n')
+            f.write('RETRY ' + str(jobId) + ' 1 \n')
+            f.write('VARS '+ str(jobId) + ' ')
+            f.write('CMD=\"--job_stage2\" ')
+            f.write('ifo1=\"' + ifo2 + '\" ')
+            f.write('ifo2=\"' + ifo1 + '\" ')
+            f.write('CL_START=\"' + str(cl_start) + '\" ')
+            f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
+            f.write('JOB_ID=\"' + str(jobId) + '\" ')
+            f.write('scratchPath=\"' + scratchPath + '\" ')
+
+            f.write('\n \n')
+            jobId = jobId + 1
+
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
+
+
 
 
 

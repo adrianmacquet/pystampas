@@ -384,6 +384,91 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
 
+def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop,lag_stop, jobId):
+    """Function called by STAGE2 HTCondor jobs for zero-lag analysis.
+
+    Clusters from 'ifo1' are cross-correlated with ft-maps from 'ifo2' to produce coherent triggers.
+
+    Parameters
+    ----------
+    ifo1 : str
+        Name of detector 1.
+    ifo2 : str
+        Name of detector 2.
+    cl_start : int
+        Index of the first cluster to process.
+    cl_stop : int
+        Index of the last cluster to process.
+    jobId : int
+        Index of the job in the dag.
+
+    Notes
+    -----
+    Windows and clusters index refer to a windows list located in dag/BKG.
+    'ifo1' and 'ifo2' are NOT treated symmetrically.
+    """
+
+    t0 = time.time()
+    print('Begin stage 2 job for ' + ifo1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
+          + '...')
+
+    # Read parameters and windows files
+    p = read_params('bkg')
+    win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
+    win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
+    wins = np.loadtxt(win_file)
+    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
+
+    save_folder = 'stage2_zerolag/triggers'
+    os.makedirs(save_folder, exist_ok=True)
+
+    # Loop over ifo1 windows that have clusters
+    for i in range(cl_start, cl_stop + 1):
+        i_win = iwins_ifo1[i]
+
+        print('Stage 2 for window ' + str(i_win) + '...')
+        win1 = wins[i_win]
+        folder = 'stage1/raw/' + ifo1 + '/' + format(i_win, '05')
+        cl_files = glob.glob(folder + '/cluster*')
+
+        all_triggers = []
+
+        # Load ft-map from ifo2
+        print('Window ' + str(i_win) + ' : ')
+        ftmaps2 = load_preproc(ifo2, win1[0], win1[1], p, jobId)
+        if ftmaps2 == -1:
+            continue
+
+        ftmap2 = build_supermap(ftmaps2)
+        ftmap2.t0 = win1[0]
+
+        # Compute coherence for all clusters in win1 (most of the time only one cluster)
+        for f in cl_files:
+            ftmap1 = load_spectrogram(f)
+            trigger = stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p)
+            trigger['cluster'] = f
+            all_triggers = np.append(all_triggers, trigger)
+            ftmap1 = None
+            del ftmap1
+        ftmap2 = None
+        del ftmap2
+        gc.collect() # Call garbage collector to free some memory
+
+        # Save triggers
+        fname = save_folder + '/triggers_window' + str(i_win)
+        saved_triggers = []
+        for tr in all_triggers:
+            t = tuple(attr for attr in tr.values())
+            saved_triggers.append(t)
+
+        data = np.array(saved_triggers, dtype=trigger_type)
+        print('data type : ' + str(type(data)))
+        np.save(fname, data, allow_pickle=False)
+
+
+    t1 = time.time()
+    print('Job done in ' + str((t1 - t0) / 60) +' min.')
+
 
 
 
