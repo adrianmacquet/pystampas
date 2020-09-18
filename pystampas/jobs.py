@@ -384,7 +384,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
 
-def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop,lag_stop, jobId):
+def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
     """Function called by STAGE2 HTCondor jobs for zero-lag analysis.
 
     Clusters from 'ifo1' are cross-correlated with ft-maps from 'ifo2' to produce coherent triggers.
