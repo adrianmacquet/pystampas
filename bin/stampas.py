@@ -91,7 +91,7 @@ if args.dag_stage2:
 
 if args.dag_stage2_zerolag:
 
-    dag.dag_stage2_zerolag(args.dag_stage2[0], args.dag_stage2[1])
+    dag.dag_stage2_zerolag(args.dag_stage2_zerolag[0], args.dag_stage2_zerolag[1])
 
 if args.dag_inj:
 
@@ -123,10 +123,11 @@ if args.job_stage2:
 
 if args.job_stage2_zerolag:
 
-    wstart1 = int(args.job_stage2[2])
-    wstop1 = int(args.job_stage2[3])
-    jobId = int(args.job_stage2[4])
-    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
+    wstart1 = int(args.job_stage2_zerolag[2])
+    wstop1 = int(args.job_stage2_zerolag[3])
+    jobId = int(args.job_stage2_zerolag[4])
+    print(wstart1, wstop1, jobId)
+    jobs.job_stage2_zerolag(args.job_stage2_zerolag[0], args.job_stage2_zerolag[1], wstart1, wstop1, jobId)
 
 if args.job_stage1:
 
