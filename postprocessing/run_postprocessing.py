@@ -15,12 +15,13 @@ import yaml
 from postproc_bkg import run_background_postprocessing
 from postproc_inj import run_injections_postprocessing
 from postproc_stage1 import run_stage1_postprocessing
+from postproc_zerolag import run_zerolag_postprocessing
 
 print('Running PySTAMPAS postprocessing...\n')
 
 # Get inputs
-analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ) : ')
-if analysis_type not in ['STAGE1', 'BKG', 'INJ']:
+analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ / ZL) : ')
+if analysis_type not in ['STAGE1', 'BKG', 'INJ', 'ZL']:
     print('Unknown analysis type.')
     sys.exit(1)
 
@@ -58,6 +59,9 @@ elif analysis_type == 'INJ':
 
 elif analysis_type == 'STAGE1' :
     run_stage1_postprocessing(ifos, html_dir)
+
+elif analysis_type == 'ZL' :
+    run_zerolag_postprocessing(ifos, html_dir)
 
 
 print('Post-processing done. Results are located in : ' + html_dir + '.')

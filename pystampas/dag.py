@@ -17,13 +17,15 @@ from pystampas import injections as inj
 def dag_preproc(ifo):
     """Set up preprocessing HTCondor dag for a given detector.
 
+    Pre-processing consists in generating ft-maps from strain time-series.
+
     Parameters
     ----------
     ifo : str
         name of the detector [H1 / L1 / V1].
     """
 
-    print('Creating preproc dag... \n')
+    print('Set-up preproc dag... \n')
     # Read and check parameters
     p = read_params('preproc')
 
@@ -32,28 +34,33 @@ def dag_preproc(ifo):
     os.makedirs(p['PREPROC_DIR'], exist_ok=True)
     os.makedirs(p['PREPROC_DIR'] + '/' + ifo, exist_ok=True)
 
-    # Create windows file from segments
+    # Split analysis segments into windows
     print('Generate windows from segments...')
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
     segments_file = 'segments/segments-' + ifo + '.txt'
     try:
         segments = np.loadtxt(segments_file, usecols=(0,1))
+        analysis_time = np.sum(segments[:,1] - segments[:,0])
     except OSError:
         # If there is no segments file, assume data is continuous (eg for MC data)
-        print('No segment file found. Will assume continuous data segment.')
+        print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
+              considered to be continuous.')
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
+
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
     total_time = N_win * p['MAP_DUR']
-    lost_time = p['STOP'] - p['START'] - total_time
+    lost_time = analysis_time - total_time
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
-    print(format(lost_time / 86400, '.2f') + ' day(s) of analysis have been lost due to buffers.\n')
+    print(format(lost_time / 86400, '.2f') + ' day(s) (' \
+          + format(lost_time*100/analysis_time, '.1f') + ' %) of available data have been \
+          lost due to buffers.\n')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
-    print('\n Generating dag file...')
+    print('Write dag file...')
     jobId = 1
     dag_file = 'dag/PREPROC/pystampas_preproc_' + ifo + '.dag'
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
@@ -89,6 +96,9 @@ def dag_preproc(ifo):
 def dag_inj(ifo1, ifo2):
     """Set up injections HTCondor dag for a given detector.
 
+    Injections dag consists in injecting waveforms into the strain time-series at several
+    amplitudes and try to recover the signal to estimate the pipeline sensitivity.
+
     Parameters
     ----------
     ifo1 : str
@@ -97,7 +107,7 @@ def dag_inj(ifo1, ifo2):
         name of the detector 2 [H1 / L1 / V1].
     """
 
-    print('Creating injections dag...')
+    print('Set-up injections dag...')
 
     # Read parameters and waveform dictionnary
     p = read_params('inj')
@@ -398,8 +408,10 @@ def dag_stage2(ifo1, ifo2):
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
-def dag_stage2_zerolag(ifo1, ifo2):
-    """Set up stage 2 HTCondor dag for a given detector and zero-lag analysis
+def dag_zerolag(ifo1, ifo2):
+    """Set up stage 2 dag for a given detector and zero-lag analysis
+
+    Zero-lag analysis is identical to background analysis except that data is not time-shifted.
 
     Parameters
     ----------
@@ -414,14 +426,13 @@ def dag_stage2_zerolag(ifo1, ifo2):
     p = read_params('bkg')
 
     # Create subdirectories
-    os.makedirs('stage2_zerolag/' + ifo1 + ifo2, exist_ok=True)
-    os.makedirs('stage2_zerolag/' + ifo1 + ifo2 + '/summary', exist_ok=True)
-    os.makedirs('stage2_zerolag/' + ifo2 + ifo1, exist_ok=True)
-    os.makedirs('stage2_zerolag/' + ifo2 + ifo1 + '/summary', exist_ok=True)
+    os.makedirs('dag/ZL', exist_ok=True)
+    os.makedirs('zerolag/' + ifo1 + ifo2, exist_ok=True)
+    os.makedirs('zerolag/' + ifo2 + ifo1, exist_ok=True)
 
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath + '/logs/stage2_zerolag', exist_ok=True)
+    os.makedirs(scratchPath + '/logs/zerolag', exist_ok=True)
 
     # Read windows file generated at stage 1
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
@@ -445,7 +456,7 @@ def dag_stage2_zerolag(ifo1, ifo2):
     # Create and write the dag file : 1 job = N1 clusters to process
     print('Write dag file...')
     jobId = 1
-    dag_file = 'dag/BKG/pystampas_stage2_zerolag' + ifo1 + ifo2 + '.dag'
+    dag_file = 'dag/ZL/pystampas_zerolag' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
@@ -455,7 +466,7 @@ def dag_stage2_zerolag(ifo1, ifo2):
             f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2_zerolag.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_stage2\" ')
+            f.write('CMD=\"--job_zerolag\" ')
             f.write('ifo1=\"' + ifo1 + '\" ')
             f.write('ifo2=\"' + ifo2 + '\" ')
             f.write('CL_START=\"' + str(cl_start) + '\" ')
@@ -474,10 +485,10 @@ def dag_stage2_zerolag(ifo1, ifo2):
         while cl_stop < N_win_cl2 -1:
             cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl2 -1)
 
-            f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2_zerolag.sub \n')
+            f.write('JOB '+ str(jobId) + ' dag/pystampas_zerolag.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_stage2\" ')
+            f.write('CMD=\"--job_zerolag\" ')
             f.write('ifo1=\"' + ifo2 + '\" ')
             f.write('ifo2=\"' + ifo1 + '\" ')
             f.write('CL_START=\"' + str(cl_start) + '\" ')

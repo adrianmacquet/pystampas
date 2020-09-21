@@ -232,6 +232,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                'snrfrac1' : snrfrac1
                }
 
+    if snr_max == np.NINF:
+        trigger['p_lambda'] = np.NINF
+
     return trigger
 
 
@@ -293,7 +296,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False
     if isinstance(Epsilon, float) == True:
         Epsilon = np.repeat(Epsilon, len(t))
     Epsilon = np.diag(1/Epsilon)
-    
+
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array

@@ -384,7 +384,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
 
-def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop,lag_stop, jobId):
+def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
     """Function called by STAGE2 HTCondor jobs for zero-lag analysis.
 
     Clusters from 'ifo1' are cross-correlated with ft-maps from 'ifo2' to produce coherent triggers.
@@ -409,7 +409,7 @@ def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop,lag_stop, jobId):
     """
 
     t0 = time.time()
-    print('Begin stage 2 job for ' + ifo1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
+    print('Begin zero-lag job for ' + ifo1 + ' windows ' + str(cl_start) + ' to ' + str(cl_stop)\
           + '...')
 
     # Read parameters and windows files
@@ -419,7 +419,7 @@ def job_stage2_zerolag(ifo1, ifo2, cl_start, cl_stop,lag_stop, jobId):
     wins = np.loadtxt(win_file)
     iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
 
-    save_folder = 'stage2_zerolag/triggers'
+    save_folder = 'zerolag/' + ifo1 + ifo2
     os.makedirs(save_folder, exist_ok=True)
 
     # Loop over ifo1 windows that have clusters

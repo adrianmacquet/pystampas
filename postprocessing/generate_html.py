@@ -102,6 +102,101 @@ def make_bkg_html(html_dir, dets):
 
     print('html pages generated.')
 
+def make_zerolag_html(html_dir, dets):
+    '''Generates html report pages for zero-lag analysis.'''
+
+    print('Generate html pages...\n')
+
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp -r report ' + html_dir)
+    os.popen('cp templates/style.css ' + html_dir)
+
+    app = flask.Flask('my app')
+
+    det1 = dets[0:2]
+    det2 = dets[2:4]
+
+    # Open info files
+    with open('report/dag_infos.yml', 'r') as f:
+        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+
+    with open('postprocessing/vetos.yml', 'r') as f:
+        vetos = yaml.load(f, Loader=yaml.FullLoader)
+
+    # Generate report pages for each cut
+    vetos_list = {'noCut': 'ZL_noCut.html'}
+    make_bkg_cut_html(html_dir, 'noCut')
+
+    for cut in vetos.keys():
+        vetos_list[cut] = 'ZL_' + cut + '.html'
+        make_bkg_cut_html(html_dir, cut)
+    vetos_list['allCut'] = 'ZL_allCut.html'
+    make_bkg_cut_html(html_dir, 'allCut')
+
+    # Generate main report page
+
+    # Try to read stage 1 results
+    try:
+        f = open('report/stage1/' + det1 + '/results_stage1.yml', 'r')
+        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
+    except:
+        print('No results found for stage1 ' + det1)
+        stage1_infos_det1 = {'No data' : ''}
+
+    try:
+        f = open('report/stage1/' + det2 + '/results_stage1.yml', 'r')
+        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
+    except:
+        print('No results found for stage1 ' + det2)
+        stage1_infos_det2 = {'No data' : ''}
+
+
+    with open('report/zerolag/results_zerolag.yml', 'r') as f:
+        stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+
+    parameter_files = {'PREPROC': 'report/zerolag/params/preproc.yml',
+                       'BKG': 'report/zerolag/params/bkg.yml',
+                       'Frequency notch' : 'report/zerolag/freqs_H1.txt'}
+
+    far_plots = glob.glob('report/zerolag/FARs/*')
+    diagnostic_plots = glob.glob('report/zerolag/diagnostic/*.png')
+    loudest_triggers = np.load('report/zerolag/loudest/loudest.npy')
+
+    falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
+    far = falsealarm[:,0]
+    fap = falsealarm[:,1]
+
+    if os.path.exists('report/zerolag/loudest'):
+        loudest_plots = glob.glob('report/stage2/loudest/loudest*.png')
+    else:
+        loudest_plots = None
+    # Generate a html page from a template
+    with app.app_context():
+        rendered = render_template('bkg.html', \
+            det1 = det1,
+            det2 = det2,
+            dag_infos = dag_infos, \
+            parameter_files = parameter_files, \
+            stage1_infos_det1 = stage1_infos_det1,
+            stage1_infos_det2 = stage1_infos_det2,
+            stage2_infos = stage2_infos,
+            far_plots = far_plots,
+            diagnostic_plots = diagnostic_plots,
+            stage1_det1 = 'stage1_' + det1 + '.html',
+            stage1_det2 = 'stage1_' + det2 + '.html',
+            vetos = vetos_list,
+            loudest_plots = loudest_plots,
+            n_loudest = len(loudest_triggers),
+            clusters = loudest_triggers,
+            far = far,
+            fap = fap)
+        os.makedirs(html_dir, exist_ok=True)
+        with open(html_dir + '/bkg.html', 'w') as f:
+            f.write(rendered)
+
+    print('html pages generated.')
+
+
 def make_stage1_html(html_dir, dets):
     '''Generates html report pages for stage 1.'''
 
