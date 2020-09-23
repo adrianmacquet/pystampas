@@ -23,7 +23,7 @@ def parse_command_line():
     group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 BKG dag")
     group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
-    group.add_argument("--dag_stage2_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag for zero-lag")
+    group.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag for zero-lag")
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
     group.add_argument("--dag_psd", nargs=1, metavar=('<det>'), help="generates psd dag")
 
@@ -41,7 +41,7 @@ def parse_command_line():
 
     group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
                                                              '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
-    group.add_argument("--job_stage2_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
+    group.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
                                                              '<cl_stop>', '<id>'), help="stage 2 ZL job")
     group.add_argument("--merge_windows", nargs=1, metavar=('<det1>'), help="stage 2 job")
 
@@ -89,9 +89,9 @@ if args.dag_stage2:
 
     dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
 
-if args.dag_stage2_zerolag:
+if args.dag_zerolag:
 
-    dag.dag_stage2_zerolag(args.dag_stage2_zerolag[0], args.dag_stage2_zerolag[1])
+    dag.dag_zerolag(args.dag_zerolag[0], args.dag_zerolag[1])
 
 if args.dag_inj:
 
@@ -121,13 +121,13 @@ if args.job_stage2:
     jobId = int(args.job_stage2[6])
     jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
 
-if args.job_stage2_zerolag:
+if args.job_zerolag:
 
-    wstart1 = int(args.job_stage2_zerolag[2])
-    wstop1 = int(args.job_stage2_zerolag[3])
-    jobId = int(args.job_stage2_zerolag[4])
+    wstart1 = int(args.job_zerolag[2])
+    wstop1 = int(args.job_zerolag[3])
+    jobId = int(args.job_zerolag[4])
     print(wstart1, wstop1, jobId)
-    jobs.job_stage2_zerolag(args.job_stage2_zerolag[0], args.job_stage2_zerolag[1], wstart1, wstop1, jobId)
+    jobs.job_zerolag(args.job_zerolag[0], args.job_zerolag[1], wstart1, wstop1, jobId)
 
 if args.job_stage1:
 

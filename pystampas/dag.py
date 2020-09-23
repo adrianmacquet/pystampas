@@ -373,7 +373,6 @@ def dag_stage2(ifo1, ifo2):
 
             while lag_stop < p['N_LAG'] -1:
                 lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
-                print(lag_stop, cl_stop)
                 f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
@@ -456,14 +455,14 @@ def dag_zerolag(ifo1, ifo2):
     # Create and write the dag file : 1 job = N1 clusters to process
     print('Write dag file...')
     jobId = 1
-    dag_file = 'dag/ZL/pystampas_zerolag' + ifo1 + ifo2 + '.dag'
+    dag_file = 'dag/ZL/pystampas_zerolag_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
         while cl_stop < N_win_cl1 -1:
             cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl1 -1)
 
-            f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2_zerolag.sub \n')
+            f.write('JOB '+ str(jobId) + ' dag/pystampas_zerolag.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
             f.write('CMD=\"--job_zerolag\" ')

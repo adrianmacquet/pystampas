@@ -1,0 +1,11 @@
+executable = $ENV(STAMPASDIR)/bin/stampas
+output = $(scratchPath)/logs/zerolag/out.$(JOB_ID)
+error = $(scratchPath)/logs/zerolag/err.$(JOB_ID)
+arguments = $(CMD) $(ifo1) $(ifo2) $(CL_START) $(CL_STOP) $(JOB_ID) 
+requirements = OpSys == "LINUX"
+request_memory = 10000
+accounting_group = ligo.dev.o3.burst.allsky.stamp
+notification = never
+getenv = true
++MaxHours = 24
+queue 1

@@ -33,7 +33,8 @@ def run_zerolag_postprocessing(ifos, html_dir):
         directory of html pages
     """
     print('Post-processing for zero-lag...\n')
-
+    ifo1 = ifos[:2]
+    ifo2 = ifos[2:]
     # Select results directory
     zerolag_dir = input('Select zero-lag directory (default : zerolag/) :')
     if zerolag_dir == '':
@@ -49,7 +50,7 @@ def run_zerolag_postprocessing(ifos, html_dir):
     skip = input('Skip extract triggers (y/n) ? ')  # Skip extract triggers if already done to save time
     if not(skip == 'y' or skip == 'yes' or skip == True):
 
-        extract_zerolag_triggers(zerolag_dir)
+        extract_zerolag_triggers(zerolag_dir, ifo1, ifo2)
 
     # Apply vetos
     for cut in vetos.keys():
@@ -111,10 +112,10 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
     plots.
     '''
 
-    print('Analyze zero-lag triggers from ' + results_dir + '...\n')
+    print('\nAnalyze zero-lag triggers from ' + results_dir + '...\n')
 
     # Copy parameter files into the report directory
-    os.popen('cp -r params/'  + report_dir)
+    os.popen('cp -r params/ '  + report_dir)
     os.popen('cp postprocessing/vetos.yml '  + report_dir + '/params')
     os.popen('cp analysis.yml '  + report_dir + '/params')
     os.popen('cp meta.yml '  + report_dir + '/params')
@@ -136,13 +137,13 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
         print('Error when reading file ' + far_file + ' :')
         print(e)
         print('False-alarm probabilities will not be computed.')
-        far = 0
+        far = 0.0
 
     results_dict = {'Analysis duration': physical_time}
 
     # Read triggers file for every cut:
     for veto in vetos.keys():
-        continue
+        
         print('Veto : ' + veto)
 
         triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_' + veto + '.npy')
@@ -163,8 +164,9 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
     generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
 
     # Compute far and fap for loudest triggers
-    if far !=0:
-
+    if far is float:
+        print('No FAR available. Triggers false-alarm probability will not be computed.')
+    else:
         far_of_plambda = interp1d(far[:,0], far[:,1], fill_value=0, bounds_error=False)
 
         loudest_triggers = get_loudest_triggers(triggers, 100)
@@ -254,6 +256,7 @@ def plot_far_with_zl_triggers(triggers, far_of_plambda, fig_name):
     plt.scatter(triggers['p_lambda'], far_of_plambda(triggers['p_lambda']), marker = 'x', \
                 color='r', label='loudest ZL triggers')
     plt.xlabel(r'$p_{\Lambda}$')
+    plt.yscale('log')
     plt.ylabel('FAR [s-1]')
     plt.legend()
     plt.savefig(fig_name)

@@ -26,7 +26,8 @@ def run_background_postprocessing(ifos, html_dir):
     '''Performs post-processing for a background dag (STAGE 2).'''
 
     print('Post-processing for stage 2...\n')
-
+    html_dir = html_dir + '/BKG'
+    os.makedirs(html_dir, exist_ok=True)
     # Select results directory
     stage2_dir = input('Select background stage 2 directory (default : stage2/) :')
     if stage2_dir == '':

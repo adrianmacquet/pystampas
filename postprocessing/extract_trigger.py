@@ -18,7 +18,7 @@ def merge_triggers(triggers_dir):
 
     all_triggers = np.empty(0, dtype=trigger_type)
 
-    trigger_files = glob.glob(triggers_dir + '/triggers*')
+    trigger_files = glob.glob(triggers_dir + '/trigger*')
 
     for f in trigger_files:
         try:

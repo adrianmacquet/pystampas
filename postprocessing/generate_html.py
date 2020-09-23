@@ -160,19 +160,19 @@ def make_zerolag_html(html_dir, dets):
 
     far_plots = glob.glob('report/zerolag/FARs/*')
     diagnostic_plots = glob.glob('report/zerolag/diagnostic/*.png')
-    loudest_triggers = np.load('report/zerolag/loudest/loudest.npy')
+    loudest_triggers = np.load('report/zerolag/loudest/triggers.npy')
 
     falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
-
+    
     if os.path.exists('report/zerolag/loudest'):
         loudest_plots = glob.glob('report/stage2/loudest/loudest*.png')
     else:
         loudest_plots = None
     # Generate a html page from a template
     with app.app_context():
-        rendered = render_template('bkg.html', \
+        rendered = render_template('zerolag.html', \
             det1 = det1,
             det2 = det2,
             dag_infos = dag_infos, \
@@ -191,7 +191,7 @@ def make_zerolag_html(html_dir, dets):
             far = far,
             fap = fap)
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/bkg.html', 'w') as f:
+        with open(html_dir + '/zerolag.html', 'w') as f:
             f.write(rendered)
 
     print('html pages generated.')
@@ -381,7 +381,7 @@ def make_bkg_cut_html(html_dir, cut):
     app = flask.Flask('my app')
 
     diagnostic_plots = glob.glob('report/stage2/diagnostic/' + cut + '/*')
-    far_plot = 'report/stage2/FARs/far_H2L1_' + cut + '.png'
+    far_plot = 'report/stage2/FARs/far_H1L1_' + cut + '.png'
 
     with app.app_context():
 
