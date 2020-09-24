@@ -23,8 +23,15 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('snr_frac', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
 
 def run_stage1_postprocessing(dets, html_dir):
-    '''Performs post-processing for STAGE 1.'''
+    """Run postprocessing for stage 1.
 
+    Parameters
+    ----------
+    dets : str
+        detector pair (H1L1 / V1H1...)
+    html_dir : str
+        directory of html pages
+    """
     print('Post-processing for stage 1...\n')
 
     # Select stage1 directory

@@ -60,9 +60,6 @@ def apply_max_residual_energy(triggers, thr):
 
 def apply_single_cut(triggers, vetos, cut):
 
-    print('Applying ' + cut + ' over ' + str(len(triggers)) + ' triggers...')
-    n_triggers = len(triggers)
-
     if cut == 'noCut':
         return triggers
 
@@ -80,9 +77,6 @@ def apply_single_cut(triggers, vetos, cut):
 
     if cut == 'MaxResidualEnergy':
         triggers = apply_max_residual_energy(triggers, vetos['MaxResidualEnergy']['THR'])
-
-    n_cut = n_triggers - len(triggers)
-    print(str(n_cut) + ' triggers have been vetoed by ' + cut + '.')
 
     return triggers
 
