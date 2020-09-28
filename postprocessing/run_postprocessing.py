@@ -26,7 +26,10 @@ if analysis_type not in ['STAGE1', 'BKG', 'INJ', 'ZL']:
     sys.exit(1)
 
 ifos = input('Select ifo pair (H1L1 / V1H1 / L1V1) : ')
-if ifos not in ['H1L1', 'L1H1', 'H1V1', 'V1H1', 'V1L1', 'L1V1', 'H2L1', 'L1H2']:
+ifo1 = ifos[:2]
+ifo2 = ifos[2:]
+ifo_list = ['H1', 'H2', 'L1', 'V1', 'K1', 'G1']
+if (ifo1 not in ifo_list) or (ifo2 not in ifo_list) :
     print('Unknown detector pair.')
     sys.exit(1)
 

@@ -40,24 +40,20 @@ def dag_preproc(ifo):
     segments_file = 'segments/segments-' + ifo + '.txt'
     try:
         segments = np.loadtxt(segments_file, usecols=(0,1))
-        analysis_time = np.sum(segments[:,1] - segments[:,0])
     except OSError:
         # If there is no segments file, assume data is continuous (eg for MC data)
         print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
               considered to be continuous.')
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
-
+    
+    
     wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
     total_time = N_win * p['MAP_DUR']
-    lost_time = analysis_time - total_time
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
-    print(format(lost_time / 86400, '.2f') + ' day(s) (' \
-          + format(lost_time*100/analysis_time, '.1f') + ' %) of available data have been \
-          lost due to buffers.\n')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
     print('Write dag file...')
