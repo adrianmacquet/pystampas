@@ -110,6 +110,20 @@ def build_coherent_ftmap(t_start, t_end, ifo1, ifo2, ra, dec, preproc_params, bk
 
     return coherent_ftmap
 
+import glob
+from pystampas.loader import load_spectrogram
+from gwpy.spectrogram import Spectrogram
+def load_preproc2(preproc_dir):
+
+    resolutions = os.listdir(preproc_dir)
+    n = len(resolutions)
+    ftmaps = np.zeros(n, dtype=Spectrogram)
+    for i, res in enumerate(resolutions):
+        ftmaps_files = glob.glob(preproc_dir + '/' + res + '/*.npz')
+        ftmaps[i] = load_spectrogram(ftmaps_files[0])
+
+    ftmap_final = build_supermap(ftmaps)
+    return ftmap_final
 from pystampas.params import read_inj_params
 import numpy as np
 def compute_hrss(waveform):
@@ -138,15 +152,13 @@ def compute_energy(waveform, distance, f0):
     hp = h[:,0]
     hx = h[:,1]
 
-    t = np.linspace(0, params['DURATION'], len(hp))
+    dhp = np.diff(hp)*4096
+    dhx = np.diff(hx)*4096
 
-    dhp = np.gradient(hp, t)
-    dhx = np.gradient(hx, t)
 
 
     h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/4096)
     #return hp, dhp
-    h_dot2 = np.sum((9/16)*dhp**2 + (1/2)*dhx**2) / 4096
 
     c = 299792458
     G = 6.67e-11
@@ -162,6 +174,17 @@ def compute_energy(waveform, distance, f0):
     return energy / (M_sun * c**2), energy2 / (M_sun * c**2)
 
 
+def compute_hrss2(waveform):
+
+    filename = os.environ['STAMPASDIR'] + '/waveforms/data/'  + waveform + '.txt'
+    h = np.loadtxt(filename)
+    hp = h[:,0]
+    hx = h[:,1]
+
+    hrss = np.sqrt(np.sum(hp**2 + hx**2)) * 1/4096
+    hh = (hp**2 + hx**2)
+    hrss2 = np.sqrt(np.trapz(hh, dx=1/4096))
+    return hrss2
 
 
 

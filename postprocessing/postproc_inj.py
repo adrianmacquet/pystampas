@@ -175,7 +175,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
     os.popen('cp meta.yml '  + report_dir)
     os.popen('cp postprocessing/vetos.yml '  + report_dir)
 
-    waveforms = os.listdir('inj/H2L1')
+    waveforms = os.listdir('inj/' + ifos)
 
     # Compute efficiency separately for each veto
     cuts = list(vetos.keys())
@@ -186,9 +186,10 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
         hrss_50 = []
         dist_50 = []
+        energy_50 = []
         hrss0 = []
         dist0 = []
-
+        energy0 = []
         for i, wvf in enumerate(waveforms):
             print('Waveform : ' + wvf)
 
@@ -206,18 +207,24 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
             distance = inj_params['DISTANCE'] / np.sqrt(alphas)
+            energy = inj_params['ENERGY'] / alphas
 
             hrss50 = compute_hrss50(hrss, efficiency, errors)
             temp = (hrss50 / inj_params['HRSS'])
             dist50  = inj_params['DISTANCE'] / temp
+            energy50 = inj_params['ENERGY'] * temp**2
 
             hrss_50.append(format(hrss50, '.2e'))
             dist_50.append(format(dist50, '.2f'))
+            energy_50.append(format(energy50, '.2f'))
+
             hrss0.append(format(inj_params['HRSS'], '.2e'))
             dist0.append(format(inj_params['DISTANCE'], '.2f'))
+            energy0.append(format(inj_params['ENERGY'], '.2f'))
 
             print('hrss @50% : ' + format(hrss50, '.3e'))
             print('distance @50% : ' + format(dist50, '.3f'))
+            print('energy @50% : ' + format(energy50, '.3f'))
 
             os.makedirs(report_dir + '/' + wvf + '/efficiencies/' + cut, exist_ok=True)
 
@@ -225,6 +232,8 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
                             '/efficiencies/' + cut + '/efficiency_hrss_' + str(thr) + '_' + cut + '.png')
             plot_efficiency(distance, efficiency, errors, 'distance', dist50, report_dir + '/' + wvf + \
                             '/efficiencies/' + cut + '/efficiency_dist_' + str(thr) + '_' + cut + '.png')
+            plot_efficiency(energy, efficiency, errors, 'energy', energy50, report_dir + '/' + wvf + \
+                            '/efficiencies/' + cut + '/efficiency_energy_' + str(thr) + '_' + cut + '.png')
 
             data = np.vstack((alphas, efficiency, errors))
             np.savetxt(report_dir + '/' + wvf + '/eff_' + str(thr) + '_' + cut + '.txt', data)
@@ -235,7 +244,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
             generate_diagnostic_plots_inj(triggers, injs, folder, inj_params)
 
         # Save basic results for each waveform (50% efficiency)
-        results = np.array([waveforms, hrss0, dist0, hrss_50, dist_50])
+        results = np.array([waveforms, hrss0, dist0, energy0, hrss_50, dist_50, energy_50])
         np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), fmt="%s")
 
 

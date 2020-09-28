@@ -165,7 +165,7 @@ def make_zerolag_html(html_dir, dets):
     falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
-    
+
     if os.path.exists('report/zerolag/loudest'):
         loudest_plots = glob.glob('report/stage2/loudest/loudest*.png')
     else:
@@ -278,8 +278,10 @@ def make_inj_html(html_dir, dets):
 
     hrss0 = []
     dist0 = []
+    energy0 = []
     hrss50 = []
     dist50 = []
+    energy50 = []
     waveform_dir = []
     # Open info files
     with open('report/dag_infos.yml', 'r') as f:
@@ -302,9 +304,10 @@ def make_inj_html(html_dir, dets):
         waveforms = results[:,0]
         hrss0.append(results[:,1])
         dist0.append(results[:,2])
-        hrss50.append(results[:,3])
-        dist50.append(results[:,4])
-
+        energy0.append(results[:,3])
+        hrss50.append(results[:,4])
+        dist50.append(results[:,5])
+        energy50.append(results[:,6])
         waveform_dir.append(np.zeros(len(waveforms), dtype='U50'))
 
         # Generate specific html page for each waveform
@@ -325,8 +328,10 @@ def make_inj_html(html_dir, dets):
             waveforms = waveforms,
             hrss0 = hrss0,
             dist0 = dist0,
+            energy0 = energy0,
             hrss50 = hrss50,
-            dist50=dist50,
+            dist50 = dist50,
+            energy50 = energy50,
             waveform_dir = waveform_dir)
         os.makedirs(html_dir, exist_ok=True)
 

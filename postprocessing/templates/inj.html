@@ -35,9 +35,9 @@
             {% for j in range(n_cuts) %}
                 <h3>{{cuts[j]}}</h3>
                 <table class=tablestage1>
-                    <tr><th>Waveform</th><th>Nominal hrss</th><th>Nominal distance</th><th>hrss@50%</th><th>Distance@50%</th></tr>
+                    <tr><th>Waveform</th><th>Nominal hrss</th><th>Nominal distance</th><th>Nominal energy</th><th>hrss@50%</th><th>Distance@50%</th><th>Energy@50%</th></tr>
                 {% for i in range(0, n_waveforms) %}
-                    <tr><td><a href="{{waveform_dir[j][i]}}">{{waveforms[i]}}</a> </td><td>{{hrss0[j][i]}}</td><td>{{dist0[j][i]}}</td><td>{{hrss50[j][i]}}</td><td>{{dist50[j][i]}}</td></tr>
+                    <tr><td><a href="{{waveform_dir[j][i]}}">{{waveforms[i]}}</a> </td><td>{{hrss0[j][i]}}</td><td>{{dist0[j][i]}}</td><td>{{energy0[j][i]}}</td><td>{{hrss50[j][i]}}</td><td>{{dist50[j][i]}}</td><td>{{energy50[j][i]}}</td></tr>
                 {% endfor %}
                 </table>
             {% endfor %}
