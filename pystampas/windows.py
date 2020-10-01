@@ -1,78 +1,67 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Windows and segments arithmetic.
+Functions that manage windows and segments algebra.
 """
 
 import numpy as np
 
+def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf, overlap=0.0, buffer=0.0):
+    '''Generate a list of windows from a list of segments.
 
-def windows_from_segments2(seg_file, win_file, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
+    Windows have duration 'win_dur' and may overlap. A buffer can be set at the beginning and at
+    the end of each segment.
 
-    dt_max = np.max(p['DELTA_T'])
-    buffer = dt_max * p['TIME_BUFFER']
+    Parameters
+    ----------
+    segments : [float]
+        2d array containing segment GPS times.
+    win_dur : float
+        Windows duration [s].
+    start : float, optional
+        Start GPS time of the analysis.
+    stop: float, optional
+        End GPS time of the analysis.
+    overlap : float, optional
+        Overlap between two consecutive windows [s].
+    buffer : float, optional
+        Time to discard at the beginning and at the end of each segment [s]
 
-    # Read segments file
-    try:
-        segments = np.loadtxt(seg_file)
-    except OSError:
-        print('Warning : no segments file found. Will assume continuous data.')
-        segments = np.array([[start - buffer, stop + buffer]])
+    Returns
+    -------
+    windows : [float]
+        2d array containing windows GPS times.
+    '''
 
-    # Divide segments into windows
+
+    # Divide each segment into windows of duration 'win_dur'
     win_starts = []
     win_stops = []
     for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
-        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], buffer=buffer, dt_max=dt_max, overlap=overlap)
+        starts, stops = divide_segment(seg_start, seg_stop, win_dur, buffer=buffer, overlap=overlap)
         win_starts = np.append(win_starts, starts)
         win_stops = np.append(win_stops, stops)
 
     windows = np.column_stack((win_starts, win_stops))
 
-    # Select windows that overlap [start stop]
-    mask = np.where((win_starts >= start) & (win_stops <= stop))
-    windows = windows[mask]
-    np.savetxt(win_file, windows, fmt = "%10.0f")
+    # Select windows that overlap the analysis
+    overlap = np.where((win_starts >= start) & (win_stops <= stop))
+    windows = windows[overlap]
 
     return windows
 
-def windows_from_segments(segments, p, start = np.NINF, stop = np.inf, overlap=0.0, buffer=0.0):
-    """Generates a list of windows based on a list of segments."""
 
-    #Output format : array([[start1, stop1], [start2, stop2], ...])
+def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, overlap=0.0):
+    '''Divide a segment of time into windows.'''
 
-    dt_max = np.max(p['DELTA_T'])
-    buffer = dt_max * p['TIME_BUFFER']
-
-    # Divide segments into windows
-    win_starts = []
-    win_stops = []
-    for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
-        starts, stops = divide_segment(seg_start, seg_stop, p["MAP_DUR"], buffer=buffer, dt_max=dt_max, overlap=overlap)
-        win_starts = np.append(win_starts, starts)
-        win_stops = np.append(win_stops, stops)
-
-    windows = np.column_stack((win_starts, win_stops))
-
-    # Select windows that overlap [start stop]
-    mask = np.where((win_starts >= start) & (win_stops <= stop))
-    windows = windows[mask]
-
-    return windows
-
-def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, overlap=0.0):
-    """Divides a segment [seg_start seg_stop] into windows of duration map_duration"""
-
-    start = np.ceil(seg_start / dt_max) * dt_max
-    start = start + buffer
+    start = seg_start + buffer
     win_start = start
-    win_stop = min(start + map_duration, seg_stop)
+    win_stop = min(start + map_duration, seg_stop - buffer)
     starts = []
     stops = []
-    if win_stop == seg_stop:
-        return starts, stops
 
-    while win_stop  <= seg_stop - map_duration:
+
+    while win_stop <= seg_stop:
         starts = np.append(starts,win_start)
         stops = np.append(stops,win_stop)
 
@@ -82,33 +71,30 @@ def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, dt_max = 1.0, 
     return starts, stops
 
 
-def select_windows(wins, start, stop):
-    "Returns indexes off all windows that overlap [start, stop]."""
-    i_good_wins = np.where((wins[:,0] <= stop) & (wins[:,1] >= start))
+def select_windows(windows, start, stop):
+    '''Get indices of windows that overlap a given time segment.
+
+    Parameters
+    ----------
+    windows : [float]
+        2d array containing windows GPS times.
+    start : float
+        GPS time start of the segment.
+    stop : float
+        GPS time end of the segment.
+
+    Returns
+    -------
+    i_good_wins : [int]
+        1d array containing indices of overlapping windows.
+    '''
+    i_good_wins = np.where((windows[:,0] <= stop) & (windows[:,1] >= start))
 
     return i_good_wins
 
 
-def segments_from_windows(windows):
-    """Generate a segment list back from a windows list."""
-    seg_starts = []
-    seg_stops = []
-
-    seg_starts = np.append(seg_starts, windows[0,0])
-
-    for i in range(len(windows) - 1):
-        if windows[i,1] != windows[i+1, 0]:
-
-            seg_stops = np.append(seg_stops, windows[i,1])
-            seg_starts = np.append(seg_starts, windows[i + 1, 0])
-
-    seg_stops = np.append(seg_stops, windows[-1,1])
-
-    segments = np.column_stack((seg_starts, seg_stops))
-
-    return segments
-
 def intersect_segments(seg1, seg2):
+    '''Compute the intersection of two segment lists.'''
 
     seg_starts = []
     seg_stops = []
@@ -138,10 +124,22 @@ def intersect_segments(seg1, seg2):
 
     return segments
 
+def compute_total_time(windows):
+    '''Compute total time of analysis given overlap.'''
 
+    total_time = 0
+    t_start = windows[0,0]
+    for i in range(len(windows) - 1):
 
+        if windows[i+1, 0] > windows[i, 1]:
+            t_stop = windows[i, 1]
+            total_time = total_time + t_stop - t_start
+            t_start = windows[i+1, 0]
+        if i == len(windows) -2:
+            t_stop = windows[i+1, 1]
+            total_time = total_time + t_stop - t_start
 
-
+    return total_time
 
 
 

@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 from pystampas.params import read_params, read_yaml
-from pystampas.windows import windows_from_segments, segments_from_windows, intersect_segments
+from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments
 from pystampas import injections as inj
 
 # Comment ok
@@ -22,7 +22,7 @@ def dag_preproc(ifo):
     Parameters
     ----------
     ifo : str
-        name of the detector [H1 / L1 / V1].
+        name of the detector [H1 / H2 / L1 / V1 / K1 / G1].
     """
 
     print('Set-up preproc dag... \n')
@@ -34,7 +34,7 @@ def dag_preproc(ifo):
     os.makedirs(p['PREPROC_DIR'], exist_ok=True)
     os.makedirs(p['PREPROC_DIR'] + '/' + ifo, exist_ok=True)
 
-    # Split analysis segments into windows
+    # Split analysis into windows
     print('Generate windows from segments...')
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
     segments_file = 'segments/segments-' + ifo + '.txt'
@@ -45,9 +45,10 @@ def dag_preproc(ifo):
         print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
               considered to be continuous.')
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
-    
-    
-    wins = windows_from_segments(segments, p, start = p['START'], stop = p['STOP'])
+
+
+    wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
@@ -80,17 +81,12 @@ def dag_preproc(ifo):
             jobId = jobId + 1
             wstart = wstop + 1
 
-    # Compute and save new segments
-    # (because of buffers and window slicing we lose a bit of data)
-    new_segments = segments_from_windows(wins)
-    np.savetxt(p['PREPROC_DIR'] + '/segments-' + ifo + '.txt', new_segments, fmt='%.0f')
-
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
 def dag_inj(ifo1, ifo2):
-    """Set up injections HTCondor dag for a given detector.
+    """Set up injections HTCondor dag for a given detector pair.
 
     Injections dag consists in injecting waveforms into the strain time-series at several
     amplitudes and try to recover the signal to estimate the pipeline sensitivity.
@@ -98,9 +94,13 @@ def dag_inj(ifo1, ifo2):
     Parameters
     ----------
     ifo1 : str
-        name of the detector 1 [H1 / L1 / V1].
+        name of detector 1 [H1 / H2 / L1 / V1 / K1 / G1].
     ifo2 : str
-        name of the detector 2 [H1 / L1 / V1].
+        name of detector 2 [H1 / H2 / L1 / V1 / K1 / G1].
+
+    Notes
+    -----
+    Order of detector does not matter.
     """
 
     print('Set-up injections dag...')
@@ -130,18 +130,14 @@ def dag_inj(ifo1, ifo2):
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
         print('No segment file found. Will assume continuous data segment.')
 
-    wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'], overlap=p['OVERLAP'])
+    wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
     np.savetxt(win_file, wins, fmt='%.0f')
 
-    N_win = len(wins)
-    total_time = N_win * p['MAP_DUR']
-    if p['OVERLAP'] > 0:
-        total_time = total_time / 2
+    total_time = compute_total_time(wins)
 
-    lost_time = p['STOP'] - p['START'] - total_time
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
-    print(format(lost_time / 86400, '.2f') + ' day(s) of analysis have been lost due to buffers.\n')
 
     # Generate or load injection times
     if p['INJ']['TIMES'] == 'random':
@@ -199,7 +195,7 @@ def dag_stage1(ifo1, ifo2):
         name of the detector 2 [H1 / L1 / V1].
     """
 
-    print('Creating stage 1 dag...\n')
+    print('Set-up stage 1 dag...\n')
 
     # Read parameters
     p = read_params('bkg')
@@ -229,21 +225,17 @@ def dag_stage1(ifo1, ifo2):
 
     segments = intersect_segments(segs1, segs2)
 
-    wins = windows_from_segments(segments, p, start=p['START'], stop=p['STOP'], overlap=p['OVERLAP'])
+    wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
     np.savetxt(win_file, wins)
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + ifo1 + '.txt')
 
     N_win = len(wins)
-    total_time = N_win * p['MAP_DUR']
-    if p['OVERLAP'] > 0:
-        total_time = total_time / 2
-    lost_time = p['STOP'] - p['START'] - total_time
+    total_time = compute_total_time(wins)
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
-    print(format(lost_time / 86400, '.2f') + ' day(s) of analysis have been lost due to buffers.\n')
-
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     print('Writing dag file...')
@@ -280,12 +272,12 @@ def dag_stage2(ifo1, ifo2):
     Parameters
     ----------
     ifo1 : str
-        name of the detector 1 [H1 / L1 / V1].
+        name of detector 1 [H1 / H2 / L1 / V1 / K1 / G1].
     ifo2 : str
-        name of the detector 2 [H1 / L1 / V1].
+        name of detector 2 [H1 / H2 / L1 / V1 / K1 / G1].
     """
 
-    print('Generating stage2 dag...\n')
+    print('Set-up stage2 dag...\n')
     # Read parameters
     p = read_params('bkg')
 
@@ -389,9 +381,7 @@ def dag_stage2(ifo1, ifo2):
             cl_start = cl_stop + 1
 
     # Compute lifetime
-    real_lifetime = p['MAP_DUR'] * N_win_tot
-    if p['OVERLAP'] > 0:
-        real_lifetime /= 2
+    real_lifetime = compute_total_time(wins)
     n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
     bkg_lifetime = real_lifetime * n_minilag * p['N_LAG']
 
@@ -400,6 +390,8 @@ def dag_stage2(ifo1, ifo2):
         f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+    print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
+    print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
