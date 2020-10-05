@@ -207,7 +207,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     np.save(report_dir + '/far_allCut', far)
     fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='allCut')
-    extract_loudest_triggers(triggers_allCut, report_dir)
+    loudest_triggers = get_loudest_triggers(triggers_allCut, 100)
+    plot_loudest_triggers(loudest_triggers, report_dir)
     generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
 
     # Save results summary
@@ -252,19 +253,25 @@ def plot_far(bins, N, fname, label=''):
     plt.savefig(fname)
     plt.close()
 
+def get_loudest_triggers(triggers, n):
+    """Return the n loudest triggers from a list of triggers.
 
-def extract_loudest_triggers(triggers, report_dir):
-    '''Extracts and plots ft-maps of loudest triggers.
-    Warning : It plots the single-detector ft-map from det1, not the coherent one.
-    '''
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    n : int
+        Number of loudest triggers to return
 
-    print('Generating ft-maps for loudest triggers...')
-
-    os.makedirs(report_dir + '/loudest', exist_ok=True)
+    Returns
+    -------
+    loudest_triggers : numpy structured arrray
+        Array containing the 'n' loudest triggers
+    """
 
     # Select loudest triggers and sort them in decreasing order
-    if len(triggers) > 100:
-        idx = (-triggers['p_lambda']).argsort()[:100]
+    if len(triggers) > n:
+        idx = (-triggers['p_lambda']).argsort()[:n]
         loudest_triggers = triggers[idx]
     else:
         idx = (-triggers['p_lambda']).argsort()
@@ -273,17 +280,21 @@ def extract_loudest_triggers(triggers, report_dir):
     idx2 = np.argsort(-loudest_triggers['p_lambda'])
     loudest_triggers = loudest_triggers[idx2]
 
-    # Get cluster files associated with loudest triggers
-    cluster_files = triggers['cluster']
-    loudest_clusters_files = cluster_files[idx][idx2]
+    return loudest_triggers
 
-    for i, f in enumerate(loudest_clusters_files):
-        ftmap = load_spectrogram(f)
+
+def plot_loudest_triggers(triggers, report_dir):
+
+    for i, trigger in enumerate(triggers):
+
+        filename = 'trigger_' + trigger['ifo1'] + '_' + str(trigger['start']) + '_' + trigger['ifo2'] + \
+        '_' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5'
+
+        try:
+            ftmap = load_spectrogram(filename)
+        except Exception:
+            continue
         vmax = np.max(ftmap.abs().value)
         fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
-        fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        fig.save(report_dir + '/loudest/trigger_' + str(i) + '.png')
         plt.close()
-
-    np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers[idx2])
-    np.savetxt(report_dir + '/loudest/loudest_trigger_files.txt', loudest_clusters_files, fmt='%s')
-

@@ -26,7 +26,7 @@ from plots import generate_diagnostic_plots_inj, plot_efficiency
 
 inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
                      ('dec', np.float64), ('iota', np.float64),  ('psi', np.float64), \
-                     ('start', np.float64), ('realstart', np.float64)])
+                     ('start', np.float64), ('realstart', np.float64), ('hrss', np.float64)])
 
 def run_injections_postprocessing(dets, html_dir):
 
