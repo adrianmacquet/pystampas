@@ -357,14 +357,18 @@ def make_waveform_html(html_dir, waveform, cut):
     waveforms = results[:,0]
     hrss0 = results[:,1]
     dist0 = results[:,2]
-    hrss50 = results[:,3]
-    dist50 = results[:,4]
+    energy0 = results[:,3]
+    hrss50 = results[:,4]
+    dist50 = results[:,5]
+    energy50 = results[:,6]
     i = np.where(waveforms==waveform)[0][0]
 
     efficiency = {'Nominal hrss' : hrss0[i],
                   'Nominal Distance (Mpc)' : dist0[i],
+                  'Nominal energy (Msun)' : energy0[i],
                   'hrss @50%' : hrss50[i],
-                  'Distance @50% (Mpc)' : dist50[i]}
+                  'Distance @50% (Mpc)' : dist50[i],
+                  'Energy @50%' : energy50[i]}
     diagnostic_plots = glob.glob('report/inj/' + waveform + '/diagnostic/' + cut + '/*')
     efficiency_plots = glob.glob('report/inj/' + waveform + '/efficiencies/' + cut + '/*')
     with app.app_context():

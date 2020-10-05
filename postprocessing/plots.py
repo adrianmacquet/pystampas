@@ -27,6 +27,8 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
         xtitle = r'hrss [$1 / \sqrt{Hz}$]'
     elif xlabel == 'distance':
         xtitle = r'Distance [Mpc]'
+    elif xlabel == 'energy':
+        xtitle = r'Energy (Msun)'
 
     plt.figure()
 
@@ -96,6 +98,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     #plt.yscale('log')
     plt.xlabel('GPS time [s]')
     plt.ylabel('Injected hrss')
+    plt.yscale('log')
+    plt.ylim((np.min(injs['hrss']), np.max(injs['hrss'])))
     plt.grid()
     plt.savefig(name)
     plt.close()

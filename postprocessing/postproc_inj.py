@@ -207,7 +207,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
             distance = inj_params['DISTANCE'] / np.sqrt(alphas)
-            energy = inj_params['ENERGY'] / alphas
+            energy = inj_params['ENERGY'] * alphas
 
             hrss50 = compute_hrss50(hrss, efficiency, errors)
             temp = (hrss50 / inj_params['HRSS'])
@@ -216,11 +216,11 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             hrss_50.append(format(hrss50, '.2e'))
             dist_50.append(format(dist50, '.2f'))
-            energy_50.append(format(energy50, '.2f'))
+            energy_50.append(format(energy50, '.2e'))
 
             hrss0.append(format(inj_params['HRSS'], '.2e'))
             dist0.append(format(inj_params['DISTANCE'], '.2f'))
-            energy0.append(format(inj_params['ENERGY'], '.2f'))
+            energy0.append(format(inj_params['ENERGY'], '.2e'))
 
             print('hrss @50% : ' + format(hrss50, '.3e'))
             print('distance @50% : ' + format(dist50, '.3f'))
