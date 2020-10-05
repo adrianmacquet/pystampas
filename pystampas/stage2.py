@@ -11,7 +11,7 @@ import numpy as np
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.detectors import Detector
-
+from pystampas.preproc import save_spectrogram
 # Comment ok
 
 null_trigger = {'p_lambda': 0,
@@ -132,7 +132,7 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
 
     return trigger
 
-def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
+def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
     """Computes the coherent SNR and p_lambda statistic for a given cluster.
 
     Parameters
@@ -153,10 +153,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
         Dictionnary containing coherent trigger informations
     """
 
-    if shift != None:
-        ftmap2 = np.roll(ft_map2, shift, axis=0)
-    else:
-        ftmap2 = ft_map2
+    ftmap2 = np.roll(ft_map2, shift, axis=0)
     ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
 
 
@@ -229,11 +226,21 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=None):
                'npix':npix,
                'e1_null':e1_0,
                'e2_null':e2_0,
-               'snrfrac1' : snrfrac1
+               'snrfrac1' : snrfrac1,
+               'start_lag' : ftmap2.xspan[0],
+               'minilag' : shift
                }
 
     if snr_max == np.NINF:
         trigger['p_lambda'] = np.NINF
+
+    # Plot coherent ftmap if requested
+    if p.get('SAVE_COHERENT_FTMAPS', False) == True and trigger['p_lambda'] > p.get('SAVE_THR', 2.9):
+        coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
+        filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
+        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5'
+        savepath = p['TRIGGERS_DIR'] + '/' + det1.name + det2.name + '/ftmaps/' + filename
+        save_spectrogram(coherent_ftmap, savepath)
 
     return trigger
 
@@ -285,8 +292,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False
         Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(t0, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t0, ra, dec)
-        print(t0, ra, dec)
-        print(Tau, np.sqrt(F1_p**2 + F1_x**2))
+
     else:
         Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)

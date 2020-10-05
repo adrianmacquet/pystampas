@@ -26,7 +26,8 @@ trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1',
                          ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
                          ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
-                         ('snrfrac1', np.float64), ('cluster', 'U50')])
+                         ('snrfrac1', np.float64), ('start_lag', np.float64), \
+                         ('minilag', np.int32), ('cluster', 'U50')])
 
 
 def job_preproc(ifo, wstart, wstop):
@@ -285,7 +286,6 @@ def job_stage1(ifo, start_win, stop_win, jobId):
     t1 = time.time()
     print('Job done in ' + str((t1 - t0) / 60) +' min.')
 
-#@profile
 def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     """Function called by STAGE2 HTCondor jobs.
 
@@ -372,7 +372,6 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 saved_triggers.append(t)
 
             data = np.array(saved_triggers, dtype=trigger_type)
-            print('data type : ' + str(type(data)))
             np.save(fname, data, allow_pickle=False)
 
 

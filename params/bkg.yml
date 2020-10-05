@@ -55,8 +55,8 @@ N_LAG_JOB     : 2       # Number of det2 windows per job
 
 CLUSTER_DIR : stage1/raw  # Path to stage 1 results
 SAVE_TRIGGERS : true    
- 
-
+SAVE_COHERENT_FTMAPS : true
+SAVE_THR : 2.9
 
 
 

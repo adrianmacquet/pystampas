@@ -284,9 +284,10 @@ def dag_stage2(ifo1, ifo2):
     # Create subdirectories
     os.makedirs('stage2/' + ifo1 + ifo2, exist_ok=True)
     os.makedirs('stage2/' + ifo1 + ifo2 + '/summary', exist_ok=True)
+    os.makedirs('stage2/' + ifo1 + ifo2 + '/ftmaps', exist_ok=True)
     os.makedirs('stage2/' + ifo2 + ifo1, exist_ok=True)
     os.makedirs('stage2/' + ifo2 + ifo1 + '/summary', exist_ok=True)
-
+    os.makedirs('stage2/' + ifo2 + ifo1 + '/ftmaps', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
     os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)

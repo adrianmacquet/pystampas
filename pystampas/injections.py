@@ -131,6 +131,9 @@ class Injection:
         # Compute the strain amplitude expected in the detector
         h_strain = np.sqrt(self.alpha) * (h_p * f_p + h_x * f_x)
 
+        hrss = np.sqrt(np.sum(h_strain**2)) * 1/4096
+        self.injected_hrss = hrss
+
         return times, h_strain
 
     def to_dict(self):
@@ -142,7 +145,8 @@ class Injection:
                      'iota' : float(self.iota),
                      'psi' : float(self.psi),
                      'start' : float(self.start),
-                     'realstart' : float(self.realstart)
+                     'realstart' : float(self.realstart),
+                     'injected_hrss' : float(self.injected_hrss)
                      }
         return inj_infos
 

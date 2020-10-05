@@ -95,9 +95,8 @@ if args.dag_zerolag:
 
 if args.dag_inj:
 
-    print("Creating INJ dag... \n" )
     dag.dag_inj(args.dag_inj[0], args.dag_inj[1])
-    print('INJ dag created.')
+
 
 if args.dag_psd:
 
