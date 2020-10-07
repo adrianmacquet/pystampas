@@ -49,6 +49,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
 
     recovered = np.where(triggers['p_lambda'] > 0)
+    all_triggers = np.copy(triggers)
+    all_injs = np.copy(injs)
     triggers = triggers[recovered]
     injs = injs[recovered]
 
@@ -100,6 +102,22 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.ylabel('Injected hrss')
     plt.yscale('log')
     plt.ylim((np.min(injs['hrss']), np.max(injs['hrss'])))
+    plt.grid()
+    plt.savefig(name)
+    plt.close()
+
+    # Missedfound
+    name = fname + '/missedfound2.png'
+    found = all_injs[all_injs['found'] == True]
+    lost = all_injs[all_injs['found'] == False]
+
+    plt.scatter(lost['start'], lost['hrss'], color='red', marker='x', label='Missed')
+    plt.scatter(found['start'], found['hrss'], color='green', marker='x', label='Found')
+    plt.legend()
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('Injected hrss')
+    plt.yscale('log')
+    plt.ylim((np.min(all_injs['hrss']), np.max(all_injs['hrss'])))
     plt.grid()
     plt.savefig(name)
     plt.close()

@@ -89,7 +89,8 @@ def apply_multiple_cuts(triggers, vetos, cuts):
 
 inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
                      ('dec', np.float64), ('iota', np.float64),  ('psi', np.float64), \
-                     ('start', np.float64), ('realstart', np.float64), ('hrss', np.float64)])
+                     ('start', np.float64), ('realstart', np.float64), ('hrss', np.float64), \
+                     ('found', np.bool)])
 
 
 def extract_injections(inj_dir, det1, det2):
@@ -123,7 +124,8 @@ def extract_injections(inj_dir, det1, det2):
         fname = inj_dir + '/results/injections_' + det1 + det2 + '_' + wvf
         saved_inj = []
         for inj in injections:
-            t = (inj['waveform'], inj['alpha'], inj['ra'], inj['dec'], inj['iota'], inj['psi'], inj['start'], inj['realstart'], inj['injected_hrss'])
+            t = (inj['waveform'], inj['alpha'], inj['ra'], inj['dec'], inj['iota'], inj['psi'], \
+                 inj['start'], inj['realstart'], inj['injected_hrss'], False)
             saved_inj.append(t)
 
         data = np.array(saved_inj, dtype=inj_type)
