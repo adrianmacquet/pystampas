@@ -38,6 +38,8 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
     win_starts = []
     win_stops = []
     for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
+        if seg_stop - seg_start < win_dur + 2 * buffer:
+            continue
         starts, stops = divide_segment(seg_start, seg_stop, win_dur, buffer=buffer, overlap=overlap)
         win_starts = np.append(win_starts, starts)
         win_stops = np.append(win_stops, stops)
