@@ -106,7 +106,7 @@ def build_coherent_ftmap(t_start, t_end, ifo1, ifo2, ra, dec, preproc_params, bk
     ftmap2 = build_supermap(ftmaps2)
 
     coherent_ftmap = compute_coherence(ftmap1, ftmap2, Detector(ifo1), Detector(ifo2), ra, dec,\
-                                       return_ftmap=True)
+                                       bkg_params,return_ftmap=True)
 
     return coherent_ftmap
 

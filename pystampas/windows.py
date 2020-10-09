@@ -50,6 +50,10 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
     overlap = np.where((win_starts >= start) & (win_stops <= stop))
     windows = windows[overlap]
 
+    duration = windows[:,1] - windows[:,0]
+    if np.any(duration != win_dur):
+        print('Warning : some windows do not have the correct duration.')
+
     return windows
 
 

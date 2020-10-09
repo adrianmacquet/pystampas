@@ -121,7 +121,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     'dt' is the length of the time segments over which the FFT is computed. Because of the 50 %
     overlap, 'ftmap' has in fact a time resolution of dt/2.
     """
-
+    print(start, stop)
     # Compute spectrogram (FFT)
     fftgram = compute_fftgram(tsd, dt, df, p)
 
@@ -161,6 +161,7 @@ def compute_fftgram(tsd, dt, df, params):
     This function is just a wrapper that calls gwpy.timeseries.TimeSeries.fftgram().
     """
 
+    print(dt)
     fftgram = tsd.fftgram(dt, overlap=dt/2)
 
     return fftgram

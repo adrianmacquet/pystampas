@@ -207,10 +207,12 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     np.save(report_dir + '/far_allCut', far)
     fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='allCut')
-    loudest_triggers = get_loudest_triggers(triggers_allCut, 100)
+
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
+    loudest_triggers = get_loudest_triggers(triggers_allCut, 10)
     plot_loudest_triggers(loudest_triggers, report_dir)
     generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
-
+    np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
     # Save results summary
     with open(report_dir + '/results_stage2.yml', 'w') as f:
         yaml.dump(results_stage2, f, sort_keys=False)
@@ -288,13 +290,17 @@ def plot_loudest_triggers(triggers, report_dir):
     for i, trigger in enumerate(triggers):
 
         filename = 'trigger_' + trigger['ifo1'] + '_' + str(trigger['start']) + '_' + trigger['ifo2'] + \
-        '_' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5'
+        '' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5.npz'
 
         try:
-            ftmap = load_spectrogram(filename)
-        except Exception:
+            filepath = 'ftmaps/' + trigger['ifo1'] + trigger['ifo2'] + '/ftmaps/' + filename
+            print(filepath)
+            ftmap = load_spectrogram(filepath)
+        except Exception as e:
+            print(e)
             continue
-        vmax = np.max(ftmap.abs().value)
-        fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
+        vmax = np.max(ftmap.value)
+        vmin = np.min(ftmap.value)
+        fig = plot_ftmap(ftmap, vmin=vmin, vmax=vmax)
         fig.save(report_dir + '/loudest/trigger_' + str(i) + '.png')
         plt.close()

@@ -162,6 +162,8 @@ def dag_inj(ifo1, ifo2):
         for wvf in waveforms:
             alphas = wvf_dic[wvf]
             for alpha in alphas:
+                if os.path.exists('inj/' + ifo1 + ifo2 + '/' + wvf + '/' + str(alpha)):
+                    continue # Skip if this factor is already done (sometimes you restart dag with new alphas)
                 istart = 0
                 while istart < N_inj :
 
@@ -211,18 +213,19 @@ def dag_stage1(ifo1, ifo2):
     # Segments should have been generated during preprocessing
     print('Generate windows from segments...')
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
-    segment_file1 = p['PREPROC_DIR'] + '/segments-' + ifo1 + '.txt'
-    segment_file2 = p['PREPROC_DIR'] + '/segments-' + ifo2 + '.txt'
+    segment_file1 = 'segments/segments-' + ifo1 + '.txt'
+    segment_file2 = 'segments/segments-' + ifo2 + '.txt'
 
     try:
         segs1 = np.loadtxt(segment_file1, ndmin=2)
     except OSError:
         print('Error : segments file ' + segment_file1 + ' not found. Check preproc files.')
+        segs1 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
     try:
         segs2 = np.loadtxt(segment_file2, ndmin=2)
     except OSError:
         print('Error : segments file ' + segment_file2 + ' not found. Check preproc files.')
-
+        segs2 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
     segments = intersect_segments(segs1, segs2)
 
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\

@@ -4,6 +4,7 @@
 Functions related to stage2 (Cross-correlation step).
 """
 
+import os
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
@@ -29,7 +30,7 @@ null_trigger = {'p_lambda': 0,
            'npix':0,
            'e1_null':0,
            'e2_null':0,
-           'snrfrac1' : 0
+           'snrfrac1' : 0,
            }
 
 def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
@@ -166,7 +167,10 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
 
     if snr2 == 0:
         print('Data from det2 has been notched.')
-        return null_trigger
+        trigger = null_trigger
+        trigger['lag_start'] = ftmap2.xspan[0]
+        trigger['minilag'] = shift
+        return trigger
 
     # Compute single-detector SNRfracs
     energy_per_dt1 = np.mean(np.abs(Y1), axis=1)
@@ -239,8 +243,10 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
         filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
         str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5'
-        savepath = p['TRIGGERS_DIR'] + '/' + det1.name + det2.name + '/ftmaps/' + filename
-        save_spectrogram(coherent_ftmap, savepath)
+        savepath = p['TRIGGERS_DIR'] + '/' + det1.name + det2.name + '/ftmaps/' 
+        os.makedirs(savepath, exist_ok=True)
+        
+        save_spectrogram(coherent_ftmap, savepath + filename)
 
     return trigger
 

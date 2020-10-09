@@ -54,6 +54,10 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     triggers = triggers[recovered]
     injs = injs[recovered]
 
+    if len(recovered[0]) == 0:
+        print('Zero trigger recovered for waveform ' + all_injs['waveform'][0])
+        return
+
     plambda = triggers['p_lambda']
     log_alpha = np.log10(injs['alpha'])
 

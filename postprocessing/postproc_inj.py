@@ -204,6 +204,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             # Compute and plot efficiency for this waveform
             alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
+            
             found_inj = np.where(triggers['p_lambda'] >= thr)
             injs['found'][found_inj] = True
             hrss = inj_params['HRSS'] * np.sqrt(alphas)

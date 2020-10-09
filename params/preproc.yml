@@ -1,5 +1,6 @@
 #- DAG -#
 MAP_DUR  : 512  # duration of ft-maps [s]
+OVERLAP  : 0
 JOB_SIZE : 10   # number of ft-maps produced per job
 
 #- DATA -#
@@ -11,16 +12,17 @@ DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
 GATING_THR  : 5       
 GATING_N    : 2       # Number of times the gating is repeated
 CALIBRATION:    # Calibration to be used for each detector (if real data analysis)
-  H1 : C00
-  L1 : C00
+  H1 : C03
+  L1 : C03
   V1 : V1Online
+  H2 : C03
 
 PSD_FILES:
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
 #- FT-MAPS -#
-FMAX    : 2020.0    # [Hz]
-FMIN    :   24.0    # [Hz]
+FMAX    : 2000.0    # [Hz]
+FMIN    :   100.0    # [Hz]
 
 # Resolutions of ft-maps (Keep DF = 1 / DT)
 DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz]
@@ -45,8 +47,8 @@ MEAN:
   SEGMENT_SIZE : 4 # [pixel]
      
 #- I/O -#
-SAVE_PREPROC   : true    
-PREPROC_DIR    : preproc  
+SAVE_PREPROC   : false    
+PREPROC_DIR    : onthefly  
 
 
 

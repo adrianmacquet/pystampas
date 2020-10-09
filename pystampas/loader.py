@@ -70,13 +70,13 @@ def load_preproc(det, start, stop, params, idx):
 
     # Adjust start and stop to ensure pixel correspondance
     dt_max = int(np.max(params['DELTA_T']))/2
-    if start % dt_max > 0:
+    #if start % dt_max > 0:
         #start = start - start % dt_max
-        print('Start time modified to ensure pixel correspondance. New start time : ' + str(start))
+        #print('Start time modified to ensure pixel correspondance. New start time : ' + str(start))
 
-    if stop % dt_max > 0:
+    #if stop % dt_max > 0:
         #stop = stop  - stop % dt_max + dt_max
-        print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
+        #print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
 
     n_res = len(params['DELTA_T'])
     ft_maps = np.zeros(n_res, dtype=Spectrogram)

@@ -5,7 +5,7 @@ SNRfrac:
   THR   : 0.2
 
 UnbalancedEnergy:
-  THR : 100
+  THR : 5
 
 #TFratio:
 #  THR : 10
