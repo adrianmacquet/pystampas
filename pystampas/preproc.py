@@ -133,6 +133,8 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
 
     # Cut buffers
+
+    print('Cut buffers')
     ftmap = fftgram.crop(start=start, end=stop)
     ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
     return ftmap

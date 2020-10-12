@@ -68,16 +68,6 @@ def load_preproc(det, start, stop, params, idx):
 
     print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
 
-    # Adjust start and stop to ensure pixel correspondance
-    dt_max = int(np.max(params['DELTA_T']))/2
-    #if start % dt_max > 0:
-        #start = start - start % dt_max
-        #print('Start time modified to ensure pixel correspondance. New start time : ' + str(start))
-
-    #if stop % dt_max > 0:
-        #stop = stop  - stop % dt_max + dt_max
-        #print('End time modified to ensure pixel correspondance. New end time : ' + str(stop))
-
     n_res = len(params['DELTA_T'])
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
@@ -107,7 +97,7 @@ def load_preproc(det, start, stop, params, idx):
 
 
 
-def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
+def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
     """
     Loads a gwpy Spectrogram object (single-resolution ft-map)
     """
@@ -115,12 +105,10 @@ def load_ftmap(preproc_dir, det, start, stop , delta_t, delta_f, idx):
     good_files = np.empty(0)
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
 
-        #good_wins = wins[np.where((wins[:,1] >= new_start) & (wins[:,0] <= new_stop))]
     files= sorted(glob.glob(folder + '/PREPROC*'))
     print(files)
     for f in files:
         t_1, t_2 = re.findall('[0-9]{10}', f)
-        print(t_1,t_2)
         if float(t_1) < stop and float(t_2) > start:
             good_files = np.append(good_files,f)
 

@@ -8,10 +8,14 @@ Created on Thu Aug  6 15:43:08 2020
 
 import os
 
+import numpy as np
+
+
 from pystampas.preproc import preproc_for_one_window, build_supermap
 from pystampas.params import read_yaml
 from pystampas.stage2 import compute_coherence
 from pystampas.detectors import Detector
+from pystampas.injections import Injection
 
 default_params = os.environ['STAMPASDIR'] + '/params/utils.yml'
 def make_ftmap(t_start, t_end, det, delta_t, params_file=default_params):
@@ -54,13 +58,39 @@ def make_multires_ftmap(t_start, t_end, det, params_file=default_params):
     '''
 
     params = read_yaml(params_file)
-    inj_params = params['INJ']
-    inj_params['START'] = t_start + 30.0
 
-    ftmaps = preproc_for_one_window(det, t_start, t_end, params)#, inj_params=params['INJ'])
+    if params['DO_INJ'] == True:
+        params['INJ']['START'] = t_start + 30.0
+        inj = Injection(params['INJ'])
+
+    ftmaps = preproc_for_one_window(det, t_start, t_end, params, inj)
     ftmap = build_supermap(ftmaps)
 
     return ftmap
+
+def make_ftmaps(t_start, t_end, det, params_file=default_params):
+    '''Builds a single-detector multi-resolution ft-map.
+    Parameters
+    ----------
+    t_start : 'float'
+        GPS time
+    t_end : 'float'
+        GPS time
+    det : 'str'
+        Detector
+    params_file : 'str'
+        Parameter file
+    '''
+
+    params = read_yaml(params_file)
+
+    if params['DO_INJ'] == True:
+        params['INJ']['START'] = t_start + 30.0
+        inj = Injection(params['INJ'])
+
+    ftmaps = preproc_for_one_window(det, t_start, t_end, params, inj)
+
+    return ftmaps
 
 def make_coherent_ftmap(t_start, t_end, det1, det2, ra=0.0, dec=0.0, params_file=default_params):
     '''Builds a coherent multi-resolution ft-map.
@@ -124,40 +154,31 @@ def load_preproc2(preproc_dir):
 
     ftmap_final = build_supermap(ftmaps)
     return ftmap_final
-from pystampas.params import read_inj_params
-import numpy as np
-def compute_hrss(waveform):
 
-    params = read_inj_params(waveform)
-    filename = os.environ['STAMPASDIR'] + '/waveforms/' + params['DATA']
-    h = np.loadtxt(filename)
+def compute_hrss(h, fs):
+
     hp = h[:,0]
     hx = h[:,1]
 
-    hrss = np.sum(np.sqrt(hp**2 + hx**2)) * 1/4096
     hh = (hp**2 + hx**2)
-    hrss2 = np.sqrt(np.trapz(hh, dx=1/4096))
-    return hrss, hrss2
+    hrss = np.sqrt(np.sum(hh) * 1/fs)
+
+    return hrss
 
 
 
-def compute_energy(waveform, distance, f0):
+def compute_energy(h, fs, distance):
 
 
     r = distance * 3.08e16 # Distance in meters
 
-    params = read_inj_params(waveform)
-    filename = os.environ['STAMPASDIR'] + '/waveforms/' + params['DATA']
-    h = np.loadtxt(filename)
     hp = h[:,0]
     hx = h[:,1]
 
     dhp = np.diff(hp)*4096
     dhx = np.diff(hx)*4096
 
-
-
-    h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/4096)
+    h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/fs)
     #return hp, dhp
 
     c = 299792458
@@ -169,22 +190,8 @@ def compute_energy(waveform, distance, f0):
 
     M_sun = 1.988e30
 
-    energy2 = (c**3 * np.pi**2 / G) * f0**2 * params['HRSS']**2 * r**2
+    return energy / (M_sun * c**2)
 
-    return energy / (M_sun * c**2), energy2 / (M_sun * c**2)
-
-
-def compute_hrss2(waveform):
-
-    filename = os.environ['STAMPASDIR'] + '/waveforms/data/'  + waveform + '.txt'
-    h = np.loadtxt(filename)
-    hp = h[:,0]
-    hx = h[:,1]
-
-    hrss = np.sqrt(np.sum(hp**2 + hx**2)) * 1/4096
-    hh = (hp**2 + hx**2)
-    hrss2 = np.sqrt(np.trapz(hh, dx=1/4096))
-    return hrss2
 
 
 

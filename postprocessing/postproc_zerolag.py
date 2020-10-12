@@ -323,14 +323,18 @@ def plot_loudest_triggers(triggers, report_dir):
     for i, trigger in enumerate(triggers):
 
         filename = 'trigger_' + trigger['ifo1'] + '_' + str(trigger['start']) + '_' + trigger['ifo2'] + \
-        '_' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5'
+        '' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5.npz'
 
         try:
-            ftmap = load_spectrogram(filename)
-        except Exception:
+            filepath = 'ftmaps/' + trigger['ifo1'] + trigger['ifo2'] + '/ftmaps/' + filename
+            print(filepath)
+            ftmap = load_spectrogram(filepath)
+        except Exception as e:
+            print(e)
             continue
-        vmax = np.max(ftmap.abs().value)
-        fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
+        vmax = np.max(ftmap.value)
+        vmin = np.min(ftmap.value)
+        fig = plot_ftmap(ftmap, vmin=vmin, vmax=vmax)
         fig.save(report_dir + '/loudest/trigger_' + str(i) + '.png')
         plt.close()
 
