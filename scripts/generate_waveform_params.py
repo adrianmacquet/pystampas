@@ -16,9 +16,9 @@ from pystampas.utils import compute_hrss, compute_energy
 group = sys.argv[1]
 waveform = sys.argv[2]
 
-waveforms_dic = yaml.load(open('/home/amacquet/PyStampas/dic.yml', 'r'), Loader=yaml.FullLoader)
+waveforms_dic = yaml.load(open('waveforms/dic.yml', 'r'), Loader=yaml.FullLoader)
 
-fname = 'waveforms/' + waveform + 'test.yml'
+fname = 'waveforms/' + waveform + '.yml'
 dic =  {k.upper(): v for k, v in waveforms_dic[group][waveform].items()}
 dic['TYPE'] = 'file'
 dic['DATA'] = 'data/' + waveform + '.dat'
@@ -27,7 +27,7 @@ dic['DATA'] = 'data/' + waveform + '.dat'
 
 data = np.loadtxt('waveforms/' + dic['DATA'])
 hrss = compute_hrss(data, 4096)
-energy = compute_energy(data, 4096, dic['DISTANCE'])
+energy = compute_energy(data, 4096, dic['DISTANCE']*1e6)
 
 print('hrss reported in dictionary : ' + format(dic['HRSS'], '.2e') + '.')
 print('hrss computed from data : ' + format(hrss, '.2e') + '.\n')
