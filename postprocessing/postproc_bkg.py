@@ -25,7 +25,7 @@ from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_pl
 def run_background_postprocessing(ifos, html_dir):
     '''Performs post-processing for a background dag (STAGE 2).'''
 
-    print('Post-processing for stage 2...\n')
+    print('Post-processing for stage 2 - BKG...\n')
     html_dir = html_dir + '/BKG'
     os.makedirs(html_dir, exist_ok=True)
     # Select results directory
@@ -42,22 +42,30 @@ def run_background_postprocessing(ifos, html_dir):
         print('Error : path to stage2 triggers not found.')
         sys.exit(1)
 
-    # Extract triggers and apply vetos
-    with open('postprocessing/vetos.yml', 'r') as  f:
-        vetos = yaml.load(f, Loader=yaml.FullLoader)
-
+    # Extract  and merge triggers
     skip = input('Skip extract triggers (y/n) ? ')  # Skip extract triggers if already done to save time
     if not(skip == 'y' or skip == 'yes' or skip == True):
 
         extract_background_triggers(stage2_dir, ifos[2:], ifos[:2])
-        for cut in vetos.keys():
-            apply_veto(stage2_dir, ifos, vetos, cut)
 
-        apply_veto(stage2_dir, ifos, vetos, 'allCut')
+    # Apply vetos
+    with open('postprocessing/vetos.yml', 'r') as  f:
+        vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Background analysis
+    print('Apply vetos...')
+    for cut in vetos.keys():
+        if cut == 'noCut':
+            continue
+        apply_veto(stage2_dir, ifos, vetos, cut)
+
+    apply_veto(stage2_dir, ifos, vetos, 'allCut')
+    print('\n')
+
+    # Analyze background
     report_dir = 'report/' + stage2_dir
     os.makedirs(report_dir, exist_ok=True)
+
+    print('Analyze background...')
     analyze_background(stage2_dir + '/results', report_dir, ifos, vetos)
 
 
@@ -79,7 +87,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
     #all_triggers = np.empty(0, dtype=trigger_type)
     all_triggers = []
     for d1, d2 in permutations([det1, det2]):
-        print('Extracting BKG triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
+        print('Extract and merge triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
 
         #single_pair_triggers = np.empty(0, dtype=trigger_type)
 
@@ -104,11 +112,11 @@ def extract_background_triggers(stage2_dir, det1, det2):
     print(str(len(all_triggers)) + ' triggers extracted.\n')
 
     # Remove low significance triggers to gain time
-    plambda_thr = input('Select threshold on p_lambda to analyze triggers (default 3.0) : ')
+    plambda_thr = input('Select threshold on p_lambda to analyze triggers (default none) : ')
     try:
         plambda_thr = float(plambda_thr)
     except:
-        plambda_thr = 3.0
+        plambda_thr = np.NINF
 
     all_triggers = all_triggers[all_triggers['p_lambda'] >= plambda_thr]
 
@@ -121,6 +129,7 @@ def extract_background_triggers(stage2_dir, det1, det2):
 def apply_veto(stage2_dir, ifos, vetos, cut):
     '''Wrapper for veto function'''
 
+    print(cut)
     triggers = np.load(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_noCut.npy')
     if cut == 'noCut':
         return
@@ -138,7 +147,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     plots.
     '''
 
-    print('Analyzing background triggers from ' + results_dir + '...\n')
+    print('Analyze background triggers from ' + results_dir + '...\n')
 
     # Copy parameter files into the report directory
     os.popen('cp params/bkg.yml '  + report_dir)
@@ -150,9 +159,10 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     # Make subdirectories
     os.makedirs(report_dir + '/FARs', exist_ok=True)
     os.makedirs(report_dir + '/diagnostic', exist_ok=True)
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
 
     # Read lifetime
-    with open('dag/BKG/lifetime_H1L1.txt', 'r') as f:
+    with open('dag/BKG/lifetime_' + ifos + '.txt', 'r') as f:
         data = f.read().splitlines()
         physical_time = float(data[0])
         lifetime = float(data[1])
@@ -167,10 +177,15 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
                       'FAR reached': format(1/lifetime, '.2e') + 's^-1'
                      }
 
-    # Analyze BKG for each cut (+ noCut and allCut) and symmetrized results
+    # Analyze BKG for each cut (+ noCut and allCut)
 
     triggers_noCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
+
+    if np.any(np.isnan(triggers_noCut['p_lambda'])):
+        print('Warning : some triggers have nan statistic.')
+
     n_all_triggers = len(triggers_noCut)
+    results_stage2['Number of triggers before vetos :'] = n_all_triggers
 
     for cut in vetos.keys():
         print(cut + ' :')
@@ -202,15 +217,19 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     results_stage2['Loudest after all cuts'] = format(loudest, '.2f')
     results_stage2['Remaining after all cuts'] = len(triggers_allCut)
 
+    # Compute and save FAR curve
     b, f = compute_far(triggers_allCut['p_lambda'], lifetime)
     far = np.column_stack((b[1:], f))
     np.save(report_dir + '/far_allCut', far)
     fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='allCut')
 
+    # Analyze loudest triggers
     os.makedirs(report_dir + '/loudest', exist_ok=True)
     loudest_triggers = get_loudest_triggers(triggers_allCut, 10)
     plot_loudest_triggers(loudest_triggers, report_dir)
+
+
     generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
     np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
     # Save results summary
@@ -289,13 +308,10 @@ def plot_loudest_triggers(triggers, report_dir):
 
     for i, trigger in enumerate(triggers):
 
-        filename = 'trigger_' + trigger['ifo1'] + '_' + str(trigger['start']) + '_' + trigger['ifo2'] + \
-        '' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5.npz'
+        filename = trigger['ftmap']
 
         try:
-            filepath = 'ftmaps/' + trigger['ifo1'] + trigger['ifo2'] + '/ftmaps/' + filename
-            print(filepath)
-            ftmap = load_spectrogram(filepath)
+            ftmap = load_spectrogram(filename)
         except Exception as e:
             print(e)
             continue

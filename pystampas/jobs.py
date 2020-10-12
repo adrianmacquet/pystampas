@@ -14,7 +14,7 @@ import numpy as np
 from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap, save_spectrogram
 from pystampas.loader import load_preproc, load_spectrogram
 from pystampas.stage1 import stage1_for_one_window
-from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag, compute_coherence
+from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
 from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
 from pystampas.injections import Injection, generate_injection_parameters
@@ -27,7 +27,7 @@ trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1',
                          ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
                          ('snrfrac1', np.float64), ('start_lag', np.float64), \
-                         ('minilag', np.int32), ('cluster', 'U50')])
+                         ('minilag', np.int32), ('ftmap', 'U50')])
 
 
 def job_preproc(ifo, wstart, wstop):
@@ -186,7 +186,6 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, ifo2, ifo1, p)
-                    trigger2['cluster'] = 'inj'
                     triggers = np.append(triggers, trigger2)
                 del clustermap
                 del supermap
@@ -357,8 +356,6 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for f in cl_files:
                 ftmap1 = load_spectrogram(f)
                 triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
-                for tr in triggers:
-                    tr['cluster'] = f
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None
                 del ftmap1
@@ -445,7 +442,6 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
         for f in cl_files:
             ftmap1 = load_spectrogram(f)
             trigger = stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p)
-            trigger['cluster'] = f
             all_triggers = np.append(all_triggers, trigger)
             ftmap1 = None
             del ftmap1
