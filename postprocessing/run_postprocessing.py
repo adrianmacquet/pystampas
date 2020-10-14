@@ -16,7 +16,7 @@ from postproc_bkg import run_background_postprocessing
 from postproc_inj import run_injections_postprocessing
 from postproc_stage1 import run_stage1_postprocessing
 from postproc_zerolag import run_zerolag_postprocessing
-
+from generate_html import set_html_dir
 print('Running PySTAMPAS postprocessing...\n')
 
 # Get inputs
@@ -39,7 +39,7 @@ html_dir = input('Select html directory (default ' + default_html_dir +') : ')
 if html_dir == '':
     html_dir = default_html_dir
 os.makedirs(html_dir, exist_ok=True)
-
+set_html_dir(html_dir, ifos)
 # Copy dag informations into report directory
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
