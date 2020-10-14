@@ -129,9 +129,10 @@ def dag_inj(ifo1, ifo2):
     except OSError:
         segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
         print('No segment file found. Will assume continuous data segment.')
-
+    
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
-                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
     np.savetxt(win_file, wins, fmt='%.0f')
 
     total_time = compute_total_time(wins)

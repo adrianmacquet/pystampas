@@ -96,12 +96,14 @@ def do_injection(tsd, ifo, inj):
 
     # Generate injection strain amplitude in the detector
     t_inj, h_inj = inj.generate_time_series(ifo)
-
+    #tsd_temp= TimeSeries(h_inj, t0=t_inj[0], sample_rate=4096)
+    #tsd_temp.write('/home/adrian.macquet/public_html/tsd_before_interp.h5', path="ABSOLUTE")
     # Interpolate injection times with tsd times
     f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
     new_h = f(tsd.times.value)
-
     tsd_inj = TimeSeries(new_h, times = tsd.times.value)
+    tsd_inj.override_unit(tsd.unit)
+    #tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
     tsd = tsd.inject(tsd_inj)
     print('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
 

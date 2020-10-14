@@ -170,6 +170,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         trigger = null_trigger
         trigger['lag_start'] = ftmap2.xspan[0]
         trigger['minilag'] = shift
+        trigger['ftmap'] = 'unsaved'
         return trigger
 
     # Compute single-detector SNRfracs
@@ -243,7 +244,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
     if p.get('SAVE_COHERENT_FTMAPS', False) == True and trigger['p_lambda'] > p.get('SAVE_THR', 2.9):
         coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
         filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
-        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5'
+        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
         savepath = p['TRIGGERS_DIR']
         os.makedirs(savepath, exist_ok=True)
         trigger['ftmap'] = savepath + '/' + filename

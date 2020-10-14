@@ -27,7 +27,7 @@ trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1',
                          ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
                          ('snrfrac1', np.float64), ('start_lag', np.float64), \
-                         ('minilag', np.int32), ('ftmap', 'U50')])
+                         ('minilag', np.int32), ('ftmap', 'U150')])
 
 
 def job_preproc(ifo, wstart, wstop):
@@ -171,11 +171,14 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
 
             # STAGE 2 (for both order in ifo pair)
             if len(clusters1) > 0:
+                print(len(ftmaps2))
+                for i in range(4):
+                    print(ftmaps2[i].xspan)
                 supermap = build_supermap(ftmaps2)
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, ifo1, ifo2, p)
-                    trigger1['cluster'] = 'inj'
+                    
                     triggers = np.append(triggers, trigger1)
                 del clustermap
                 del supermap
@@ -346,8 +349,8 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                   ' window ' + str(i_lag) + '.')
             win2 = wins[i_lag]
             ftmaps2 = load_preproc(ifo2, win2[0], win2[1], p, jobId)
-            if ftmaps2 == -1:
-                continue
+            #if ftmaps2 == -1:
+                #continue
 
             ftmap2 = build_supermap(ftmaps2)
             ftmap2.t0 = win1[0]
@@ -432,8 +435,7 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
         # Load ft-map from ifo2
         print('Window ' + str(i_win) + ' : ')
         ftmaps2 = load_preproc(ifo2, win1[0], win1[1], p, jobId)
-        if ftmaps2 == -1:
-            continue
+        
 
         ftmap2 = build_supermap(ftmaps2)
         ftmap2.t0 = win1[0]
