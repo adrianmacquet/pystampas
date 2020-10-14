@@ -19,6 +19,7 @@ plt.style.use('default')
 
 from pystampas.jobs import trigger_type
 from pystampas.params import read_inj_params
+from pystampas.detectors import Detector
 
 from generate_html import make_inj_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts, extract_injections
@@ -127,7 +128,7 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['ifo1'] = 'X1'
 null_trigger['ifo2'] = 'X2'
-null_trigger['cluster'] = 'inj'
+null_trigger['ftmap'] = 'unsaved'
 
 def associate_injection(inj, triggers, duration, fmin, fmax):
     """Tries to associate a trigger to an injection.
@@ -204,7 +205,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, cut='noCut'):
 
             # Compute and plot efficiency for this waveform
             alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
-            
+
             found_inj = np.where(triggers['p_lambda'] >= thr)
             injs['found'][found_inj] = True
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
@@ -300,10 +301,19 @@ def compute_energy(hrss, r, f):
     return egw * c**3 / (G * m_sun)
 
 
+def compute_strain_hrss_and_delay(hrss, ifo1, ifo2, ra, dec, t0):
 
+    det1 = Detector(ifo1)
+    det2 = Detector(ifo2)
 
+    f1p, f1x = det1.compute_antenna_factors(t0, ra, dec)
+    f2p, f2x = det2.compute_antenna_factors(t0, ra, dec)
 
+    delay = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0, ra, dec)
 
+    epsilon = 0.5 * (f1p * f2p + f1x * f2x)
+
+    return hrss * epsilon, delay
 
 
 

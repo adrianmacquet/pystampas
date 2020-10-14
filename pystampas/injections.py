@@ -145,8 +145,7 @@ class Injection:
                      'iota' : float(self.iota),
                      'psi' : float(self.psi),
                      'start' : float(self.start),
-                     'realstart' : float(self.realstart),
-                     'injected_hrss' : float(self.injected_hrss)
+                     'realstart' : float(self.realstart)
                      }
         return inj_infos
 

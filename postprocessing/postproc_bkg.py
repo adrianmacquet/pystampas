@@ -26,7 +26,7 @@ def run_background_postprocessing(ifos, html_dir):
     '''Performs post-processing for a background dag (STAGE 2).'''
 
     print('Post-processing for stage 2 - BKG...\n')
-    html_dir = html_dir + '/BKG'
+
     os.makedirs(html_dir, exist_ok=True)
     # Select results directory
     stage2_dir = input('Select background stage 2 directory (default : stage2/) :')
@@ -308,12 +308,13 @@ def plot_loudest_triggers(triggers, report_dir):
 
     for i, trigger in enumerate(triggers):
 
-        filename = trigger['ftmap']
+        filename = trigger['ftmap'] + '.npz'
 
         try:
             ftmap = load_spectrogram(filename)
         except Exception as e:
             print(e)
+            print(filename)
             continue
         vmax = np.max(ftmap.value)
         vmin = np.min(ftmap.value)

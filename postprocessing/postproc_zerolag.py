@@ -98,7 +98,7 @@ def merge_zerolag_triggers(zerolag_dir, ifo1, ifo2):
 
     print('Merge triggers from ' + zerolag_dir + '/' + ifo2 + ifo1 + '...')
 
-    triggers_dir = zerolag_dir + '/' + ifo1 + ifo2
+    triggers_dir = zerolag_dir + '/' + ifo2 + ifo1
     triggers_2 = merge_triggers(triggers_dir)
 
     print(str(len(triggers_2)) + ' triggers extracted.\n')
@@ -210,11 +210,7 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
         plot_far_with_zl_triggers(loudest_triggers, far_of_plambda, fname)
 
         # Plot coherent ftmap for each trigger
-        for i, trigger in enumerate(loudest_triggers):
-            filename = report_dir + '/loudest/coherent_trigger_' + str(i) + '.png'
-            plot_coherent_ftmap(trigger, filename)
-
-        #plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
+        plot_loudest_triggers(loudest_triggers, report_dir)
 
     # Save results summary
     with open(report_dir + '/results_zerolag.yml', 'w') as f:
@@ -301,40 +297,19 @@ def plot_far_with_zl_triggers(triggers, far_of_plambda, fig_name):
     plt.savefig(fig_name)
     plt.close()
 
-def plot_coherent_ftmap(trigger, filename):
-
-    preproc_params = read_params('preproc')
-    bkg_params = read_params('BKG')
-
-    params = {**preproc_params, **bkg_params}
-
-    params['FMIN'] = trigger['fmin']
-    params['FMAX'] = trigger['fmax']
-    start = trigger['start']
-    stop = trigger['stop']
-
-    ftmap = build_coherent_ftmap(start, stop, trigger['ifo1'], trigger['ifo2'], trigger['ra'], \
-                                 trigger['dec'], params)
-    fig = plot_ftmap(ftmap, vmin=np.min(ftmap), vmax=np.max(ftmap))
-    fig.save(filename)
-
 def plot_loudest_triggers(triggers, report_dir):
 
     for i, trigger in enumerate(triggers):
-
-        filename = 'trigger_' + trigger['ifo1'] + '_' + str(trigger['start']) + '_' + trigger['ifo2'] + \
-        '' + str(trigger['start_lag']) + '_minilag' + str(trigger['minilag']) + '.h5.npz'
-
         try:
-            filepath = 'ftmaps/' + trigger['ifo1'] + trigger['ifo2'] + '/ftmaps/' + filename
-            print(filepath)
-            ftmap = load_spectrogram(filepath)
+            ftmap = load_spectrogram(trigger['ftmap'])
         except Exception as e:
+            print('Could not load trigger ft-map.')
             print(e)
             continue
         vmax = np.max(ftmap.value)
         vmin = np.min(ftmap.value)
         fig = plot_ftmap(ftmap, vmin=vmin, vmax=vmax)
+        os.makedirs(report_dir + '/loudest', exist_ok=True)
         fig.save(report_dir + '/loudest/trigger_' + str(i) + '.png')
         plt.close()
 

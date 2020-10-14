@@ -178,7 +178,7 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, ifo1, ifo2, p)
-                    
+
                     triggers = np.append(triggers, trigger1)
                 del clustermap
                 del supermap
@@ -372,6 +372,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 saved_triggers.append(t)
 
             data = np.array(saved_triggers, dtype=trigger_type)
+            data['start_lag'] = win2[0]
             np.save(fname, data, allow_pickle=False)
 
 
@@ -435,7 +436,7 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
         # Load ft-map from ifo2
         print('Window ' + str(i_win) + ' : ')
         ftmaps2 = load_preproc(ifo2, win1[0], win1[1], p, jobId)
-        
+
 
         ftmap2 = build_supermap(ftmaps2)
         ftmap2.t0 = win1[0]

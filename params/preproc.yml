@@ -50,5 +50,7 @@ MEAN:
 SAVE_PREPROC   : false    
 PREPROC_DIR    : onthefly  
 
-
+ANALYZE_LINES:
+  FREQUENCY_BIN : 1.0
+  SAVE_DIRECTORY : features
 

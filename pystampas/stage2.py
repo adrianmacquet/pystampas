@@ -169,7 +169,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         print('Data from det2 has been notched.')
         trigger = null_trigger
         trigger['lag_start'] = ftmap2.xspan[0]
-        trigger['minilag'] = shift
+        trigger['minilag'] = int(shift*ftmap1.dt.value)
         trigger['ftmap'] = 'unsaved'
         return trigger
 
@@ -233,7 +233,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                'e2_null':e2_0,
                'snrfrac1' : snrfrac1,
                'start_lag' : ftmap2.xspan[0],
-               'minilag' : shift,
+               'minilag' : int(shift*ftmap1.dt.value),
                'ftmap' : 'unsaved'
                }
 

@@ -41,16 +41,16 @@ def save_spectrogram(ftmap, filename):
 
 
 def preproc_for_one_window(ifo, start, stop, params, inj=None):
-    """Build and save ft-maps for one window and several resolutions.
+    """Build and save ft-maps for one window and multiple resolutions.
 
     Parameters
     ----------
     ifo : str
-        Name of the detector ['H1', 'L1', 'V1'].
+        Name of the detector.
     start : float
-        GPS start time.
+        GPS start time of the window.
     stop : float
-        GPS end time.
+        GPS end time of the window.
     params : dict
         Dictionnary containing preprocessing parameters.
     injs : pystampas.injections.Injection, optional
@@ -58,15 +58,12 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
 
     Returns
     -------
-    ft_maps : Array of gwpy.spectrogram.Spectrogram
+    ft_maps : [gwpy.spectrogram.Spectrogram]
         Array of gwpy Spectrogram objects representing ft-maps for each resolution.
 
-    Notes
-    -----
-    An injection is automatically performed if 'inj_params' is defined.
     """
 
-    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '+ str(int(stop)) + ']')
+    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '+ str(int(stop)) + ']...\n')
 
     dt = params['DELTA_T']
     df = params['DELTA_F']
@@ -82,14 +79,16 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     with ProcessPoolExecutor() as executor: #Parallel processing
         res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
 
-    for i, ftmap in enumerate(res):
-        ft_maps[i] = ftmap
-        if params['SAVE_PREPROC']:
-            folder = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + str(df[i]) + 'Hz'
-            os.makedirs(folder, exist_ok=True)
-            fname = folder + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + '{:10.0f}'.format(stop)
-            if not os.path.exists(fname):
-                save_spectrogram(ft_maps[i], fname)
+    if params['SAVE_PREPROC'] == True:
+        for i, ftmap in enumerate(res):
+            ft_maps[i] = ftmap
+            save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
+            str(df[i]) + 'Hz'
+            os.makedirs(save_dir, exist_ok=True)
+            filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
+            '{:10.0f}'.format(stop)
+            if not os.path.exists(filename):
+                save_spectrogram(ft_maps[i], filename)
     return ft_maps
 
 
@@ -121,7 +120,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     'dt' is the length of the time segments over which the FFT is computed. Because of the 50 %
     overlap, 'ftmap' has in fact a time resolution of dt/2.
     """
-    print(start, stop)
+    print('Build ft-map with resolution dt = ' + str(dt) + ' s and df = ' + str(df) + ' Hz...')
     # Compute spectrogram (FFT)
     fftgram = compute_fftgram(tsd, dt, df, p)
 
@@ -133,12 +132,16 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
 
     # Cut buffers
+    # Uncomment in case of bug or strange behaviour when concatenating resolutions
+#    print('Cut buffers for res ' + str(dt) +' : ')
+#    print('Old start : ' + str(fftgram.xspan[0]))
+#    print('New start : ' + str(start))
+#    print('Old end : ' + str(fftgram.xspan[1]))
+#    print('New end : ' + str(stop))
 
-    print('Cut buffers for res ' + str(dt) +' : ')
-    print('Old start : ' + str(fftgram.xspan[0]))
-    print('New start : ' + str(start))
     ftmap = fftgram.crop(start=start, end=stop)
     ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
+
     return ftmap
 
 def compute_fftgram(tsd, dt, df, params):
@@ -165,7 +168,6 @@ def compute_fftgram(tsd, dt, df, params):
     This function is just a wrapper that calls gwpy.timeseries.TimeSeries.fftgram().
     """
 
-    print(dt)
     fftgram = tsd.fftgram(dt, overlap=dt/2)
 
     return fftgram

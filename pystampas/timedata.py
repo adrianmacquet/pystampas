@@ -16,8 +16,6 @@ from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
 
-from pystampas.injections import Injection
-
 # Comment ok
 
 def get_tsd(det, start, stop, params, inj=None):
@@ -138,7 +136,7 @@ def get_real_data(det, start, stop, p):
     channel = run_config[calib]['CHANNELS'][i_det]
 
     # Get data
-    print('Retrieving data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
+    print('Retrieve data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
     #n_retry = 20
     #for i in range(n_retry):
         #try:
@@ -169,6 +167,9 @@ def get_simulated_data(det, start, stop, p):
     tsd : 'TimeSeries'
         TimeSeries object containing the simulated data
     """
+
+    print('Generate gaussian data...')
+
     T = stop - start
     fs = p['SAMPLE_RATE']
     psd_file = os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][det]
