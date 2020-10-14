@@ -27,7 +27,8 @@ trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1',
                          ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
                          ('snrfrac1', np.float64), ('start_lag', np.float64), \
-                         ('minilag', np.int32), ('ftmap', 'U150')])
+                         ('minilag', np.int32), ('ftmap', 'U150'), ('ftmap1','U150'), \
+                         ('ftmap2', 'U150')])
 
 
 def job_preproc(ifo, wstart, wstop):

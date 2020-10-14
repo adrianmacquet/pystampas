@@ -171,6 +171,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         trigger['lag_start'] = ftmap2.xspan[0]
         trigger['minilag'] = int(shift*ftmap1.dt.value)
         trigger['ftmap'] = 'unsaved'
+        trigger['ftmap1'] = 'unsaved'
+        trigger['ftmap2'] = 'unsaved'
+
         return trigger
 
     # Compute single-detector SNRfracs
@@ -234,21 +237,37 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                'snrfrac1' : snrfrac1,
                'start_lag' : ftmap2.xspan[0],
                'minilag' : int(shift*ftmap1.dt.value),
-               'ftmap' : 'unsaved'
+               'ftmap' : 'unsaved',
+               'ftmap1' : 'unsaved',
+               'ftmap2' : 'unsaved'
                }
 
     if snr_max == np.NINF:
         trigger['p_lambda'] = np.NINF
 
-    # Plot coherent ftmap if requested
+    # Plot coherent and single-ifo ftmaps if requested
     if p.get('SAVE_COHERENT_FTMAPS', False) == True and trigger['p_lambda'] > p.get('SAVE_THR', 2.9):
+
         coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
         filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
         str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+
+        filename1 = 'trigger_ifo1_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
+        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+
+        filename2 = 'trigger_ifo2_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
+        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+
+
         savepath = p['TRIGGERS_DIR']
         os.makedirs(savepath, exist_ok=True)
         trigger['ftmap'] = savepath + '/' + filename
+        trigger['ftmap1'] = savepath + '/' + filename
+        trigger['ftmap2'] = savepath + '/' + filename
+
         save_spectrogram(coherent_ftmap, savepath + '/' + filename)
+        save_spectrogram(ftmap1, savepath + '/' + filename1)
+        save_spectrogram(ftmap2, savepath + '/' + filename2)
 
     return trigger
 
