@@ -41,7 +41,7 @@ def make_bkg_html(html_dir, ifos):
     '''Generates html report pages for background analysis.'''
 
     print('Generate html pages for background analysis...')
-
+    set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
 
     app = flask.Flask('my app')
@@ -122,7 +122,7 @@ def make_zerolag_html(html_dir, ifos):
     '''Generates html report pages for zero-lag analysis.'''
 
     print('Generate html pages...\n')
-
+    set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/ZL', exist_ok=True)
 
     app = flask.Flask('my app')
@@ -208,7 +208,7 @@ def make_stage1_html(html_dir, ifos):
     '''Generates html report pages for stage 1.'''
 
     print('Generate html pages for stage 1...')
-
+    set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/ZL', exist_ok=True)
 
     app = flask.Flask('my app')
@@ -248,7 +248,7 @@ def make_stage1_html(html_dir, ifos):
             clusters = loudest_clusters_det1)
 
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/stage1_' + ifo1 + '.html', 'w') as f:
+        with open(html_dir + '/' + ifos + '/stage1_' + ifo1 + '.html', 'w') as f:
             f.write(rendered)
 
     with app.app_context():
@@ -272,7 +272,7 @@ def make_inj_html(html_dir, ifos):
     '''Generates html report pages for injections analysis.'''
 
     print('Generate html pages for injection dag...')
-
+    set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/INJ', exist_ok=True)
     os.popen('cp -r report ' + html_dir)
     os.popen('cp templates/style.css ' + html_dir)

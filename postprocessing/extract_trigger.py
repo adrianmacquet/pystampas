@@ -13,6 +13,16 @@ import numpy as np
 
 from pystampas.jobs import trigger_type
 from pystampas.injections import Injection
+from pystampas.params import read_inj_params
+from pystampas.detectors import Detector
+
+inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64),  ('hrss', np.float64),\
+                     ('ra', np.float64), ('dec', np.float64), ('iota', np.float64),\
+                     ('psi', np.float64), ('start', np.float64), ('realstart', np.float64),\
+                     ('found', np.bool), ('F1', np.float64), ('F2', np.float64), ('F', np.float64),\
+                     ('delay', np.float64)])
+
+
 
 def merge_triggers(triggers_dir):
 
@@ -87,45 +97,56 @@ def apply_multiple_cuts(triggers, vetos, cuts):
 
     return triggers
 
-inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
-                     ('dec', np.float64), ('iota', np.float64),  ('psi', np.float64), \
-                     ('start', np.float64), ('realstart', np.float64), ('hrss', np.float64), \
-                     ('found', np.bool)])
 
+def extract_injections(inj_dir, ifo1, ifo2):
 
-def extract_injections(inj_dir, det1, det2):
-
-    print('Extracting injections...\n')
+    print('\nExtract injections...')
 
     # Manage inverted det order case
-    if not os.path.exists(inj_dir + '/' + det1 + det2):
-        det1, det2 = det2, det1
-    waveforms = os.listdir(inj_dir + '/' + det1 + det2)
+    if not os.path.exists(inj_dir + '/' + ifo1 + ifo2):
+        ifo1, ifo2 = ifo2, ifo1
+    waveforms = os.listdir(inj_dir + '/' + ifo1 + ifo2)
     os.makedirs(inj_dir + '/results', exist_ok=True)
 
     for wvf in waveforms:
         print('Waveform : ' + wvf)
-        alphas = os.listdir(inj_dir + '/' + det1 + det2 + '/' + wvf)
+        alphas = os.listdir(inj_dir + '/' + ifo1 + ifo2 + '/' + wvf)
         injections = []
+        wvf_params = read_inj_params(wvf)
 
         # Loop over amplitude factors
         for j, alpha in enumerate(alphas):
-            triggers_dir = inj_dir + '/' + det1 + det2 + '/' + wvf + '/' + alpha
+            triggers_dir = inj_dir + '/' + ifo1 + ifo2 + '/' + wvf + '/' + alpha
 
             inj_files = glob.glob(triggers_dir + '/inj*')
             for f in inj_files:
                 try:
-                    inj = Injection.load_dict(f)
+                    inj = Injection.load_dict(f) # Dictionary
                 except Exception as e:
                     print('Error occured when reading file ' + f + ' :')
                     print(e)
+                    continue
+                inj['hrss'] = wvf_params['HRSS'] * np.sqrt(float(alpha))
                 injections = np.append(injections, inj)
 
-        fname = inj_dir + '/results/injections_' + det1 + det2 + '_' + wvf
+        fname = inj_dir + '/results/injections_' + ifo1 + ifo2 + '_' + wvf
         saved_inj = []
         for inj in injections:
-            t = (inj['waveform'], inj['alpha'], inj['ra'], inj['dec'], inj['iota'], inj['psi'], \
-                 inj['start'], inj['realstart'], inj['injected_hrss'], False)
+            # Compute antenna factors and time delay
+            det1 = Detector(ifo1)
+            det2 = Detector(ifo2)
+            delay = det2.compute_delay(inj['realstart'], inj['ra'], inj['dec']) - \
+                    det1.compute_delay(inj['realstart'], inj['ra'], inj['dec'])
+
+            f1p, f1x = det1.compute_antenna_factor(inj['realstart'], inj['ra'], inj['dec'])
+            f2p, f2x = det1.compute_antenna_factor(inj['realstart'], inj['ra'], inj['dec'])
+
+            f1 = np.sqrt(f1p**2 + f1x**2)
+            f2 = np.sqrt(f2p**2 + f2x**2)
+            f = 0.5*(f1p*f2p + f1x*f2x)
+
+            t = (inj['waveform'], inj['alpha'], inj['hrss'], inj['ra'], inj['dec'], inj['iota'], inj['psi'], \
+                 inj['start'], inj['realstart'], False, f1, f2, f, delay)
             saved_inj.append(t)
 
         data = np.array(saved_inj, dtype=inj_type)

@@ -25,9 +25,6 @@ from generate_html import make_inj_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts, extract_injections
 from plots import generate_diagnostic_plots_inj, plot_efficiency
 
-inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64), ('ra', np.float64), \
-                     ('dec', np.float64), ('iota', np.float64),  ('psi', np.float64), \
-                     ('start', np.float64), ('realstart', np.float64), ('hrss', np.float64)])
 
 def run_injections_postprocessing(dets, html_dir):
 
@@ -128,6 +125,8 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
 null_trigger = np.zeros(1, dtype=trigger_type)
 null_trigger['ifo1'] = 'X1'
 null_trigger['ifo2'] = 'X2'
+null_trigger['ftmap1'] = 'unsaved'
+null_trigger['ftmap2'] = 'unsaved'
 null_trigger['ftmap'] = 'unsaved'
 
 def associate_injection(inj, triggers, duration, fmin, fmax):

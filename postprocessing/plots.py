@@ -99,7 +99,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     # Missedfound
     name = fname + '/missedfound.png'
-    plt.scatter(injs['start'], injs['hrss'], c=triggers['p_lambda'])
+    plt.scatter(injs['start'], all_injs['hrss'] * injs['F'], c=triggers['p_lambda'])
     plt.colorbar(label=r'$p_{\Lambda}$')
     #plt.yscale('log')
     plt.xlabel('GPS time [s]')
@@ -115,8 +115,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     found = all_injs[all_injs['found'] == True]
     lost = all_injs[all_injs['found'] == False]
 
-    plt.scatter(lost['start'], lost['hrss'], color='red', marker='x', label='Missed')
-    plt.scatter(found['start'], found['hrss'], color='green', marker='x', label='Found')
+    plt.scatter(lost['start'], lost['hrss'] * lost['F'], color='red', marker='x', label='Missed')
+    plt.scatter(found['start'], found['hrss'] * found['F'], color='green', marker='x', label='Found')
     plt.legend()
     plt.xlabel('GPS time [s]')
     plt.ylabel('Injected hrss')
