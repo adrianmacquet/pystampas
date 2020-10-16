@@ -236,7 +236,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                'e2_null':e2_0,
                'snrfrac1' : snrfrac1,
                'start_lag' : ftmap2.xspan[0],
-               'minilag' : int(shift*ftmap1.dt.value),
+               'minilag' : int(shift*ftmap1.dt.value/p.get('MINILAG_DT', 1)),
                'ftmap' : 'unsaved',
                'ftmap1' : 'unsaved',
                'ftmap2' : 'unsaved'
@@ -250,20 +250,20 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
 
         coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
         filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
-        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+        '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
 
         filename1 = 'trigger_ifo1_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
-        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+        '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
 
         filename2 = 'trigger_ifo2_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
-        str(ftmap2.t0.value) + '_minilag' + str(shift) + '.h5.npz'
+        '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
 
 
         savepath = p['TRIGGERS_DIR']
         os.makedirs(savepath, exist_ok=True)
         trigger['ftmap'] = savepath + '/' + filename
-        trigger['ftmap1'] = savepath + '/' + filename
-        trigger['ftmap2'] = savepath + '/' + filename
+        trigger['ftmap1'] = savepath + '/' + filename1
+        trigger['ftmap2'] = savepath + '/' + filename2
 
         save_spectrogram(coherent_ftmap, savepath + '/' + filename)
         save_spectrogram(ftmap1, savepath + '/' + filename1)

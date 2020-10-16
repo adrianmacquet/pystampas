@@ -301,10 +301,11 @@ def plot_loudest_triggers(triggers, report_dir):
 
     for i, trigger in enumerate(triggers):
         try:
-            ftmap = load_spectrogram(trigger['ftmap'])
+            ftmap = load_spectrogram(trigger['ftmap'] + '.npz')
         except Exception as e:
             print('Could not load trigger ft-map.')
             print(e)
+            print(trigger['ftmap'])
             continue
         vmax = np.max(ftmap.value)
         vmin = np.min(ftmap.value)

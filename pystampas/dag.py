@@ -36,6 +36,7 @@ def dag_preproc(ifo):
 
     # Split analysis into windows
     print('Generate windows from segments...')
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
     segments_file = 'segments/segments-' + ifo + '.txt'
     try:
@@ -44,11 +45,11 @@ def dag_preproc(ifo):
         # If there is no segments file, assume data is continuous (eg for MC data)
         print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
               considered to be continuous.')
-        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
+        segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
 
 
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
-                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
@@ -122,15 +123,15 @@ def dag_inj(ifo1, ifo2):
 
     # Create windows file from segments
     print('Generate windows from segments...')
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     segments_file = 'segments/segments-' + ifo1 + ifo2 + '.txt'
     win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
         segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
-        segments = np.array([[p['START'] - p['TIME_BUFFER'], p['STOP'] + p['TIME_BUFFER']]])
+        segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
         print('No segment file found. Will assume continuous data segment.')
     
-    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
     np.savetxt(win_file, wins, fmt='%.0f')
@@ -228,10 +229,10 @@ def dag_stage1(ifo1, ifo2):
         print('Error : segments file ' + segment_file2 + ' not found. Check preproc files.')
         segs2 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
     segments = intersect_segments(segs1, segs2)
-
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
-                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=p['TIME_BUFFER'])
-    np.savetxt(win_file, wins)
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+    np.savetxt(win_file, wins, fmt='%.0f')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + ifo1 + '.txt')

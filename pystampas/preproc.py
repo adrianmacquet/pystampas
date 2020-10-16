@@ -71,15 +71,15 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     n_res = len(dt)
     params['ifo'] = ifo
 
-    # Get time series
+    # Get timex series
     tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
-
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     with ProcessPoolExecutor() as executor: #Parallel processing
         res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
-
+    
     if params['SAVE_PREPROC'] == True:
+        print('Save ftmaps.')
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
             save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
@@ -89,6 +89,9 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
             '{:10.0f}'.format(stop)
             if not os.path.exists(filename):
                 save_spectrogram(ft_maps[i], filename)
+    else:
+        for i, ftmap in enumerate(res):
+            ft_maps[i] = ftmap
     return ft_maps
 
 

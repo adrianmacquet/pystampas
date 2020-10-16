@@ -80,7 +80,7 @@ def load_preproc(det, start, stop, params, idx):
             ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
             ft_maps[i] = ftmap
 
-    # Notch freauencies if requested
+    # Notch frequencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
         freq_file = params['FREQ_NOTCH_FILES'][det]
         try:
@@ -106,7 +106,7 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
 
     files= sorted(glob.glob(folder + '/PREPROC*'))
-    print(files)
+    
     for f in files:
         t_1, t_2 = re.findall('[0-9]{10}', f)
         if float(t_1) < stop and float(t_2) > start:
@@ -114,7 +114,6 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
 
     # Remove double  files
     good_files = np.unique(good_files)
-
     if len(good_files) == 0:
         print('Error : could not find files')
 
@@ -131,6 +130,12 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
         ft_map = ft_map.append(ftmap, inplace=False)
 
     ft_map = ft_map.crop(start=start, end=stop)
+    if ft_map.xspan[0] == start and ft_map.xspan[1] == stop:
+        print('Ftmap read correctly.')
+    else:
+        print('Warning : ftmap start and end do not correspond to requested start and end :')
+        print(ft_map.xspan[0], start)
+        print(ft_map.xspan[1], stop)
 
     return ft_map
 

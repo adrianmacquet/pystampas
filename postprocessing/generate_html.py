@@ -205,7 +205,7 @@ def make_stage1_html(html_dir, ifos):
 
     print('Generate html pages for stage 1...')
     set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/ZL', exist_ok=True)
+    
 
     app = flask.Flask('my app')
 
@@ -270,8 +270,7 @@ def make_inj_html(html_dir, ifos):
     print('Generate html pages for injection dag...')
     set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/INJ', exist_ok=True)
-    os.popen('cp -r report ' + html_dir)
-    os.popen('cp templates/style.css ' + html_dir)
+    
     app = flask.Flask('my app')
 
     hrss0 = []

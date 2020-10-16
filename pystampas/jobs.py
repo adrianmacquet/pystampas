@@ -104,7 +104,7 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
     inj_times_file = 'dag/INJ/injection_times.txt'
 
     try:
-        times = np.loadtxt(inj_times_file)
+        times = np.loadtxt(inj_times_file, ndmin=1)
     except OSError as error:
         print(error, file=sys.stderr)
         print('Error : impossible to read injection times file ' + inj_times_file + '.')
@@ -152,7 +152,7 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             # PREPROC
             ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj)
             ftmaps2 = preproc_for_one_window(ifo2, start, stop, p, inj)
-
+            print(ftmaps1)
             # Do frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
                 f1 = p['FREQ_NOTCH_FILES'][ifo1]

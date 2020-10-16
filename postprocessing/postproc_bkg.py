@@ -368,10 +368,13 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
         if ftmap_name == 'ftmap': # Coherent ft-map
             vmax = np.max(ftmap.value)
             vmin = np.min(ftmap.value)
+            data = ftmap
         else:                     # single-ifo ft-map
             vmax = np.max(ftmap.abs().value)
             vmin = 0
-
-        fig = plot_ftmap(ftmap, vmin=vmin, vmax=vmax)
+            data = ftmap.abs()
+        
+        
+        fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
         fig.save(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
         plt.close()
