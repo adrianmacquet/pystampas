@@ -126,8 +126,6 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-
-
     #-- Wafevorm reconstruction --#
 
     # duration of p_lambda

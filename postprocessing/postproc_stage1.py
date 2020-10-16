@@ -22,17 +22,26 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snr_frac', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
 
-def run_stage1_postprocessing(dets, html_dir):
-    """Run postprocessing for stage 1.
+def run_stage1_postprocessing(ifos, html_dir):
+    """Run post-processing sequence for stage 1.
+
+    Post-processing for stage1 consists in :
+        - Merge triggers into a single file.
+        - Apply post-processing vetos.
+        - Compute and plot false-alarm rate.
+        - Make diagnostic plots.
+        - Extract informations about loudest triggers.
+        - Generate html pages.
 
     Parameters
     ----------
-    dets : str
-        detector pair (H1L1 / V1H1...)
+    ifos : str
+        Pair of detectors to consider [H1L1 / V1H1...]
     html_dir : str
-        directory of html pages
+        Path to html directory.
     """
-    print('Post-processing for stage 1...\n')
+
+    print('Post-processing for stage 2 - BKG...\n')
 
     # Select stage1 directory
     stage1_dir = input('Select stage 1 directory (default : stage1/) : ')
@@ -52,8 +61,8 @@ def run_stage1_postprocessing(dets, html_dir):
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    det1 = dets[0:2]
-    det2 = dets[2:4]
+    det1 = ifos[0:2]
+    det2 = ifos[2:4]
     for det in [det1, det2]:
         os.makedirs('report/stage1/' + det, exist_ok=True)
         if skip_extract != 'y':
@@ -62,7 +71,7 @@ def run_stage1_postprocessing(dets, html_dir):
         analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
         extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
 
-    make_stage1_html(html_dir, dets)
+    make_stage1_html(html_dir, ifos)
 
 
 def extract_stage1_clusters(stage1_dir, det, vetos):

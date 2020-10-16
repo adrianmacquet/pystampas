@@ -25,7 +25,7 @@ import numpy as np
         # inj.html
         # zerolag.html
         # style.css
-        # BKG/ + cuts.html
+        # BKG/ + vetos.html
         # INJ/ + waveforms.html
         # ZEROLAG/ + cuts.html
         # report/ + all plots and data
@@ -56,7 +56,7 @@ def make_bkg_html(html_dir, ifos):
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Generate report page for each cut
+    # Generate report page for each veto (in html_dir/ifos/BKG)
     vetos_list = {'noCut': 'BKG/noCut.html'}
     os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
     make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'noCut')
@@ -88,9 +88,6 @@ def make_bkg_html(html_dir, ifos):
     with open('report/stage2/results_stage2.yml', 'r') as f:
         stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    parameter_files = {'PREPROC': 'report/stage2/preproc.yml',
-                       'BKG': 'report/stage2/bkg.yml'}
-
     far_plots = glob.glob('report/stage2/FARs/*')
     diagnostic_plots = glob.glob('report/stage2/diagnostic/*.png')
     loudest_triggers = np.load('report/stage2/loudest/loudest_triggers_allCut.npy')
@@ -101,7 +98,6 @@ def make_bkg_html(html_dir, ifos):
             det1 = ifo1,
             det2 = ifo2,
             dag_infos = dag_infos, \
-            parameter_files = parameter_files, \
             stage1_infos_det1 = stage1_infos_det1,
             stage1_infos_det2 = stage1_infos_det2,
             stage2_infos = stage2_infos,
