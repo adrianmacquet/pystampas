@@ -99,7 +99,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     # Missedfound
     name = fname + '/missedfound.png'
-    plt.scatter(injs['start'], all_injs['hrss'] * injs['F'], c=triggers['p_lambda'])
+    plt.scatter(injs['start'], injs['hrss'] * injs['F'], c=triggers['p_lambda'])
     plt.colorbar(label=r'$p_{\Lambda}$')
     #plt.yscale('log')
     plt.xlabel('GPS time [s]')
