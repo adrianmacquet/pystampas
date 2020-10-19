@@ -28,7 +28,7 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
     elif xlabel == 'distance':
         xtitle = r'Distance [Mpc]'
     elif xlabel == 'energy':
-        xtitle = r'Energy (Msun)'
+        xtitle = r'Energy ($M_{\odot}$)'
 
     plt.figure()
 
@@ -42,7 +42,6 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
     plt.legend()
     plt.savefig(title)
     plt.close()
-
 
 def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     '''Makes diagnostic plots for each waveform.'''
@@ -88,7 +87,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     # SNR of plambda
     name = fname + '/snr_of_plambda.png'
-    plt.scatter(plambda, np.sqrt(triggers['snr']), c=log_alpha)
+    plt.scatter(plambda, triggers['snr'], c=log_alpha)
     plt.colorbar(label='Amplitude factor')
     plt.yscale('log')
     plt.xlabel(r'$p_{\Lambda}$')
@@ -162,7 +161,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    # p_lambda distribution
+    # p_lambda distributions
     alphas = np.unique(injs['alpha'])
     name = fname + '/hist_plambda.png'
     nbins = int(len(triggers)**(1/3))

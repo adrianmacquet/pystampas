@@ -12,7 +12,7 @@ import numpy as np
 
 
 from pystampas.preproc import preproc_for_one_window, build_supermap
-from pystampas.params import read_yaml
+from pystampas.params import read_yaml, read_inj_params
 from pystampas.stage2 import compute_coherence
 from pystampas.detectors import Detector
 from pystampas.injections import Injection
@@ -170,7 +170,7 @@ def compute_hrss(h, fs):
 def compute_energy(h, fs, distance):
 
 
-    r = distance * 3.08e16 # Distance in meters
+    r = distance * 1e6 * 3.08e16 # Convert Mpc to meters
 
     hp = h[:,0]
     hx = h[:,1]
@@ -191,6 +191,36 @@ def compute_energy(h, fs, distance):
     M_sun = 1.988e30
 
     return energy / (M_sun * c**2)
+
+def compute_waveform_energy(waveform, distance):
+    """Compute the gravitational energy emitted by a waveform at a given distance.
+    
+    Parameters
+    ----------
+    waveform : str
+        Waveform name
+    distance : float
+        Distance [Mpc]
+        
+    Returns
+    -------
+    energy : float
+        Gravitational energy [Solar masses]
+    """
+
+    wvf_params = read_inj_params(waveform)
+    fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
+    try:
+        h = np.loadtxt(fname)
+    except Exception as e:
+        print('Error : impossible to read file ' + fname + ' : ')
+        print(e)
+        return 0
+    
+    fs = wvf_params.get('FS', 4096)
+    energy = compute_energy(h, fs, distance)
+
+    return energy 
 
 
 

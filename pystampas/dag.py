@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 from pystampas.params import read_params, read_yaml
-from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments
+from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments, exclude_segment
 from pystampas import injections as inj
 
 # Comment ok
@@ -50,6 +50,9 @@ def dag_preproc(ifo):
 
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+    if 'EXCLUDE_SEGMENT' in p:
+        wins = exclude_segment(wins, p[0], p[1])
+
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
@@ -134,6 +137,9 @@ def dag_inj(ifo1, ifo2):
     
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+    if 'EXCLUDE_SEGMENT' in p:
+        wins = exclude_segment(wins, p[0], p[1])
+
     np.savetxt(win_file, wins, fmt='%.0f')
 
     total_time = compute_total_time(wins)
@@ -230,8 +236,13 @@ def dag_stage1(ifo1, ifo2):
         segs2 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
     segments = intersect_segments(segs1, segs2)
     buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+    
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+    
+    if 'EXCLUDE_SEGMENT' in p:
+        wins = exclude_segment(wins, p[0], p[1])
+    
     np.savetxt(win_file, wins, fmt='%.0f')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + '.txt')

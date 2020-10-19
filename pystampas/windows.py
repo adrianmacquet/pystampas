@@ -147,8 +147,14 @@ def compute_total_time(windows):
 
     return total_time
 
+def exclude_segment(windows, t_start, t_end):
+    """Exclude windows that overlap a given segment. 
+    
+    """
 
-
+    i_intersect = select_windows(windows, t_start, t_end)
+    np.delete(windows, i_intersect)
+    
 
 
 
