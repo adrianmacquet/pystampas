@@ -16,8 +16,6 @@ import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
 from pystampas.loader import load_spectrogram
-from pystampas.params import read_params
-from pystampas.utils import build_coherent_ftmap
 
 from generate_html import make_zerolag_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
@@ -25,14 +23,22 @@ from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_pl
 
 
 def run_zerolag_postprocessing(ifos, html_dir):
-    """Run postprocessing for zero-lag analysis.
+    """Run post-processing sequence for zero-lag analysis.
+
+    Post-processing for zero-lag consists in :
+        - Merge triggers into a single file.
+        - Apply post-processing vetos.
+        - Make diagnostic plots for each veto.
+        - Compute false-alarm rate and false-alarm probability of loudest triggers.
+        - Plot ft-maps of loudest triggers.
+        - Generate html pages.
 
     Parameters
     ----------
     ifos : str
-        detector pair (H1L1 / V1H1...)
+        Pair of detectors to consider [H1L1 / V1H1...]
     html_dir : str
-        directory of html pages
+        Path to html directory.
     """
 
     print('Post-processing for zero-lag...\n')
@@ -158,7 +164,7 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
     os.makedirs(report_dir + '/loudest', exist_ok=True)
 
     # Read background informations (lifetime and false-alarm rate)
-    with open('dag/BKG/lifetime_H1L1.txt', 'r') as f:
+    with open('dag/BKG/lifetime_' + ifos + '.txt', 'r') as f:
         data = f.read().splitlines()
         physical_time = float(data[0])
 
@@ -180,6 +186,8 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
 
         triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_' + veto + '.npy')
         results_dict['Number of triggers after ' + veto + ' : '] = len(triggers)
+        if len(triggers) == 0:
+            continue
         results_dict['Loudest trigger after ' + veto + ' : '] = \
         format(np.max(triggers['p_lambda']), '.2f')
 
@@ -190,42 +198,46 @@ def analyze_zerolag(results_dir, report_dir, ifos, vetos):
 
     triggers = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy')
     results_dict['Number of triggers after all vetos : '] = len(triggers)
-    results_dict['Loudest trigger after all vetos : '] = \
-    format(np.max(triggers['p_lambda']), '.2f')
-
-    generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
-
-    # Compute far and fap for loudest triggers and plot ftmaps
-    if far is float:
-        print('No FAR available. Triggers false-alarm probability will not be computed.')
-    else:
-        far_of_plambda = interp1d(far[:,0], far[:,1], fill_value=0, bounds_error=False)
-
+    
+    if len(triggers) > 0:
+        results_dict['Loudest trigger after all vetos : '] = \
+        format(np.max(triggers['p_lambda']), '.2f')
+    
+        generate_diagnostic_plots_bkg(triggers, 'allCut', report_dir + '/diagnostic')
+    
+        # Compute far and fap for loudest triggers and plot ftmaps
         loudest_triggers = get_loudest_triggers(triggers, 100)
-        loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
         np.save(report_dir + '/loudest/triggers', loudest_triggers)
-        np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
-
-        fname = report_dir + '/FARs/far_allCut_zl.png'
-        plot_far_with_zl_triggers(loudest_triggers, far_of_plambda, fname)
-
-        # Plot coherent ftmap for each trigger
-        plot_loudest_triggers(loudest_triggers, report_dir)
+    
+        if far is float:
+            print('No FAR available. Triggers false-alarm probability will not be computed.')
+        else:
+            far_of_plambda = interp1d(far[:,0], far[:,1], fill_value=0, bounds_error=False)
+    
+            loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
+            np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
+    
+            fname = report_dir + '/FARs/far_allCut_zl.png'
+            plot_far_with_zl_triggers(loudest_triggers, far_of_plambda, fname)
+    
+        plot_loudest_triggers(loudest_triggers, 'ftmap', report_dir)
+        plot_loudest_triggers(loudest_triggers, 'ftmap1', report_dir)
+        plot_loudest_triggers(loudest_triggers, 'ftmap2', report_dir)
+        # Make comparative diagnostic between noCut and allCut
+        triggers_noCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
+        triggers_allCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy')
+    
+        all_triggers=[triggers_noCut, triggers_allCut]
+        labels=['Vetoed', 'Remaining']
+    
+        print('Generate comparative plots between noCut and allCut...')
+    
+        generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
 
     # Save results summary
     with open(report_dir + '/results_zerolag.yml', 'w') as f:
         yaml.dump(results_dict, f, sort_keys=False)
 
-    # Make comparative diagnostic between noCut and allCut
-    triggers_noCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
-    triggers_allCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy')
-
-    all_triggers=[triggers_noCut, triggers_allCut]
-    labels=['Vetoed', 'Remaining']
-
-    print('Generate comparative plots between noCut and allCut...')
-
-    generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
 
 def get_loudest_triggers(triggers, n):
     """Return the n loudest triggers from a list of triggers.
@@ -297,23 +309,37 @@ def plot_far_with_zl_triggers(triggers, far_of_plambda, fig_name):
     plt.savefig(fig_name)
     plt.close()
 
-def plot_loudest_triggers(triggers, report_dir):
+def plot_loudest_triggers(triggers, ftmap_name, report_dir):
+    """Plot ft-maps for a list of triggers.
 
+    Parameters
+    ----------
+    triggers : [trigger_type]
+        Array containing triggers.
+    ftmap_name : str
+        Type of ftmap to plot [ftmap / ftmap1 / ftmap2].
+    """
     for i, trigger in enumerate(triggers):
+
+        filename = trigger[ftmap_name] + '.npz'
+
         try:
-            ftmap = load_spectrogram(trigger['ftmap'] + '.npz')
+            ftmap = load_spectrogram(filename)
         except Exception as e:
-            print('Could not load trigger ft-map.')
             print(e)
-            print(trigger['ftmap'])
+            print(filename)
             continue
-        vmax = np.max(ftmap.value)
-        vmin = np.min(ftmap.value)
-        fig = plot_ftmap(ftmap, vmin=vmin, vmax=vmax)
-        os.makedirs(report_dir + '/loudest', exist_ok=True)
-        fig.save(report_dir + '/loudest/trigger_' + str(i) + '.png')
+        if ftmap_name == 'ftmap': # Coherent ft-map
+            vmax = np.max(ftmap.value)
+            vmin = np.min(ftmap.value)
+            data = ftmap
+        else:                     # single-ifo ft-map
+            vmax = np.max(ftmap.abs().value)
+            vmin = 0
+            data = ftmap.abs()
+        
+        
+        fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
+        fig.save(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
         plt.close()
-
-
-
 

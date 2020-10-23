@@ -31,8 +31,10 @@ if (ifo1 not in ifo_list) or (ifo2 not in ifo_list) :
     print('Unknown detector pair. Known detectors are H1, H2, L1 and V1.')
     sys.exit(1)
 
-default_html_dir = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + \
-                    os.path.split(os.getcwd())[1]
+with open('analysis.yml', 'r') as f:
+    analysis = yaml.load(f, Loader=yaml.FullLoader)
+
+default_html_dir = analysis['HTML_DIR']
 html_dir = input('Select html directory (default ' + default_html_dir +') : ')
 if html_dir == '':
     html_dir = default_html_dir
@@ -40,9 +42,7 @@ os.makedirs(html_dir, exist_ok=True)
 
 set_html_dir(html_dir, ifos)
 
-# Copy dag informations into report directory
-with open('analysis.yml', 'r') as f:
-    analysis = yaml.load(f, Loader=yaml.FullLoader)
+
 
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)

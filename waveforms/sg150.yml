@@ -1,7 +1,7 @@
 DATA: data/sg150.txt
-DISTANCE: 0.77 # Mpc
+DISTANCE: 3.67
 DURATION: 250.0
-ENERGY: 0.015 # Energy at given distance (Solar masses)
+ENERGY: 0.015
 FMAX: 155
 FMIN: 145
 HRSS: 1.0e-20

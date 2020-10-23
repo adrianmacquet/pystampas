@@ -63,13 +63,14 @@ def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
     # Create Detector objects
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
-
     # Cut ft-map from det2 to the cluster dimensions
     fmin = ftmap1.yspan[0]
     fmax = ftmap1.yspan[1]
 
     new_ftmap2 = ftmap2.crop_frequencies(fmin, fmax)
-
+    print(new_ftmap2)
+    print(ftmap2)
+    print(fmin, fmax)
     lag = int(p['MINILAG_DT'] / ftmap1.dt.value)
     # Do mini-lags
     n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])

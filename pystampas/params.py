@@ -48,10 +48,11 @@ def read_params(analysis_type):
         p = read_yaml(params_file)
 
         check_inj_params(p)
-
-
-    full_params = {**p, **analysis, **cfg}
-
+    
+    
+    p.update(analysis)
+    p.update(cfg)
+    full_params = p
     return full_params
 
 def read_inj_params(waveform):

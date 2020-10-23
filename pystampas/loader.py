@@ -108,7 +108,7 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
     files= sorted(glob.glob(folder + '/PREPROC*'))
     
     for f in files:
-        t_1, t_2 = re.findall('[0-9]{10}', f)
+        t_1, t_2 = re.findall('[0-9]{9}', f)
         if float(t_1) < stop and float(t_2) > start:
             good_files = np.append(good_files,f)
 

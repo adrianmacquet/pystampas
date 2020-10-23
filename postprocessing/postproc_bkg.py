@@ -11,23 +11,23 @@ from itertools import permutations
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
-
+from scipy.interpolate import interp1d
 from pystampas.loader import load_spectrogram
-
+from pystampas.jobs import trigger_type
 from generate_html import make_bkg_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
 from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg, plot_ftmap
 
 # -- MAIN FUNCTION -- #
-def run_background_postprocessing(ifos, html_dir):
+def run_background_postprocessing(ifos, html_dir, do_zerolag=False):
     """Run post-processing sequence for background analysis.
 
     Post-processing for background consists in :
         - Merge triggers into a single file.
         - Apply post-processing vetos.
-        - Compute and plot false-alarm rate.
-        - Make diagnostic plots.
-        - Extract informations about loudest triggers.
+        - Compute and plot false-alarm rates for each veto.
+        - Make diagnostic plots for each veto.
+        - Plot ft-maps of loudest triggers.
         - Generate html pages.
 
     Parameters
@@ -38,22 +38,23 @@ def run_background_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('Post-processing for stage 2 - BKG...\n')
+    print('Post-processing for stage 2...\n')
 
-    # Select results directory
-    stage2_dir = input('Select background stage 2 directory (default : stage2/) :')
+    # Select triggers directory
+    stage2_dir = input('Select triggers directory (default stage2/ or zerolag/ : ')
     if stage2_dir == '':
         stage2_dir = 'stage2'
+        if do_zerolag == True:
+            stage2_dir = 'zerolag'
     if not os.path.exists(stage2_dir):
         print('Error : ' + stage2_dir + ' not found.')
         sys.exit(1)
-
 
     # Merge triggers
     skip = input('Skip extract triggers (y/n) ? ')  # Skip extract triggers if already done to save time
     if not(skip == 'y' or skip == 'yes' or skip == True):
 
-        extract_background_triggers(stage2_dir, ifos)
+        merge_background_triggers(stage2_dir, ifos)
 
     # Apply post-processing vetos
     with open('postprocessing/vetos.yml', 'r') as  f:
@@ -78,38 +79,35 @@ def run_background_postprocessing(ifos, html_dir):
     # Generate html pages
     make_bkg_html(html_dir, ifos)
 
-def extract_background_triggers(stage2_dir, ifos):
-    """Merge background triggers from a given detector pair.
+def merge_background_triggers(stage2_dir, ifos):
+    """Merge background triggers from a given detector pair and save them.
 
     Example of output :
         stage2/results/triggers_H1L1_symmetrized_noCut.npy
         ...
 
-    parameters
+    Parameters
     ----------
     stage2_dir : str
         Path to stage 2 results.
     ifos : str
-        Pair of detectors to consider [H1L1/V1H1...]
+        Pair of detectors to consider [H1L1/V1H1...]    
     """
-
+    
     os.makedirs(stage2_dir + '/results', exist_ok=True)
     all_triggers = []
 
-    # Merge triggers from each permuation of detectors
+    # Merge triggers from each detector permutation
     for d1, d2 in permutations((ifos[2:], ifos[:2])):
         print('Extract and merge triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
 
         triggers_dir = stage2_dir + '/' + d1 + d2 + '/summary'
         windows = os.listdir(triggers_dir)
         print(str(len(windows)) + ' windows to read.')
-        if len(windows) >= 100:
-            print('This could take a while...')
 
         # Loop over windows - Merge all triggers
         for i, w in enumerate(windows):
-            if i % 50 == 0:
-                print('Window ' + str(i) + '/' + str(len(windows)) + '.')
+            print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
 
             triggers = merge_triggers(triggers_dir + '/' + w)
             for t in triggers:
@@ -136,7 +134,7 @@ def extract_background_triggers(stage2_dir, ifos):
 
 def apply_veto(stage2_dir, ifos, vetos, cut):
     """
-    Apply post-processing veto to the triggers.
+    Apply a post-processing veto and save triggers that pass the cut.
 
     Parameters
     ----------
@@ -147,7 +145,7 @@ def apply_veto(stage2_dir, ifos, vetos, cut):
     vetos : dict
         Dictionary containing veto definitions and thresholds.
     cut : str
-        Name of specifiv veto to perform
+        Name of specific veto to perform
     """
 
     print(cut)
@@ -166,6 +164,9 @@ def apply_veto(stage2_dir, ifos, vetos, cut):
 def analyze_background(results_dir, report_dir, ifos, vetos):
     """Analyze background triggers.
 
+    Estimate false-alarm rate distribution and make diagnostic plot for each veto. Extract and plot
+    ft-maps of loudest triggers that passed all vetos.
+
     Parameters
     ----------
     results_dir : str
@@ -175,8 +176,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     ifos : str
         Pair of detectors to consider.
     vetos : dict
-    Dictionary containing veto definitions and thresholds.
-
+        Dictionary containing veto definitions and thresholds.
     """
 
     print('Analyze background triggers from ' + results_dir + '...\n')
@@ -211,7 +211,7 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     triggers_noCut = np.load(results_dir + '/triggers_' + ifos + '_symmetrized_noCut.npy')
 
     if np.any(np.isnan(triggers_noCut['p_lambda'])):
-        print('Warning : some triggers have nan statistic.')
+        print('Warning : some triggers have nan statistic. This should not happen...')
 
     n_all_triggers = len(triggers_noCut)
     results_stage2['Number of triggers before vetos :'] = n_all_triggers
@@ -253,15 +253,25 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
     plot_far(b, f, fname, label='allCut')
 
+
     # Extract and plot loudest triggers
     print('Extract and plot loudest triggers...')
     os.makedirs(report_dir + '/loudest', exist_ok=True)
+    
     ftmaps = triggers_allCut['ftmap']
-    n_loudest = len(ftmaps[ftmaps != 'unsaved'])
+    #n_loudest = len(ftmaps[ftmaps != 'unsaved'])
+    n_loudest = 20
     loudest_triggers = get_loudest_triggers(triggers_allCut, n_loudest)
     plot_loudest_triggers(loudest_triggers, 'ftmap', report_dir)
     plot_loudest_triggers(loudest_triggers, 'ftmap1', report_dir)
     plot_loudest_triggers(loudest_triggers, 'ftmap2', report_dir)
+
+    far_of_plambda = interp1d(far[:,0], far[:,1], fill_value=0, bounds_error=False)
+
+    loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
+    np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
+
+    fname = report_dir + '/FARs/far_allCut_zl.png'
 
     generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
     np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
@@ -287,6 +297,13 @@ def compute_far(statistic, lifetime=1):
         Array containing the detection statistic of triggers from which to compute FAR.
     lifetime : float, optional
         Duration of simulated background [s].
+    
+    Returns
+    -------
+    bins : [float]
+        bins of p_lambda
+    far : [float]
+        False-alarm rate corresponding to each bin
     """
 
     statistic[np.where(np.isnan(statistic))] = 0.0
@@ -314,6 +331,32 @@ def plot_far(bins, N, fname, label=''):
     plt.legend()
     plt.savefig(fname)
     plt.close()
+
+def compute_fap(triggers, far_of_plambda, lifetime):
+    """Compute the false-alarm probability for each trigger.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    far_of_plambda : function
+        Function returning the false-alarm rate for a given p_lambda
+    lifetime : float
+        Physical duration of the analysis
+
+    Returns
+    -------
+    false_alarms : numpy array
+        Array containing false-alarm rate and false-alarm probability of triggers
+    """
+
+    triggers_far = far_of_plambda(triggers['p_lambda'])
+    triggers_fap = 1 - np.exp(-triggers_far * lifetime)
+
+    false_alarms = np.column_stack((triggers_far, triggers_fap))
+
+    return false_alarms
+
 
 def get_loudest_triggers(triggers, n):
     """Return the n loudest triggers from a list of triggers.

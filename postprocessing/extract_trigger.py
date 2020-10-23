@@ -22,12 +22,21 @@ inj_type = np.dtype([('waveform', 'U50'), ('alpha', np.float64),  ('hrss', np.fl
                      ('found', np.bool), ('F1', np.float64), ('F2', np.float64), ('F', np.float64),\
                      ('delay', np.float64)])
 
-
-
 def merge_triggers(triggers_dir):
-
+    """Merge all trigger files in a directory into a single trigger array.
+    
+    Parameters
+    ----------
+    triggers_dir : str
+        Path to triggers directory
+    
+    Returns
+    -------
+    all_triggers : [trigger_type]
+        Array containing triggers caracteristics.
+    """
+    
     all_triggers = np.empty(0, dtype=trigger_type)
-
     trigger_files = glob.glob(triggers_dir + '/trigger*')
 
     for f in trigger_files:
@@ -38,8 +47,7 @@ def merge_triggers(triggers_dir):
             print('Error occured when reading file ' + f + ' :')
             print(e)
 
-
-    return all_triggers[all_triggers["p_lambda"] > np.NINF]
+    return all_triggers #[all_triggers["p_lambda"] > np.NINF]
 
 # Write veto functions here
 def apply_snrfrac(triggers, thr):

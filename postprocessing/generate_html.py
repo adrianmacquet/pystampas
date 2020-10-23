@@ -91,6 +91,9 @@ def make_bkg_html(html_dir, ifos):
     far_plots = glob.glob('report/stage2/FARs/*')
     diagnostic_plots = glob.glob('report/stage2/diagnostic/*.png')
     loudest_triggers = np.load('report/stage2/loudest/loudest_triggers_allCut.npy')
+    falsealarm = np.load('report/stage2/loudest/falsealarm.npy')
+    far = falsealarm[:,0]
+    fap = falsealarm[:,1]
 
     # Generate html page from template
     with app.app_context():
@@ -107,7 +110,10 @@ def make_bkg_html(html_dir, ifos):
             stage1_det2 = 'stage1_' + ifo1 + '.html',
             vetos = vetos_list,
             n_loudest = len(loudest_triggers),
-            clusters = loudest_triggers)
+            clusters = loudest_triggers,
+            far = far,
+            fap = fap)
+                                   
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/' + ifos + '/bkg.html', 'w') as f:
             f.write(rendered)
@@ -169,12 +175,19 @@ def make_zerolag_html(html_dir, ifos):
 
     far_plots = glob.glob('report/zerolag/FARs/*')
     diagnostic_plots = glob.glob('report/zerolag/diagnostic/*.png')
-    loudest_triggers = np.load('report/zerolag/loudest/triggers.npy')
-
-    falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
-    far = falsealarm[:,0]
-    fap = falsealarm[:,1]
-
+    try:
+        loudest_triggers = np.load('report/zerolag/loudest/triggers.npy')
+        n_loudest_triggers = len(loudest_triggers)
+    except OSError:
+        loudest_triggers = None
+        n_loudest_triggers = 0
+    try:
+        falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
+        far = falsealarm[:,0]
+        fap = falsealarm[:,1]
+    except OSError:
+        far = None
+        fap = None
     # Generate a html page from a template
     with app.app_context():
         rendered = render_template('zerolag.html', \
@@ -190,7 +203,7 @@ def make_zerolag_html(html_dir, ifos):
             stage1_det1 = 'stage1_' + ifo1 + '.html',
             stage1_det2 = 'stage1_' + ifo2 + '.html',
             vetos = vetos_list,
-            n_loudest = len(loudest_triggers),
+            n_loudest = n_loudest_triggers,
             clusters = loudest_triggers,
             far = far,
             fap = fap)

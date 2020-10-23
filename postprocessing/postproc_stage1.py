@@ -87,12 +87,10 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
     # Loop over all reconstructed clusters
     windows = os.listdir(cluster_dir)
     print(str(len(windows)) + ' windows contain at least one cluster.')
-    if len(windows) > 100:
-        print('This may take a while...')
-
+    
     for i, w in enumerate(windows):
-        if i % 50 == 0:
-            print(str(i) + '/' + str(len(windows)))
+    
+        print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
 
         cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
 

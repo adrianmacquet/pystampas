@@ -89,9 +89,24 @@
             <h3>Loudest triggers</h3>
 
             <table class=tablestage1>
-                <tr><th>Index</th><th>plambda</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>DET1</th><th>DET2</th><th>E1</th><th>E2</th><th>E1_0</th><th>E2_0</th><th>ft-map</th><th>FAR</th><th>FAP</th></tr>
+                <tr><th>Index</th><th>plambda</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>DET1</th><th>DET2</th><th>E1</th><th>E2</th><th>E1_0</th><th>E2_0</th><th>Coherent ft-map</th><th>FAR</th><th>FAP</th></tr>
             {% for i in range(0, n_loudest) %}
-                <tr><td>{{i + 1}}</td><td>{{clusters[i]['p_lambda']}}</td><td>{{clusters[i]['start']}}</td><td>{{clusters[i]['stop'] - clusters[i]['start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td>{{clusters[i]['ifo1']}}</td><td>{{clusters[i]['ifo2']}}</td><td>{{clusters[i]['snr1']}}</td><td>{{clusters[i]['snr2']}}</td><td>{{clusters[i]['e1_null']}}</td><td>{{clusters[i]['e2_null']}}</td><td><a href="report/zerolag/loudest/trigger_{{i}}.png">ftmap</td><td>{{far[i]}}</td><td>{{fap[i]}}</td></tr>
+                <tr><td>{{i + 1}}</td>
+                <td>{{clusters[i]['p_lambda']}}</td>
+                <td>{{clusters[i]['start']}}</td>
+                <td>{{clusters[i]['stop'] - clusters[i]['start']}}</td>
+                <td>{{clusters[i]['fmin']}}</td>
+                <td>{{clusters[i]['fmax']}}</td>
+                <td>{{clusters[i]['snrfrac1']}}</td>
+                <td><a href="report/zerolag/loudest/trigger_{{i}}_ftmap1.png">{{clusters[i]['ifo1']}}</a></td>
+                <td><a href="report/zerolag/loudest/trigger_{{i}}_ftmap2.png">{{clusters[i]['ifo2']}}</a></td>
+                <td>{{clusters[i]['snr1']}}</td>
+                <td>{{clusters[i]['snr2']}}</td>   
+                <td>{{clusters[i]['e1_null']}}</td>
+                <td>{{clusters[i]['e2_null']}}</td>
+                <td><a href="report/zerolag/loudest/trigger_{{i}}.png">ftmap</td>
+                <td>{{far[i]}}</td>
+                <td>{{fap[i]}}</td></tr>
             {% endfor %}
             </table>
 

@@ -36,7 +36,7 @@ def save_spectrogram(ftmap, filename):
     try:
         np.savez(filename, data=data, times=times, freqs=freqs)
     except OSError as error:
-        print(error, file=sys.stderr)
+        #print(error, file=sys.stderr)
         sys.exit(1)
 
 
