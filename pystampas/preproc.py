@@ -129,7 +129,8 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 
     # Estimate PSD
     sigma = compute_psd(fftgram, p)
-    sigma[sigma==0] = 1 # To avoid division by zero -- This happens only in the buffer so it does not affect data
+    sigma[sigma==0] = 1 # Avoid divide by zero (happens only in the buffer)
+    
 
     # Whighten the data
     fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
@@ -143,7 +144,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 #    print('New end : ' + str(stop))
 
     ftmap = fftgram.crop(start=start, end=stop)
-    ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
+    ftmap = ftmap.crop_frequencies(low=p['FMIN'], high=p['FMAX'])
 
     return ftmap
 
@@ -207,8 +208,30 @@ def compute_psd(fftgram, p):
 
     elif method == 'mean_allmap':
         psd = np.repeat(np.mean(fftgram.abs().value, axis=0, keepdims=True), len(fftgram), axis=0)
-        return psd
+        
+    if p['DO_LOW_FREQ_PSD'] == True:
+        psd = estimate_psd(fftgram, p)
+    
+    return psd
 
+
+
+def estimate_psd(fftgram, params):
+    
+    psd = np.zeros(fftgram.shape)
+    
+    flim = params['LOW_FREQ_PSD']['F_LIM']
+
+    i_flim = int((flim - fftgram.f0.value) / fftgram.df.value) 
+
+    # For frequencies above flim : average over whole map
+    psd[:, i_flim:] = np.repeat(np.mean(fftgram[:, i_flim:].abs().value, axis=0, keepdims=True), \
+       len(fftgram), axis=0)
+    
+    # For frequencies under flim : average over shorter time segment
+    segment_size = params['LOW_FREQ_PSD']['SEGMENT_SIZE']
+    psd[:, :i_flim] = run_meanfilt(fftgram[:, :i_flim], segment_size)
+    return psd
 def run_medfilt(data, window):
     """Evaluates the PSD by median filtering over the frequency axis.
 

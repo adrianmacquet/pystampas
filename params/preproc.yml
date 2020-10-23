@@ -1,35 +1,31 @@
 #- DAG -#
-MAP_DUR  : 512  # duration of ft-maps [s]
+MAP_DUR  : 512  # FT-map duration [s]
 OVERLAP  : 0
-JOB_SIZE : 10   # number of ft-maps produced per job
+JOB_SIZE : 10   # number of ft-maps per job
 
-#- DATA -#
-SAMPLE_RATE : 4096.0  # 
-DO_MC       : false    # Use simulated gaussian noise (true) or real data (false) ## To be put in analysis.yml ?
-DO_HP       : true   # Apply high-pass filter (to avoid PSD fluctuations at low frequency)
-HP_FREQ     : 22      # Cutoff frequency of the HP filter [Hz]
-DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
-GATING_THR  : 5       
-GATING_N    : 2       # Number of times the gating is repeated
-CALIBRATION:    # Calibration to be used for each detector (if real data analysis)
+#- STRAIN DATA -#
+SAMPLE_RATE : 4096.0 
+DO_MC       : false    # Monte-Carlo simulation / real data
+DO_HP       : true     # High-pass filter
+HP_FREQ     : 22       # HP filter cutoff frequency [Hz]
+DO_GATING   : true     # Notch short glitches
+GATING_THR  : 5        
+GATING_N    : 2   
+    
+CALIBRATION:    
   H1 : C03
   L1 : C03
   V1 : V1Online
   H2 : C03
 
-PSD_FILES:
-  H1 : psd/O2_H1.dat
-  L1 : psd/O2_L1.dat
 #- FT-MAPS -#
 FMAX    : 2000.0    # [Hz]
-FMIN    :   100.0    # [Hz]
+FMIN    :   30.0    # [Hz]
 
-# Resolutions of ft-maps (Keep DF = 1 / DT)
-DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz]
+DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
 DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
 
-TIME_BUFFER      : 4  # Number of time bins computed before and after each map (to ensure phase continuity between maps)    
-FREQUENCY_BUFFER : 0  # Number of frequency bins to remove (keep to 0 unless using mmedian PSD estimation)
+TIME_BUFFER      : 4  # Time bins loaded before and after a map    
 
 #- PSD ESTIMATION -#
 
@@ -39,18 +35,19 @@ FREQUENCY_BUFFER : 0  # Number of frequency bins to remove (keep to 0 unless usi
 # mean_allmap : average over whole time segment
 
 PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
+DO_LOW_FREQ_PSD : true              # Change PSD estimator for low frequencies (useful when PSD fluctuates rapidly at low frequency)
 
+# Parameters specific to each PSD method
 MMEDIAN:
   WINDOW : 20 # [frequency bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
-     
+
+LOW_FREQ_PSD:
+  F_LIM        : 120 # Frequency under which the low frequency estimation method is called  
+  SEGMENT_SIZE : 4   # A mean estimator is applied with window 'SEGMENT_SIZE'
+
 #- I/O -#
 SAVE_PREPROC   : false    
 PREPROC_DIR    : onthefly  
-
-ANALYZE_LINES:
-  FREQUENCY_BIN : 1.0
-  SAVE_DIRECTORY : features
-
