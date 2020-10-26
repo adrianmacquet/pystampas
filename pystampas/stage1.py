@@ -71,14 +71,44 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         exit(1)
 
 
+    # Apply frequency veto if requested
+    if p['DO_FREQUENCY_VETO'] == True:
+        filename = p['FREQUENCY_VETO_FILES'][ifo]
+        
+        try:
+            bad_frequencies = np.loadtxt(filename)
+        
+        except OSError:
+            print('Error : impossible to read file ' + filename + '. No frequency veto will be \
+                  applied.')
+        else:
+            clusters = apply_frequency_veto(clusters, bad_frequencies)
+        
     return clusters
 
+def apply_frequency_veto(clusters, bad_frequencies):
+    """Remove clusters that have their mean frequency inside a bad frequency segment.
+    
+    Parameters
+    ----------
+    clusters : [pystampas.cluster.Cluster]
+        Array of Cluster objects
+    bad_frequency : [float]
+        2d array containing bad frequency segments.
+    """
+    
+    print('Apply frequency veto...')
+    
+    mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
+    i_bad_clusters = np.empty(0, dtype=int)
+    
+    for freq in bad_frequencies:
+        i_bad = np.where((mean_frequency >= freq[0])&(mean_frequency <= freq[1]))
+        i_bad_clusters = np.append(i_bad_clusters, i_bad[0])
 
+    good_clusters = np.delete(clusters, i_bad_clusters)
 
-
-
-
-
+    return good_clusters
 
 
 

@@ -231,6 +231,8 @@ def estimate_psd(fftgram, params):
     # For frequencies under flim : average over shorter time segment
     segment_size = params['LOW_FREQ_PSD']['SEGMENT_SIZE']
     psd[:, :i_flim] = run_meanfilt(fftgram[:, :i_flim], segment_size)
+    
+    
     return psd
 def run_medfilt(data, window):
     """Evaluates the PSD by median filtering over the frequency axis.
@@ -262,8 +264,8 @@ def run_medfilt_time(data, window, df):
     win_size = int(window / df)
     win_size = window
     ones = np.ones(int(win_size/2))
-    footprint = np.vstack((ones, 0, ones))
-    footprint = np.hstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
+    footprint = np.vstack((ones, np.zeros(5), ones))
+    footprint = np.hstack((np.zeros(len(footprint)), np.hstack((ones, np.zeros(5), ones, ones))))
     psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
 
     return psd
@@ -285,9 +287,11 @@ def run_meanfilt(data, window):
     """
 
     print('Computing PSD - Moving average')
-    footprint = np.hstack((np.ones(window), 0, np.ones(window)))
-    footprint = footprint / (len(footprint) - 1)
-    psd = convolve1d(np.abs(data), footprint, axis=0)
+    footprint = np.hstack((np.ones(window), 1, np.ones(window)))
+    footprint = np.hstack((np.ones(window), np.zeros(15), np.ones(window)))
+    psd = convolve1d(np.abs(data), footprint, axis=0) / (2 * window)
+
+    
 
     return psd
 

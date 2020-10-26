@@ -18,13 +18,20 @@ PARAMS_FILES :
 
 FREQUENCY_NOTCH :
   H1 : freqs_H1.txt
+  H2 : freqs_H2.txt
   L1 : freqs_L1.txt
   V1 : freqs_V1.txt
+
+FREQUENCY_VETOS :
+  H1 : freqs_veto_H1.txt
+  H2 : freqs_veto_H2.txt
+  L1 : freqs_veto_L1.txt
+  V1 : freqs_veto_V1.txt
 
 PSD_FILES :         # psd files used to generate simulated data   
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
-  H2 : psd/O2_L1.dat
+  H2 : psd/O2_H1.dat
 # Condor sub files - copied into the dag directory
 SUB_FILES :
   PREPROC : pystampas_preproc.sub

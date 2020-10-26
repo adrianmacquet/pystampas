@@ -5,7 +5,6 @@ MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
-
 PREPROC_DIR : preproc # path to preproc files
 
 # Resolutions to be used
@@ -16,11 +15,18 @@ TIME_BUFFER : 4 # Keep the same value than the one used for preproc
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 
+# Frequency notches and vetos
 DO_FREQUENCY_NOTCH : false
 FREQ_NOTCH_FILES  : 
   H1 : params/freqs_H1.txt
   L1 : params/freqs_L1.txt  
   V1 : params/freqs_V1.txt  
+
+DO_FREQUENCY_VETO : false
+FREQ_VETO_FILES:
+  H1 : params/freqs_veto_H1.txt
+  L1 : params/freqs_veto_L1.txt
+  V1 : params/freqs_veto_V1.txt  
 
 CLUSTERING_ALGORITHM : burstegard # burstegard | stochtrack | magnetar...
 
@@ -28,12 +34,7 @@ BURSTEGARD :
   MIN_PIXEL : 30
   RADIUS    : 2
   THR       : 1.90
-  SELECT_CLUSTER : loudest # loudest | all | longest
-
-#LONETRACK :
-#  TRACKS : 
-
-#MAGNETAR :
+  SELECT_CLUSTER : all # loudest | all | longest
 
 SAVE_CLUSTER : true    # save clusters on the disk (in $project/stage1)
  
@@ -42,12 +43,12 @@ SAVE_CLUSTER : true    # save clusters on the disk (in $project/stage1)
 # Sky direction
 FIXED_ANTENNA_PATTERN : false
 
-N_SKY_POSITION : 100 # number of sky position to test
+N_SKY_POSITION : 100 
 RA  : random
 DEC : random
 T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
 
-START_LAG :   1         
+START_LAG :   1         # Initial time shift [windows]     
 N_LAG         : 10      # Number of big lags to perform
 MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
 N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loaded
@@ -56,6 +57,7 @@ N_LAG_JOB     : 2       # Number of det2 windows per job
 CLUSTER_DIR : stage1/raw  # Path to stage 1 results
 SAVE_TRIGGERS : true    
 SAVE_COHERENT_FTMAPS : true
+TRIGGERS_DIR : stage2/ftmaps
 SAVE_THR : 2.9
 
 
