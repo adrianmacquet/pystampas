@@ -11,7 +11,7 @@ New clustering algorithms should be connected to the main pipeline here.
 import numpy as np
 
 from pystampas.algorithms import burstegard
-
+from pystampas.cluster import Cluster
 # Comment ok
 
 def stage1_for_one_window(ft_maps, ifo, start, stop, p):
@@ -71,19 +71,9 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         exit(1)
 
 
-    # Apply frequency veto if requested
-    if p['DO_FREQUENCY_VETO'] == True:
-        filename = p['FREQUENCY_VETO_FILES'][ifo]
-        
-        try:
-            bad_frequencies = np.loadtxt(filename)
-        
-        except OSError:
-            print('Error : impossible to read file ' + filename + '. No frequency veto will be \
-                  applied.')
-        else:
-            clusters = apply_frequency_veto(clusters, bad_frequencies)
-        
+    if 'SELECT_CLUSTERS_BY_FREQUENCY_ZONE' in p['BURSTEGARD']:
+        freqs = p['BURSTEGARD']['SELECT_CLUSTERS_BY_FREQUENCY_ZONE']
+        clusters = select_by_frequency(clusters, freqs)
     return clusters
 
 def apply_frequency_veto(clusters, bad_frequencies):
@@ -110,6 +100,43 @@ def apply_frequency_veto(clusters, bad_frequencies):
 
     return good_clusters
 
+def select_by_frequency(clusters, freqs):
+    """Select clusters by frequency zones.
+     
+    Parameters
+    ----------
+    clusters : [pystampas.cluster.Cluster]
+        Array of Cluster objects
+    freqs : [float]
+        1d array containing frequency zones definitions (e.g [30, 120, 2000])
+    """
+    
+    print('Select clusters by frequency zone')
+    
+    mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
+    selected_clusters = np.empty(dtype=Cluster)
 
-
-
+    for i in range(len(freqs) - 1):
+        print('Frequency range : [' + str(freqs[i]) + '-' + str(freqs[i+1]), '] Hz')
+        i_good_clusters = np.where((mean_frequency >= freqs[i])&(mean_frequency < freqs[i+1]))
+        good_clusters = clusters[i_good_clusters]
+        print(str(len(good_clusters)) + ' eliminated.')
+        energy = list(cl.compute_snr() for cl in good_clusters)
+        loudest = np.argmax(energy)
+        selected_clusters = np.append(selected_clusters, good_clusters[loudest])
+    
+    return selected_clusters
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
