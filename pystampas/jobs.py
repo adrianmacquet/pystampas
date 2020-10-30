@@ -51,7 +51,7 @@ def job_preproc(ifo, wstart, wstop):
     """
 
     t0 = time.time()
-    print('Starting PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
+    print('Start PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
           str(wstop) + '...')
 
     # Read parameters and windows file
@@ -62,6 +62,7 @@ def job_preproc(ifo, wstart, wstop):
         wins = np.loadtxt(win_file)
     except OSError as error:
         print('Error : impossible to read windows file ' + win_file + '.')
+        print(error)
         sys.exit(1)
 
     # Loop over windows to analyze and call main preproc function
@@ -105,16 +106,16 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
     try:
         times = np.loadtxt(inj_times_file, ndmin=1)
     except OSError as error:
-        #print(error, file=sys.stderr)
         print('Error : impossible to read injection times file ' + inj_times_file + '.')
+        print(error)
         sys.exit(1)
 
     win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
         wins = np.loadtxt(win_file)
     except OSError as error:
-        #print(error, file=sys.stderr)
         print('Error : impossible to read windows file ' + win_file + '.')
+        print(error)
         sys.exit(1)
 
     p['INJ']['WVF'] = wvf
@@ -196,7 +197,7 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             gc.collect()
 
         # Save triggers and injection parameters
-        if p['SAVE_TRIGGER'] == True:
+        if p['SAVE_TRIGGERS'] == True:
             folder = 'inj/' + ifo1 + ifo2 + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj)
@@ -235,7 +236,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
     """
 
     t0 = time.time()
-    print('Starting STAGE1 job for ifoector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
+    print('Start STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
           str(stop_win) + '...')
 
 
@@ -249,7 +250,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
     try:
         wins = np.loadtxt(win_file, ndmin=2)
     except OSError as error:
-        #print(error, file=sys.stderr)
+        print(error)
         print('Error : impossible to read windows file ' + win_file + '.')
         sys.exit(1)
 
@@ -259,7 +260,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
         ftmaps = load_preproc(ifo, current_win[0], current_win[1], p, jobId)
         clusters = stage1_for_one_window(ftmaps, ifo, current_win[0], current_win[1], p)
 
-        if len(clusters) > 0 and p['SAVE_CLUSTER'] == True:
+        if len(clusters) > 0 and p['SAVE_CLUSTERS'] == True:
 
             # Save clusters main characteristics in a .npy file
             win_folder = folder + '/' + format(i, '05')
@@ -274,7 +275,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
             data = np.transpose(np.array([start, stop, fmin, fmax, npix, snr]))
             if not os.path.exists(npy_fname):
                 np.save(npy_fname, data)
-            print("clusters saved")
+            
 
             # Save cluster seeds in a ftmap
             for j, cl in enumerate(clusters):
@@ -282,6 +283,8 @@ def job_stage1(ifo, start_win, stop_win, jobId):
                 if not os.path.exists(fname):
                     clustermap = cl.reconstruct_ftmap()
                     save_spectrogram(clustermap, fname)
+            print(str(len(clusters)) + ' saved.')
+            
         del ftmaps, clusters
         gc.collect()
 

@@ -32,8 +32,8 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     Returns
     -------
-    clusters : list of gwpy.cluster.Cluster
-        List of clusters extracted.
+    clusters : [pystampas.cluster.Cluster]
+        Array of clusters extracted.
     """
 
     print('Stage 1 for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
@@ -52,53 +52,34 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         if len(clusters) <= 1:
             return clusters
 
-        # Apply selection over clusters
-        energy = list(cl.compute_snr() for cl in clusters)
-        dur = list(cl.stop - cl.start for cl in clusters)
-
-        select = p['BURSTEGARD'].get('SELECT_CLUSTER', 'all')
-
-        if select == 'loudest':
-            loudest = np.argmax(energy)
-            clusters = np.array([clusters[loudest]])
-
-        if select == 'longest':
-            longest = np.argmax(dur)
-            clusters = np.array([clusters[longest]])
-
     elif cluster_method == 'seedless':
         print('Seedless not implemented yet')
         exit(1)
 
+    else:
+        print('Clustering algorithm ' + cluster_method + ' not regonized.')
+        exit(1)
 
-    if 'SELECT_CLUSTERS_BY_FREQUENCY_ZONE' in p['BURSTEGARD']:
-        freqs = p['BURSTEGARD']['SELECT_CLUSTERS_BY_FREQUENCY_ZONE']
-        clusters = select_by_frequency(clusters, freqs)
+    # Apply cluster selection if requested
+    if 'CLUSTER_SELECTION' in p:
+        clusters = apply_cluster_selection(clusters, p['CLUSTER_SELECTION'])
+
     return clusters
 
-def apply_frequency_veto(clusters, bad_frequencies):
-    """Remove clusters that have their mean frequency inside a bad frequency segment.
-    
-    Parameters
-    ----------
-    clusters : [pystampas.cluster.Cluster]
-        Array of Cluster objects
-    bad_frequency : [float]
-        2d array containing bad frequency segments.
-    """
-    
-    print('Apply frequency veto...')
-    
-    mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
-    i_bad_clusters = np.empty(0, dtype=int)
-    
-    for freq in bad_frequencies:
-        i_bad = np.where((mean_frequency >= freq[0])&(mean_frequency <= freq[1]))
-        i_bad_clusters = np.append(i_bad_clusters, i_bad[0])
+def apply_cluster_selection(clusters, selection_params):
 
-    good_clusters = np.delete(clusters, i_bad_clusters)
+    if 'MIN_DURATION' in selection_params:
+        min_dur = selection_params['MIN_DURATION']
+        duration = list(cl.duration for cl in clusters)
+        
+        i_good = np.where(duration >= min_dur)
+        clusters = clusters[i_good]
+    
+    if 'FREQUENCY_ZONES' in selection_params:
+        freqs = selection_params['FREQUENCY_ZONE']
+        clusters = select_by_frequency(clusters, freqs)
 
-    return good_clusters
+    return clusters
 
 def select_by_frequency(clusters, freqs):
     """Select clusters by frequency zones.

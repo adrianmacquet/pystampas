@@ -1,43 +1,37 @@
-# Parameters for background estimation are common for stage 1 and stage 2 to ensure windows correspondance.
+# Configuration file for background / zero-lag analysis
 
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
 
 ## ::: PREPROC PARAMETERS ::: ##
-PREPROC_DIR : preproc # path to preproc files
-
-# Resolutions to be used
-DELTA_F : [0.25,  0.5,  1.0, 2.0] # [Hz]
-DELTA_T : [4.0,   2.0,  1.0, 0.5] # [s]
-TIME_BUFFER : 4 # Keep the same value than the one used for preproc
+PREPROC_DIR : preproc               # path to preproc files
+PREPROC_PARAMS : params/preproc.yml # preproc parameters file
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 
-# Frequency notches and vetos
 DO_FREQUENCY_NOTCH : false
 FREQ_NOTCH_FILES  : 
   H1 : params/freqs_H1.txt
   L1 : params/freqs_L1.txt  
   V1 : params/freqs_V1.txt  
+  H2 : params/freqs_H2.txt
 
-DO_FREQUENCY_VETO : false
-FREQ_VETO_FILES:
-  H1 : params/freqs_veto_H1.txt
-  L1 : params/freqs_veto_L1.txt
-  V1 : params/freqs_veto_V1.txt  
-
-CLUSTERING_ALGORITHM : burstegard # burstegard | stochtrack | magnetar...
+CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
   MIN_PIXEL : 30
   RADIUS    : 2
   THR       : 1.90
-  SELECT_CLUSTER : all # loudest | all | longest
 
-SAVE_CLUSTER : true    # save clusters on the disk (in $project/stage1)
- 
+CLUSTER_SELECTION:
+  MIN_DURATION    : 5 # [s]
+  FREQUENCY_ZONES : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
+
+SAVE_CLUSTERS : true    
+CLUSTERS_DIR  : stage1/clusters
+
 ## ::: STAGE 2 PARAMETERS::: ##
 
 # Sky direction
@@ -54,11 +48,13 @@ MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resol
 N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loaded
 N_LAG_JOB     : 2       # Number of det2 windows per job
 
-CLUSTER_DIR : stage1/raw  # Path to stage 1 results
 SAVE_TRIGGERS : true    
+TRIGGERS_DIR  : stage2/triggers
+
 SAVE_COHERENT_FTMAPS : true
-TRIGGERS_DIR : stage2/ftmaps
-SAVE_THR : 2.9
+SAVE_THR             : 2.9  # Only triggers that have p_lambda above threshold have their ft-map saved.
+FTMAPS_DIR           : stage2/ftmaps
+
 
 
 

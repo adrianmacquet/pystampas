@@ -1,3 +1,5 @@
+# Config file for preprocessing
+
 #- DAG -#
 MAP_DUR  : 512  # FT-map duration [s]
 OVERLAP  : 0
@@ -25,7 +27,7 @@ FMIN    :   30.0    # [Hz]
 DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
 DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
 
-TIME_BUFFER      : 4  # Time bins loaded before and after a map    
+TIME_BUFFER : 1  # Time bins loaded before and after a map    
 
 #- PSD ESTIMATION -#
 
@@ -35,18 +37,13 @@ TIME_BUFFER      : 4  # Time bins loaded before and after a map
 # mean_allmap : average over whole time segment
 
 PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
-DO_LOW_FREQ_PSD : true              # Change PSD estimator for low frequencies (useful when PSD fluctuates rapidly at low frequency)
 
-# Parameters specific to each PSD method
+# PSD methods parameters
 MMEDIAN:
   WINDOW : 20 # [frequency bins]
 
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
-
-LOW_FREQ_PSD:
-  F_LIM        : 120 # Frequency under which the low frequency estimation method is called  
-  SEGMENT_SIZE : 4   # A mean estimator is applied with window 'SEGMENT_SIZE'
 
 #- I/O -#
 SAVE_PREPROC   : false    

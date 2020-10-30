@@ -1,5 +1,13 @@
 #!/usr/bin/env python
 import argparse
+import os
+try:
+    import astropy
+except Exception as e:
+    filename = '/home/' + os.environ['USER'] + '/.astropy/config/astropy.cfg'
+    os.remove(filename)
+    print('Astropy config file is corrupted and has been removed')
+
 from pystampas import project
 from pystampas import dag, jobs
 

@@ -14,32 +14,6 @@ from gwpy.spectrogram import Spectrogram
 from pystampas.timedata import get_tsd
 from pystampas.supermap.concatenate import merge_ftmaps
 
-# Comment ok
-
-def save_spectrogram(ftmap, filename):
-    """Save a Spectrogram object in an npz format.
-
-    Parameters
-    ----------
-    ftmap : gwpy.spectrogram.Spectrogram
-        Ft-map to save.
-    filename : str
-        Path to file.
-    """
-
-    # This function was created because there were bugs when using hdf5 default Spectrogram format.
-
-    data = ftmap[:].value
-    times = ftmap.times.value
-    freqs = ftmap.frequencies.value
-
-    try:
-        np.savez(filename, data=data, times=times, freqs=freqs)
-    except OSError as error:
-        #print(error, file=sys.stderr)
-        sys.exit(1)
-
-
 def preproc_for_one_window(ifo, start, stop, params, inj=None):
     """Build and save ft-maps for one window and multiple resolutions.
 
@@ -71,24 +45,30 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     n_res = len(dt)
     params['ifo'] = ifo
 
-    # Get timex series
+    # Get time series
     tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
     # Build and save ft-maps
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     with ProcessPoolExecutor() as executor: #Parallel processing
         res = executor.map(build_ftmap, repeat(tsd), repeat(start), repeat(stop), dt, df, repeat(params))
     
+    
     if params['SAVE_PREPROC'] == True:
-        print('Save ftmaps.')
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
             save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
             str(df[i]) + 'Hz'
             os.makedirs(save_dir, exist_ok=True)
             filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
-            '{:10.0f}'.format(stop)
+            '{:10.0f}'.format(stop) + '.h5'
             if not os.path.exists(filename):
-                save_spectrogram(ft_maps[i], filename)
+                try:
+                    ft_maps[i].write(filename, path='ABSOLUTE')
+                except Exception as e:
+                    print('Error occured when trying to save Spectrogram object onh the disk :')
+                    print(e)
+                    print('Spectrogram will be saved with npz format.')
+                    save_spectrogram(ft_maps[i], filename)
     else:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
@@ -209,12 +189,10 @@ def compute_psd(fftgram, p):
     elif method == 'mean_allmap':
         psd = np.repeat(np.mean(fftgram.abs().value, axis=0, keepdims=True), len(fftgram), axis=0)
         
-    if p['DO_LOW_FREQ_PSD'] == True:
+    if p.get('DO_LOW_FREQ_PSD', False) == True:
         psd = estimate_psd(fftgram, p)
     
     return psd
-
-
 
 def estimate_psd(fftgram, params):
     
@@ -313,7 +291,6 @@ def notch_frequency_segment(ftmap, freqs, fill_value=0):
 
     ftmap[:, i_notch] = fill_value
 
-
 def build_supermap(ftmaps):
     """Concatenates ft-maps of different resolutions into a single "supermap".
 
@@ -344,3 +321,24 @@ def build_supermap(ftmaps):
 
     supermap = Spectrogram(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
     return supermap
+
+def save_spectrogram(ftmap, filename):
+    """Save a Spectrogram object in an npz format.
+
+    Parameters
+    ----------
+    ftmap : gwpy.spectrogram.Spectrogram
+        Ft-map to save.
+    filename : str
+        Path to file.
+    """
+
+    data = ftmap[:].value
+    times = ftmap.times.value
+    freqs = ftmap.frequencies.value
+
+    try:
+        np.savez(filename, data=data, times=times, freqs=freqs)
+    except OSError as error:
+        print(error)
+        sys.exit(1)

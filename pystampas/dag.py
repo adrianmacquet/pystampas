@@ -50,13 +50,10 @@ def dag_preproc(ifo):
 
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
-    if 'EXCLUDE_SEGMENT' in p:
-        wins = exclude_segment(wins, p['EXCLUDE_SEGMENT'][0], p['EXCLUDE_SEGMENT'][1])
-
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
-    total_time = N_win * p['MAP_DUR']
+    total_time = compute_total_time()
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 

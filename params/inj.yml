@@ -3,17 +3,20 @@ JOB_SIZE : 10  # Number of injections per job
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
 
+INJ_DIR : inj
+
 ## ::: INJECTIONS ::: ##
 DO_INJ : true
 INJ:
   TIMES  : random   
-  N_INJ  : 50       # Number of injections per alpha factor and waveform
+  N_INJ  : 100       # Number of injections per alpha factor and waveform
   RA     : random     
   DEC    : random    
   IOTA   : random    
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
   T0 : null
+
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : false       # Use MC data or real data
@@ -27,14 +30,14 @@ CALIBRATION:
   H1 : C00
   L1 : C00
   V1 : V1Online
-
+  H2 : C00
 ## ::: FT-MAPS ::: ##
 FMAX    :   2000.0
-FMIN    :   24.0 
+FMIN    :   30.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
-TIME_BUFFER      : 4  # [bins]
-FREQUENCY_BUFFER : 0
+TIME_BUFFER : 1  # [bins]
+
 
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
 
@@ -52,38 +55,45 @@ MMEDIAN:
 MEAN:
   SEGMENT_SIZE : 4 # [pixel]
 
-## ::: STAGE 1 ::: ##
+## ::: STAGE 1 PARAMETERS ::: ##
+JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 
 DO_FREQUENCY_NOTCH : false
-FREQ_NOTCH_FILES: 
+FREQ_NOTCH_FILES  : 
   H1 : params/freqs_H1.txt
   L1 : params/freqs_L1.txt  
   V1 : params/freqs_V1.txt  
+  H2 : params/freqs_H2.txt
 
-CLUSTERING_ALGORITHM : burstegard
+CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
   MIN_PIXEL : 30
-  RADIUS : 2
-  THR : 1.90
+  RADIUS    : 2
+  THR       : 1.90
 
-SAVE_CLUSTER : false    # save single-detector clusters on the disk
-CLUSTERS_DIR : stage1  
+CLUSTER_SELECTION:
+  MIN_DURATION : 5 # [s]
+  FREQUENCY_ZONE : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
 
-## ::: STAGE 2 ::: ##
+SAVE_CLUSTERS : true    
+CLUSTERS_DIR  : stage1/clusters
 
+## ::: STAGE 2 PARAMETERS::: ##
+
+# Sky direction
 FIXED_ANTENNA_PATTERN : false
 
-N_SKY_POSITION : 100 # number of sky position to test
+N_SKY_POSITION : 100 
 RA  : random
 DEC : random
-T0  : null
+T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
 
-DO_OFFSET : false # Shift the data by the length of one window to avoid recovering real signal - Do not use for now - bugged
+START_LAG :   1         # Initial time shift [windows]     
+N_LAG         : 10      # Number of big lags to perform
+MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
+N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loaded
+N_LAG_JOB     : 2       # Number of det2 windows per job
 
-SAVE_TRIGGER : true    
-TRIGGER_DIR  : inj 
-
-
-
-
+SAVE_TRIGGERS : true    
+TRIGGERS_DIR  : inj

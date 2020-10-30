@@ -649,10 +649,11 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
 
 def generate_stage1_plots(clusters, diagnostic_dir):
     '''Generates diagnostic plots for stage1 post-processing.'''
+    
     # Distribution in frequency (for frequency notch tuning)
     plt.figure()
     plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5, label='fmin')
-    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5, label='fmax')
+    plt.scatter(clusters['fmax'], clusters['energy'], marker='x', s=0.5, label='fmax')
     plt.yscale('log')
     plt.legend()
     plt.xlabel('Frequency [Hz]')
@@ -698,10 +699,30 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.ylabel(r'$E$')
     plt.savefig(diagnostic_dir + '/e_vs_df.png')
 
+    # Distribution in npix
+    plt.figure()
+    plt.scatter(clusters['npix'], clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Frequency width [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_df.png')
+
+    def plot_histogram(quantity, bins, title, fname):
+        
+        plt.figure()
+        plt.hist(quantity, bins=bins)
+        plt.title(title)
+        plt.savefig(fname)
 
 
-
-
+    quantities = [fmean, dur, clusters['npix'], clusters['energy']]
+    titles = ['Mean frequency [Hz]', 'Duration [s]', 'N pixels', 'Autopower']
+    fname = ['freq', 'dur', 'npix', 'energy']
+    fnames = [diagnostic_dir + '/' + n for n in fname]
+    n_bins = 100
+    for i in range (len(quantities)):
+        plot_histogram(quantities[i], n_bins, titles[i], fnames[i])
+        
 
 
 
