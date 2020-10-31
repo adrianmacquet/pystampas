@@ -27,20 +27,20 @@ import numpy as np
         # style.css
         # BKG/ + vetos.html
         # INJ/ + waveforms.html
-        # ZEROLAG/ + cuts.html
+        # ZEROLAG/ + vetos.html
         # report/ + all plots and data
 
 def set_html_dir(html_dir, ifos):
-
+    """Set-up html directory."""
+    
     print('Set html directory...')
     os.makedirs(html_dir + '/' + ifos, exist_ok=True)
     os.popen('cp templates/style.css ' + html_dir + '/' + ifos)
     os.popen('cp -r report ' + html_dir + '/' + ifos)
 
 def make_bkg_html(html_dir, ifos):
-    '''Generates html report pages for background analysis.'''
+    """Generate html report pages for background analysis."""
 
-    print('Generate html pages for background analysis...')
     set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
 
@@ -59,13 +59,13 @@ def make_bkg_html(html_dir, ifos):
     # Generate report page for each veto (in html_dir/ifos/BKG)
     vetos_list = {'noCut': 'BKG/noCut.html'}
     os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
-    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'noCut')
+    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'noCut', ifos)
 
     for cut in vetos.keys():
         vetos_list[cut] = 'BKG/' + cut + '.html'
-        make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', cut)
+        make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', cut, ifos)
     vetos_list['allCut'] = 'BKG/allCut.html'
-    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'allCut')
+    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'allCut', ifos)
 
     # Generate main report page
 
@@ -141,13 +141,13 @@ def make_zerolag_html(html_dir, ifos):
 
     # Generate report pages for each cut
     vetos_list = {'noCut': 'ZL/noCut.html'}
-    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'noCut')
+    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'noCut', ifos)
 
     for cut in vetos.keys():
         vetos_list[cut] = 'ZL/' + cut + '.html'
-        make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', cut)
+        make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', cut, ifos)
     vetos_list['allCut'] = 'ZL/allCut.html'
-    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'allCut')
+    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'allCut', ifos)
 
     # Generate main report page
 
@@ -305,6 +305,9 @@ def make_inj_html(html_dir, ifos):
     with open('report/inj/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
+    with open('report/inj/thr.txt', 'r') as f:
+        thr = f.read()
+
     cuts = list(vetos.keys())
     cuts.append('allCut')
 
@@ -342,10 +345,11 @@ def make_inj_html(html_dir, ifos):
             hrss50 = hrss50,
             dist50 = dist50,
             energy50 = energy50,
-            waveform_dir = waveform_dir)
+            waveform_dir = waveform_dir,
+            thr = thr)
         os.makedirs(html_dir, exist_ok=True)
 
-        with open(html_dir + '/' + ifos + '/inj_.html', 'w') as f:
+        with open(html_dir + '/' + ifos + '/inj.html', 'w') as f:
             f.write(rendered)
 
     print('html pages generated.')
@@ -397,12 +401,12 @@ def make_waveform_html(html_dir, waveform, cut):
         with open(html_dir + '/' + waveform + '_' + cut + '.html', 'w') as f:
             f.write(rendered)
 
-def make_bkg_cut_html(html_dir, cut):
+def make_bkg_cut_html(html_dir, cut, ifos):
 
     app = flask.Flask('my app')
 
     diagnostic_plots = glob.glob('report/stage2/diagnostic/' + cut + '/*')
-    far_plot = '../report/stage2/FARs/far_H1L1_' + cut + '.png'
+    far_plot = '../report/stage2/FARs/far_' + ifos + '_' + cut + '.png'
     diagnostic_plots = ['../' + path for path in diagnostic_plots]
     with app.app_context():
 

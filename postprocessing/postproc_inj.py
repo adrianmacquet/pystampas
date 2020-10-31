@@ -61,7 +61,22 @@ def run_injections_postprocessing(ifos, html_dir):
     ifo1 = ifos[0:2]
     ifo2 = ifos[2:4]
 
+    thr = input('Select statistic threshold on p_lambda for injection recovery : ')
+    try:
+        thr = float(thr)
+    except ValueError:
+        thr = 0.001
+        print('No threshold selected. Will assume 0.')
 
+    with open('report/inj/threshold.txt', 'w') as f:
+        f.write(str(thr))
+
+    distance_adhoc = input('Select distance for adhoc waveforms if necessary (optional) : ')
+    try:
+        distance_adhoc = float(distance_adhoc)
+    except ValueError:
+        distance_adhoc = 0
+        
     skip = input('Skip extract triggers (y/n) ? ') # Skip if already done to save time
     if not(skip == 'y' or skip == 'yes' or skip == True):
         # Extract injections
@@ -75,17 +90,11 @@ def run_injections_postprocessing(ifos, html_dir):
 
     # Efficiency estimation
 
-    thr = input('Select statistic threshold on p_lambda for injection recovery : ')
-    try:
-        thr = float(thr)
-    except ValueError:
-        thr = 0.001
-        print('No threshold selected. Will assume 0.')
 
     report_dir = 'report/' + inj_dir
     os.makedirs(report_dir, exist_ok=True)
 
-    estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr)
+    estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc)
 
     # Generate html pages
     make_inj_html(html_dir, ifos)
@@ -213,7 +222,7 @@ def associate_injection(inj, triggers, duration, fmin, fmax):
 
 custom_type = np.dtype([('waveform', str), ('hrss50', float), ('dist50', float)])
 
-def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
+def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0):
     """Estimate and plot detection efficiencies for each waveform and veto.
     
     Parameters
@@ -270,6 +279,10 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr):
             injs['found'][found_inj] = True
             
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
+
+            if inj_params['DISTANCE'] == 'adhoc':
+                inj_params['DISTANCE'] = distance_adhoc
+            
             distance = inj_params['DISTANCE'] / np.sqrt(alphas)
             energy_nominal = inj_params['ENERGY'] * alphas
             energy = compute_waveform_energy(wvf, inj_params['DISTANCE']) * alphas

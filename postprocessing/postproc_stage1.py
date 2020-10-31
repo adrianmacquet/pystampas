@@ -48,8 +48,8 @@ def run_stage1_postprocessing(ifos, html_dir):
     if stage1_dir == '':
         stage1_dir = 'stage1'
 
-    if not os.path.exists(stage1_dir + '/raw'):
-        print('Error : ' + stage1_dir + '/raw' + ' not found.')
+    if not os.path.exists(stage1_dir + '/clusters'):
+        print('Error : ' + stage1_dir + '/clusters' + ' not found.')
         sys.exit(1)
 
     os.makedirs('report/stage1', exist_ok=True)
@@ -77,10 +77,9 @@ def run_stage1_postprocessing(ifos, html_dir):
 def extract_stage1_clusters(stage1_dir, det, vetos):
     """Extracts clusters generated at stage 1.
     """
-    print('Extracting clusters from ' + det + '...')
-    os.makedirs(stage1_dir + '/vetoed/' + det, exist_ok=True)
-
-    cluster_dir = stage1_dir + '/raw/' + det
+    print('Extract clusters from ' + det + '...')
+    
+    cluster_dir = stage1_dir + '/clusters/' + det
     all_clusters = np.empty(0, dtype=cluster_type)
     all_clusters_files = []
 
@@ -168,7 +167,7 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
 def extract_loudest_clusters(stage1_dir, report_dir, det):
     '''Extract and plots ft-maps of loudest clusters.'''
 
-    print('Generating ft-maps for loudest ' + det + ' clusters...')
+    print('Copy ft-maps of loudest ' + det + ' clusters...')
 
     os.makedirs(report_dir + '/loudest', exist_ok=True)
     clusters = np.load(stage1_dir + '/results/clusters_' + det + '.npy')

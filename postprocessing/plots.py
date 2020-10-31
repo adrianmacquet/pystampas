@@ -81,6 +81,7 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.xlabel('Amplitude factor')
     plt.ylabel(r'$SNR_{\Gamma}$')
     plt.xlim((np.min(injs['alpha']), np.max(injs['alpha'])))
+    plt.ylim((np.min(triggers['snr']), np.max(triggers['snr'])))
     plt.grid()
     plt.savefig(name)
     plt.close()
@@ -92,6 +93,8 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.yscale('log')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel(r'$SNR_{\Gamma}$')
+    plt.ylim((np.min(triggers['snr']), np.max(triggers['snr'])))
+
     plt.grid()
     plt.savefig(name)
     plt.close()
@@ -284,6 +287,11 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir):
     '''Generates diagnostic plots for background analysis. All cuts are superposed'''
 
+    # Exclude null triggers
+    for i in range(len(all_triggers)):
+        null = all_triggers[i]['start'] == 0
+        all_triggers[i] = all_triggers[i][~null]
+
     # Trigger distribution in t-f plane
     plt.figure()
     for i in range(len(all_triggers)):
@@ -292,12 +300,12 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
         plt.scatter((triggers['start'] + triggers['stop']) / 2,  (triggers['fmin'] + triggers['fmax']) / 2, marker='x', s=0.1, label=label)
     plt.xlabel('GPS time [s]')
     plt.ylabel('Mean frequency [Hz]')
-    plt.savefig(diagnostic_dir + '/freq_vs_time.png')
     plt.title('Trigger repartition')
     plt.legend()
+    plt.savefig(diagnostic_dir + '/freq_vs_time.png')
     plt.close()
 
-    # p_lambda of time
+    # p_lambda vs time
     plt.figure()
     for i in range(len(all_triggers)):
         triggers = all_triggers[i]
@@ -380,7 +388,7 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
     for i in range(len(all_triggers)):
         triggers = all_triggers[i]
         label = labels[i]
-        plt.scatter(triggers['p_lambda'], np.sqrt(triggers['snr']), label=label, marker='x', s=0.1)
+        plt.scatter(triggers['p_lambda'], triggers['snr'], label=label, marker='x', s=0.1)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel(r'$SNR_{\Gamma}$')
     plt.yscale('log')
@@ -423,7 +431,7 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
         label = labels[i]
         plt.scatter(triggers['p_lambda'], np.abs(triggers['e1_null']), label=label, marker='x', s=0.1)
     plt.xlabel(r'$p_{\Lambda}$')
-    plt.ylabel(r'$E_1^0$')
+    plt.ylabel(r'$|E_1^0|$')
     plt.legend()
     plt.yscale('log')
     plt.savefig(name)
@@ -436,7 +444,7 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
         label = labels[i]
         plt.scatter(triggers['p_lambda'], np.abs(triggers['e2_null']), label=label, marker='x', s=0.1)
     plt.xlabel(r'$p_{\Lambda}$')
-    plt.ylabel(r'$E_2^0$')
+    plt.ylabel(r'$|E_2^0|$')
     plt.yscale('log')
     plt.legend()
     plt.savefig(name)
@@ -453,6 +461,31 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
     plt.ylabel(r'$E_2$')
     plt.xscale('log')
     plt.yscale('log')
+    plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+    # Residual energies distributions
+    name = diagnostic_dir + '/dist_e1null.png'
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        label = labels[i]
+        plt.hist(np.abs(triggers['e1_null']), 500, label=label)
+    plt.xlabel(r'$|E_2^0|$')
+    plt.xscale('log')
+    plt.legend()
+    plt.savefig(name)
+    plt.close()
+
+    name = diagnostic_dir + '/dist_e2null.png'
+    plt.figure()
+    for i in range(len(all_triggers)):
+        triggers = all_triggers[i]
+        label = labels[i]
+        plt.hist(np.abs(triggers['e2_null']), 500, label=label)
+    plt.xlabel(r'$|E_2^0|$')
+    plt.xscale('log')
     plt.legend()
     plt.savefig(name)
     plt.close()

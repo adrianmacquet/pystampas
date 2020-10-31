@@ -99,9 +99,9 @@ def merge_background_triggers(stage2_dir, ifos):
 
     # Merge triggers from each detector permutation
     for d1, d2 in permutations((ifos[2:], ifos[:2])):
-        print('Extract and merge triggers from ' + stage2_dir + '/' + d1 + d2 + '...\n')
+        print('Extract and merge triggers from ' + stage2_dir + '/triggers/' + d1 + d2 + '...\n')
 
-        triggers_dir = stage2_dir + '/' + d1 + d2 + '/summary'
+        triggers_dir = stage2_dir + '/triggers/' + d1 + d2 
         windows = os.listdir(triggers_dir)
         print(str(len(windows)) + ' windows to read.')
 
