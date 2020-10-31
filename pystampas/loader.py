@@ -44,6 +44,9 @@ def load_spectrogram(filename):
         sys.exit(1)
     ftmap = Spectrogram(obj['data'], times=obj['times'], frequencies=obj['freqs'])
 
+    if len(ftmap.frequencies) == 1:
+        ftmap.df = 1.0
+
     return ftmap
 
 def load_preproc(det, start, stop, params, idx):

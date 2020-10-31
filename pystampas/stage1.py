@@ -63,20 +63,23 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     # Apply cluster selection if requested
     if 'CLUSTER_SELECTION' in p:
         clusters = apply_cluster_selection(clusters, p['CLUSTER_SELECTION'])
-
+    print(str(len(clusters)) +  ' cluster(s) remaining')
     return clusters
 
 def apply_cluster_selection(clusters, selection_params):
 
+    n_initial = len(clusters)
+
     if 'MIN_DURATION' in selection_params:
         min_dur = selection_params['MIN_DURATION']
-        duration = list(cl.duration for cl in clusters)
+        duration = np.array(list(cl.duration for cl in clusters))
         
         i_good = np.where(duration >= min_dur)
         clusters = clusters[i_good]
-    
+        n_vetoed = len(clusters) - n_initial
+        print(str(n_vetoed) + ' cluster(s) rejected because of MIN_DURATION')
     if 'FREQUENCY_ZONES' in selection_params:
-        freqs = selection_params['FREQUENCY_ZONE']
+        freqs = selection_params['FREQUENCY_ZONES']
         clusters = select_by_frequency(clusters, freqs)
 
     return clusters
@@ -95,13 +98,15 @@ def select_by_frequency(clusters, freqs):
     print('Select clusters by frequency zone')
     
     mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
-    selected_clusters = np.empty(dtype=Cluster)
+    selected_clusters = np.empty(0, dtype=Cluster)
 
     for i in range(len(freqs) - 1):
         print('Frequency range : [' + str(freqs[i]) + '-' + str(freqs[i+1]), '] Hz')
         i_good_clusters = np.where((mean_frequency >= freqs[i])&(mean_frequency < freqs[i+1]))
         good_clusters = clusters[i_good_clusters]
-        print(str(len(good_clusters)) + ' eliminated.')
+        if len(good_clusters) == 0:
+            continue
+        print(str(len(good_clusters) - 1) + ' eliminated.')
         energy = list(cl.compute_snr() for cl in good_clusters)
         loudest = np.argmax(energy)
         selected_clusters = np.append(selected_clusters, good_clusters[loudest])

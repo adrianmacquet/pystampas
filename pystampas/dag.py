@@ -53,7 +53,7 @@ def dag_preproc(ifo):
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
-    total_time = compute_total_time()
+    total_time = compute_total_time(wins)
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
@@ -295,12 +295,7 @@ def dag_stage2(ifo1, ifo2):
     p = read_params('bkg')
 
     # Create subdirectories
-    os.makedirs('stage2/' + ifo1 + ifo2, exist_ok=True)
-    os.makedirs('stage2/' + ifo1 + ifo2 + '/summary', exist_ok=True)
-    os.makedirs('stage2/' + ifo1 + ifo2 + '/ftmaps', exist_ok=True)
-    os.makedirs('stage2/' + ifo2 + ifo1, exist_ok=True)
-    os.makedirs('stage2/' + ifo2 + ifo1 + '/summary', exist_ok=True)
-    os.makedirs('stage2/' + ifo2 + ifo1 + '/ftmaps', exist_ok=True)
+    os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
     os.makedirs(scratchPath, exist_ok=True)
     os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
@@ -321,8 +316,8 @@ def dag_stage2(ifo1, ifo2):
         sys.exit(1)
 
     # Look for windows that contain at least one cluster
-    iwins_ifo1 = np.array(os.listdir('stage1/raw/' + ifo1), dtype=np.int64)
-    iwins_ifo2 = np.array(os.listdir('stage1/raw/' + ifo2), dtype=np.int64)
+    iwins_ifo1 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo1), dtype=np.int64)
+    iwins_ifo2 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo2), dtype=np.int64)
     wins_ifo1 = wins[iwins_ifo1]
     wins_ifo2 = wins[iwins_ifo2]
     np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')

@@ -260,7 +260,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
 
 
-        savepath = p['TRIGGERS_DIR']
+        savepath = p['FTMAPS_DIR']
         os.makedirs(savepath, exist_ok=True)
         trigger['ftmap'] = savepath + '/' + filename
         trigger['ftmap1'] = savepath + '/' + filename1
