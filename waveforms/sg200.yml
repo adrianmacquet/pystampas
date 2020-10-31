@@ -1,5 +1,5 @@
 DATA: data/sg200.txt
-DISTANCE: 0.77
+DISTANCE: adhoc
 DURATION: 250.0
 ENERGY: 0.026
 FILE: sg200.dat
