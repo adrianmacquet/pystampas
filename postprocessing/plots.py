@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 import matplotlib.pyplot as plt
-
+plt.autoscale(enable=True)
 
 def plot_ftmap(ftmap, vmin=0, vmax=2, logscale=False):
     figure = ftmap.plot(vmin=vmin, vmax=vmax)
@@ -557,6 +557,11 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     '''Generates diagnostic plots for a single cut.'''
     # Variables of interest : p_lambda, t_start, duration, fmin, fmax, df, SNR, E1, E2, E1_0, E2_0,
     # ra, dec
+
+    # Exclude null triggers
+    null = triggers['start'] == 0
+    triggers = triggers[~null]
+
 
     diagnostic_dir = diagnostic_dir + '/' + label
     os.makedirs(diagnostic_dir, exist_ok=True)

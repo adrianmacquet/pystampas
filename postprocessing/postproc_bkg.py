@@ -227,12 +227,12 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         results_stage2['Loudest after ' + cut] = format(loudest, '.2f')
         results_stage2['Triggers removed by ' + cut] = n_all_triggers - len(triggers)
 
-        print('Generating false alarm rate curve...')
+        print('Generate false alarm rate curve...')
         b, f = compute_far(triggers['p_lambda'], lifetime)
         fname = report_dir + '/FARs/far_' + ifos + '_' + cut + '.png'
         plot_far(b, f, fname, label=cut)
 
-        print('Generating diagnostic plots...')
+        print('Generate diagnostic plots...')
         generate_diagnostic_plots_bkg(triggers, cut, report_dir + '/diagnostic')
 
     # All vetos
@@ -258,7 +258,6 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     print('Extract and plot loudest triggers...')
     os.makedirs(report_dir + '/loudest', exist_ok=True)
     
-    ftmaps = triggers_allCut['ftmap']
     #n_loudest = len(ftmaps[ftmaps != 'unsaved'])
     n_loudest = 20
     loudest_triggers = get_loudest_triggers(triggers_allCut, n_loudest)
