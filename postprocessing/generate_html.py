@@ -305,7 +305,7 @@ def make_inj_html(html_dir, ifos):
     with open('report/inj/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open('report/inj/thr.txt', 'r') as f:
+    with open('report/inj/threshold.txt', 'r') as f:
         thr = f.read()
 
     cuts = list(vetos.keys())

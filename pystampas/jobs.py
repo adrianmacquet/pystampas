@@ -355,6 +355,8 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             # Compute coherence for all clusters in win1 (most of the time only one cluster)
             for f in cl_files:
                 ftmap1 = load_spectrogram(f)
+                if len(ftmap1.frequencies) == 1:
+                    continue
                 triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
                 all_triggers = np.append(all_triggers, triggers)
                 ftmap1 = None
