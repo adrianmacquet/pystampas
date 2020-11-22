@@ -42,12 +42,16 @@ def merge_triggers(triggers_dir):
     for f in trigger_files:
         try:
             triggers = np.load(f)
+            
+            #Exclude "null" triggers (generated when some data is notched in ifo 2)
+            null_triggers = triggers['start'] == 0
+            triggers = triggers[~null_triggers]
             all_triggers = np.append(all_triggers, triggers)
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
 
-    return all_triggers #[all_triggers["p_lambda"] > np.NINF]
+    return all_triggers
 
 # Write veto functions here
 def apply_snrfrac(triggers, thr):

@@ -392,6 +392,7 @@ def generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, diagnostic_dir)
     plt.xlabel(r'$p_{\Lambda}$')
     plt.ylabel(r'$SNR_{\Gamma}$')
     plt.yscale('log')
+    plt.autoscale
     plt.legend()
     plt.savefig(name)
     plt.close()
@@ -632,6 +633,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.xscale('log')
     plt.xlabel(r'$E_1$')
     plt.ylabel(r'$p_{\Lambda}$')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/plambda_e1.png')
     plt.close()
 
@@ -640,6 +642,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.xscale('log')
     plt.xlabel(r'$E_2$')
     plt.ylabel(r'$p_{\Lambda}$')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/plambda_e2.png')
     plt.close()
 
@@ -649,6 +652,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.xlabel(r'$E_1^0$')
     plt.ylabel(r'$p_{\Lambda}$')
     plt.xscale('log')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/plambda_e10.png')
     plt.close()
 
@@ -657,6 +661,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.xlabel(r'$E_2^0$')
     plt.ylabel(r'$p_{\Lambda}$')
     plt.xscale('log')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/plambda_e20.png')
     plt.close()
 
@@ -668,6 +673,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.ylabel(r'$E_2$')
     plt.xscale('log')
     plt.yscale('log')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/e1_e2.png')
     plt.close()
 
@@ -679,6 +685,7 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
     plt.xlabel(r'$E_2$')
     plt.xscale('log')
     plt.yscale('log')
+    plt.autoscale()
     plt.savefig(diagnostic_dir + '/e1_e2_null.png')
     plt.close()
 

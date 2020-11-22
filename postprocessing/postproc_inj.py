@@ -54,7 +54,7 @@ def run_injections_postprocessing(ifos, html_dir):
     if not os.path.exists(inj_dir):
         print(inj_dir + ' not found.')
         sys.exit(1)
-
+    os.makedirs('report/inj', exist_ok=True)
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
@@ -260,12 +260,16 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
         hrss0 = []
         dist0 = []
         energy0 = []
+        mean_freqs = []
+        durations = []
         for i, wvf in enumerate(waveforms):
             print('Waveform : ' + wvf)
 
             os.makedirs(report_dir + '/' + wvf, exist_ok=True)
             inj_params = read_inj_params(wvf)
-
+            mf = 0.5 * (inj_params['FMIN'] + inj_params['FMAX'])
+            mean_freqs.append(mf)
+            durations.append(inj_params['DURATION'])
             # Read triggers and injections
             fname_triggers = inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_' + cut  + '.npy'
             fname_injs = inj_dir + '/results/injections_' + ifos + '_' + wvf + '.npy'
@@ -280,7 +284,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
             
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
 
-            if inj_params['DISTANCE'] == 'adhoc':
+            if distance_adhoc != 0:
                 inj_params['DISTANCE'] = distance_adhoc
             
             distance = inj_params['DISTANCE'] / np.sqrt(alphas)
@@ -327,7 +331,8 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
             generate_diagnostic_plots_inj(triggers, injs, folder, inj_params)
 
         # Save basic results for each waveform (50% efficiency)
-        results = np.array([waveforms, hrss0, dist0, energy0, hrss_50, dist_50, energy_50])
+        results = np.array([waveforms, hrss0, dist0, energy0, hrss_50, dist_50, energy_50,\
+                            mean_freqs, durations])
         np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), fmt="%s")
 
 

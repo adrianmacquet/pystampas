@@ -107,7 +107,7 @@ def make_bkg_html(html_dir, ifos):
             far_plots = far_plots,
             diagnostic_plots = diagnostic_plots,
             stage1_det1 = 'stage1_' + ifo1 + '.html',
-            stage1_det2 = 'stage1_' + ifo1 + '.html',
+            stage1_det2 = 'stage1_' + ifo2 + '.html',
             vetos = vetos_list,
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
@@ -293,6 +293,8 @@ def make_inj_html(html_dir, ifos):
     dist50 = []
     energy50 = []
     waveform_dir = []
+    mean_freqs = []
+    durations = []
     # Open info files
     with open('report/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
@@ -321,8 +323,10 @@ def make_inj_html(html_dir, ifos):
         hrss50.append(results[:,4])
         dist50.append(results[:,5])
         energy50.append(results[:,6])
+        mean_freqs.append(results[:,7])
+        durations.append(results[:,8])
         waveform_dir.append(np.zeros(len(waveforms), dtype='U50'))
-
+        
         # Generate specific html page for each waveform
         for j in range(len(waveforms)):
             #print(i,j)
@@ -345,8 +349,11 @@ def make_inj_html(html_dir, ifos):
             hrss50 = hrss50,
             dist50 = dist50,
             energy50 = energy50,
+            energy50_ergs = [e50.astype(float) * 1.7871e54 for e50 in energy50],
             waveform_dir = waveform_dir,
-            thr = thr)
+            thr = thr,
+            mf = mean_freqs,
+            dur = durations)
         os.makedirs(html_dir, exist_ok=True)
 
         with open(html_dir + '/' + ifos + '/inj.html', 'w') as f:

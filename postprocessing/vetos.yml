@@ -5,13 +5,16 @@ SNRfrac:
   THR   : 0.2
 
 UnbalancedEnergy:
-  THR : 5
+  THR : 4
+
+MaxResidualEnergy:
+  THR : 0.8
 
 #TFratio:
 #  THR : 10
 
-MinDuration:
-  THR : 5 #[s]
+#MinDuration:
+#  THR : 5 #[s]
 
 
 

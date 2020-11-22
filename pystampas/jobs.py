@@ -414,7 +414,7 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
     win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
     wins = np.loadtxt(win_file, ndmin=2)
-    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
+    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64, ndmin=1) # contains indexes of windows that contain at least one cluster
 
     save_folder = 'zerolag/' + ifo1 + ifo2
     os.makedirs(save_folder, exist_ok=True)
@@ -425,7 +425,7 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
 
         print('Stage 2 for window ' + str(i_win) + '...')
         win1 = wins[i_win]
-        folder = 'stage1/raw/' + ifo1 + '/' + format(i_win, '05')
+        folder = 'stage1/clusters/' + ifo1 + '/' + format(i_win, '05')
         cl_files = glob.glob(folder + '/cluster*')
 
         all_triggers = []

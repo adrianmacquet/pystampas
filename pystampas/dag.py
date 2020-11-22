@@ -440,8 +440,8 @@ def dag_zerolag(ifo1, ifo2):
         sys.exit(1)
 
     # Look for windows that contain at least one cluster
-    iwins_ifo1 = np.array(os.listdir('stage1/raw/' + ifo1), dtype=np.int64)
-    iwins_ifo2 = np.array(os.listdir('stage1/raw/' + ifo2), dtype=np.int64)
+    iwins_ifo1 = np.array(os.listdir('stage1/clusters/' + ifo1), dtype=np.int64)
+    iwins_ifo2 = np.array(os.listdir('stage1/clusters/' + ifo2), dtype=np.int64)
     wins_ifo1 = wins[iwins_ifo1]
     wins_ifo2 = wins[iwins_ifo2]
     np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
