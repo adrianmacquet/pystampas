@@ -34,6 +34,8 @@ CLUSTERS_DIR  : stage1/clusters
 
 ## ::: STAGE 2 PARAMETERS::: ##
 
+DO_DQFLAG : false # Exclude clusters associated with DQFlags 
+
 # Sky direction
 FIXED_ANTENNA_PATTERN : false
 

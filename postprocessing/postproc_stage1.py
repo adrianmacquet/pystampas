@@ -14,24 +14,18 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
+from gwpy.segments import DataQualityDict, Segment
+
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_stage1_html
-from plots import generate_stage1_plots, plot_ftmap
+from plots import generate_stage1_plots, plot_ftmap, generate_stage1_plots_DQFlags
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snr_frac', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
 
 def run_stage1_postprocessing(ifos, html_dir):
     """Run post-processing sequence for stage 1.
-
-    Post-processing for stage1 consists in :
-        - Merge triggers into a single file.
-        - Apply post-processing vetos.
-        - Compute and plot false-alarm rate.
-        - Make diagnostic plots.
-        - Extract informations about loudest triggers.
-        - Generate html pages.
 
     Parameters
     ----------
@@ -53,13 +47,13 @@ def run_stage1_postprocessing(ifos, html_dir):
         sys.exit(1)
 
     os.makedirs('report/stage1', exist_ok=True)
-
-    # Propose to skip cluster extraction if it has already been done
-    skip_extract = input('Skip extract clusters (y/n)')
-
-
+    
+    # Read veto definitions
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
+
+    # Propose to skip cluster extraction if it has already been done
+    skip_extract = input('Skip extract clusters (y/n) ? ')
 
     det1 = ifos[0:2]
     det2 = ifos[2:4]
@@ -68,13 +62,59 @@ def run_stage1_postprocessing(ifos, html_dir):
         if skip_extract != 'y':
             extract_stage1_clusters(stage1_dir, det, vetos)
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
+
+        do_dqflags = input('Apply DQFlags vetos (y/n) ? ')
+        if do_dqflags in ['y', 'yes', 'Y', 1, True] :
+            flagged_segments = DataQualityDict.read('vetos/DQFlags/flagged_segments.h5')
+            apply_dqflags(cluster_descr, flagged_segments)
+        
         analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
         extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
 
     make_stage1_html(html_dir, ifos)
 
+def apply_dqflags(clusters_file, dq_dict, ifo):
+    """Identify clusters that overlap a DQflag segment. 
+    
+    Parameters
+    ----------
+    clusters_file : str
+        Path to merged clusters file
+    dq_dict : gwpy.segments.DataQualityDict
+        Dictionary containing relevant DQflags and their segments.
+    ifo : str
+        Detector name
+    """
+    
+    # Read clusters file
+    clusters = np.load(clusters_file)
+    i_flag = []
+    
+    active_segments = dq_dict.union().active
+    
+    # Get clusters that intersect DQflags segments
+    for i, cl in enumerate(clusters):
+        cl_segment = Segment(cl['t_start'], cl['t_end'])
+        if active_segments.intersects_segment(cl_segment):
+            i_flag.append(i)
+    
+    # Write results to file
+    good_clusters = clusters[~i_flag]
+    vetoed_clusters = clusters[i_flag]
+    
+    print(str(len(vetoed_clusters)) + ' removed because of DQFlags. ' + str(len(good_clusters)) + \
+          'remain.')
+    
+    np.save('stage1/results/clusters_' + ifo + '_passedDQ', good_clusters)
+    np.save('stage1/results/clusters_' + ifo + '_DQflagged', vetoed_clusters)
 
-def extract_stage1_clusters(stage1_dir, det, vetos):
+    # Move vetoed clusters
+    bad_files = vetoed_clusters['file']
+    os.makedirs('stage1/DQvetoed/' + ifo, exist_ok=True)
+    for f in bad_files:
+        os.popen('mv ' + f + ' stage1/DQvetoed/' + ifo)
+    
+def extract_stage1_clusters(stage1_dir, det):
     """Extracts clusters generated at stage 1.
     """
     print('Extract clusters from ' + det + '...')
@@ -105,14 +145,6 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
                              cluster.yspan[1], npix, energy, snr_frac, tf_ratio, f)
             cl = np.array([cluster_descr], dtype=cluster_type)
 
-            # Perform vetos if requested
-            if 'SNRfrac' in vetos:
-                if vetos['SNRfrac']['STAGE'] == 'STAGE1':
-                    threshold = vetos['SNR_FRAC']['THR']
-                    if snr_frac >= threshold:
-                        # Delete cluster
-                        if os.path.exists(f):
-                            os.popen('rm ' + f)
 
             all_clusters = np.append(all_clusters, cl)
             all_clusters_files.append(f)
@@ -125,7 +157,7 @@ def extract_stage1_clusters(stage1_dir, det, vetos):
     np.save(fname, all_clusters)
     np.savetxt(stage1_dir + '/results/cluster_list_' + det + '.txt', np.array(all_clusters_files), fmt='%s')
 
-def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
+def analyze_stage1_clusters(cluster_descr, report_dir, det, do_dqflag=False):
     '''Extracts generic information on the cluster distribution and generates diagnostic plots.'''
 
     print('Analyzing clusters from ' + det + '...\n')
@@ -136,19 +168,6 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
 
     results_stage1['Total clusters extracted'] = len(clusters)
     remaining_clusters = np.copy(clusters)
-
-    labels = ['All clusters']
-    all_clusters = [clusters]
-
-    if 'SNR_FRAC' in vetos:
-        threshold = vetos['SNR_FRAC']['THR']
-        n_snrfrac = len(clusters[clusters['snr_frac'] >= threshold])
-        print(str(n_snrfrac) + ' clusters have SNRfrac above ' + str(threshold) + '.')
-        remaining_clusters = remaining_clusters[remaining_clusters['snr_frac'] < threshold]
-        results_stage1['Removed by SNRfrac'] = n_snrfrac
-        snrfrac_clusters = clusters[clusters['snr_frac'] >= threshold]
-        all_clusters.append(snrfrac_clusters)
-        labels.append('Vetoed by SNRfrac')
 
 
     results_stage1['Remaining after cuts'] = len(remaining_clusters)
@@ -162,7 +181,10 @@ def analyze_stage1_clusters(cluster_descr, report_dir, det, vetos):
 
     generate_stage1_plots(clusters, diagnostic_dir)
 
-
+    if do_dqflag == True:
+        passed_clusters = np.load('stage1/results/clusters_' + det + '_passedDQ.npy')
+        vetoed_clusters = np.load('stage1/results/clusters_' + det + '_DQflagged.npy')
+        generate_stage1_plots_DQFlags(passed_clusters, vetoed_clusters, diagnostic_dir)
 
 def extract_loudest_clusters(stage1_dir, report_dir, det):
     '''Extract and plots ft-maps of loudest clusters.'''

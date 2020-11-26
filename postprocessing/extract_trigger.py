@@ -79,7 +79,7 @@ def apply_max_residual_energy(triggers, thr):
     e2_0 = np.abs(triggers['e2_null'])
     triggers = triggers[(e1_0 < thr)&(e2_0 < thr)]
     return triggers
-
+    
 def apply_single_cut(triggers, vetos, cut):
 
     if cut == 'noCut':

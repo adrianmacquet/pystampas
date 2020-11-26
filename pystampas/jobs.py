@@ -326,6 +326,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
     wins = np.loadtxt(win_file)
     iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
+        
 
     # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
