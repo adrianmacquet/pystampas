@@ -4,7 +4,6 @@
 # Subdirectories of a project directory
 DIRECTORIES:   
   PARAMS_DIR: params
-  LOG_DIR: logs
   REPORT_DIR: report
   DAG_DIR: dag
   SEGMENTS_DIR: segments
@@ -28,10 +27,11 @@ PSD_FILES :         # psd files used to generate simulated data
   H2 : psd/O2_H1.dat
 # Condor sub files - copied into the dag directory
 SUB_FILES :
-  PREPROC : pystampas_preproc.sub
-  INJ     : pystampas_inj.sub
-  STAGE1  : pystampas_stage1.sub
-  STAGE2  : pystampas_stage2.sub
+  PREPROC  : pystampas_preproc.sub
+  INJ      : pystampas_inj.sub
+  STAGE1   : pystampas_stage1.sub
+  STAGE2   : pystampas_stage2.sub
+  ZEROLAG  : pystampas_zerolag.sub
 ## ::: LOCATION OF IMPORTANT FILES ::: ##
 
 RUN_FILE : run.yml

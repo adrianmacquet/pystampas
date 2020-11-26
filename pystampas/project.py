@@ -45,14 +45,6 @@ def new_project(folder, run, start, stop):
     os.mkdir('dag/logs')
     print('Subdirectories created.')
 
-    # Copy LVC runs information file
-#    f = cfg.get('RUN_FILE')
-#    src = os.environ["STAMPASDIR"] + '/config/' + f
-#    dest = cfg['DIRECTORIES']['LOG_DIR'] + '/' + f
-#    os.popen('cp ' + src + ' ' + dest)
-#
-#    print('Run information file copied.')
-
     # Copy default parameters files
     for f in cfg['PARAMS_FILES'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
@@ -61,7 +53,7 @@ def new_project(folder, run, start, stop):
 
     print('Parameters files copied.')
 
-    # Copy frequency notch and veto files
+    # Copy frequency notch files
     for f in cfg['FREQUENCY_NOTCH'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
         dest = cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + f
@@ -96,7 +88,13 @@ def new_project(folder, run, start, stop):
         f.write("RUN : {}\n".format(run))
         f.write("START : {}\n".format(start))
         f.write("STOP : {}\n".format(stop))
+        f.write('HTML_DIR : /home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + folder)
+        
+    # Create symbolic link to log directory
+    log_dir = '/scratch/' + os.environ['USER'] + '/' + folder + '/logs'
+    os.popen('ln -s ' + log_dir + 'logs')
 
+        
     print ('ANALYSIS file created.')
 
 
