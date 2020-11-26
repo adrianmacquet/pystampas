@@ -33,11 +33,15 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
         2d array containing windows GPS times.
     '''
 
-
     # Divide each segment into windows of duration 'win_dur'
     win_starts = []
     win_stops = []
+    n = len(segments)
+    i = 0
     for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
+        
+        #print(format((100 * i / n), '.1f') + '%', end='\r')
+        i = i + 1
         if seg_stop - seg_start < win_dur + 2 * buffer:
             continue
         starts, stops = divide_segment(seg_start, seg_stop, win_dur, buffer=buffer, overlap=overlap)

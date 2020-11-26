@@ -69,14 +69,6 @@ def new_project(folder, run, start, stop):
 
     print('Frequency notch files copied.')
 
-    for f in cfg['FREQUENCY_VETOS'].values() :
-        src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + f
-        os.popen('cp ' + src + ' ' + dest)
-
-    print('Frequency veto files copied.')
-
-
     # Copy dag .sub files
     for f in cfg['SUB_FILES'].values() :
         src = os.environ["STAMPASDIR"] + '/params/' + f
