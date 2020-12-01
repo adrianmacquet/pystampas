@@ -20,6 +20,10 @@ CALIBRATION:
   V1 : V1Online
   H2 : C03
 
+PSD_FILES:
+  H1 : psd/psd_ALIGO.txt
+  L! : psd/psd_ALIGO.txt
+
 #- FT-MAPS -#
 FMAX    : 2000.0    # [Hz]
 FMIN    :   30.0    # [Hz]
@@ -27,7 +31,7 @@ FMIN    :   30.0    # [Hz]
 DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
 DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
 
-TIME_BUFFER : 1  # Time bins loaded before and after a map    
+TIME_BUFFER : 4  # Time bins loaded before and after a map    
 
 #- PSD ESTIMATION -#
 

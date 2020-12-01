@@ -7,8 +7,8 @@ Small utilitaries for data visualization, unit conversions, etc
 import os
 
 import numpy as np
-#from matplotlib import warnings
-#warnings.filterwarnings('ignore')
+from matplotlib import warnings
+warnings.filterwarnings('ignore')
 
 from pystampas.preproc import preproc_for_one_window, build_supermap
 from pystampas.params import read_yaml, read_inj_params
@@ -152,6 +152,42 @@ def plot_ftmap(ftmap, vmax=5):
         ftmap.abs().plot(vmin=0, vmax=vmax)
     else:
         ftmap.plot(vmin=-vmax, vmaimportx=vmax)
+
+def do_injection(wvf, alpha, plot=False):
+    """Visualize quickly an injection in a standard parameters ft-map.
+    Parameters
+    ----------
+    wvf : str
+        Waveform name
+    alpha : float
+        Amplitude factor
+    plot : bool, optional
+        Plot the resulting ft-map
+        
+    Returns
+    -------
+    ftmap : gwpy.spectrogram.Spectrogram
+        Time-frequency map of noise data plus injection.
+    """
+    
+    t_start = 1185580818
+    t_end = 1185581318
+    ifo='H1'
+    params_file=default_params
+    params = read_yaml(params_file)
+
+    params['INJ']['WVF'] = wvf
+    params['INJ']['ALPHA'] = alpha
+    params['INJ']['START'] = t_start + 30.0
+    inj = Injection(params['INJ'])
+    ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
+    ftmap = build_supermap(ftmaps)
+
+    if plot==True:
+        ftmap.abs().plot()
+
+    return ftmap
+
 
 ##-- WAVEFORM PROPERTIES --##
 

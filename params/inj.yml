@@ -15,13 +15,13 @@ INJ:
   IOTA   : random    
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
-  T0 : null
+#  T0 : null    # uncomment do inject at fixed antenna pattern for this t0
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
 DO_MC       : false       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
-HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
+HP_FREQ     : 40         # HP filter cutoff frequency [Hz]
 DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
 GATING_THR  : 5       
 GATING_N    : 2       # Number of times the gating is repeated
@@ -31,6 +31,10 @@ CALIBRATION:
   L1 : C00
   V1 : V1Online
   H2 : C00
+
+  H1 : psd/psd_ALIGO.txt
+  L! : psd/psd_ALIGO.txt
+
 ## ::: FT-MAPS ::: ##
 FMAX    :   2000.0
 FMIN    :   30.0 
@@ -74,10 +78,9 @@ BURSTEGARD :
 
 CLUSTER_SELECTION:
   MIN_DURATION : 5 # [s]
-  FREQUENCY_ZONE : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
+#  FREQUENCY_ZONE : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
 
-SAVE_CLUSTERS : true    
-CLUSTERS_DIR  : stage1/clusters
+SAVE_CLUSTERS : false  
 
 ## ::: STAGE 2 PARAMETERS::: ##
 
@@ -87,13 +90,7 @@ FIXED_ANTENNA_PATTERN : false
 N_SKY_POSITION : 100 
 RA  : random
 DEC : random
-T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
-
-START_LAG :   1         # Initial time shift [windows]     
-N_LAG         : 10      # Number of big lags to perform
-MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
-N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loaded
-N_LAG_JOB     : 2       # Number of det2 windows per job
+#T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : inj
