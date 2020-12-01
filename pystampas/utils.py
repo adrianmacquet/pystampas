@@ -7,8 +7,8 @@ Small utilitaries for data visualization, unit conversions, etc
 import os
 
 import numpy as np
-from matplotlib import warnings
-warnings.filterwarnings('ignore')
+#from matplotlib import warnings
+#warnings.filterwarnings('ignore')
 
 from pystampas.preproc import preproc_for_one_window, build_supermap
 from pystampas.params import read_yaml, read_inj_params

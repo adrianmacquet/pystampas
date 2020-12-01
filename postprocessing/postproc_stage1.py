@@ -60,15 +60,17 @@ def run_stage1_postprocessing(ifos, html_dir):
     for det in [det1, det2]:
         os.makedirs('report/stage1/' + det, exist_ok=True)
         if skip_extract != 'y':
-            extract_stage1_clusters(stage1_dir, det, vetos)
+            extract_stage1_clusters(stage1_dir, det)
         cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
 
         do_dqflags = input('Apply DQFlags vetos (y/n) ? ')
         if do_dqflags in ['y', 'yes', 'Y', 1, True] :
-            flagged_segments = DataQualityDict.read('vetos/DQFlags/flagged_segments.h5')
-            apply_dqflags(cluster_descr, flagged_segments)
-        
-        analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, vetos)
+            flagged_segments = DataQualityDict.read('vetos/DQFlags/flagged_segments_' + det + '.h5')
+            apply_dqflags(cluster_descr, flagged_segments, det)
+            do_dqflags = True
+        else:
+            do_dqflags = False
+        analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, do_dqflags)
         extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
 
     make_stage1_html(html_dir, ifos)
@@ -89,7 +91,7 @@ def apply_dqflags(clusters_file, dq_dict, ifo):
     # Read clusters file
     clusters = np.load(clusters_file)
     i_flag = []
-    
+    i_passed = []
     active_segments = dq_dict.union().active
     
     # Get clusters that intersect DQflags segments
@@ -97,9 +99,10 @@ def apply_dqflags(clusters_file, dq_dict, ifo):
         cl_segment = Segment(cl['t_start'], cl['t_end'])
         if active_segments.intersects_segment(cl_segment):
             i_flag.append(i)
-    
+        else:
+            i_passed.append(i)
     # Write results to file
-    good_clusters = clusters[~i_flag]
+    good_clusters = clusters[i_passed]
     vetoed_clusters = clusters[i_flag]
     
     print(str(len(vetoed_clusters)) + ' removed because of DQFlags. ' + str(len(good_clusters)) + \
@@ -111,8 +114,8 @@ def apply_dqflags(clusters_file, dq_dict, ifo):
     # Move vetoed clusters
     bad_files = vetoed_clusters['file']
     os.makedirs('stage1/DQvetoed/' + ifo, exist_ok=True)
-    for f in bad_files:
-        os.popen('mv ' + f + ' stage1/DQvetoed/' + ifo)
+    #for f in bad_files:
+    #    os.popen('mv ' + f + ' stage1/DQvetoed/' + ifo)
     
 def extract_stage1_clusters(stage1_dir, det):
     """Extracts clusters generated at stage 1.
@@ -134,21 +137,24 @@ def extract_stage1_clusters(stage1_dir, det):
         cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
 
         for f in cluster_files:
-            cluster = load_spectrogram(f)
-            seeds = cluster.abs().value.flatten()
-            npix = len(seeds[seeds > 0])
-            energy = np.sum(seeds**2)
-            energy_per_dt = np.mean(cluster.abs().value, axis=1)
-            snr_frac = np.max(energy_per_dt) / np.sum(energy_per_dt)
-            tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
-            cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
+            try:
+                cluster = load_spectrogram(f)
+                seeds = cluster.abs().value.flatten()
+                npix = len(seeds[seeds > 0])
+                energy = np.sum(seeds**2)
+                energy_per_dt = np.mean(cluster.abs().value, axis=1)
+                snr_frac = np.max(energy_per_dt) / np.sum(energy_per_dt)
+                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
+                cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
                              cluster.yspan[1], npix, energy, snr_frac, tf_ratio, f)
-            cl = np.array([cluster_descr], dtype=cluster_type)
+                cl = np.array([cluster_descr], dtype=cluster_type)
 
 
-            all_clusters = np.append(all_clusters, cl)
-            all_clusters_files.append(f)
-
+                all_clusters = np.append(all_clusters, cl)
+                all_clusters_files.append(f)
+            except:
+                print('error when reading file ' + f)
+                continue
     print(str(len(all_clusters)) + ' clusters extracted.')
 
     # Save cluster caracteristics in stage1/results
@@ -207,7 +213,10 @@ def extract_loudest_clusters(stage1_dir, report_dir, det):
     loudest_clusters_files = cluster_files[idx][idx2]
 
     for i, f in enumerate(loudest_clusters_files):
-        ftmap = load_spectrogram(f)
+        try:
+            ftmap = load_spectrogram(f)
+        except:
+            continue
         vmax = np.max(ftmap.abs().value)
         fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
         fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')

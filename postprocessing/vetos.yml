@@ -7,8 +7,8 @@ SNRfrac:
 UnbalancedEnergy:
   THR : 4
 
-MaxResidualEnergy:
-  THR : 0.8
+#MaxResidualEnergy:
+#  THR : 0.8
 
 #TFratio:
 #  THR : 10

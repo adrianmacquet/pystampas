@@ -781,6 +781,8 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     plt.figure()
     plt.scatter(mf_good, good_clusters['energy'], marker='x', s=1, label='Passed DQFlags')
     plt.scatter(mf_bad, bad_clusters['energy'], marker='x', s=1, label='Failed DQFlags')
+    plt.legend()
+
     plt.yscale('log')
     plt.xlabel('Mean frequency [Hz]')
     plt.ylabel(r'$E$')
@@ -792,6 +794,8 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
                 label='Passed DQFlags')
     plt.scatter(bad_clusters['t_start'], bad_clusters['energy'], marker='x', s=1, \
                 label='Failed DQFlags')
+    plt.legend()
+
     plt.yscale('log')
     plt.xlabel('GPS time [s]')
     plt.ylabel(r'$E$')
@@ -801,9 +805,8 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     # Time-frequency distribution
     plt.figure()
     plt.scatter(good_clusters['t_start'], mf_good, marker = 'x', s=1, label='Passed DQFlags')
-    plt.scatter(bad_clusters['t_start'], mf_bad, marker = 'x', s=0.5, label='Failed DQflags')
-
-    plt.colorbar(label=r'$\log E$')
+    plt.scatter(bad_clusters['t_start'], mf_bad, marker = 'x', s=1, label='Failed DQflags')
+    plt.legend()
     plt.xlabel('GPS time [s]')
     plt.ylabel('frequency [Hz]')
     plt.title('Clusters repartition in TF plane')
@@ -815,7 +818,7 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     plt.figure()
     plt.scatter(df_good, good_clusters['energy'], marker='x', s=1, label='Passed DQFlags')
     plt.scatter(df_bad, bad_clusters['energy'], marker='x', s=1, label='Failed DQFlags')
-
+    plt.legend()
     plt.yscale('log')
     plt.xlabel('Frequency width [Hz]')
     plt.ylabel(r'$E$')

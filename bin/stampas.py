@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 import argparse
 import os
+import sys
+
+sys.path.append(os.environ['STAMPASDIR'] + '/pystampas/supermap')
+
 try:
     import astropy
 except Exception as e:
@@ -10,6 +14,7 @@ except Exception as e:
         print('Astropy config file is corrupted and has been removed')
     except:
         print('already done')
+
 from pystampas import project
 from pystampas import dag, jobs
 
