@@ -12,7 +12,7 @@ CALIBRATION:    # Calibration to be used for each detector (if real data analysi
   V1 : V1Online
 
 PSD_FILES:
-  H1 : psd/psd_ALIGO.dat
+  H1 : psd/O2_H1.dat
   L1 : psd/psd_ALIGO.dat
 
 #- FT-MAPS -#
@@ -48,7 +48,7 @@ PREPROC_DIR    : preproc
 DO_INJ : true
 INJ:
   WVF   : adiA
-  ALPHA : 0.0003
+  ALPHA : 0.0005
   RA    : 0.0
   DEC   : 0.0
   IOTA  : 0.0
