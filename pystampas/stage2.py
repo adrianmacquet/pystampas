@@ -218,7 +218,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
             e1_0 = e1_null
             e2_0 = e2_null
 
-    trigger = {'p_lambda':-np.log10(np.abs(1-Lambda)),
+    trigger = {'p_lambda': -np.log10(np.abs(1 - Lambda)), #-np.log10(np.abs(1-Lambda)),
                'snr':snr_max,
                'snr1':snr1,
                'snr2':snr2,
@@ -324,6 +324,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
+    
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     if isinstance(Epsilon, float) == True:
         Epsilon = np.repeat(Epsilon, len(t))
@@ -348,7 +349,7 @@ def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False
     En2 = np.abs(P2 - Y/sigma)
     snr = np.sum(Y/sigma)
     remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
-
+    #test = (1/np.sqrt(2*np.pi*0.5**2))* np.exp(-(remaining_power / 0.5)**2)
     Lambda = snr / (snr + remaining_power)
 
     e1_null = np.sum(En1) / np.sum(P1)

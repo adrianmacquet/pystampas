@@ -127,7 +127,7 @@ def dag_inj(ifo1, ifo2):
     segments_file = 'segments/segments-' + ifo1 + ifo2 + '.txt'
     win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
+        segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
         segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
         print('No segment file found. Will assume continuous data segment.')
@@ -166,7 +166,7 @@ def dag_inj(ifo1, ifo2):
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             alphas = wvf_dic[wvf]
-            alphas = [alpha / 4 for alpha in alphas] # Delete this line
+            #alphas = [alpha / 4000 for alpha in alphas] # Delete this line
             for alpha in alphas:
                 if os.path.exists('inj/' + ifo1 + ifo2 + '/' + wvf + '/' + str(alpha)):
                     continue # Skip if this factor is already done (sometimes you restart dag with new alphas)

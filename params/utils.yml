@@ -1,23 +1,23 @@
 #- DATA -#
 SAMPLE_RATE : 4096.0  # 
-DO_MC       : true    # Use simulated gaussian noise (true) or real data (false) ## To be put in analysis.yml ?
+DO_MC       : false    # Use simulated gaussian noise (true) or real data (false) ## To be put in analysis.yml ?
 DO_HP       : true   # Apply high-pass filter (to avoid PSD fluctuations at low frequency)
 HP_FREQ     : 22      # Cutoff frequency of the HP filter [Hz]
-DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
-GATING_THR  : 5
-
+DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
+GATING_THR  : 50
+GATING_N    : 1
 CALIBRATION:    # Calibration to be used for each detector (if real data analysis)
-  H1 : C00
-  L1 : C00
+  H1 : C01
+  L1 : C01
   V1 : V1Online
-
+RUN : O3
 PSD_FILES:
   H1 : psd/O2_H1.dat
   L1 : psd/psd_ALIGO.dat
 
 #- FT-MAPS -#
-FMAX    : 2020.0    # [Hz]
-FMIN    :   24.0    # [Hz]
+FMAX    : 2000.0    # [Hz]
+FMIN    :   30.0    # [Hz]
 
 # Resolutions of ft-maps (Keep DF = 1 / DT)
 DELTA_F : [0.25, 0.5,  1.0, 2.0]   # [Hz]
@@ -45,7 +45,7 @@ MEAN:
 SAVE_PREPROC   : false    
 PREPROC_DIR    : preproc  
 
-DO_INJ : true
+DO_INJ : false
 INJ:
   WVF   : adiA
   ALPHA : 0.0005

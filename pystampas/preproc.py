@@ -178,7 +178,7 @@ def compute_psd(fftgram, p):
     if method == 'null' :
         return fftgram * 0 + 1
     elif method == 'mmedian' :
-        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
+        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'])
 
     elif method == 'mean':
         return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'])
