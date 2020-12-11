@@ -15,7 +15,7 @@ from postproc_stage1 import run_stage1_postprocessing
 from postproc_zerolag import run_zerolag_postprocessing
 from generate_html import set_html_dir
 
-print('Running PySTAMPAS postprocessing...\n')
+print('\n-- PySTAMPAS postprocessing --\n')
 
 # Get inputs
 analysis_type = input('Select the type of analysis (STAGE1 / BKG / INJ / ZL) : ')
@@ -29,34 +29,38 @@ ifo2 = ifos[2:]
 ifo_list = ['H1', 'H2', 'L1', 'V1', 'K1', 'G1']
 if (ifo1 not in ifo_list) or (ifo2 not in ifo_list) :
     print('Unknown detector pair. Known detectors are H1, H2, L1 and V1.')
+    print('Expected input format : H1L1')
     sys.exit(1)
 
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
 
-default_html_dir = analysis['HTML_DIR']
-html_dir = input('Select html directory (default ' + default_html_dir +') : ')
-if html_dir == '':
-    html_dir = default_html_dir
-os.makedirs(html_dir, exist_ok=True)
+try:
+    html_dir = analysis['HTML_DIR']
+    set_html_dir(html_dir, ifos)
 
-set_html_dir(html_dir, ifos)
+except KeyError:
+    print('Please define the path to the html directory in analysis.yml.')
+    print('Expected format : HTML_DIR : /path/to/directory')
+    sys.exit(1)
 
-
-
+# Centralize all informations about the project into one file
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)
 
 analysis['DETECTORS'] = ifos
 analysis['USER'] = meta['USER']
 analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
+analysis['PROJECT DIRECTORY'] = os.getcwd()
+
 with open('report/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
 # Copy parameter files into report directory
 os.popen('cp -r params/ report/' )
+os.popen('cp postprocessing/vetos.yml report/params')
 
-# Run postprocessing
+# Run main postprocessing script
 if analysis_type == 'BKG':
     run_background_postprocessing(ifos, html_dir)
 
@@ -68,6 +72,5 @@ elif analysis_type == 'STAGE1' :
 
 elif analysis_type == 'ZL' :
     run_zerolag_postprocessing(ifos, html_dir)
-
 
 print('Post-processing done. Results are located in : ' + html_dir + '.')

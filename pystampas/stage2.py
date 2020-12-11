@@ -176,11 +176,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         return trigger
 
     # Compute single-detector SNRfracs
-    energy_per_dt1 = np.mean(np.abs(Y1), axis=1)
-    snrfrac1 = np.max(energy_per_dt1) / np.sum(energy_per_dt1)
-
-    energy_per_dt2 = np.mean(np.abs(Y2), axis=1)
-    snrfrac2 = np.max(energy_per_dt2) / np.sum(energy_per_dt2)
+    energy_per_dt1 = np.sort(np.sum(np.abs(Y1), axis=1) / np.sum(np.abs(Y1)))
+    n_bins = int(1 / ftmap1.dt.value)
+    snrfrac1 = np.sum(energy_per_dt1[-n_bins:])
 
     N_pos = p['N_SKY_POSITION']
 

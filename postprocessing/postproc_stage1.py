@@ -35,7 +35,7 @@ def run_stage1_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('Post-processing for stage 2 - BKG...\n')
+    print('Post-processing for stage 1...\n')
 
     # Select stage1 directory
     stage1_dir = input('Select stage 1 directory (default : stage1/) : ')
@@ -142,18 +142,20 @@ def extract_stage1_clusters(stage1_dir, det):
                 seeds = cluster.abs().value.flatten()
                 npix = len(seeds[seeds > 0])
                 energy = np.sum(seeds**2)
-                energy_per_dt = np.mean(cluster.abs().value, axis=1)
-                snr_frac = np.max(energy_per_dt) / np.sum(energy_per_dt)
+                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
+                frac = np.sort(frac)
+                snrfrac = np.sum(frac[-4:])
                 tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
                 cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
-                             cluster.yspan[1], npix, energy, snr_frac, tf_ratio, f)
+                             cluster.yspan[1], npix, energy, snrfrac, tf_ratio, f)
                 cl = np.array([cluster_descr], dtype=cluster_type)
 
 
                 all_clusters = np.append(all_clusters, cl)
                 all_clusters_files.append(f)
-            except:
+            except Exception as e:
                 print('error when reading file ' + f)
+                print(e)
                 continue
     print(str(len(all_clusters)) + ' clusters extracted.')
 

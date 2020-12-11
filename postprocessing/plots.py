@@ -693,23 +693,44 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
 # STAGE 1 plots
 
 def generate_stage1_plots(clusters, diagnostic_dir):
-    '''Generates diagnostic plots for stage1 post-processing.'''
+    """Generate diagnostic plot for stage 1."""
     
-    # Distribution in frequency (for frequency notch tuning)
+    # Frequencies
     plt.figure()
-    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5, label='fmin')
-    plt.scatter(clusters['fmax'], clusters['energy'], marker='x', s=0.5, label='fmax')
+    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5)
     plt.yscale('log')
-    plt.legend()
-    plt.xlabel('Frequency [Hz]')
+    plt.xlabel('Min frequency [Hz]')
     plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_f.png')
+    plt.savefig(diagnostic_dir + '/e_vs_fmin.png')
 
-    # Time-frequency distribution
+    plt.figure()
+    plt.scatter(clusters['fmax'], clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Max frequency [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_fmax.png')
+
+    fmean = 0.5 * (clusters['fmax'] + clusters['fmin'])
+    plt.figure()
+    plt.scatter(fmean, clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Mean frequency [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_fmean.png')
+
+    df = clusters['fmax'] - clusters['fmin']
+    plt.figure()
+    plt.scatter(df, clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Frequency range [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_df.png')
+
+    # Time-frequency
     plt.figure()
     fmean =  (clusters['fmin'] + clusters['fmax']) / 2
     tmean = (clusters['t_start'] + clusters['t_end']) / 2
-    plt.scatter(tmean, fmean, marker = 'x', s=0.5, c=np.log(clusters['energy']))
+    plt.scatter(tmean, fmean, marker = 'x', s=0.5, c=np.log10(clusters['energy']))
     plt.colorbar(label=r'$\log E$')
     plt.xlabel('GPS time [s]')
     plt.ylabel('frequency [Hz]')
@@ -718,7 +739,7 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.savefig(fname)
     plt.close()
 
-    # Distribution in duration
+    # Duration
     dur = clusters['t_end'] - clusters['t_start']
     plt.figure()
     plt.scatter(dur, clusters['energy'], marker='x', s=0.5)
@@ -727,7 +748,21 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.ylabel(r'$E$')
     plt.savefig(diagnostic_dir + '/e_vs_dur.png')
 
-    # Distribution in time
+    plt.figure()
+    plt.scatter(dur, fmean, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Duration [s]')
+    plt.ylabel('Mean frequency [Hz]')
+    plt.savefig(diagnostic_dir + '/fmean_vs_dur.png')
+
+    plt.figure()
+    plt.scatter(dur, df, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Duration [s]')
+    plt.ylabel('Frequency range [Hz]')
+    plt.savefig(diagnostic_dir + '/df_vs_dur.png')
+
+    # Time
     plt.figure()
     plt.scatter(tmean, clusters['energy'], marker='x', s=0.5)
     plt.yscale('log')
@@ -735,22 +770,35 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.ylabel(r'$E$')
     plt.savefig(diagnostic_dir + '/e_vs_time.png')
 
-    # Distribution in df
-    df = clusters['fmax'] - clusters['fmin']
-    plt.figure()
-    plt.scatter(df, clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Frequency width [Hz]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_df.png')
-
-    # Distribution in npix
+    # Number of pixels
     plt.figure()
     plt.scatter(clusters['npix'], clusters['energy'], marker='x', s=0.5)
     plt.yscale('log')
-    plt.xlabel('Frequency width [Hz]')
+    plt.xlabel('Number of pixels')
     plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_df.png')
+    plt.savefig(diagnostic_dir + '/e_vs_npix.png')
+
+    # SNRfrac
+    plt.figure()
+    plt.scatter(clusters['snrfrax'], clusters['energy'], marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('SNRfrac')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/e_vs_snrfrac.png')
+
+    plt.figure()
+    plt.scatter(clusters['snrfrax'], fmean, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('SNRfrac')
+    plt.ylabel('Mean frequency [Hz]')
+    plt.savefig(diagnostic_dir + '/fmean_vs_snrfrac.png')
+    
+    plt.figure()
+    plt.scatter(clusters['snrfrax'], df, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('SNRfrac')
+    plt.ylabel('Frequency range [Hz]')
+    plt.savefig(diagnostic_dir + '/df_vs_snrfrac.png')
 
     def plot_histogram(quantity, bins, title, fname):
         
