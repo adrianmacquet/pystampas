@@ -10,7 +10,7 @@ import os
 
 import numpy as np
 import matplotlib.pyplot as plt
-plt.autoscale(enable=True)
+from scipy.optimize import curve_fit
 
 def plot_ftmap(ftmap, vmin=0, vmax=2, logscale=False):
     figure = ftmap.plot(vmin=vmin, vmax=vmax)
@@ -22,7 +22,7 @@ def plot_ftmap(ftmap, vmin=0, vmax=2, logscale=False):
 # INJECTIONS plots
 
 def plot_efficiency(x, eff, errors, xlabel, x50, title):
-
+    """Plot an efficiency curve."""
     if xlabel == 'hrss':
         xtitle = r'hrss [$1 / \sqrt{Hz}$]'
     elif xlabel == 'distance':
@@ -30,21 +30,35 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
     elif xlabel == 'energy':
         xtitle = r'Energy ($M_{\odot}$)'
 
-    plt.figure()
+    # Fit data with a sigmoid curve
+    def logistic_curve(x, k , x0):
+        return 1 / (1 + np.exp(-k * (x - x0)))
+    p0 = [5, np.mean(np.log10(x))]
+    popt, pcov = curve_fit(logistic_curve, np.log10(x), eff, p0=p0)
 
-    plt.errorbar(x, eff, errors, marker='o')
-    plt.vlines(x50, 0, 1, label=xlabel + '@50%')
-    plt.minorticks_on()
-    plt.semilogx()
-    plt.xlim([np.min(x), np.max(x)])
-    plt.ylabel(r'Efficiency')
-    plt.xlabel(xtitle)
+    xx = np.linspace(np.min(np.log10(x)), np.max(np.log10(x)), 100)
+    xxx = 10**xx
+
+    y = logistic_curve(xx, popt[0], popt[1])
+
+    plt.figure(figsize=(6,8))
+    ax = plt.gca()
+    ax.errorbar(x, eff, errors, marker='o', linestyle='', color='slategrey')
+    ax.plot(xxx, y, color='grey')
+    ax.vlines(x50, 0, 1, label=xlabel + '@50%', color='dimgrey')
+    ax.set_xscale('log')
+    ax.set_ylabel(r'Efficiency', fontsize=12)
+    ax.set_xlabel(xtitle, fontsize=12)
+    ax.tick_params(labelsize=10)
+    ax.grid(which='both')
+    ax.set_ylim(auto=True)
+
     plt.legend()
     plt.savefig(title)
     plt.close()
 
 def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
-    '''Makes diagnostic plots for each waveform.'''
+    """Make diagnositc plots for a given waveform."""
 
 
     recovered = np.where(triggers['p_lambda'] > 0)
@@ -692,39 +706,56 @@ def generate_diagnostic_plots_bkg(triggers, label, diagnostic_dir):
 
 # STAGE 1 plots
 
-def generate_stage1_plots(clusters, diagnostic_dir):
+def make_stage1_diag_plots(clusters, diagnostic_dir):
     """Generate diagnostic plot for stage 1."""
     
-    # Frequencies
-    plt.figure()
-    plt.scatter(clusters['fmin'], clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Min frequency [Hz]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_fmin.png')
-
-    plt.figure()
-    plt.scatter(clusters['fmax'], clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Max frequency [Hz]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_fmax.png')
-
-    fmean = 0.5 * (clusters['fmax'] + clusters['fmin'])
-    plt.figure()
-    plt.scatter(fmean, clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Mean frequency [Hz]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_fmean.png')
-
+    dur = clusters['t_end'] - clusters['t_start']
+    fmean = 0.5 * (clusters['fmin'] + clusters['fmax'])
     df = clusters['fmax'] - clusters['fmin']
-    plt.figure()
-    plt.scatter(df, clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Frequency range [Hz]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_df.png')
+    variables = ['energy',
+                 't_start',
+                 'fmin',
+                 'fmax',
+                 'snrfrac1',
+                 'npix',
+                 'tf_ratio',
+                 'duration',
+                 'frequency_range',
+                 'fmean']
+
+    # Plot distributions   
+    for var in variables:
+        if var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = clusters[var]
+        name = var
+        filename = diagnostic_dir + '/distribution_' + var + '.png'
+        plot_distribution_sns(values, name, filename)
+    
+    # Quantities vs autpower
+    varY = clusters['energy']
+    nameY = 'Autopower'
+    for var in variables:
+        if var == 'energy':
+            continue
+        elif var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = clusters[var]
+        
+            
+        filename = diagnostic_dir + '/vs_autopower_' + var + '.png'
+        plot_vs(values, varY, var, nameY, filename, ylog=True)
+
 
     # Time-frequency
     plt.figure()
@@ -739,15 +770,6 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.savefig(fname)
     plt.close()
 
-    # Duration
-    dur = clusters['t_end'] - clusters['t_start']
-    plt.figure()
-    plt.scatter(dur, clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Duration [s]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_dur.png')
-
     plt.figure()
     plt.scatter(dur, fmean, marker='x', s=0.5)
     plt.yscale('log')
@@ -761,61 +783,6 @@ def generate_stage1_plots(clusters, diagnostic_dir):
     plt.xlabel('Duration [s]')
     plt.ylabel('Frequency range [Hz]')
     plt.savefig(diagnostic_dir + '/df_vs_dur.png')
-
-    # Time
-    plt.figure()
-    plt.scatter(tmean, clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('GPS time [s]')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_time.png')
-
-    # Number of pixels
-    plt.figure()
-    plt.scatter(clusters['npix'], clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('Number of pixels')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_npix.png')
-
-    # SNRfrac
-    plt.figure()
-    plt.scatter(clusters['snrfrax'], clusters['energy'], marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('SNRfrac')
-    plt.ylabel(r'$E$')
-    plt.savefig(diagnostic_dir + '/e_vs_snrfrac.png')
-
-    plt.figure()
-    plt.scatter(clusters['snrfrax'], fmean, marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('SNRfrac')
-    plt.ylabel('Mean frequency [Hz]')
-    plt.savefig(diagnostic_dir + '/fmean_vs_snrfrac.png')
-    
-    plt.figure()
-    plt.scatter(clusters['snrfrax'], df, marker='x', s=0.5)
-    plt.yscale('log')
-    plt.xlabel('SNRfrac')
-    plt.ylabel('Frequency range [Hz]')
-    plt.savefig(diagnostic_dir + '/df_vs_snrfrac.png')
-
-    def plot_histogram(quantity, bins, title, fname):
-        
-        plt.figure()
-        plt.hist(quantity, bins=bins)
-        plt.title(title)
-        plt.savefig(fname)
-
-
-    quantities = [fmean, dur, clusters['npix'], clusters['energy']]
-    titles = ['Mean frequency [Hz]', 'Duration [s]', 'N pixels', 'Autopower']
-    fname = ['freq', 'dur', 'npix', 'energy']
-    fnames = [diagnostic_dir + '/' + n for n in fname]
-    n_bins = 100
-    for i in range (len(quantities)):
-        plot_histogram(quantities[i], n_bins, titles[i], fnames[i])
-        
 
 def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     
@@ -872,11 +839,125 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     plt.ylabel(r'$E$')
     plt.savefig(diagnostic_dir + '/DQ_e_vs_df.png')
 
+import seaborn as sns
 
+def make_bkg_diag_plots(all_triggers, label, diagnostic_dir, thr=np.NINF):
+    
+    triggers =  all_triggers[all_triggers['p_lambda'] >= thr]
+    
+    # Select interesting variables
+    
+    dur = triggers['stop'] - triggers['start']
+    fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
+    df = triggers['fmax'] - triggers['fmin']
+    variables = ['p_lambda',
+                 'snr',
+                 'fmin',
+                 'fmax',
+                 'start',
+                 'stop',
+                 'ra',
+                 'dec',
+                 'snrfrac1',
+                 'npix',
+                 'e1_null',
+                 'e2_null',
+                 'snr1',
+                 'snr2',
+                 'duration',
+                 'frequency_range',
+                 'fmean']
 
+    #  Plot distributions   
+    for var in variables:
+        if var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = triggers[var]
+        name = var
+        filename = diagnostic_dir + '/distribution_' + var + '.png'
+        plot_distribution_sns(values, name, filename)
+    
+    # Plot quantities vs plambda
+    varY = triggers['p_lambda']
+    nameY = r'$p_{\Lambda}$'
+    for var in variables:
+        if var == 'p_lambda':
+            continue
+        elif var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = triggers[var]
+        
+        if var in ['snr1', 'snr2', 'e1_null', 'e2_null', 'npix']:
+            xlog = True
+        else:
+            xlog = False
+            
+        filename = diagnostic_dir + '/vs_plambda_' + var + '.png'
+        plot_vs(values, varY, var, nameY, filename, xlog=xlog)
 
+    # Plot ifo1 vs ifo2 quantities
+    plt.figure()
+    ax = plt.gca()
+    plt.scatter(triggers['snr1'], triggers['snr2'], marker='x', s=0.1, c=triggers['p_lambda'])
+    plt.colorbar(label=r'$p_{\Lambda}$')
+    ax.set_xlabel('snr1', fontsize=15)
+    ax.set_ylabel('snr2', fontsize=15)
+    ax.tick_params(labelsize=12)
+    ax.set_xscale('log')
+    ax.set_yscale('log')
+    ax.grid(which='both')
+    plt.tight_layout()
+    plt.savefig(diagnostic_dir + '/vs_e1_e2.png')
+    plt.close()
 
+    plt.figure()
+    ax = plt.gca()
+    plt.scatter(triggers['e1_null'], triggers['e2_null'], marker='x', s=0.1, c=triggers['p_lambda'])
+    plt.colorbar(label=r'$p_{\Lambda}$')
+    ax.set_xlabel('e1_null', fontsize=15)
+    ax.set_ylabel('e2_null', fontsize=15)
+    ax.tick_params(labelsize=12)
+    ax.set_xscale('log')
+    ax.set_yscale('log')
+    ax.grid(which='both')
+    plt.tight_layout()
+    plt.savefig(diagnostic_dir + '/vs_e1null_e2null.png')
+    plt.close()
 
+def plot_distribution_sns(variable, name, filename):
+    plt.figure()
+    sns.distplot(variable, kde=False, rug=True, rug_kws={'alpha':0.5, 'height': 0.03})
+    ax = plt.gca()
+    ax.set_xlabel(name)
+    plt.title('Distribution of ' + name)
+    plt.savefig(filename)
+    plt.close()
 
-
-
+def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
+    
+    plt.figure()
+    ax = plt.gca()
+    ax.scatter(var1, var2, marker='x', s=0.1, color='orange')
+    ax.set_ylabel(name2, fontsize=15)
+    ax.set_xlabel(name1, fontsize=15)
+    ax.tick_params(labelsize=12)
+    if xlog == True:
+        ax.set_xscale('log')
+    if ylog == True:
+        ax.set_yscale('log')
+    ax.grid(which='both')
+    plt.tight_layout()
+    plt.savefig(filename)
+    plt.close()
+ 
+        

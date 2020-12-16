@@ -316,15 +316,20 @@ def dag_stage2(ifo1, ifo2):
               + str(N_win_tot) + '.')
         sys.exit(1)
 
-    # Look for windows that contain at least one cluster
-    iwins_ifo1 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo1), dtype=np.int64)
-    iwins_ifo2 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo2), dtype=np.int64)
-    wins_ifo1 = wins[iwins_ifo1]
-    wins_ifo2 = wins[iwins_ifo2]
-    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
-    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
-    N_win_cl1 = len(wins_ifo1)
-    N_win_cl2 = len(wins_ifo2)
+    # Get list of clusters extracted at stage 1 for both detectors
+    clusters_ifo1 = np.load(p['CLUSTER_LIST'][ifo1])    
+    clusters_ifo2 = np.load(p['CLUSTER_LIST'][ifo2])    
+    
+
+#    # Look for windows that contain at least one cluster
+#    iwins_ifo1 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo1), dtype=np.int64)
+#    iwins_ifo2 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo2), dtype=np.int64)
+#    wins_ifo1 = wins[iwins_ifo1]
+#    wins_ifo2 = wins[iwins_ifo2]
+#    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
+#    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
+#    N_win_cl1 = len(wins_ifo1)
+#    N_win_cl2 = len(wins_ifo2)
 
     # Create and write the dag file : 1 job = N1 clusters * N2 big lags
     print('Writing dag file...')
@@ -333,8 +338,8 @@ def dag_stage2(ifo1, ifo2):
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
-        while cl_stop < N_win_cl1 -1:
-            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl1 -1)
+        while cl_stop < len(clusters_ifo1) -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], len(clusters_ifo1) -1)
 
             lag_start = 0
             lag_stop = -1
@@ -363,8 +368,8 @@ def dag_stage2(ifo1, ifo2):
         # ifo2 - ifo1
         cl_start = 0
         cl_stop = -1
-        while cl_stop < N_win_cl2 -1:
-            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl2 -1)
+        while cl_stop < len(clusters_ifo2) -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], len(clusters_ifo2) -1)
 
             lag_start = 0
             lag_stop = -1

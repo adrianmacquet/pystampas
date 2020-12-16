@@ -3,11 +3,11 @@
     <head>
         <meta charset="utf-8" />
         <link rel="stylesheet" href="style.css" />
-        <title>PySTAMPAS BKG report page</title>
+        <title>PySTAMPAS report - BKG</title>
     </head>
 
     <body>
-        <h1> PySTAMPAS BKG report page </h1>
+        <h1> PySTAMPAS report page for background study </h1>
         <hr>
 
             <div class = box>
@@ -27,7 +27,8 @@
                     <li><a href="{{value}}">{{key}}</a></li>
                 {% endfor %}
                 </ul>
-                </div>
+
+            </div>
                 
                 <div class = box>
                 <h2> STAGE 1 results </h2>
@@ -52,7 +53,7 @@
  
 
             <div class = box>
-            <h2> STAGE 2 results </h2>
+            <h2> Main results </h2>
             <h3>Informations</h3>
             <table class=tablestage1>
             {% for key, value in stage2_infos.items() %}
@@ -69,10 +70,12 @@
                  height = 350>
             </a>
             {% endfor %}
-
-
-
-            <h3>Diagnostic plots - Uncutted vs remaining</h3>
+            </div>
+            
+            <div class = box>
+            <h2> Properties of remaining triggers </h2>
+            
+            <h3>Diagnostic plots</h3>
             {% for file in diagnostic_plots %}
             <a target="_blank" href="{{file}}">
             <img src="{{file}}"

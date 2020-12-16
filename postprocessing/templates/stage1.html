@@ -3,11 +3,11 @@
     <head>
         <meta charset="utf-8" />
         <link rel="stylesheet" href="style.css" />
-        <title>PySTAMPAS report page - Stage 1</title>
+        <title>PySTAMPAS report - Stage 1</title>
     </head>
 
     <body>
-        <h1> PySTAMPAS report page - Stage1 - {{det}} </h1>
+        <h1> PySTAMPAS report page for Stage1 - {{det}} </h1>
         <hr>
 
             <div class = box>
@@ -17,12 +17,20 @@
                 <table>
                 {% for key, value in dag_infos.items() %}
                     <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
-                {% endfor %}
-                <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>   
+                {% endfor %} 
+                    <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
                 </table>
 
+                <h3> Vetos used </h3>
+                <ul>
+                {% for key, value in vetos.items() %}
+                    <li><a href="{{value}}">{{key}}</a></li>
+                {% endfor %}
+                </ul>
+
             </div>
-                
+
+
             <div class = box>
             <h2> STAGE 1 results </h2>
 
@@ -35,7 +43,6 @@
             </div>
 
             </div>
-
 
             <div class = box>
             <h2>Diagnostic plots</h2>
@@ -55,7 +62,7 @@
             <table class=tablestage1>
                 <tr><th>Index</th><th>Energy</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>ft-map</th</tr>
             {% for i in range(0, n_loudest) %}
-                <tr></td><td>{{i}}</td><td>{{clusters[i]['energy']}}</td><td>{{clusters[i]['t_start']}}</td><td>{{clusters[i]['t_end'] - clusters[i]['t_start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snr_frac']}}</td><td><a href="report/stage1/{{det}}/loudest/cluster_{{i}}.png">ftmap</td></tr>
+                <tr></td><td>{{i}}</td><td>{{clusters[i]['energy']}}</td><td>{{clusters[i]['t_start']}}</td><td>{{clusters[i]['t_end'] - clusters[i]['t_start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td><a href="report/stage1/{{det}}/loudest/cluster_{{i}}.png">ftmap</td></tr>
             {% endfor %}
             </table>
 

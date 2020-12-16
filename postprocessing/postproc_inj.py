@@ -45,58 +45,75 @@ def run_injections_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('Post-processing for INJ dag...\n')
+    print('\nStart Post-processing for injections analysis...\n')
 
-    # Select injections directory
-    inj_dir = input('Select injections results directory (default : inj/) :')
-    if inj_dir == '':
-        inj_dir = 'inj'
-    if not os.path.exists(inj_dir):
-        print(inj_dir + ' not found.')
-        sys.exit(1)
+
+    ifo1 = ifos[0:2]
+    ifo2 = ifos[2:4]
     os.makedirs('report/inj', exist_ok=True)
     with open('postprocessing/vetos.yml', 'r') as f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    ifo1 = ifos[0:2]
-    ifo2 = ifos[2:4]
+    inj_dir = 'inj'
+    if not os.path.exists(inj_dir):
+        print('Error : ' + inj_dir + ' not found.')
+        print('Results of INJ dag should be located in inj/. Please rename your \
+              directories accordingly if necessary.')
+        sys.exit(1)
 
-    thr = input('Select statistic threshold on p_lambda for injection recovery : ')
-    try:
-        thr = float(thr)
-    except ValueError:
-        thr = 0.001
-        print('No threshold selected. Will assume 0.')
-
-    with open('report/inj/threshold.txt', 'w') as f:
-        f.write(str(thr))
-
-    distance_adhoc = input('Select distance for adhoc waveforms if necessary (optional) : ')
-    try:
-        distance_adhoc = float(distance_adhoc)
-    except ValueError:
-        distance_adhoc = 0
-        
-    skip = input('Skip extract triggers (y/n) ? ') # Skip if already done to save time
-    if not(skip == 'y' or skip == 'yes' or skip == True):
-        # Extract injections
+    # 1 - Merge injections
+    print('STEP 1 - Merge injections\n')
+    
+    print('This step will merge injections performed for each waveform into a single file \
+injections_ifo1ifo2_waveform.npy. You can skip it if it has already been done.')
+    
+    skip_merge_injs = input('Skip merge injections (y/n) ? ')
+    
+    if not(skip_merge_injs == 'y' or skip_merge_injs == 'yes' or skip_merge_injs == True):
         extract_injections(inj_dir, ifo1, ifo2)
-        
-        # Extract triggers and match them with injections
+
+    # 2 - Associate injections with triggers
+    print('STEP 2 - Extract triggers and associate them with injections\n')
+    
+    print('During this step, each injection performed is matched with the most significant \
+trigger recovered within its time-frequency box. The process is done for each veto. It is also \
+possible to skip it if it has already been done.')
+
+    skip = input('Skip extract triggers (y/n) ? ') # Skip if already done to save time
+
+    if not(skip == 'y' or skip == 'yes' or skip == True):
         for cut in vetos.keys():
             extract_injections_triggers(inj_dir, ifo1, ifo2, vetos, cut=cut)
 
         extract_injections_triggers(inj_dir, ifo1, ifo2, vetos, cut='allCut')
 
-    # Efficiency estimation
 
+    # 3 - Compute detection efficiency for each waveform
+    print('\nSTEP 3 - Estimate detection efficiency and physical parameters (distance, energy...) \
+for each waveform\n')
+    
+    thr = input('Select a threshold on the detection statistic for injection recovery : ')
+    try:
+        thr = float(thr)
+    except ValueError:
+        print('Wrong threshold format ' + thr + '. Please enter a float number.')
+        sys.exit(1)
 
-    report_dir = 'report/' + inj_dir
-    os.makedirs(report_dir, exist_ok=True)
+    with open('report/inj/threshold.txt', 'w') as f:
+        f.write(str(thr))
+    
+    distance_adhoc = input('Select distance for adhoc waveforms if necessary [Mpc] : ')
+    try:
+        distance_adhoc = float(distance_adhoc)
+    except ValueError:
+        distance_adhoc = 0
+        
+    report_dir = 'report/inj'
 
     estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc)
 
     # Generate html pages
+    print('STEP 4 - Generate html report pages\n')
     make_inj_html(html_dir, ifos)
 
 def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
@@ -128,7 +145,7 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
     os.makedirs(inj_dir + '/results', exist_ok=True)
     #waveforms = ['sg300']
     for wvf in waveforms:
-        print('Extract triggers for waveform ' + wvf + 'and apply ' + cut + '...')
+        print('Extract triggers for waveform ' + wvf + ' and apply ' + cut + '...')
         alphas = os.listdir(inj_dir + '/' + det1 + det2 + '/' + wvf)
         good_triggers = np.empty(0, dtype=trigger_type)
         injections = []
@@ -149,12 +166,12 @@ def extract_injections_triggers(inj_dir, det1, det2, vetos, cut='noCut'):
             n_triggers = len(triggers)
             if cut == 'allCut':
                 all_cuts = list(vetos.keys())
-                triggers = apply_multiple_cuts(triggers, vetos, all_cuts)
+                triggers = apply_multiple_cuts(triggers, vetos, all_cuts, det1, det2)
                 
             else:
-                triggers = apply_single_cut(triggers, vetos, cut)
+                triggers = apply_single_cut(triggers, vetos, cut, det1, det2)
             n_remaining_triggers = len(triggers)
-            print(str(n_triggers - n_remaining_triggers) + ' vetoed.')
+            print('alpha ' + alpha + ' : ' + str(n_triggers - n_remaining_triggers) + ' vetoed.', end='\r')
             # Associate triggers with injections
             for inj in good_injs:
                 matching_trigger = associate_injection(inj, triggers, p['DURATION'], p['FMIN'], p['FMAX'])
@@ -238,7 +255,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
     thr : float
         Threshold on detection statistic for recovering injections.
     """
-    print('Estimating detection efficiencies...\n')
+    print('Estimate detection efficiencies...\n')
 
     # Copy parameter files to report directory
     os.popen('cp analysis.yml '  + report_dir)
@@ -263,18 +280,25 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
         mean_freqs = []
         durations = []
         for i, wvf in enumerate(waveforms):
-            print('Waveform : ' + wvf)
+            print('Waveform : ' + wvf + '\n')
 
             os.makedirs(report_dir + '/' + wvf, exist_ok=True)
             inj_params = read_inj_params(wvf)
             mf = 0.5 * (inj_params['FMIN'] + inj_params['FMAX'])
             mean_freqs.append(mf)
             durations.append(inj_params['DURATION'])
+            
             # Read triggers and injections
             fname_triggers = inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_' + cut  + '.npy'
             fname_injs = inj_dir + '/results/injections_' + ifos + '_' + wvf + '.npy'
             triggers = np.load(fname_triggers)
             injs = np.load(fname_injs)
+
+            # Check injections and triggers are matched 1 by 1
+            if len(triggers) != len(injs):
+                print('WARNING : the file ' + fname_injs + ' contains ' + str(len(injs)) + \
+' injections while its correspondant ' + fname_triggers + ' contains ' + str(len(triggers)) +\
+' triggers. These numbers should match.' )
 
             # Compute and plot efficiency for this waveform
             alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
@@ -282,22 +306,32 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
             found_inj = np.where(triggers['p_lambda'] >= thr)
             injs['found'][found_inj] = True
             
+            # Convert amplitude factors alpha into physical quantities hrss, distance and energy
             hrss = inj_params['HRSS'] * np.sqrt(alphas)
 
-            if distance_adhoc != 0:
+            # Conversions memo :
+            # injected time serie : sqrt(alpha) *  (see pystampas.injections.Injection l 132)
+            # hrss ~ h              -> scales like sqrt(alpha)
+            # energy ~ (dh / dt)**2 -> scales like alpha
+            # distance ~ 1 / h      -> scales like 1 / sqrt(alpha)
+
+            if distance_adhoc != 0 and inj_params['DISTANCE'] == 'adhoc':
                 inj_params['DISTANCE'] = distance_adhoc
             
             distance = inj_params['DISTANCE'] / np.sqrt(alphas)
             energy_nominal = inj_params['ENERGY'] * alphas
             energy = compute_waveform_energy(wvf, inj_params['DISTANCE']) * alphas
             
+            # Check that nominal GW energy (in dic.yml) corresponds to actual energy (from formula)
             if not np.isclose(energy_nominal[0], energy[0], rtol=1e-2):
                 print('Warning : signal energy computed from strain data differs from the value \
-                      given in the waveforms dictionary (' + format(energy[0], '.2e') + ' instead of '\
-                                                         + format(energy_nominal[0], '.2e') + '.')
-            
+given in the waveforms dictionary (' + format(energy[0], '.2e') + ' instead of '\
++ format(energy_nominal[0], '.2e') + '.')
+                print('This is normal for ad hoc waveforms.\n')
+                
+            # Compute quantities @ 50%
             hrss50 = compute_hrss50(hrss, efficiency, errors)
-            temp = (hrss50 / inj_params['HRSS'])
+            temp = (hrss50 / inj_params['HRSS']) # = sqrt(alpha_50)
             dist50  = inj_params['DISTANCE'] / temp
             energy50 = inj_params['ENERGY'] * temp**2
 
@@ -309,12 +343,14 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
             dist0.append(format(inj_params['DISTANCE'], '.2f'))
             energy0.append(format(inj_params['ENERGY'], '.2e'))
 
-            print('hrss @50% : ' + format(hrss50, '.3e'))
-            print('distance @50% : ' + format(dist50, '.3f'))
-            print('energy @50% : ' + format(energy50, '.3f'))
+            print('hrss @50% : ' + format(hrss50, '.3e') + '.')
+            print('distance @50% : ' + format(dist50, '.3e') + ' Mpc.')
+            print('energy @50% : ' + format(energy50, '.3e') + ' Msun.')
 
+            # Plot efficiency curves
             os.makedirs(report_dir + '/' + wvf + '/efficiencies/' + cut, exist_ok=True)
 
+            print('Plot efficiency curves...')
             plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, report_dir + '/' + wvf + \
                             '/efficiencies/' + cut + '/efficiency_hrss_' + str(thr) + '_' + cut + '.png')
             plot_efficiency(distance, efficiency, errors, 'distance', dist50, report_dir + '/' + wvf + \
@@ -324,17 +360,20 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
 
             data = np.vstack((alphas, efficiency, errors))
             np.savetxt(report_dir + '/' + wvf + '/eff_' + str(thr) + '_' + cut + '.txt', data)
-
+            
+            print('Make diagnostic plots...')
             # Generate diagnostic plots
             folder = report_dir + '/' + wvf + '/diagnostic/' + cut
             os.makedirs(folder, exist_ok=True)
             generate_diagnostic_plots_inj(triggers, injs, folder, inj_params)
 
+            print('Done for waveform ' + wvf + ' and veto ' + cut + '.\n')
+
         # Save basic results for each waveform (50% efficiency)
         results = np.array([waveforms, hrss0, dist0, energy0, hrss_50, dist_50, energy_50,\
                             mean_freqs, durations])
         np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), fmt="%s")
-
+    print('Efficiency estimation done for each veto and each waveform.\n')
 
 def compute_efficiency(triggers, injs, threshold=0.1):
     """Compute detection efficiency for a given waveform.
@@ -360,7 +399,7 @@ def compute_efficiency(triggers, injs, threshold=0.1):
     alphas = np.unique(injs['alpha'])
     efficiency = np.zeros(len(alphas))
     errors = np.zeros(len(alphas))
-    print(alphas)
+
     # Loop over alpha factors
     for j, alpha in enumerate(alphas):
 

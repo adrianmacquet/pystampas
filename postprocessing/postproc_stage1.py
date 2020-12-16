@@ -1,31 +1,39 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Fri Nov  8 09:26:52 2019
-
-@author: amacquet
+Post-processing functions for background analysis.
 """
 
 import os
-import glob
 import sys
+import glob
 
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
-from gwpy.segments import DataQualityDict, Segment
 
 from pystampas.loader import load_spectrogram
 
 from generate_html import make_stage1_html
-from plots import generate_stage1_plots, plot_ftmap, generate_stage1_plots_DQFlags
+from extract_trigger import apply_single_cut, apply_multiple_cuts
+from plots import  plot_ftmap, make_stage1_diag_plots
+
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
-                         ('snr_frac', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
+                         ('snrfrac1', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
+
 
 def run_stage1_postprocessing(ifos, html_dir):
-    """Run post-processing sequence for stage 1.
+    """Run post-processing sequence for background analysis.
+
+    Post-processing for background consists in :
+        - Merge triggers into a single file.
+        - Apply post-processing vetos.
+        - Compute and plot false-alarm rates for each veto.
+        - Make diagnostic plots for each veto.
+        - Plot ft-maps of loudest triggers.
+        - Generate html pages.
 
     Parameters
     ----------
@@ -35,94 +43,76 @@ def run_stage1_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('Post-processing for stage 1...\n')
+    print('\nStart Post-processing for stage1 (single-detector clustering)...\n')
 
-    # Select stage1 directory
-    stage1_dir = input('Select stage 1 directory (default : stage1/) : ')
-    if stage1_dir == '':
-        stage1_dir = 'stage1'
+    ifo1 = ifos[:2]
+    ifo2 = ifos[2:]
 
-    if not os.path.exists(stage1_dir + '/clusters'):
-        print('Error : ' + stage1_dir + '/clusters' + ' not found.')
+    stage1_dir = 'stage1'
+    if not os.path.exists(stage1_dir):
+        print('Error : ' + stage1_dir + ' not found.')
+        print('Results of STAGE1 dag should be located in stage1/clusters. Please rename your \
+              directories accordingly if necessary.')
         sys.exit(1)
 
-    os.makedirs('report/stage1', exist_ok=True)
+    # Merge triggers
+    print('STEP 1 - Merge clusters\n')
+    print('Merging all clusters can take some time. You can skip this step if it has already \
+been done : ')
     
-    # Read veto definitions
-    with open('postprocessing/vetos.yml', 'r') as f:
-        vetos = yaml.load(f, Loader=yaml.FullLoader)
+    skip = input('skip merge clusters (y/n) ? ')  
+    if not(skip == 'y' or skip == 'yes' or skip == True):
+        merge_stage1_clusters(stage1_dir, ifo1)
+        merge_stage1_clusters(stage1_dir, ifo2)
+    else:
+        print('\n')
+        
+    # Apply post-processing vetos
+    print('STEP 2 - Apply vetos\n')
+    with open('postprocessing/vetos_stage1.yml', 'r') as  f:
+        veto_params = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Propose to skip cluster extraction if it has already been done
-    skip_extract = input('Skip extract clusters (y/n) ? ')
+    for cut in veto_params.keys():
+        if cut == 'noCut':
+            continue
+        apply_veto(stage1_dir, ifo1, veto_params, cut)
+        apply_veto(stage1_dir, ifo2, veto_params, cut)
 
-    det1 = ifos[0:2]
-    det2 = ifos[2:4]
-    for det in [det1, det2]:
-        os.makedirs('report/stage1/' + det, exist_ok=True)
-        if skip_extract != 'y':
-            extract_stage1_clusters(stage1_dir, det)
-        cluster_descr = stage1_dir + '/results/clusters_' + det + '.npy'
+    apply_veto(stage1_dir, ifo1, veto_params, 'allCut')
+    apply_veto(stage1_dir, ifo2, veto_params, 'allCut')
 
-        do_dqflags = input('Apply DQFlags vetos (y/n) ? ')
-        if do_dqflags in ['y', 'yes', 'Y', 1, True] :
-            flagged_segments = DataQualityDict.read('vetos/DQFlags/flagged_segments_' + det + '.h5')
-            apply_dqflags(cluster_descr, flagged_segments, det)
-            do_dqflags = True
-        else:
-            do_dqflags = False
-        analyze_stage1_clusters(cluster_descr, 'report/stage1/' + det, det, do_dqflags)
-        extract_loudest_clusters(stage1_dir, 'report/stage1/' + det, det)
+    # Analyze clusters
+    report_dir = 'report/' + stage1_dir
+    os.makedirs(report_dir, exist_ok=True)
+    os.makedirs(report_dir + '/' + ifo1, exist_ok=True)
+    os.makedirs(report_dir + '/' + ifo1, exist_ok=True)
 
+    print('STEP 3 - Analyze clusters\n')
+    analyze_stage1_clusters(stage1_dir + '/results', report_dir + '/' + ifo1, ifo1, veto_params)
+    analyze_stage1_clusters(stage1_dir + '/results', report_dir + '/' + ifo2, ifo2, veto_params)
+
+    # Generate html pages
+    print('STEP 4 - Generate html report pages\n')
     make_stage1_html(html_dir, ifos)
 
-def apply_dqflags(clusters_file, dq_dict, ifo):
-    """Identify clusters that overlap a DQflag segment. 
-    
+def merge_stage1_clusters(stage1_dir, ifo):
+    """Merge clusters from a given detector and save their caracteristics.
+
+    Example of output :
+        stage1/results/clusters_H1_noCut.npy
+        ...
+
     Parameters
     ----------
-    clusters_file : str
-        Path to merged clusters file
-    dq_dict : gwpy.segments.DataQualityDict
-        Dictionary containing relevant DQflags and their segments.
+    stage1_dir : str
+        Path to stage 1 results
     ifo : str
-        Detector name
+        Detectors name 
     """
     
-    # Read clusters file
-    clusters = np.load(clusters_file)
-    i_flag = []
-    i_passed = []
-    active_segments = dq_dict.union().active
+    print('Read ' + ifo + ' clusters...')
     
-    # Get clusters that intersect DQflags segments
-    for i, cl in enumerate(clusters):
-        cl_segment = Segment(cl['t_start'], cl['t_end'])
-        if active_segments.intersects_segment(cl_segment):
-            i_flag.append(i)
-        else:
-            i_passed.append(i)
-    # Write results to file
-    good_clusters = clusters[i_passed]
-    vetoed_clusters = clusters[i_flag]
-    
-    print(str(len(vetoed_clusters)) + ' removed because of DQFlags. ' + str(len(good_clusters)) + \
-          'remain.')
-    
-    np.save('stage1/results/clusters_' + ifo + '_passedDQ', good_clusters)
-    np.save('stage1/results/clusters_' + ifo + '_DQflagged', vetoed_clusters)
-
-    # Move vetoed clusters
-    bad_files = vetoed_clusters['file']
-    os.makedirs('stage1/DQvetoed/' + ifo, exist_ok=True)
-    #for f in bad_files:
-    #    os.popen('mv ' + f + ' stage1/DQvetoed/' + ifo)
-    
-def extract_stage1_clusters(stage1_dir, det):
-    """Extracts clusters generated at stage 1.
-    """
-    print('Extract clusters from ' + det + '...')
-    
-    cluster_dir = stage1_dir + '/clusters/' + det
+    cluster_dir = stage1_dir + '/clusters/' + ifo
     all_clusters = np.empty(0, dtype=cluster_type)
     all_clusters_files = []
 
@@ -131,7 +121,6 @@ def extract_stage1_clusters(stage1_dir, det):
     print(str(len(windows)) + ' windows contain at least one cluster.')
     
     for i, w in enumerate(windows):
-    
         print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
 
         cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
@@ -150,7 +139,6 @@ def extract_stage1_clusters(stage1_dir, det):
                              cluster.yspan[1], npix, energy, snrfrac, tf_ratio, f)
                 cl = np.array([cluster_descr], dtype=cluster_type)
 
-
                 all_clusters = np.append(all_clusters, cl)
                 all_clusters_files.append(f)
             except Exception as e:
@@ -161,81 +149,183 @@ def extract_stage1_clusters(stage1_dir, det):
 
     # Save cluster caracteristics in stage1/results
     os.makedirs(stage1_dir + '/results', exist_ok=True)
-    fname = stage1_dir + '/results/clusters_' + det
+    fname = stage1_dir + '/results/clusters_' + ifo + '_noCut'
     np.save(fname, all_clusters)
-    np.savetxt(stage1_dir + '/results/cluster_list_' + det + '.txt', np.array(all_clusters_files), fmt='%s')
 
-def analyze_stage1_clusters(cluster_descr, report_dir, det, do_dqflag=False):
-    '''Extracts generic information on the cluster distribution and generates diagnostic plots.'''
+def apply_veto(stage1_dir, ifo, vetos, cut):
+    """
+    Apply a post-processing veto and save triggers that pass the cut.
 
-    print('Analyzing clusters from ' + det + '...\n')
-    clusters = np.load(cluster_descr)
+    Parameters
+    ----------
+    stage2_dir : str
+        Path to stage2 results.
+    ifo1 : str
+        Detector name
+    vetos : dict
+        Dictionary containing veto definitions and thresholds.
+    cut : str
+        Name of specific veto to perform
+    """
 
-    # Collect generic information
-    results_stage1 = {}
+    print(cut + ' : ')
+    
+    # Read raw clusters (noCut)
+    clusters = np.load(stage1_dir + '/results/clusters_' + ifo + '_noCut.npy')
+    
+    if cut == 'noCut':
+        return
+    if cut != 'allCut':
+        clusters = apply_single_cut(clusters, vetos, cut, ifo1=ifo, stage=1)
 
-    results_stage1['Total clusters extracted'] = len(clusters)
-    remaining_clusters = np.copy(clusters)
+    if cut == 'allCut':
+        all_cuts = list(vetos.keys())
+        clusters = apply_multiple_cuts(clusters, vetos, all_cuts, ifo, stage=1)
+
+    fname = stage1_dir + '/results/clusters_' + ifo + '_' + cut
+    np.save(fname , clusters)
+    print('Clusters that PASS ' + cut + ' saved in ' + fname + '.\n')
+    
+def analyze_stage1_clusters(results_dir, report_dir, ifo, vetos):
+    """Analyze background triggers.
+
+    Estimate false-alarm rate distribution and make diagnostic plot for each veto. Extract and plot
+    ft-maps of loudest triggers that passed all vetos.
+
+    Parameters
+    ----------
+    results_dir : str
+        Path to directory containing merged triggers.
+    report_dir : str
+        Path to report directory (where the results and plots should be saved).
+    ifo : str
+       Detector name
+    vetos : dict
+        Dictionary containing veto definitions and thresholds.
+    """
+
+    print('Analyze ' + ifo + ' clusters...\n')
+
+    # Copy parameter files into the report/params directory
+    os.popen('cp postprocessing/vetos.yml '  + report_dir + '/params')
+    os.popen('cp analysis.yml '  + report_dir + '/params')
+    os.popen('cp meta.yml '  + report_dir + '/params')
+
+    # Make subdirectories
+    os.makedirs(report_dir + '/diagnostic', exist_ok=True)
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
 
 
-    results_stage1['Remaining after cuts'] = len(remaining_clusters)
-    with open(report_dir + '/results_stage1.yml', 'w') as f:
+    # Analyze background for each veto (+ noCut and allCut)
+    clusters_noCut = np.load(results_dir + '/clusters_' + ifo + '_noCut.npy')
+
+
+    n_all_clusters = len(clusters_noCut)
+    results_stage1 ={'Clusters extracted : ': n_all_clusters}
+    
+    for cut in vetos.keys():
+        print('Passed ' + cut + ' :')
+        fname_clusters = results_dir + '/clusters_' + ifo + '_' + cut +'.npy'
+        clusters = np.load(fname_clusters)
+        print(str(len(clusters)) + ' clusters reconstructed.')
+
+        results_stage1['Triggers removed by ' + cut] = n_all_clusters - len(clusters)
+
+        print('Make diagnostic plots...\n')
+        os.makedirs(report_dir + '/diagnostic/' + cut, exist_ok=True)
+        make_stage1_diag_plots(clusters, report_dir + '/diagnostic/' + cut)
+            
+    # All vetos
+    print('Passed every cuts :')
+    fname_clusters = results_dir + '/clusters_' + ifo + '_allCut.npy'
+    clusters_allCut = np.load(fname_clusters)
+    print(str(len(clusters_allCut)) + ' clusters reconstructed.')
+
+    results_stage1['Remaining after all cuts'] = len(clusters_allCut)
+
+    print('Make diagnostic plots...\n')
+    os.makedirs(report_dir + '/diagnostic/' + 'allCut', exist_ok=True)
+    make_stage1_diag_plots(clusters_allCut, report_dir + '/diagnostic/allCut')
+
+    # Extract and plot loudest clusters
+    print('Extract and plot loudest clusters...')
+    os.makedirs(report_dir + '/loudest', exist_ok=True)
+    
+    #n_loudest = len(ftmaps[ftmaps != 'unsaved'])
+    n_loudest = 100
+    loudest_clusters = get_loudest_clusters(clusters_allCut, n_loudest)
+    plot_loudest_clusters(loudest_clusters, report_dir)
+
+    np.save(report_dir + '/loudest/loudest_clusters_allCut', loudest_clusters)
+
+    # Save results summary
+    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
         yaml.dump(results_stage1, f, sort_keys=False)
 
-    #--Diagnostic plots--#
+    print('\n')
+    
+def get_loudest_clusters(clusters, n):
+    """Return the n loudest clusters from a list of clusters.
 
-    diagnostic_dir = report_dir + '/diagnostic'
-    os.makedirs(diagnostic_dir, exist_ok=True)
+    Parameters
+    ----------
+    clusters : numpy structured array
+        Array containing clusters properties
+    n : int
+        Number of loudest clusters to return
 
-    generate_stage1_plots(clusters, diagnostic_dir)
+    Returns
+    -------
+    loudest_clusters : numpy structured arrray
+        Array containing the 'n' loudest clusters
+    """
 
-    if do_dqflag == True:
-        passed_clusters = np.load('stage1/results/clusters_' + det + '_passedDQ.npy')
-        vetoed_clusters = np.load('stage1/results/clusters_' + det + '_DQflagged.npy')
-        generate_stage1_plots_DQFlags(passed_clusters, vetoed_clusters, diagnostic_dir)
-
-def extract_loudest_clusters(stage1_dir, report_dir, det):
-    '''Extract and plots ft-maps of loudest clusters.'''
-
-    print('Copy ft-maps of loudest ' + det + ' clusters...')
-
-    os.makedirs(report_dir + '/loudest', exist_ok=True)
-    clusters = np.load(stage1_dir + '/results/clusters_' + det + '.npy')
-    cluster_files = np.genfromtxt(stage1_dir + '/results/cluster_list_' + det + '.txt', dtype=str)
-
-    if len(clusters) > 20:
-        idx = (-clusters['energy']).argsort()[:20]
+    # Select loudest triggers and sort them in decreasing order
+    if len(clusters) > n:
+        idx = (-clusters['energy']).argsort()[:n]
         loudest_clusters = clusters[idx]
     else:
         idx = (-clusters['energy']).argsort()
         loudest_clusters = clusters
 
     idx2 = np.argsort(-loudest_clusters['energy'])
+    loudest_clusters = loudest_clusters[idx2]
 
-    loudest_clusters_files = cluster_files[idx][idx2]
+    return loudest_clusters
 
-    for i, f in enumerate(loudest_clusters_files):
+
+def plot_loudest_clusters(clusters, report_dir):
+    """Plot ft-maps for a list of clusters.
+
+    Parameters
+    ----------
+    clusters : [clusters_type]
+        Array containing clusters.
+    """
+    
+    some_not_found = False
+    for i, cluster in enumerate(clusters):
+
+        filename = cluster['file']
+
         try:
-            ftmap = load_spectrogram(f)
-        except:
+            ftmap = load_spectrogram(filename)
+        except TypeError:
+            some_not_found = True
             continue
         vmax = np.max(ftmap.abs().value)
-        fig = plot_ftmap(ftmap.abs(), vmin=0, vmax=vmax)
+        vmin = 0
+        data = ftmap.abs()
+        
+        fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
         fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')
         plt.close()
-    np.save(report_dir + '/loudest/loudest_clusters', loudest_clusters[idx2])
-    np.savetxt(report_dir + '/loudest/loudest_files.txt', loudest_clusters_files, fmt='%s')
+    
+    if some_not_found == True:
+        print('Warning : Some clusters have not been plotted because their significance was not high \
+enough to be saved (see params/bkg.yml).')
+        
+        
+        
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+        

@@ -7,6 +7,7 @@ import os
 import sys
 import gc
 import time
+import re
 
 import glob
 import numpy as np
@@ -323,49 +324,51 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     # Read parameters and windows files
     p = read_params('bkg')
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
-    win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
     wins = np.loadtxt(win_file)
-    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64) # contains indexes of windows that contain at least one cluster
-        
+
+    clusters_ifo1 = np.load(p['CLUSTER_LIST'][ifo1])        
 
     # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
-        i_win = iwins_ifo1[i]
 
-        print('Stage 2 for window ' + str(i_win) + '...')
-        win1 = wins[i_win]
-        folder = p['CLUSTERS_DIR'] + '/' + ifo1 + '/' + format(i_win, '05') 
-        cl_files = glob.glob(folder + '/cluster*')
+        print('Stage 2 for' + ifo1 + ' cluster number ' + str(i) + '...\n')
 
-        save_folder = p['TRIGGERS_DIR'] + '/' + ifo1 + ifo2 + '/' + str(i_win)
-        os.makedirs(save_folder, exist_ok=True)
+        # Get cluster file and window index        
+        cluster_file = clusters_ifo1[i]['file']
+        _, window_index = re.findall('[0-9]{5}', cluster_file)
+        print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
++ window_index + '.')
+        window_index = int(window_index)
+        win1 = wins[window_index]
         # Loop over lags to perform
         for lag in range(lag_start, lag_stop + 1):
 
+            # Get lag window
+            lag_index = (window_index + lag + p['START_LAG']) % len(wins)
+            
             all_triggers = []
-            # Load ft-map from ifo2
-            i_lag = (i_win + lag + p['START_LAG']) % len(wins)
-            print('Lag ' + str(lag) + ' for ' + ifo1 + ' window ' + str(i_win) + ' : ' + ifo2 + \
-                  ' window ' + str(i_lag) + '.')
-            win2 = wins[i_lag]
+            print('Lag ' + str(lag) + ' for ' + ifo1 + ' window ' + str(window_index) + ' : '\
++ ifo2 + ' window ' + str(lag_index) + '.')
+            win2 = wins[lag_index]
+            
             ftmaps2 = load_preproc(ifo2, win2[0], win2[1], p, jobId)
         
             ftmap2 = build_supermap(ftmaps2)
             ftmap2.t0 = win1[0]
 
-            # Compute coherence for all clusters in win1 (most of the time only one cluster)
-            for f in cl_files:
-                ftmap1 = load_spectrogram(f)
-                if len(ftmap1.frequencies) == 1 or len(ftmap1.times) == 1:
-                    continue
-                triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
-                all_triggers = np.append(all_triggers, triggers)
-                ftmap1 = None
-                del ftmap1
+            # Compute coherence 
+            ftmap1 = load_spectrogram(cluster_file)
+            if len(ftmap1.frequencies) == 1 or len(ftmap1.times) == 1:
+                continue
+            triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
+            all_triggers = np.append(all_triggers, triggers)
+            ftmap1 = None
+            del ftmap1
             ftmap2 = None
 
             # Save triggers
-            fname = save_folder + '/triggers_lag' + str(lag)
+            save_dir = p['TRIGGERS_DIR'] + '/' + ifo1 + ifo2 + '/lag' + str(lag)
+            fname = save_dir + '/trigger_' + str(i)
             saved_triggers = []
             for tr in all_triggers:
                 t = tuple(attr for attr in tr.values())
@@ -373,6 +376,8 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
             data = np.array(saved_triggers, dtype=trigger_type)
             data['start_lag'] = win2[0]
+            ftmap_not_saved = np.where(data['ftmap1'] == 'unsaved')
+            data[ftmap_not_saved]['ftmap1'] == cluster_file
             np.save(fname, data, allow_pickle=False)
 
             del ftmap2

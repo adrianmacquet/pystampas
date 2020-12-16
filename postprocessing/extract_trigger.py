@@ -11,6 +11,8 @@ import glob
 
 import numpy as np
 
+from gwpy.segments import Segment, DataQualityDict
+
 from pystampas.jobs import trigger_type
 from pystampas.injections import Injection
 from pystampas.params import read_inj_params
@@ -79,8 +81,59 @@ def apply_max_residual_energy(triggers, thr):
     e2_0 = np.abs(triggers['e2_null'])
     triggers = triggers[(e1_0 < thr)&(e2_0 < thr)]
     return triggers
+
+def apply_dqflags(triggers, ifo1, ifo2, DQdicts_path):
     
-def apply_single_cut(triggers, vetos, cut):
+    # Read dictionaries containing segments to flag
+    DQdict_ifo1 = DataQualityDict.read(DQdicts_path[ifo1])
+    DQdict_ifo2 = DataQualityDict.read(DQdicts_path[ifo2])
+
+    # Get flagged segments for both ifos (type gwpy.segments.SegmentList)
+    active_segments_ifo1 = DQdict_ifo1.union().active
+    active_segments_ifo2 = DQdict_ifo2.union().active
+
+    i_passed = []
+
+    # Get clusters that intersect DQflags segments
+    for i, tr in enumerate(triggers):
+        tr_segment = Segment(tr['start'], tr['stop'])
+        
+        if tr['ifo1'] == ifo1:
+            active_segments = active_segments_ifo1
+        elif tr['ifo1'] == ifo2:
+            active_segments = active_segments_ifo2
+        else:
+            print('Warning : ' + tr['ifo1'] + ' is not a recognized detector.')
+            
+        if not active_segments.intersects_segment(tr_segment):
+            i_passed.append(i)
+
+    triggers = triggers[i_passed]
+    
+    return triggers
+
+def apply_dqflags_stage1(clusters, DQdicts_path):
+    
+    # Read dictionaries containing segments to flag
+    DQdict = DataQualityDict.read(DQdicts_path)
+
+    # Get flagged segments for both ifos (type gwpy.segments.SegmentList)
+    active_segments= DQdict.union().active
+
+    i_passed = []
+
+    # Get clusters that intersect DQflags segments
+    for i, cl in enumerate(clusters):
+        cl_segment = Segment(cl['t_start'], cl['t_end'])
+                    
+        if not active_segments.intersects_segment(cl_segment):
+            i_passed.append(i)
+
+    clusters = clusters[i_passed]
+    
+    return clusters
+
+def apply_single_cut(triggers, vetos, cut, ifo1=None, ifo2=None, stage=2):
 
     if cut == 'noCut':
         return triggers
@@ -100,19 +153,26 @@ def apply_single_cut(triggers, vetos, cut):
     if cut == 'MaxResidualEnergy':
         triggers = apply_max_residual_energy(triggers, vetos['MaxResidualEnergy']['THR'])
 
+    if cut == 'DQFlags':
+        if stage == 1:
+            triggers = apply_dqflags_stage1(triggers, vetos['DQFlags'][ifo1])
+        else:
+            triggers = apply_dqflags(triggers, ifo1, ifo2, vetos['DQFlags'])
+
     return triggers
 
-def apply_multiple_cuts(triggers, vetos, cuts):
+def apply_multiple_cuts(triggers, vetos, cuts, ifo1=None, ifo2=None, stage=2):
 
     for cut in cuts:
-        triggers = apply_single_cut(triggers, vetos, cut)
+        triggers = apply_single_cut(triggers, vetos, cut, ifo1, ifo2, stage)
 
     return triggers
 
 
 def extract_injections(inj_dir, ifo1, ifo2):
-
-    print('\nExtract injections...')
+    """Merge all injections into a single file for each waveform."""
+    
+    print('\Merge injections...')
 
     # Manage inverted det order case
     if not os.path.exists(inj_dir + '/' + ifo1 + ifo2):
@@ -126,8 +186,11 @@ def extract_injections(inj_dir, ifo1, ifo2):
         injections = []
         wvf_params = read_inj_params(wvf)
 
+        n_alphas = len(alphas)
         # Loop over amplitude factors
         for j, alpha in enumerate(alphas):
+            
+            print('Amplitude factor ' + str(j) + '/' + str(n_alphas), end='\r')
             triggers_dir = inj_dir + '/' + ifo1 + ifo2 + '/' + wvf + '/' + alpha
 
             inj_files = glob.glob(triggers_dir + '/inj*')

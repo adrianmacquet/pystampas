@@ -13,10 +13,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 from pystampas.loader import load_spectrogram
-from pystampas.jobs import trigger_type
 from generate_html import make_bkg_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
-from plots import generate_diagnostic_plots_bkg_everyCut, generate_diagnostic_plots_bkg, plot_ftmap
+from plots import generate_diagnostic_plots_bkg, plot_ftmap, make_bkg_diag_plots
 
 def run_background_postprocessing(ifos, html_dir):
     """Run post-processing sequence for background analysis.
@@ -37,7 +36,7 @@ def run_background_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('Start Post-processing for background analysis...\n')
+    print('\nStart Post-processing for background analysis...\n')
 
     stage2_dir = 'stage2'
     if not os.path.exists(stage2_dir):
@@ -47,18 +46,20 @@ def run_background_postprocessing(ifos, html_dir):
         sys.exit(1)
 
     # Merge triggers
+    print('STEP 1 - Merge triggers\n')
     print('Merging all triggers can take some time. You can skip this step if it has already \
-          been done :')
+been done : ')
     skip = input('skip extract triggers (y/n) ? ')  
     if not(skip == 'y' or skip == 'yes' or skip == True):
 
         merge_background_triggers(stage2_dir, ifos)
-
+    else:
+        print('\n')
     # Apply post-processing vetos
+    print('STEP 2 - Apply vetos\n')
     with open('postprocessing/vetos.yml', 'r') as  f:
         vetos = yaml.load(f, Loader=yaml.FullLoader)
 
-    print('\nApply post-processing vetos...')
     for cut in vetos.keys():
         if cut == 'noCut':
             continue
@@ -70,10 +71,11 @@ def run_background_postprocessing(ifos, html_dir):
     report_dir = 'report/' + stage2_dir
     os.makedirs(report_dir, exist_ok=True)
 
-    print('Analyze background triggers...')
+    print('STEP 3 - Analyze triggers\n')
     analyze_background(stage2_dir + '/results', report_dir, ifos, vetos)
 
     # Generate html pages
+    print('STEP 4 - Generate html report pages\n')
     make_bkg_html(html_dir, ifos)
 
 def merge_background_triggers(stage2_dir, ifos):
@@ -149,14 +151,19 @@ def apply_veto(stage2_dir, ifos, vetos, cut):
 
     print(cut + ' : ')
     triggers = np.load(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_noCut.npy')
+    n1 = len(triggers)
+    print(str(n2) + '/' + str(n1) + ' triggers eliminated.')
+    ifo1 = ifos[:2]
+    ifo2 = ifos[2:]
+    
     if cut == 'noCut':
         return
     if cut != 'allCut':
-        triggers = apply_single_cut(triggers, vetos, cut)
+        triggers = apply_single_cut(triggers, vetos, cut, ifo1, ifo2)
 
     if cut == 'allCut':
         all_cuts = list(vetos.keys())
-        triggers = apply_multiple_cuts(triggers, vetos, all_cuts)
+        triggers = apply_multiple_cuts(triggers, vetos, all_cuts, ifo1, ifo2)
 
     fname = stage2_dir + '/results/triggers_' + ifos + '_symmetrized_' + cut
     np.save(fname , triggers)
@@ -180,8 +187,6 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         Dictionary containing veto definitions and thresholds.
     """
 
-    print('Analyze background triggers from ' + results_dir + '...\n')
-
     # Copy parameter files into the report/params directory
     os.popen('cp postprocessing/vetos.yml '  + report_dir + '/params')
     os.popen('cp analysis.yml '  + report_dir + '/params')
@@ -199,9 +204,9 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
         lifetime = float(data[1])
         dur = physical_time / 86400
 
-    print('\nAmount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
+    print('Amount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
     print('Amount of background simulated : ' + format(lifetime/86400, '.2f') + ' day(s) (' \
-          + format(lifetime / 31536000, '.2f') + 'year(s)).\n')
+          + format(lifetime / 31536000, '.2f') + ' year(s)).\n')
 
     results_stage2 = {'Total lifetime': lifetime,
                       'Physical lifetime': physical_time,
@@ -217,47 +222,48 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     n_all_triggers = len(triggers_noCut)
     results_stage2['Number of triggers before vetos :'] = n_all_triggers
-
     for cut in vetos.keys():
-        print(cut + ' :')
+        print('Passed ' + cut + ' :')
         fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_' + cut +'.npy'
         triggers = np.load(fname_triggers)
         print(str(len(triggers)) + ' triggers reconstructed.')
 
         loudest = np.nanmax(triggers['p_lambda'])
-        print('Loudest trigger : ' + format(loudest, '.2f') + '.\n')
+        print('Loudest trigger : ' + format(loudest, '.2f'))
         results_stage2['Loudest after ' + cut] = format(loudest, '.2f')
         results_stage2['Triggers removed by ' + cut] = n_all_triggers - len(triggers)
 
-        print('Generate false alarm rate curve...')
-        b, f = compute_far(triggers['p_lambda'], lifetime)
+        print('Compute false alarm rate...')
+        sorted_stat, far = compute_far(triggers['p_lambda'], lifetime)
         fname = report_dir + '/FARs/far_' + ifos + '_' + cut + '.png'
-        plot_far(b, f, fname, label=cut)
-
+        plot_far(sorted_stat, far, fname, label=cut)
         if cut == 'noCut':
-            print('Generate diagnostic plots...\n')
-            generate_diagnostic_plots_bkg(triggers, cut, report_dir + '/diagnostic')
+            print('Make diagnostic plots...\n')
+            os.makedirs(report_dir + '/diagnostic/' + cut, exist_ok=True)
+            make_bkg_diag_plots(triggers, cut, report_dir + '/diagnostic/' + cut)
         else:
             print('\n')
             
     # All vetos
-    print('All cuts :')
+    print('Passed every cuts :')
     fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_allCut.npy'
     triggers_allCut = np.load(fname_triggers)
     print(str(len(triggers_allCut)) + ' triggers reconstructed.')
-
     loudest = np.nanmax(triggers_allCut['p_lambda'])
-    print('Loudest trigger : ' + format(loudest, '.2f') + '.\n')
+    print('Loudest trigger : ' + format(loudest, '.2f'))
+
+    print('Compute false alarm rate...')
+    sorted_stat, far = compute_far(triggers_allCut['p_lambda'], lifetime)
+    far_save = np.column_stack((sorted_stat, far))
+    np.save(report_dir + '/far_allCut', far_save)
+    fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
+    plot_far(sorted_stat, far, fname, label='allCut')
     results_stage2['Loudest after all cuts'] = format(loudest, '.2f')
     results_stage2['Remaining after all cuts'] = len(triggers_allCut)
 
-    # Compute and save FAR curve
-    sorted_stat, far = compute_far(triggers_allCut['p_lambda'], lifetime)
-    far_save = np.column_stack((b[1:], f))
-    np.save(report_dir + '/far_allCut', far_save)
-    fname = report_dir + '/FARs/far_' + ifos + '_allCut.png'
-    plot_far(b, f, fname, label='allCut')
-
+    print('Make diagnostic plots...\n')
+    os.makedirs(report_dir + '/diagnostic/' + 'allCut', exist_ok=True)
+    make_bkg_diag_plots(triggers_allCut, 'allCut', report_dir + '/diagnostic/allCut')
 
     # Extract and plot loudest triggers
     print('Extract and plot loudest triggers...')
@@ -270,12 +276,11 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
     plot_loudest_triggers(loudest_triggers, 'ftmap1', report_dir)
     plot_loudest_triggers(loudest_triggers, 'ftmap2', report_dir)
 
-    far_of_plambda = interp1d(far[:,0], far[:,1], fill_value=0, bounds_error=False)
+    far_of_plambda = interp1d(far_save[:,0], far_save[:,1], fill_value=0, bounds_error=False)
 
     loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
     np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
-    generate_diagnostic_plots_bkg(triggers_allCut, 'allCut', report_dir + '/diagnostic')
     np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
 
     # Save results summary
@@ -288,7 +293,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 #    labels=['Vetoed', 'Remaining']
 
     #generate_diagnostic_plots_bkg_everyCut(all_triggers, labels, report_dir + '/diagnostic')
-
+    print('\n')
+    
 def compute_far(statistic, lifetime=1):
     """Compute a false alarm rate histogram from a list of triggers and a lifetime.
 
@@ -340,8 +346,8 @@ def plot_far(stat, far, fname, label=''):
     ax.tick_params(labelsize=10)
     ax.set_ylim(auto=True)
     
-    #plt.savefig(fname)
-    #plt.close()
+    plt.savefig(fname)
+    plt.close()
 
 def compute_fap(triggers, far_of_plambda, lifetime):
     """Compute the false-alarm probability for each trigger (assuming Poissonian distribution).
@@ -409,15 +415,16 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
     ftmap_name : str
         Type of ftmap to plot [ftmap / ftmap1 / ftmap2].
     """
+    
+    some_not_found = False
     for i, trigger in enumerate(triggers):
 
         filename = trigger[ftmap_name] + '.npz'
 
         try:
             ftmap = load_spectrogram(filename)
-        except Exception as e:
-            print(e)
-            print(filename)
+        except TypeError:
+            some_not_found = True
             continue
         if ftmap_name == 'ftmap': # Coherent ft-map
             vmax = np.max(ftmap.value)
@@ -432,3 +439,11 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
         fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
         fig.save(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
         plt.close()
+    
+    if some_not_found == True:
+        print('Warning : Some triggers have not been plotted because their significance was not high \
+enough to be saved (see params/bkg.yml).')
+                
+        
+        
+        

@@ -69,19 +69,23 @@ def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
 
     new_ftmap2 = ftmap2.crop_frequencies(fmin, fmax)
     
-    lag = int(p['MINILAG_DT'] / ftmap1.dt.value)
-    # Do mini-lags
+    # Prepare minilags
+    # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
+
+    n_pix = int(p['MINILAG_DT'] / ftmap1.dt.value)    # Number of pixels to shift for one minilag
     n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
     triggers = [dict]*n_minilags
 
-    shift = np.arange(0, n_minilags, 1) *  lag
+    pix_shift = np.arange(0, n_minilags, 1) *  n_pix
+    # 'pix_shift' is the number of pixels by which the time axis is shifted for each mini-lag
+    # e.g : 512s map / 16 s minilag / 0.25s delta t
+    # -> lag = 64 pixels, n_minilags = 32, shift = [0, 64, 128, ..., (64*31)]
 
-    # print(ftmap1.xspan, new_ftmap2.xspan, ftmap1.yspan, new_ftmap2.yspan)
 
     # Use parallel processing to perform mini-lags
     with ProcessPoolExecutor() as executor:
         trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(det1)\
-                               , repeat(det2), repeat(p), shift)
+                               , repeat(det2), repeat(p), pix_shift)
 
     for i, tr in enumerate(trigger):
         triggers[i] = tr
@@ -153,9 +157,11 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         Dictionnary containing coherent trigger informations
     """
 
+    # Shift time axis of ftmap2 by 'shift' to do a mini-lag
     ftmap2 = np.roll(ft_map2, shift, axis=0)
+    
+    ftmap2.t0 = ftmap1.t0
     ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
-
 
     Y1 = ftmap1.value # sparse array
     Y2 = ftmap2.value
