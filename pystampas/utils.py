@@ -15,6 +15,7 @@ from pystampas.params import read_yaml, read_inj_params
 from pystampas.stage2 import compute_coherence
 from pystampas.detectors import Detector
 from pystampas.injections import Injection
+from pystampas.algorithms.burstegard import burstegard
 
 default_params = os.environ['STAMPASDIR'] + '/params/utils.yml'
 
@@ -146,14 +147,15 @@ def make_coherent_ftmap(t_start, t_end, det1, det2, ra=0.0, dec=0.0, params_file
 
     return coherent_ftmap
 
-def plot_ftmap(ftmap, vmax=5):
-    
+def plot_ftmap(ftmap, vmax=5, save=None):
     if ftmap.dtype==complex:
-        ftmap.abs().plot(vmin=0, vmax=vmax)
+        fig = ftmap.abs().plot(vmin=0, vmax=vmax)
     else:
-        ftmap.plot(vmin=-vmax, vmaimportx=vmax)
+        fig = ftmap.plot(vmin=-vmax, vmax=vmax)
+    if save != None:
+        fig.savefig(save)
 
-def do_injection(wvf, alpha, plot=False):
+def do_injection(wvf, alpha, plot=False, do_cluster=False):
     """Visualize quickly an injection in a standard parameters ft-map.
     Parameters
     ----------
@@ -181,6 +183,11 @@ def do_injection(wvf, alpha, plot=False):
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
+    
+    if do_cluster == True:
+        cl = burstegard(ftmaps, 2, 2, 80)
+        ftmap = cl[0].reconstruct_ftmap().abs()
+        return ftmap
     ftmap = build_supermap(ftmaps)
 
     if plot==True:

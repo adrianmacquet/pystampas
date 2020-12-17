@@ -1,0 +1,56 @@
+
+## ::: INJECTIONS ::: ##
+DO_INJ : false
+INJ:
+  WVF    : adiA
+  TIMES  : random   
+  N_INJ  : 100       # Number of injections per alpha factor and waveform
+  RA     : 0     
+  DEC    : 0    
+  IOTA   : 0    
+  PSI    : 0  
+  MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
+#  T0 : null    # uncomment do inject at fixed antenna pattern for this t0
+
+## ::: TIME-SERIES DATA ::: ##
+SAMPLE_RATE : 4096.0
+DO_MC       : true       # Use MC data or real data
+DO_HP       : true      # Use high-pass filter 
+HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
+DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
+GATING_THR  : 50      
+GATING_N    : 1       # Number of times the gating is repeated 
+
+CALIBRATION:
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+  H2 : C00
+
+RUN : O3
+PSD_FILES:
+  H1 : psd/psd_ALIGO.dat
+  L1 : psd/psd_ALIGO.dat
+
+## ::: FT-MAPS ::: ##
+FMAX    :   900.0
+FMIN    :   800.0 
+DELTA_F : [0.25,  0.5,  1.0, 2.0]
+DELTA_T : [4.0,   2.0,  1.0, 0.5]
+TIME_BUFFER : 1  # [bins]
+
+SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
+
+## ::: PSD ESTIMATION ::: ##
+
+# null : no PSD estimation
+# mmedian : median over neighbouring frequency bins
+# mean : average over neighbouring time segments
+# mean_allmap : average over whole time segment
+PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
+
+MMEDIAN:
+  WINDOW : 20 # [Hz]
+
+MEAN:
+  SEGMENT_SIZE : 4 # [pixel]

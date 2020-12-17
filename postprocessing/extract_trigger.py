@@ -133,6 +133,14 @@ def apply_dqflags_stage1(clusters, DQdicts_path):
     
     return clusters
 
+def apply_ScatteredLightVeto(clusters, fmax=60, max_dur=15):
+    
+    dur = clusters['t_end'] - clusters['t_start']
+    f = clusters['fmax']
+    clusters = clusters[(dur > max_dur)|(f > fmax)]
+
+    return clusters
+
 def apply_single_cut(triggers, vetos, cut, ifo1=None, ifo2=None, stage=2):
 
     if cut == 'noCut':
@@ -159,6 +167,9 @@ def apply_single_cut(triggers, vetos, cut, ifo1=None, ifo2=None, stage=2):
         else:
             triggers = apply_dqflags(triggers, ifo1, ifo2, vetos['DQFlags'])
 
+    if cut == 'ScatteredLightVeto':
+        triggers = apply_ScatteredLightVeto(triggers, vetos['ScatteredLightVeto']['FMAX'],\
+                                            vetos['ScatteredLightVeto']['MAX_DUR'])
     return triggers
 
 def apply_multiple_cuts(triggers, vetos, cuts, ifo1=None, ifo2=None, stage=2):

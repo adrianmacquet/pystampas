@@ -101,14 +101,14 @@ def merge_background_triggers(stage2_dir, ifos):
         print('\nExtract and merge triggers from ' + stage2_dir + '/triggers/' + d1 + d2 + '...')
 
         triggers_dir = stage2_dir + '/triggers/' + d1 + d2 
-        windows = os.listdir(triggers_dir)
-        print(str(len(windows)) + ' windows to read.')
+        lags = os.listdir(triggers_dir)
+        print(str(len(lags)) + ' lags to read.')
 
         # Loop over windows - Merge all triggers
-        for i, w in enumerate(windows):
-            print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
+        for i, l in enumerate(lags):
+            print('Lag ' + str(i) + '/' + str(len(lags)), end='\r')
 
-            triggers = merge_triggers(triggers_dir + '/' + w)
+            triggers = merge_triggers(triggers_dir + '/' + l)
             for t in triggers:
                 all_triggers.append(t)
 
@@ -151,8 +151,6 @@ def apply_veto(stage2_dir, ifos, vetos, cut):
 
     print(cut + ' : ')
     triggers = np.load(stage2_dir + '/results/triggers_' + ifos + '_symmetrized_noCut.npy')
-    n1 = len(triggers)
-    print(str(n2) + '/' + str(n1) + ' triggers eliminated.')
     ifo1 = ifos[:2]
     ifo2 = ifos[2:]
     
@@ -418,8 +416,11 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
     
     some_not_found = False
     for i, trigger in enumerate(triggers):
-
-        filename = trigger[ftmap_name] + '.npz'
+        
+        if 'cluster' in trigger[ftmap_name]:
+            filename = trigger[ftmap_name]
+        else:
+            filename = trigger[ftmap_name] + '.npz'
 
         try:
             ftmap = load_spectrogram(filename)
