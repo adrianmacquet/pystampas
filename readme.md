@@ -1,5 +1,4 @@
 
-
 # PySTAMPAS - Long transient GW pipeline
 
 ## Installation
@@ -15,6 +14,15 @@ To start using PySTAMPAS from CIT clusters run the initialization script :
 source init.sh
 ```
 This will set up environment variables and activate the virtual environment used by the pipeline (currently  igwn-py36).
+
+_Note :_  The virtual environment uses conda. If it is not already set-up on your account you should add the following line to your bash_profile or .bashrc login scripts:
+```
+source /cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/etc/profile.d/conda.sh
+```
+
+See documetation here : https://computing.docs.ligo.org/conda/
+
+
 
 ### Create a project
 
