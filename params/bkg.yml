@@ -4,9 +4,13 @@
 MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
 
-## ::: PREPROC PARAMETERS ::: ##
-PREPROC_DIR : preproc               # path to preproc files
-PREPROC_PARAMS : params/preproc.yml # preproc parameters file
+## ::: FT-MAPS PARAMETERS ::: ##
+PREPROC_DIR : onthefly               # path to preproc files
+
+DELTA_T : [4.0, 2.0, 1.0, 0.5]
+DELTA_F : [0.25, 0.5, 1.0, 2.0]
+
+TIME_BUFFER : 1
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
@@ -14,27 +18,26 @@ JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 DO_FREQUENCY_NOTCH : false
 FREQ_NOTCH_FILES  : 
   H1 : params/freqs_H1.txt
-  L1 : params/freqs_L1.txt  
+  L1 : params/freqs_H1.txt  
   V1 : params/freqs_V1.txt  
   H2 : params/freqs_H2.txt
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL : 30
-  RADIUS    : 2
-  THR       : 1.90
+  MIN_PIXEL      : 30
+  RADIUS         : 2
+  THR            : 1.90
+  MERGE_CLUSTERS : false    # Identify clusters splited by freq notch and merge them.
 
 CLUSTER_SELECTION:
   MIN_DURATION    : 5 # [s]
-  FREQUENCY_ZONES : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
+#  FREQUENCY_ZONES : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
 ## ::: STAGE 2 PARAMETERS::: ##
-
-DO_DQFLAG : false # Exclude clusters associated with DQFlags 
 
 # Sky direction
 FIXED_ANTENNA_PATTERN : false
@@ -42,7 +45,7 @@ FIXED_ANTENNA_PATTERN : false
 N_SKY_POSITION : 100 
 RA  : random
 DEC : random
-T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
+#T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
 
 START_LAG :   1         # Initial time shift [windows]     
 N_LAG         : 10      # Number of big lags to perform

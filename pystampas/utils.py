@@ -155,7 +155,7 @@ def plot_ftmap(ftmap, vmax=5, save=None):
     if save != None:
         fig.savefig(save)
 
-def do_injection(wvf, alpha, plot=False, do_cluster=False):
+def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     """Visualize quickly an injection in a standard parameters ft-map.
     Parameters
     ----------
@@ -175,9 +175,12 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False):
     t_start = 1185580818
     t_end = 1185581318
     ifo='H1'
-    params_file=default_params
-    params = read_yaml(params_file)
+    
+    if params == None:
+        params_file=default_params
+        params = read_yaml(params_file)
 
+    params['DO_INJ'] = True
     params['INJ']['WVF'] = wvf
     params['INJ']['ALPHA'] = alpha
     params['INJ']['START'] = t_start + 30.0

@@ -10,29 +10,31 @@ SAMPLE_RATE : 4096.0
 DO_MC       : false    # Monte-Carlo simulation / real data
 DO_HP       : true     # High-pass filter
 HP_FREQ     : 22       # HP filter cutoff frequency [Hz]
-DO_GATING   : true     # Notch short glitches
+DO_GATING   : false    # Notch short glitches
 GATING_THR  : 5        
 GATING_N    : 2   
     
 CALIBRATION:    
-  H1 : C03
-  L1 : C03
+  H1 : C01
+  L1 : C01
   V1 : V1Online
   H2 : C03
 
 PSD_FILES:
   H1 : psd/psd_ALIGO.txt
-  L! : psd/psd_ALIGO.txt
+  L1 : psd/psd_ALIGO.txt
+  V1 : psd/psd_ALIGO.txt
+  H2 : psd/psd_ALIGO.txt
 
 #- FT-MAPS -#
-FMAX    : 2000.0    # [Hz]
+FMAX    : 2020.0    # [Hz]
 FMIN    :   30.0    # [Hz]
 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
 DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
 
 TIME_BUFFER : 4  # Time bins loaded before and after a map    
-
+FREQUENCY_BUFFER : 20 # [Hz] frequency bins discarded
 #- PSD ESTIMATION -#
 
 # null : no PSD estimation
@@ -40,7 +42,7 @@ TIME_BUFFER : 4  # Time bins loaded before and after a map
 # mean : average over neighbouring time segments
 # mean_allmap : average over whole time segment
 
-PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean | mean_allmap
 
 # PSD methods parameters
 MMEDIAN:

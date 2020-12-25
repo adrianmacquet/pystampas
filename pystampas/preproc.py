@@ -1,6 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-Functions related to preprocessing.
+Functions related to preprocessing and time-frequency maps :
+    - ft-map generation
+    - PSD estimation methods
+    - handling of multi-resolution
+    - Frequency notch
+    
+Time-frequency maps are stored in
 """
 import os
 import sys
@@ -124,7 +130,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
 #    print('New end : ' + str(stop))
 
     ftmap = fftgram.crop(start=start, end=stop)
-    ftmap = ftmap.crop_frequencies(low=p['FMIN'], high=p['FMAX'])
+    ftmap = ftmap.crop_frequencies(low=p['FMIN'] + p['FREQUENCY_BUFFER'], high=p['FMAX'] - p['FREQUENCY_BUFFER'])
 
     return ftmap
 
@@ -178,7 +184,7 @@ def compute_psd(fftgram, p):
     if method == 'null' :
         return fftgram * 0 + 1
     elif method == 'mmedian' :
-        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'])
+        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
     elif method == 'mean':
         return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'])
@@ -212,7 +218,7 @@ def estimate_psd(fftgram, params):
     
     
     return psd
-def run_medfilt(data, window):
+def run_medfilt(data, window, delta_f):
     """Evaluates the PSD by median filtering over the frequency axis.
 
     Parameters
@@ -228,8 +234,9 @@ def run_medfilt(data, window):
     Array containing the estimated value of the PSD for each pixel of the fftgram.
     """
     print('Computing PSD - Median filtering')
-    win_size = window
+    win_size = int(window / delta_f)    # number of frequency bins to consider
     ones = np.ones(int(win_size/2))
+    
     footprint = np.hstack((ones, 0, ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
     psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')

@@ -21,27 +21,30 @@ INJ:
 SAMPLE_RATE : 4096.0
 DO_MC       : false       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
-HP_FREQ     : 40         # HP filter cutoff frequency [Hz]
-DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
-GATING_THR  : 5       
-GATING_N    : 2       # Number of times the gating is repeated
+HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
+DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
+GATING_THR  : 50       
+GATING_N    : 1       
 
 CALIBRATION:
-  H1 : C00
-  L1 : C00
+  H1 : C01
+  L1 : C01
   V1 : V1Online
-  H2 : C00
+  H2 : C01
 
+PSD_FILES:
   H1 : psd/psd_ALIGO.txt
-  L! : psd/psd_ALIGO.txt
+  L1 : psd/psd_ALIGO.txt
+  V1 : psd/psd_ALIGO.txt
+  H2 : psd/psd_ALIGO.txt
 
 ## ::: FT-MAPS ::: ##
-FMAX    :   2000.0
+FMAX    :   2020.0
 FMIN    :   30.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER : 1  # [bins]
-
+FREQUENCY_BUFFER : 20 # [Hz]
 
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
 
@@ -51,7 +54,7 @@ SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 M
 # mmedian : median over neighbouring frequency bins
 # mean : average over neighbouring time segments
 # mean_allmap : average over whole time segment
-PSD_ESTIMATION_METHOD : mean_allmap # mmedian | null | mean | mean_allmap
+PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean | mean_allmap
 
 MMEDIAN:
   WINDOW : 20 # [Hz]
@@ -72,9 +75,10 @@ FREQ_NOTCH_FILES  :
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL : 30
-  RADIUS    : 2
-  THR       : 1.90
+  MIN_PIXEL      : 80
+  RADIUS         : 2
+  THR            : 2.0
+  MERGE_CLUSTERS : true
 
 CLUSTER_SELECTION:
   MIN_DURATION : 5 # [s]

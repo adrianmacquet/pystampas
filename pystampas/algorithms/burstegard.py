@@ -138,6 +138,3 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
 
 
 
-
-
-
