@@ -19,8 +19,8 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     Parameters
     ----------
-    ft_maps : Array of gwpy.spectrogram.Spectrogram
-        Array of gwpy Spectrogram objects representing ft-maps for each resolution.
+    ft_maps : [gwpy.spectrogram.Spectrogram\
+        List / array of gwpy Spectrogram objects representing ft-maps for each resolution.
     ifo : str
         Name of the detector
     start : float
@@ -45,20 +45,42 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         thr = p['BURSTEGARD']['THR']
         radius = p['BURSTEGARD']['RADIUS']
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
+        
+        
+        # If MERGE_CLUSTERS is required burstegard is run with a lower 'min_pix' parameter
+        # so it extracts smaller clusters that may be merged together
+        if p['BURSTEGARD'].get('MERGE_CLUSTERS', False) == True:
+            
+            clusters = burstegard.burstegard(ft_maps, thr, radius, 10)
+            
+            frequencies_notched = np.loadtxt(p['FREQUENCY_NOTCH_FILES'][ifo])
+            for cl in clusters:
+                cl.intersects_FrequencyNotch()
+        
+            new_clusters = Cluster.group_clusters(clusters, 30.0)
+            
+            # Apply final 'min_pix' selection
+            npix = [cl.nb_pix for cl in new_clusters]
+            clusters = new_clusters[npix >= min_pix]
 
-        clusters = burstegard.burstegard(ft_maps, thr, radius, min_pix)
+        # Without MERGE_CLUSTER
+        else:
+            clusters = burstegard.burstegard(ft_maps, thr, radius, min_pix)
 
-        print(str(len(clusters)) + ' cluster(s) found.')
+        print(str(len(clusters)) + ' cluster(s) found by burstegard.')
         if len(clusters) <= 1:
             return clusters
 
-    elif cluster_method == 'seedless':
-        print('Seedless not implemented yet')
-        exit(1)
-
-    else:
-        print('Clustering algorithm ' + cluster_method + ' not regonized.')
-        exit(1)
+#    elif cluster_method == 'seedless':
+#        print('Seedless not implemented yet')
+#        exit(1)
+#
+#    else:
+#        print('Clustering algorithm ' + cluster_method + ' not regonized.')
+#        exit(1)
+        
+    # Merge clusters that may have been splitted because of frequency notch
+        
 
     # Apply cluster selection if requested
     if 'CLUSTER_SELECTION' in p:
@@ -112,7 +134,7 @@ def select_by_frequency(clusters, freqs):
         selected_clusters = np.append(selected_clusters, good_clusters[loudest])
     
     return selected_clusters
-    
+        
     
     
     
