@@ -127,7 +127,7 @@ def dag_inj(ifo1, ifo2):
     segments_file = 'segments/segments-' + ifo1 + ifo2 + '.txt'
     win_file = 'dag/INJ/windows-' + ifo1 + ifo2 + '.txt'
     try:
-        segments = np.loadtxt(segments_file, usecols=(0,1))
+        segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
         segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
         print('No segment file found. Will assume continuous data segment.')
@@ -174,7 +174,7 @@ def dag_inj(ifo1, ifo2):
                 while istart < N_inj :
 
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 1 \n')
+                    f.write('RETRY ' + str(jobId) + ' 5 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
                     f.write('ifo1=\"' + ifo1 + '\" ')
@@ -228,7 +228,7 @@ def dag_stage1(ifo1, ifo2):
         print('Error : segments file ' + segment_file1 + ' not found. Check preproc files.')
         segs1 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
     try:
-        segs2 = np.loadtxt(segment_file2, ndmin=2, usecols=(1,2))
+        segs2 = np.loadtxt(segment_file2, ndmin=2, usecols=(0,1))
     except OSError:
         print('Error : segments file ' + segment_file2 + ' not found. Check preproc files.')
         segs2 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])

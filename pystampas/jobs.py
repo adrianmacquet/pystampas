@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
+#1;5202;0c -*- coding: utf-8 -*-
 """
 Functions called by condor jobs.
 """
@@ -175,6 +175,15 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             if len(clusters1) > 0:
                 
                 supermap = build_supermap(ftmaps2)
+                
+                # Save map if requested
+                if p.get('SAVE_FTMAPS_SAMPLE', False) == True and i_inj==0:
+                    os.makedirs('inj/ftmaps', exist_ok=True)
+                    filename = 'inj/ftmaps/ftmap_' + wvf + '_' + str(alpha) + '_' + ifo2 + '_' + str(i) + '.h5'
+                    try:
+                        supermap.write(filename, path='ABSOLUTE')
+                    except:
+                        pass
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, ifo1, ifo2, p)
@@ -186,6 +195,15 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
 
             if len(clusters2) > 0:
                 supermap = build_supermap(ftmaps1)
+                
+                # Save map if requested
+                if p.get('SAVE_FTMAPS_SAMPLE', False) == True and i_inj==0:
+                    os.makedirs('inj/ftmaps', exist_ok=True)
+                    filename = 'inj/ftmaps/ftmap_' + wvf + '_' + str(alpha) + '_' + ifo1 + '_' + str(i) + '.h5'
+                    try:
+                        supermap.write(filename, path='ABSOLUTE')
+                    except:
+                        pass
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, ifo2, ifo1, p)
@@ -331,11 +349,11 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
     # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
 
-        print('Stage 2 for' + ifo1 + ' cluster number ' + str(i) + '...\n')
+        print('Stage 2 for ' + ifo1 + ' cluster number ' + str(i) + '...\n')
 
         # Get cluster file and window index        
         cluster_file = clusters_ifo1[i]['file']
-        _, window_index = re.findall('[0-9]{5}', cluster_file)
+        window_index = re.findall('[0-9]{5}', cluster_file)[0]
         print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
 + window_index + '.')
         window_index = int(window_index)
@@ -368,6 +386,7 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
             # Save triggers
             save_dir = p['TRIGGERS_DIR'] + '/' + ifo1 + ifo2 + '/lag' + str(lag)
+            os.makedirs(save_dir, exist_ok=True)
             fname = save_dir + '/trigger_' + str(i)
             saved_triggers = []
             for tr in all_triggers:

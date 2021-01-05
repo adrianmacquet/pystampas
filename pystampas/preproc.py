@@ -295,7 +295,7 @@ def notch_frequency_segment(ftmap, freqs, fill_value=0):
     i_start = int(np.floor((freqs[0] - ftmap.f0.value) / ftmap.df.value))
     i_stop = int(np.ceil((freqs[1] - ftmap.f0.value) / ftmap.df.value))
     i_notch = np.arange(i_start, i_stop, 1, dtype=int)
-
+    print(freqs[0], freqs[1])
     ftmap[:, i_notch] = fill_value
 
 def build_supermap(ftmaps):

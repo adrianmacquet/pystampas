@@ -1,6 +1,6 @@
 
 ## ::: INJECTIONS ::: ##
-DO_INJ : true
+DO_INJ : false
 INJ:
   WVF    : adiA
   ALPHA  : 0.01   
@@ -13,10 +13,10 @@ INJ:
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
-DO_MC       : true       # Use MC data or real data
+DO_MC       : false       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
-DO_GATING   : true    # Apply gate on time series to eliminate loud glitches
+DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
 GATING_THR  : 50      
 GATING_N    : 1       # Number of times the gating is repeated 
 

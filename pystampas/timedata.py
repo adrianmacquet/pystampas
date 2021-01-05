@@ -137,16 +137,20 @@ def get_real_data(det, start, stop, p):
 
     # Get data
     print('Retrieve data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
-    #n_retry = 20
-    #for i in range(n_retry):
-        #try:
-    tsd = TimeSeries.get(channel, start, stop, frametype=frames_type)
-        #except Exception as e:
-         #   print('Error when retrieving data (try ' + str(i + 1 ) + '.')
-          #  print(e)
-
-       # else:
-       #     break
+    n_retry = 20
+    i = 1
+    keep_trying = True
+    while keep_trying == True and i <= n_retry:
+        print(i)
+        try:
+            tsd = TimeSeries.get(channel, start, stop, frametype=frames_type)
+            keep_trying = False
+        except Exception as e:
+            print('Error when retrieving data (try ' + str(i + 1 ) + '.')
+            print(e)
+            keep_trying = True
+            i += 1
+        
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
