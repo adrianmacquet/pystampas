@@ -40,7 +40,7 @@ def dag_preproc(ifo):
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
     segments_file = 'segments/segments-' + ifo + '.txt'
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
+        segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
         # If there is no segments file, assume data is continuous (eg for MC data)
         print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
@@ -223,7 +223,7 @@ def dag_stage1(ifo1, ifo2):
     segment_file2 = 'segments/segments-' + ifo2 + '.txt'
 
     try:
-        segs1 = np.loadtxt(segment_file1, ndmin=2, usecols=(1,2))
+        segs1 = np.loadtxt(segment_file1, ndmin=2, usecols=(0,1))
     except OSError:
         print('Error : segments file ' + segment_file1 + ' not found. Check preproc files.')
         segs1 = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
