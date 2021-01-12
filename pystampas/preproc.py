@@ -78,6 +78,22 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     else:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
+            
+            
+    if params.get('FIND_LINES', False) == True:
+        print('Analyze ft-map for instrumental lines...')
+         
+        for i, ftmap in enumerate(ft_maps):
+            freqs = ftmap.frequencies.value
+            mean = np.mean(ftmap.abs().value, axis=0) # average over time
+            save_dir = params['PREPROC_DIR'] + '/psd/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
+            str(df[i]) + 'Hz'
+            os.makedirs(save_dir, exist_ok=True)
+            filename = save_dir + '/PSD-' + '{:10.0f}'.format(start) + '-' + \
+                '{:10.0f}'.format(stop) + '.npy'
+            if not os.path.exists(filename):
+                np.save(filename, np.column_stack((freqs, mean)))
+
     return ft_maps
 
 
@@ -279,6 +295,16 @@ def run_meanfilt(data, window):
     
 
     return psd
+
+# Frequency notch functions
+
+def apply_frequency_notch(ftmap, suspicious_bins, thr=1.0, fill_value=0):
+    
+    mean = np.mean(ftmap.abs().value, axis=0)
+    i_freqs_excited = np.where(mean>=thr)
+    
+    i_notch = np.intersect1d(suspicious_bins, i_freqs_excited)
+    ftmap[:, i_notch] = fill_value
 
 def notch_frequency_segment(ftmap, freqs, fill_value=0):
     """Notches a frequency segment of a ft-map.

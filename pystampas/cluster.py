@@ -232,6 +232,29 @@ class Cluster:
         merged_cluster.update_caracteristics()
         return merged_cluster
     
+    def is_cut(self, ftmaps):
+        
+        fmax = self.fmax
+        fmin = self.fmin
+        
+        cutted_on_top = False
+        cutted_on_bottom = False
+        for ftmap in ftmaps:
+            f0 = ftmap.f0.value
+            df = ftmap.df.value
+            i_fmax = int((fmax - f0) / df)
+            if i_fmax == len(ftmap.frequencies) - 1:
+                continue
+            if np.any(ftmap.abs()[:,i_fmax + 1].value == 0):
+                cutted_on_top = True
+                
+            i_fmin = int((fmin - f0) / df)
+            if i_fmin == 0:
+                continue
+            if np.any(ftmap.abs()[:,i_fmin - 1].value == 0):
+                cutted_on_bottom = True
+
+        return cutted_on_top, cutted_on_bottom
     
     def group_clusters(clusters, dt_max):
         """Merge clusters that have been splitted because of frequency notch.

@@ -53,4 +53,12 @@ MEAN:
 
 #- I/O -#
 SAVE_PREPROC   : false    
-PREPROC_DIR    : onthefly  
+PREPROC_DIR    : onthefly 
+
+#- LINE ANALYSIS -#
+FIND_LINES : true
+  
+
+
+
+ 

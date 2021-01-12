@@ -180,17 +180,16 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
         params_file=default_params
         params = read_yaml(params_file)
 
+    params['PSD_ESTIMATION_METHOD'] = 'mean_allmap'
     params['DO_INJ'] = True
     params['INJ']['WVF'] = wvf
     params['INJ']['ALPHA'] = alpha
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
-    
     if do_cluster == True:
         cl = burstegard(ftmaps, 2, 2, 80)
         ftmap = cl[0].reconstruct_ftmap().abs()
-        return ftmap
     ftmap = build_supermap(ftmaps)
 
     if plot==True:

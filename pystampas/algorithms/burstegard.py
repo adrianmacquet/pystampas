@@ -42,7 +42,37 @@ def select_pixels_above_threshold(ft_maps, thr):
 
     return good_pixels
 
+def get_ghost_pixels(ft_maps, freqnotch_value=0):
+    t = np.empty(0)
+    f = np.empty(0)
+    dt = np.empty(0)
+    df = np.empty(0)
+    v = np.empty(0, dtype=complex)
 
+    for ftmap in ft_maps:
+        data = ftmap.value
+        good_x, good_y = np.where(np.abs(data) == freqnotch_value)
+
+        t = np.hstack((t, ftmap.times[good_x].value))
+        f = np.hstack((f, ftmap.frequencies[good_y].value))
+        v = np.hstack((v,ftmap[good_x,good_y].value))
+        dt = np.hstack((dt, np.full(len(good_x), ftmap.dt.value)))
+        df = np.hstack((df, np.full(len(good_x), ftmap.df.value)))
+
+    good_pixels = np.zeros((len(t), 8))
+    good_pixels[:, 0] = t
+    good_pixels[:, 1] = f
+    good_pixels[:, 2] = dt
+    good_pixels[:, 3] = df
+    good_pixels[:, 4] = np.real(v)
+    good_pixels[:, 5] = np.imag(v)
+    good_pixels[:, 6] = np.zeros(len(t))
+    # Sort pixels by time
+    sort = np.argsort(t)
+    good_pixels = good_pixels[sort]
+    good_pixels[:,7] = np.arange(0, len(good_pixels), 1) # index
+
+    return good_pixels
 
 def burstegard(ft_maps, thr,  r,  min_pix, context=True):
 
@@ -68,7 +98,7 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
         if i % 10000 == 0:
             print(i, len(seeds))
 
-        if seeds[i,6] == 1:
+        if seeds[i,6] == 1 or seeds[i,0] ==0:
             continue
         seed = seeds[i]
         seeds[i,6] = 1
@@ -121,9 +151,10 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     fmax = pixel[1] + pixel[3]
 
     good_t_seeds = np.where((pixelmap[:,6] ==0)&(pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric))
+    
+    
     t_candidates = pixelmap[good_t_seeds]
     good_f_seeds = np.where((t_candidates[:,1] < fmax + radius * y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - radius * y_metric) & (t_candidates[:,6] ==0))
-
 
 
     pixs_in_range = t_candidates[good_f_seeds]

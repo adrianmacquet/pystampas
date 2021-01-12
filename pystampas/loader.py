@@ -16,7 +16,7 @@ import h5py
 import numpy as np
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.preproc import notch_frequency_segment, preproc_for_one_window
+from pystampas.preproc import apply_frequency_notch, preproc_for_one_window
 from pystampas.params import read_params
 
 def load_spectrogram(filename):
@@ -85,17 +85,12 @@ def load_preproc(det, start, stop, params, idx):
 
     # Notch frequencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
-        freq_file = params['FREQ_NOTCH_FILES'][det]
-        try:
-            freqs = np.loadtxt(freq_file)
-            print('Doing frequency notch')
-        except OSError:
-            print('Warning : no frequency notch file found.')
-            freqs = []
-        for f_seg in freqs:
-            for ft_map in ft_maps:
-                notch_frequency_segment(ft_map, f_seg)
-
+        for ft_map in ft_maps:
+            freqnotch_file = 'frequencies/' + det + '_RES-' + str(params['DELTA_T'][i]) + 's-' + \
+            str(params['DELTA_F'][i]) + 'Hz.txt'
+            suspicious_freqs = np.loadtxt(freqnotch_file)
+            apply_frequency_notch(ftmap, suspicious_freqs[:, 1])
+            
     return ft_maps
 
 

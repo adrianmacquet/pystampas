@@ -45,8 +45,7 @@ def run_injections_postprocessing(ifos, html_dir):
         Path to html directory.
     """
 
-    print('\nStart Post-processing for injections analysis...\n')
-
+    print('\nStart Post-processing for injections dag...\n')
 
     ifo1 = ifos[0:2]
     ifo2 = ifos[2:4]
@@ -58,7 +57,7 @@ def run_injections_postprocessing(ifos, html_dir):
     if not os.path.exists(inj_dir):
         print('Error : ' + inj_dir + ' not found.')
         print('Results of INJ dag should be located in inj/. Please rename your \
-              directories accordingly if necessary.')
+directories accordingly if necessary.')
         sys.exit(1)
 
     # 1 - Merge injections
@@ -255,7 +254,7 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
     thr : float
         Threshold on detection statistic for recovering injections.
     """
-    print('Estimate detection efficiencies...\n')
+    print('\nEstimate detection efficiencies...\n')
 
     # Copy parameter files to report directory
     os.popen('cp analysis.yml '  + report_dir)
@@ -274,9 +273,9 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
         hrss_50 = []
         dist_50 = []
         energy_50 = []
-        hrss0 = []
-        dist0 = []
-        energy0 = []
+        hrss_0 = []
+        dist_0 = []
+        energy_0 = []
         mean_freqs = []
         durations = []
         for i, wvf in enumerate(waveforms):
@@ -288,91 +287,96 @@ def estimate_efficiency(inj_dir, report_dir, ifos, vetos, thr, distance_adhoc=0)
             mean_freqs.append(mf)
             durations.append(inj_params['DURATION'])
             
-            # Read triggers and injections
+            # 1 - Read triggers and injections
             fname_triggers = inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_' + cut  + '.npy'
             fname_injs = inj_dir + '/results/injections_' + ifos + '_' + wvf + '.npy'
             triggers = np.load(fname_triggers)
             injs = np.load(fname_injs)
 
-            # Check injections and triggers are matched 1 by 1
             if len(triggers) != len(injs):
                 print('WARNING : the file ' + fname_injs + ' contains ' + str(len(injs)) + \
 ' injections while its correspondant ' + fname_triggers + ' contains ' + str(len(triggers)) +\
 ' triggers. These numbers should match.' )
 
-            # Compute and plot efficiency for this waveform
+            # 2 - Compute efficiency
             alphas, efficiency, errors = compute_efficiency(triggers, injs, threshold=thr)
 
             found_inj = np.where(triggers['p_lambda'] >= thr)
             injs['found'][found_inj] = True
             
-            # Convert amplitude factors alpha into physical quantities hrss, distance and energy
-            hrss = inj_params['HRSS'] * np.sqrt(alphas)
-
+            # 3 - Get physical quantities from amplitude factors
+            
             # Conversions memo :
             # injected time serie : sqrt(alpha) *  (see pystampas.injections.Injection l 132)
             # hrss ~ h              -> scales like sqrt(alpha)
             # energy ~ (dh / dt)**2 -> scales like alpha
             # distance ~ 1 / h      -> scales like 1 / sqrt(alpha)
 
-            if distance_adhoc != 0 and inj_params['DISTANCE'] == 'adhoc':
-                inj_params['DISTANCE'] = distance_adhoc
-            
-            distance = inj_params['DISTANCE'] / np.sqrt(alphas)
-            energy_nominal = inj_params['ENERGY'] * alphas
-            energy = compute_waveform_energy(wvf, inj_params['DISTANCE']) * alphas
-            
-            # Check that nominal GW energy (in dic.yml) corresponds to actual energy (from formula)
-            if not np.isclose(energy_nominal[0], energy[0], rtol=1e-2):
-                print('Warning : signal energy computed from strain data differs from the value \
-given in the waveforms dictionary (' + format(energy[0], '.2e') + ' instead of '\
-+ format(energy_nominal[0], '.2e') + '.')
-                print('This is normal for ad hoc waveforms.\n')
-                
-            # Compute quantities @ 50%
+            hrss0 = inj_params['HRSS']
+            hrss = hrss0 * np.sqrt(alphas)
             hrss50 = compute_hrss50(hrss, efficiency, errors)
-            temp = (hrss50 / inj_params['HRSS']) # = sqrt(alpha_50)
-            dist50  = inj_params['DISTANCE'] / temp
-            energy50 = inj_params['ENERGY'] * temp**2
+            alpha50 = (hrss50 / inj_params['HRSS'])**2 
+            
+            # Distance [Mpc]
+            if distance_adhoc != 0 and inj_params['DISTANCE'] == 'adhoc':
+                distance0 = distance_adhoc
+            else:
+                distance0 = inj_params['DISTANCE']
+            distances = distance0 / np.sqrt(alphas)
+            distance50  = distance0 / np.sqrt(alpha50)
 
+            # Energy (depends on distance) [Solar masses]
+            energy_dic = inj_params.get('ENERGY', 0)
+            energy0 = compute_waveform_energy(wvf, distance0)
+            energy50 = energy0 * alpha50
+            energies = energy0 * alphas
+            if not np.isclose(energy_dic, energy0, rtol=1e-2) and inj_params['DISTANCE'] != 'adhoc':
+                print('Warning : signal energy computed from strain data differs from the value \
+given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
++ format(energy_dic, '.2e') + ').')
+
+            # Update results arrays                
             hrss_50.append(format(hrss50, '.2e'))
-            dist_50.append(format(dist50, '.2f'))
+            dist_50.append(format(distance50, '.2f'))
             energy_50.append(format(energy50, '.2e'))
 
-            hrss0.append(format(inj_params['HRSS'], '.2e'))
-            dist0.append(format(inj_params['DISTANCE'], '.2f'))
-            energy0.append(format(inj_params['ENERGY'], '.2e'))
+            hrss_0.append(format(hrss0, '.2e'))
+            dist_0.append(format(distance0, '.2f'))
+            energy_0.append(format(energy0, '.2e'))
 
             print('hrss @50% : ' + format(hrss50, '.3e') + '.')
-            print('distance @50% : ' + format(dist50, '.3e') + ' Mpc.')
+            print('distance @50% : ' + format(distance50, '.3e') + ' Mpc.')
             print('energy @50% : ' + format(energy50, '.3e') + ' Msun.')
 
-            # Plot efficiency curves
+            # 4- Plot efficiency curves
             os.makedirs(report_dir + '/' + wvf + '/efficiencies/' + cut, exist_ok=True)
 
-            print('Plot efficiency curves...')
+            print('\nPlot efficiency curves...')
             plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, report_dir + '/' + wvf + \
-                            '/efficiencies/' + cut + '/efficiency_hrss_' + str(thr) + '_' + cut + '.png')
-            plot_efficiency(distance, efficiency, errors, 'distance', dist50, report_dir + '/' + wvf + \
-                            '/efficiencies/' + cut + '/efficiency_dist_' + str(thr) + '_' + cut + '.png')
-            plot_efficiency(energy, efficiency, errors, 'energy', energy50, report_dir + '/' + wvf + \
-                            '/efficiencies/' + cut + '/efficiency_energy_' + str(thr) + '_' + cut + '.png')
+            '/efficiencies/' + cut + '/efficiency_hrss_' + str(thr) + '_' + cut + '.png')
+            plot_efficiency(distances, efficiency, errors, 'distance', distance50, report_dir + '/' + wvf + \
+            '/efficiencies/' + cut + '/efficiency_dist_' + str(thr) + '_' + cut + '.png')
+            plot_efficiency(energies, efficiency, errors, 'energy', energy50, report_dir + '/' + wvf + \
+            '/efficiencies/' + cut + '/efficiency_energy_' + str(thr) + '_' + cut + '.png')
 
-            data = np.vstack((alphas, efficiency, errors))
-            np.savetxt(report_dir + '/' + wvf + '/eff_' + str(thr) + '_' + cut + '.txt', data)
+            data = np.column_stack((alphas, efficiency, errors))
+            np.savetxt(report_dir + '/' + wvf + '/eff_' + str(thr) + '_' + cut + '.txt', data, \
+                       fmt='%.3e %.3f %.5f', header='ALPHA \t Efficiency \t Error')
             
+            # 5 - Generate diagnostic plots
             print('Make diagnostic plots...')
-            # Generate diagnostic plots
             folder = report_dir + '/' + wvf + '/diagnostic/' + cut
             os.makedirs(folder, exist_ok=True)
             generate_diagnostic_plots_inj(triggers, injs, folder, inj_params)
 
             print('Done for waveform ' + wvf + ' and veto ' + cut + '.\n')
 
-        # Save basic results for each waveform (50% efficiency)
-        results = np.array([waveforms, hrss0, dist0, energy0, hrss_50, dist_50, energy_50,\
+        # Save summary of results for each waveform
+        results = np.array([waveforms, hrss_0, dist_0, energy_0, hrss_50, dist_50, energy_50,\
                             mean_freqs, durations])
-        np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), fmt="%s")
+        header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 energy50 f0 dur'
+        np.savetxt(report_dir + '/results_' + cut + '.txt', np.transpose(results), \
+                   fmt='%s', header=header)
     print('Efficiency estimation done for each veto and each waveform.\n')
 
 def compute_efficiency(triggers, injs, threshold=0.1):
@@ -469,3 +473,10 @@ def compute_hrss50(hrss, eff, err):
             print('You should check efficiency plot.')
             
     return hrss_50
+
+
+
+
+
+
+

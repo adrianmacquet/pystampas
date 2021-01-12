@@ -13,7 +13,7 @@ INJ:
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
-DO_MC       : false       # Use MC data or real data
+DO_MC       : true       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
 DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
