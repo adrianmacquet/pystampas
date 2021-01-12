@@ -69,12 +69,16 @@ def new_project(folder, run, start, stop):
 
     print('Condor sub files copied.')
 
-    # Copy post-processing scripts
+    # Copy post-processing and scripts
     src = os.environ["STAMPASDIR"] + '/postprocessing'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
+    dest = '.'
+    os.popen('cp -r ' + src + ' ' + dest)
+
+    src = os.environ["STAMPASDIR"] + '/scripts'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
