@@ -88,13 +88,18 @@ SAVE_CLUSTERS : false
 
 ## ::: STAGE 2 PARAMETERS::: ##
 
-# Sky direction
-FIXED_ANTENNA_PATTERN : false
+# Signal reconstruction
+ALL_SKY_SEARCH : true
+N_TRIES : 100
 
-N_SKY_POSITION : 100 
-RA  : random
-DEC : random
-#T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
+FIXED_SKY_POSITION : false
+RA  : 0.0 # Right ascension [hrs]
+DEC : 0.0 # Declination [deg]
+T0  : 1000000000    # GPS time of the event
+
+USE_POLARIZED_FILTER : false
+IOTA : 0 # Source inclination [rad]
+PSI  : 0 # Polarization angle [rad]
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : inj

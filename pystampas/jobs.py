@@ -442,45 +442,49 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
     # Read parameters and windows files
     p = read_params('bkg')
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
-    win_file1 = 'dag/BKG/goodwindows_' + ifo1 + '.txt'
     wins = np.loadtxt(win_file, ndmin=2)
-    iwins_ifo1 = np.loadtxt(win_file1, dtype=np.int64, ndmin=1) # contains indexes of windows that contain at least one cluster
+
+    clusters_ifo1 = np.load(p['CLUSTER_LIST'][ifo1])        
+
+    # Loop over ifo1 windows that have clusters
+        # Get cluster file and window index        
+        # Loop over lags to perform
 
     save_folder = 'zerolag/' + ifo1 + ifo2
     os.makedirs(save_folder, exist_ok=True)
 
     # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
-        i_win = iwins_ifo1[i]
+        
+        cluster_file = clusters_ifo1[i]['file']
+        window_index = re.findall('[0-9]{5}', cluster_file)[0]
+        print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
++ window_index + '.')
+        window_index = int(window_index)
+        win1 = wins[window_index]
 
-        print('Stage 2 for window ' + str(i_win) + '...')
-        win1 = wins[i_win]
-        folder = 'stage1/clusters/' + ifo1 + '/' + format(i_win, '05')
-        cl_files = glob.glob(folder + '/cluster*')
 
+        print('Stage 2 for window ' + str(window_index) + '...')
         all_triggers = []
 
         # Load ft-map from ifo2
-        print('Window ' + str(i_win) + ' : ')
+        print('Window ' + str(window_index) + ' : ')
         ftmaps2 = load_preproc(ifo2, win1[0], win1[1], p, jobId)
-
 
         ftmap2 = build_supermap(ftmaps2)
         ftmap2.t0 = win1[0]
 
-        # Compute coherence for all clusters in win1 (most of the time only one cluster)
-        for f in cl_files:
-            ftmap1 = load_spectrogram(f)
-            trigger = stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p)
-            all_triggers = np.append(all_triggers, trigger)
-            ftmap1 = None
-            del ftmap1
+        ftmap1 = load_spectrogram(cluster_file)
+        trigger = stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p)
+        all_triggers = np.append(all_triggers, trigger)
+        ftmap1 = None
+        del ftmap1
         ftmap2 = None
         del ftmap2
         gc.collect() # Call garbage collector to free some memory
 
         # Save triggers
-        fname = save_folder + '/triggers_window' + str(i_win)
+        fname = save_folder + '/triggers_window' + str(window_index)
         saved_triggers = []
         for tr in all_triggers:
             t = tuple(attr for attr in tr.values())

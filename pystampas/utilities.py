@@ -154,7 +154,7 @@ def inject_coherently(wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi):
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
 
-    ftmap_coherent = apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, return_ftmap=True)
+    ftmap_coherent = apply_polarized_filter(ftmap1, ftmap2, det1, det2, t_start + 30, ra, dec, iota, psi, return_ftmap=True)
     snr_gamma, plambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi)
 
     print('Reconstructed SNR gamma : ' + format(snr_gamma, '.2f'))

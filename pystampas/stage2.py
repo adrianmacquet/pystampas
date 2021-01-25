@@ -363,7 +363,7 @@ def compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau, return_ftmap=False
 
     return snr_gamma, p_Lambda, e1_null, e2_null
 
-def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, return_ftmap=False):
+def apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, iota, psi, return_ftmap=False):
     """Computes coherent statistics for a trigger and a given sky position and polarization.
 
     Parameters
@@ -414,8 +414,8 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, retur
     cpsi = np.cos(2 * psi)
     spsi = np.sin(2 * psi)
     
-    F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
-    F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
+    F1p, F1x = det1.compute_antenna_factor(t0, ra, dec)
+    F2p, F2x = det2.compute_antenna_factor(t0, ra, dec)
 
     epsilon_IJ = F1p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
                  F1x * F2x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
@@ -437,8 +437,8 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, retur
     epsilon_JJ = epsilon_JJ / (ap**2 + ax**2)
 
     
-    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
-
+    Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0, ra,dec)
+    Tau = np.repeat(Tau, len(t))
     eta = -np.angle(epsilon_IJ)
     rho = np.diag(np.abs(epsilon_IJ))
     
@@ -474,7 +474,7 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, retur
     return snr_gamma, p_Lambda, e1_null, e2_null
 
 
-def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
+def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftmap=False):
     """Computes coherent statistics for a trigger and a given sky position, assuming the signal is
     unpolarized.
 
@@ -516,20 +516,20 @@ def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=F
     f = ftmap1.frequencies.value
     
     # Compute the polarized filter function Q
-    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)    
-    F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
-    F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
+    Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)    
+    F1p, F1x = det1.compute_antenna_factor(t0, ra, dec)
+    F2p, F2x = det2.compute_antenna_factor(t0, ra, dec)
 
     Epsilon = (0.5 * (F1p * F2p + F1x * F2x))
-    Epsilon = np.diag(1/Epsilon)
+    Epsilon = 1 / Epsilon
 
     phase = np.outer(Tau , f) #2d array
     Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
     Y = np.real(Q*Y1*np.conj(Y2))
-
     
     Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
-    
+    Tau = np.repeat(Tau, len(t))
+
     phase_delay = np.outer(Tau , f) #2d array
     
     Q = np.dot(Epsilon, np.exp(2  * np.pi * phase_delay  *1j))
