@@ -234,22 +234,22 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         # Test only one sky position
         ra = p['RA']
         dec = p['DEC']
-
+        t0 = p['T0']
         TAU = 0 # Not used in targeted searches
         if p.get('USE_POLARIZED_FILTER', False) == True:
             iota = p['IOTA']
             psi = p['PSI']
             
-            snr_max, p_Lambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, \
+            snr_max, p_Lambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0,\
                                                            ra, dec, iota, psi)
-            coherent_ftmap = apply_polarized_filter(ftmap1, ftmap2, det1, det2, \
+            coherent_ftmap = apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0, \
                                                ra, dec, iota, psi, return_ftmap=True)
 
         else:
-            print('do unpolarized')
-            snr_max, p_Lambda, e1_0, e2_0 = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
+            
+            snr_max, p_Lambda, e1_0, e2_0 = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0,\
                                                ra, dec)
-            coherent_ftmap = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
+            coherent_ftmap = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, \
                                    ra, dec, return_ftmap=True)
 
 
@@ -421,9 +421,9 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, iota, psi, r
                  F1x * F2x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
                  (F1p * F2x + F1x * F2p) * (ap**2 - ax**2) * (cpsi * spsi) + \
                  (F1x * F2p - F1p * F2x) * ap * ax * 1j
-
+    #epsilon_IJ = np.repeat(epsilon_IJ, len(t))
     epsilon_IJ = epsilon_IJ / (ap**2 + ax**2)
-    
+    epsilon_IJ = np.repeat(epsilon_IJ, len(t))
     epsilon_II = F1p * F1p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
              F1x * F1x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
              (F1p * F1x + F1x * F1p) * (ap**2 - ax**2) * (cpsi * spsi) + \
@@ -444,7 +444,6 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, iota, psi, r
     
     phase_delay = np.outer(Tau , f) #2d array
     phase_pol = np.repeat(eta[:, np.newaxis], len(f), axis=1)
-    
     
     Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j + phase_pol * 1j))
 
@@ -516,24 +515,20 @@ def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftm
     f = ftmap1.frequencies.value
     
     # Compute the polarized filter function Q
-    Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)    
+    
     F1p, F1x = det1.compute_antenna_factor(t0, ra, dec)
     F2p, F2x = det2.compute_antenna_factor(t0, ra, dec)
 
     Epsilon = (0.5 * (F1p * F2p + F1x * F2x))
-    Epsilon = 1 / Epsilon
-
-    phase = np.outer(Tau , f) #2d array
-    Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
-    Y = np.real(Q*Y1*np.conj(Y2))
+    Epsilon = np.repeat(Epsilon, len(t))
+    Epsilon = np.diag(1 / Epsilon)
     
-    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
+    Tau = det2.compute_delay(t0, ra, dec) - det1.compute_delay(t0,ra,dec)
     Tau = np.repeat(Tau, len(t))
 
     phase_delay = np.outer(Tau , f) #2d array
     
-    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase_delay  *1j))
-
+    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase_delay))
     # GW power estimator
     Y = np.real(Q * np.conj(Y1) * Y2)
     sigma = np.abs(Q)
