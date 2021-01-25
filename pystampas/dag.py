@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Functions related to dag management.
+Functions to organize and set-up condor dags.
+In general this consists in :
+    - Read parameters file(s)
+    - Split data into windows
+    - Group windows into jobs
+    - Write .dag file describing each job
 """
 import os
 import sys
@@ -9,20 +14,21 @@ import sys
 import numpy as np
 
 from pystampas.params import read_params, read_yaml
-from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments, exclude_segment
+from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments
 from pystampas import injections as inj
-
-# Comment ok
 
 def dag_preproc(ifo):
     """Set up preprocessing HTCondor dag for a given detector.
-
-    Pre-processing consists in generating ft-maps from strain time-series.
+    
+    Read segments file.
+    Split segments into windows.
+    Group windows into jobs.
+    Write .dag file.
 
     Parameters
     ----------
     ifo : str
-        name of the detector [H1 / H2 / L1 / V1 / K1 / G1].
+        name of the detector [H1 / H2 / L1 / V1].
     """
 
     print('Set-up preproc dag... \n')
@@ -43,10 +49,9 @@ def dag_preproc(ifo):
         segments = np.loadtxt(segments_file, usecols=(0,1))
     except OSError:
         # If there is no segments file, assume data is continuous (eg for MC data)
-        print('Warning : segments file ' + segments_file + ' could not be read. Data will be \
-              considered to be continuous.')
+        print('Warning : segments file ' + segments_file + ' could not be read. Will assume one\
+continuous segment for the whole analysis.')
         segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
-
 
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
@@ -85,12 +90,15 @@ def dag_preproc(ifo):
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
-
 def dag_inj(ifo1, ifo2):
     """Set up injections HTCondor dag for a given detector pair.
 
-    Injections dag consists in injecting waveforms into the strain time-series at several
-    amplitudes and try to recover the signal to estimate the pipeline sensitivity.
+    Read waveforms file.
+    Read segments file.
+    Split segments into windows.
+    Generate random injection times.
+    Group injections into jobs.
+    Write .dag file
 
     Parameters
     ----------
@@ -101,7 +109,7 @@ def dag_inj(ifo1, ifo2):
 
     Notes
     -----
-    Order of detector does not matter.
+    The order of detector does not matter, they are treated symmetrically.
     """
 
     print('Set-up injections dag...')
@@ -134,8 +142,6 @@ def dag_inj(ifo1, ifo2):
     
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
-    if 'EXCLUDE_SEGMENT' in p:
-        wins = exclude_segment(wins, p[0], p[1])
 
     np.savetxt(win_file, wins, fmt='%.0f')
 
@@ -195,12 +201,21 @@ def dag_inj(ifo1, ifo2):
 def dag_stage1(ifo1, ifo2):
     """Set up stage 1 HTCondor dag for a given detector.
 
+    Read coincident segments file.
+    Split segments into windows (with overlap).
+    Group windows into jobs.
+    Write .dag file
+    
     Parameters
     ----------
     ifo1 : str
         name of the detector 1 [H1 / L1 / V1].
     ifo2 : str
         name of the detector 2 [H1 / L1 / V1].
+        
+    Notes
+    -----
+    The windows list generated at this stage will be used for stage 2 for background and zero-lag.
     """
 
     print('Set-up stage 1 dag...\n')
@@ -237,10 +252,7 @@ def dag_stage1(ifo1, ifo2):
     
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
-    
-    if 'EXCLUDE_SEGMENT' in p:
-        wins = exclude_segment(wins, p[0], p[1])
-    
+        
     np.savetxt(win_file, wins, fmt='%.0f')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo1 + '.txt')
     os.popen('cp ' + win_file + ' dag/BKG/windows-' + ifo2 + '.txt')
@@ -281,14 +293,25 @@ def dag_stage1(ifo1, ifo2):
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 def dag_stage2(ifo1, ifo2):
-    """Set up stage 2 HTCondor dag for a given detector.
+    """Set up background stage 2 HTCondor dag for a given detector.
 
+    Read windows file (generated at stage 1 from coincident segments).
+    Read clusters files (list of clusters extracted by each detector).
+    Group clusters and lags into jobs.
+    Write .dag file.
+    Compute background lifetime.
+    
     Parameters
     ----------
     ifo1 : str
-        name of detector 1 [H1 / H2 / L1 / V1 / K1 / G1].
+        name of detector 1 [H1 / H2 / L1 / V1].
     ifo2 : str
-        name of detector 2 [H1 / H2 / L1 / V1 / K1 / G1].
+        name of detector 2 [H1 / H2 / L1 / V1].
+    
+    Notes
+    -----
+    Detectors are treated symmetrically.
+    Clusters files are generated at postprocessing for stage 1.
     """
 
     print('Set-up stage2 dag...\n')
@@ -320,17 +343,6 @@ def dag_stage2(ifo1, ifo2):
     clusters_ifo1 = np.load(p['CLUSTER_LIST'][ifo1])    
     clusters_ifo2 = np.load(p['CLUSTER_LIST'][ifo2])    
     
-
-#    # Look for windows that contain at least one cluster
-#    iwins_ifo1 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo1), dtype=np.int64)
-#    iwins_ifo2 = np.array(os.listdir(p['CLUSTERS_DIR'] + '/' + ifo2), dtype=np.int64)
-#    wins_ifo1 = wins[iwins_ifo1]
-#    wins_ifo2 = wins[iwins_ifo2]
-#    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
-#    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
-#    N_win_cl1 = len(wins_ifo1)
-#    N_win_cl2 = len(wins_ifo2)
-
     # Create and write the dag file : 1 job = N1 clusters * N2 big lags
     print('Writing dag file...')
     jobId = 1
@@ -411,7 +423,7 @@ def dag_stage2(ifo1, ifo2):
 
 
 def dag_zerolag(ifo1, ifo2):
-    """Set up stage 2 dag for a given detector and zero-lag analysis
+    """Set up zero-lag stage 2 dag for a given detector pair.
 
     Zero-lag analysis is identical to background analysis except that data is not time-shifted.
 
@@ -439,31 +451,20 @@ def dag_zerolag(ifo1, ifo2):
     # Read windows file generated at stage 1
     win_file = 'dag/BKG/windows-' + ifo1 + ifo2 + '.txt'
     print('Read windows file ' + win_file + ' generated at stage1...\n')
-    try:
-        wins = np.loadtxt(win_file)
-    except OSError:
-        print('Error : cannot read windows file. Check stage1 results.')
-        sys.exit(1)
 
-    # Look for windows that contain at least one cluster
-    iwins_ifo1 = np.array(os.listdir('stage1/clusters/' + ifo1), dtype=np.int64)
-    iwins_ifo2 = np.array(os.listdir('stage1/clusters/' + ifo2), dtype=np.int64)
-    wins_ifo1 = wins[iwins_ifo1]
-    wins_ifo2 = wins[iwins_ifo2]
-    np.savetxt('dag/BKG/goodwindows_' + ifo1 + '.txt', iwins_ifo1, fmt='%d')
-    np.savetxt('dag/BKG/goodwindows_' + ifo2 + '.txt', iwins_ifo2, fmt='%d')
-    N_win_cl1 = len(wins_ifo1)
-    N_win_cl2 = len(wins_ifo2)
+    # Get list of clusters extracted at stage 1 for both detectors
+    clusters_ifo1 = np.load(p['CLUSTER_LIST'][ifo1])    
+    clusters_ifo2 = np.load(p['CLUSTER_LIST'][ifo2])    
 
     # Create and write the dag file : 1 job = N1 clusters to process
     print('Write dag file...')
     jobId = 1
-    dag_file = 'dag/ZL/pystampas_zerolag_' + ifo1 + ifo2 + '.dag'
+    dag_file = 'dag/BKG/pystampas_zerolag_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         cl_start = 0
         cl_stop = -1
-        while cl_stop < N_win_cl1 -1:
-            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl1 -1)
+        while cl_stop < len(clusters_ifo1) -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], len(clusters_ifo1) -1)
 
             f.write('JOB '+ str(jobId) + ' dag/pystampas_zerolag.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
@@ -478,14 +479,13 @@ def dag_zerolag(ifo1, ifo2):
 
             f.write('\n \n')
             jobId = jobId + 1
-
             cl_start = cl_stop + 1
 
         # ifo2 - ifo1
         cl_start = 0
         cl_stop = -1
-        while cl_stop < N_win_cl2 -1:
-            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], N_win_cl2 -1)
+        while cl_stop < len(clusters_ifo2) -1:
+            cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], len(clusters_ifo1) -1)
 
             f.write('JOB '+ str(jobId) + ' dag/pystampas_zerolag.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
@@ -500,18 +500,7 @@ def dag_zerolag(ifo1, ifo2):
 
             f.write('\n \n')
             jobId = jobId + 1
+            cl_start = cl_stop + 1
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
-
-
-
-
-
-
-
-
-
-
-
-

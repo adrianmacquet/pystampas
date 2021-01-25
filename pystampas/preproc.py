@@ -79,7 +79,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
             
-            
+    # Search for instrumental lines
+    # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get('FIND_LINES', False) == True:
         print('Analyze ft-map for instrumental lines...')
          

@@ -9,8 +9,6 @@ import os
 import yaml
 import numpy as np
 
-# Comment ok
-
 class Detector :
     """Represent a GW detector.
 
@@ -18,16 +16,16 @@ class Detector :
     ----------
     name : str
         Name of the detector.
-    position : 3x1 numpy array of floats
+    position : 3x1 array
         Coordinates of the position vector of the detector.
-    x_arm : 3x1 numpy array of floats
+    x_arm : 3x1 array
         Coordinates of the unit vector parallel to the x-arm.
-    y_arm : 3x1 numpy array of floats
+    y_arm : 3x1 array
         Coordinates of the unit vector parallel to the y-arm.
-    response : 3x3 numpy array of floats
+    response : 3x3 array
         Coordinates of the response tensor of the detector.
     params : dict
-        Dictionary containing relevant informations about the detector.
+        Dictionary containing informations about the detector.
 
     Methods
     -------
@@ -84,8 +82,10 @@ class Detector :
         sp = np.sin(psi)
         ct = np.cos(theta)
         st = np.sin(theta)
-        p_p = np.array([[(ct**2)*(cp**2)-sp**2,-(1+ct**2)*cp*sp, ct*cp*st],[0,(ct**2)*(sp**2)-cp**2,-ct*sp*st],[0,0,st**2]])
-        p_x = np.array([[-2*ct*cp*sp, ct*(sp**2-cp**2), -st*sp],[0, 2*ct*cp*sp,-st*cp],[0,0,0]])
+        p_p = np.array([[(ct**2)*(cp**2)-sp**2,-(1+ct**2)*cp*sp, ct*cp*st],\
+                         [0,(ct**2)*(sp**2)-cp**2,-ct*sp*st],[0,0,st**2]], dtype=object)
+        p_x = np.array([[-2*ct*cp*sp, ct*(sp**2-cp**2), -st*sp],[0, 2*ct*cp*sp,-st*cp],[0,0,0]], \
+                         dtype=object)
         p_p[1,0] = p_p[0,1]
         p_p[2,0] = p_p[0,2]
         p_p[2,1] = p_p[1,2]
@@ -104,7 +104,7 @@ class Detector :
 
         Parameters
         ----------
-        time : float
+        time : float or 1d array
             GPS time of arrival at the center of the Earth
         ra : float
             right ascension of the GW source (in hours)
@@ -124,7 +124,7 @@ class Detector :
         Omega3 = np.cos(theta)
 
         det = position(self.params['POSITION']['LAT'],self.params['POSITION']['LON'], self.params['POSITION']['HEIGHT'])
-        Omega = np.array([Omega1, Omega2, Omega3])
+        Omega = np.array([Omega1, Omega2, Omega3], dtype=object)
 
         delay = np.dot(Omega,det)/ 299792458
 

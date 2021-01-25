@@ -15,22 +15,22 @@ from pystampas.detectors import Detector
 from pystampas.preproc import save_spectrogram
 # Comment ok
 
-null_trigger = {'p_lambda': 0,
-           'snr': 0,
-           'snr1':0,
-           'snr2':0,
-           'start':0,
-           'stop':0,
-           'fmin':0,
-           'fmax':0,
-           'ra':0,
-           'dec':0,
-           'det1':'X1',
-           'det2':'X2',
-           'npix':0,
-           'e1_null':0,
-           'e2_null':0,
-           'snrfrac1' : 0,
+null_trigger = {'p_lambda': np.nan,
+           'snr': np.nan,
+           'snr1':np.nan,
+           'snr2':np.nan,
+           'start':np.nan,
+           'stop':np.nan,
+           'fmin':np.nan,
+           'fmax':np.nan,
+           'ra':np.nan,
+           'dec':np.nan,
+           'det1':None,
+           'det2':None,
+           'npix':np.nan,
+           'e1_null':np.nan,
+           'e2_null':np.nan,
+           'snrfrac1' : np.nan
            }
 
 def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
@@ -137,7 +137,15 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
     return trigger
 
 def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
-    """Computes the coherent SNR and p_lambda statistic for a given cluster.
+    """Build a coherent trigger from single-detector pixels.
+
+    Compute the pixels' cross-correlation SNR and global detection statistics using a filter
+    function 'Q' that takes accounts of antenna patterns, time delay between detectors and
+    (optionally) polarization state of the source.
+    Two types of search are implemented : 
+        all-sky : loop over phase factors to maximize SNR_gamma.
+        targeted : fix the values of the filter to correspond to a given source. It is also possible
+        to fix the polarization state of the source.
 
     Parameters
     ----------
@@ -186,43 +194,66 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
     n_bins = int(1 / ftmap1.dt.value)
     snrfrac1 = np.sum(energy_per_dt1[-n_bins:])
 
-    N_pos = p['N_SKY_POSITION']
+    # Select search method - all sky or targeted (fixed sky position)
+    if p.get('ALL_SKY_SEARCH', False) == True:
+        
+        # Loop over 'N_tries' values of tau from 0 to 1 / fmax
+        # Choose value that maximizes SNR_gamma
+        
+        fmax = np.max(ftmap1.frequencies.value)
+        N_tries = p.get('N_TRIES', 100)
+        taus = np.linspace(0, 1 / fmax, N_tries)
+        
+        snr_max = np.NINF
+        p_Lambda = np.NINF
+        i=0
+        e1_0 = 0
+        e2_0 = 0
+        TAU = np.nan
+        e1_0 = np.nan
+        e2_0 = np.nan
+        for tau in taus:
+            i+=1
+    
+            snr, pl, e1_null, e2_null = compute_coherence_allsky(ftmap1, ftmap2, det1, det2, \
+                                                                       tau)
+            if snr > snr_max :
+                snr_max = snr
+                p_Lambda = pl
+                TAU = tau
+                e1_0 = e1_null
+                e2_0 = e2_null
 
-    # Generate random sky positions
-    print('Initiate loop on ' + str(N_pos) + ' random sky positions')
+        if snr_max == np.NINF:
+            trigger['p_lambda'] = np.NINF
 
-    if p['RA'] == 'random':
-        ra = np.random.random(N_pos) * 24
-    else:
-        ra = [p['RA']]
+        coherent_ftmap = compute_coherence_allsky(ftmap1, ftmap2, det1, det2, TAU, return_ftmap=True)
 
-    if p['DEC'] == 'random':
-        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_pos)) - np.pi/2)
-    else:
-        dec = [p['DEC']]
 
-    snr_max = np.NINF
-    Lambda = np.NINF
-    i=0
-    e1_0 = 0
-    e2_0 = 0
-    RA = np.nan
-    DEC = np.nan
-    e1_0 = np.nan
-    e2_0 = np.nan
-    for r, d in zip(ra, dec):
-        i+=1
+    elif p.get('FIXED_SKY_POSITION', False) == True:
+        # Test only one sky position
+        ra = p['RA']
+        dec = p['DEC']
 
-        snr, l, e1_null, e2_null = compute_coherence(ftmap1, ftmap2, det1, det2, r, d, p)
-        if snr > snr_max :
-            snr_max = snr
-            Lambda = l
-            RA = r
-            DEC = d
-            e1_0 = e1_null
-            e2_0 = e2_null
+        TAU = 0 # Not used in targeted searches
+        if p.get('USE_POLARIZED_FILTER', False) == True:
+            iota = p['IOTA']
+            psi = p['PSI']
+            
+            snr_max, p_Lambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, \
+                                                           ra, dec, iota, psi)
+            coherent_ftmap = apply_polarized_filter(ftmap1, ftmap2, det1, det2, \
+                                               ra, dec, iota, psi, return_ftmap=True)
 
-    trigger = {'p_lambda': -np.log10(np.abs(1 - Lambda)), #-np.log10(np.abs(1-Lambda)),
+        else:
+            snr_max, p_Lambda, e1_0, e2_0 = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
+                                               ra, dec)
+            coherent_ftmap = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
+                                   ra, dec, return_ftmap=True)
+
+
+    # Save coherent trigger characteristics        
+    trigger = {'p_lambda': p_Lambda,
                'snr':snr_max,
                'snr1':snr1,
                'snr2':snr2,
@@ -230,10 +261,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                'stop':ftmap1.xspan[1],
                'fmin':ftmap1.yspan[0],
                'fmax':ftmap1.yspan[1],
-               'ra':RA,
-               'dec':DEC,
                'det1':det1.name,
                'det2':det2.name,
+               'tau' : TAU,
                'npix':npix,
                'e1_null':e1_0,
                'e2_null':e2_0,
@@ -245,13 +275,10 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                'ftmap2' : 'unsaved'
                }
 
-    if snr_max == np.NINF:
-        trigger['p_lambda'] = np.NINF
 
     # Plot coherent and single-ifo ftmaps if requested
-    if p.get('SAVE_COHERENT_FTMAPS', False) == True and trigger['p_lambda'] > p.get('SAVE_THR', 2.9):
+    if p.get('SAVE_COHERENT_FTMAPS', False) == True and trigger['p_lambda'] >= p.get('SAVE_THR', 2.9):
 
-        coherent_ftmap = compute_coherence(ftmap1, ftmap2, det1, det2, RA, DEC, p, return_ftmap=True)
         filename = 'trigger_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
         '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
 
@@ -260,7 +287,6 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
 
         filename2 = 'trigger_ifo2_' + det1.name + '_' + str(ftmap1.t0.value) + '_' + det2.name + \
         '_minilag' + str(trigger['minilag']) + '_' + format(trigger['p_lambda'], '.2f')
-
 
         savepath = p['FTMAPS_DIR']
         os.makedirs(savepath, exist_ok=True)
@@ -274,6 +300,263 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
 
     return trigger
 
+
+def compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau, return_ftmap=False):
+    """Computes the coherent statistics for a trigger and a given time delay 'tau'.
+
+    Parameters
+    ----------
+    ftmap1 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 1 - contains the cluster's pixels.
+    ft_map2 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 2.
+    det1 : pystampas.detectors.Detector
+        Detector 1.
+    det2 : pystampas.detectors.Detector
+        Detector 2.
+    tau : float
+        Time delay between detectors. 
+    return_ftmap : bool, optional
+        Wether return the coherent ft-map or just the trigger caracteristics.
+
+    Returns
+    -------
+    snr_gamma : float
+        SNR_Gamma of the trigger
+    p_Lambda : float
+        p_lambda statistic of the trigger.
+    e1_null : float
+        Normalized residual energy in detector 1.
+    e1_null : float
+        Nomalized residual energy in detector 2.
+    """
+
+    Y1 = ftmap1.value
+    Y2 = ftmap2.value
+    Y2[Y1==0] = 0
+    Y1[Y2==0] = 0
+    t = ftmap1.times.value
+    f = ftmap1.frequencies.value
+
+    freqs = np.repeat(f[np.newaxis, :], len(t), axis=0)
+    phase = freqs * tau
+    Q = np.exp(2  * np.pi * phase * 1j)
+    snr = np.real(Q * np.conj(Y1) * Y2)
+
+    if return_ftmap == True:
+        trigger = Spectrogram(snr, times = ftmap1.times, frequencies = ftmap1.frequencies)
+        return trigger
+
+    P1 = np.abs(Y1)**2
+    P2 = np.abs(Y2)**2
+
+    En1 = np.abs(P1 - snr)
+    En2 = np.abs(P2 - snr)
+    snr_gamma = np.sum(snr)
+    remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+    Lambda = snr_gamma / (snr_gamma + remaining_power)
+    p_Lambda = -np.log10(np.abs(1-Lambda))
+
+    e1_null = np.sum(En1) / np.sum(P1)
+    e2_null = np.sum(En2) / np.sum(P2)
+
+    return snr_gamma, p_Lambda, e1_null, e2_null
+
+def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, return_ftmap=False):
+    """Computes coherent statistics for a trigger and a given sky position and polarization.
+
+    Parameters
+    ----------
+    ftmap1 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 1 - contains the cluster's pixels.
+    ft_map2 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 2.
+    det1 : pystampas.detectors.Detector
+        Detector 1.
+    det2 : pystampas.detectors.Detector
+        Detector 2.
+    ra : float
+        Source's right ascension [hr]
+    dec : float
+        Source's declination [deg]
+    iota : float
+        Source's inclination [rad] 
+    dec : float
+        Polarization angle [rad] 
+    return_ftmap : bool, optional
+        Wether return the coherent ft-map or just the trigger caracteristics.
+
+    Returns
+    -------
+    snr_gamma : float
+        SNR_Gamma of the trigger
+    p_Lambda : float
+        p_lambda statistic of the trigger.
+    e1_null : float
+        Normalized residual energy in detector 1.
+    e1_null : float
+        Nomalized residual energy in detector 2.
+    """
+        
+    Y1 = ftmap1.value
+    Y2 = ftmap2.value
+    
+    Y2[Y1==0] = 0
+    
+    t = ftmap1.times.value
+    f = ftmap1.frequencies.value
+    
+    # Compute the polarized filter function Q
+    ap = 0.5 * (1 + np.cos(iota)**2)
+    ax = np.cos(iota)
+    
+    cpsi = np.cos(2 * psi)
+    spsi = np.sin(2 * psi)
+    
+    F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
+    F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
+
+    epsilon_IJ = F1p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
+                 F1x * F2x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
+                 (F1p * F2x + F1x * F2p) * (ap**2 - ax**2) * (cpsi * spsi) + \
+                 (F1x * F2p - F1p * F2x) * ap * ax * 1j
+
+    epsilon_IJ = epsilon_IJ / (ap**2 + ax**2)
+    
+    epsilon_II = F1p * F1p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
+             F1x * F1x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
+             (F1p * F1x + F1x * F1p) * (ap**2 - ax**2) * (cpsi * spsi) + \
+             (F1x * F1p - F1p * F1x) * ap * ax * 1j
+    epsilon_II = epsilon_II / (ap**2 + ax**2)
+
+    epsilon_JJ = F2p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
+         F2x * F2x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
+         (F2p * F2x + F2x * F2p) * (ap**2 - ax**2) * (cpsi * spsi) + \
+         (F2x * F2p - F2p * F2x) * ap * ax * 1j
+    epsilon_JJ = epsilon_JJ / (ap**2 + ax**2)
+
+    
+    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
+
+    eta = -np.angle(epsilon_IJ)
+    rho = np.diag(np.abs(epsilon_IJ))
+    
+    phase_delay = np.outer(Tau , f) #2d array
+    phase_pol = np.repeat(eta[:, np.newaxis], len(f), axis=1)
+    
+    
+    Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j + phase_pol * 1j))
+
+    # GW power estimator
+    Y = np.real(Q * np.conj(Y1) * Y2)
+    sigma = np.abs(Q)
+    sigma[Y==0] = 1 # Avoid dividing by zero
+
+    snr = Y / sigma
+    if return_ftmap == True:
+        trigger = Spectrogram(snr, times = ftmap1.times, frequencies = ftmap1.frequencies)
+    return trigger
+
+    P1 = np.abs(Y1)**2
+    P2 = np.abs(Y2)**2
+
+    En1 = np.abs(P1 - snr)
+    En2 = np.abs(P2 - snr)
+    snr_gamma = np.sum(snr)
+    remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+    Lambda = snr_gamma / (snr_gamma + remaining_power)
+    p_Lambda = -np.log10(np.abs(1-Lambda))
+
+    e1_null = np.sum(En1) / np.sum(P1)
+    e2_null = np.sum(En2) / np.sum(P2)
+
+    return snr_gamma, p_Lambda, e1_null, e2_null
+
+
+def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=False):
+    """Computes coherent statistics for a trigger and a given sky position, assuming the signal is
+    unpolarized.
+
+    Parameters
+    ----------
+    ftmap1 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 1 - contains the cluster's pixels.
+    ft_map2 : gwpy.spectrogram.Spectrogram
+        Ft-map from detector 2.
+    det1 : pystampas.detectors.Detector
+        Detector 1.
+    det2 : pystampas.detectors.Detector
+        Detector 2.
+    ra : float
+        Source's right ascension [hr]
+    dec : float
+        Source's declination [deg]
+    return_ftmap : bool, optional
+        Wether return the coherent ft-map or just the trigger caracteristics.
+
+    Returns
+    -------
+    snr_gamma : float
+        SNR_Gamma of the trigger
+    p_Lambda : float
+        p_lambda statistic of the trigger.
+    e1_null : float
+        Normalized residual energy in detector 1.
+    e1_null : float
+        Nomalized residual energy in detector 2.
+    """
+        
+    Y1 = ftmap1.value
+    Y2 = ftmap2.value
+    
+    Y2[Y1==0] = 0
+    
+    t = ftmap1.times.value
+    f = ftmap1.frequencies.value
+    
+    # Compute the polarized filter function Q
+    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)    
+    F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
+    F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
+
+    Epsilon = (0.5 * (F1p * F2p + F1x * F2x))
+    Epsilon = np.diag(1/Epsilon)
+
+    phase = np.outer(Tau , f) #2d array
+    Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
+    Y = np.real(Q*Y1*np.conj(Y2))
+
+    
+    Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
+    
+    phase_delay = np.outer(Tau , f) #2d array
+    
+    Q = np.dot(Epsilon, np.exp(2  * np.pi * phase_delay  *1j))
+
+    # GW power estimator
+    Y = np.real(Q * np.conj(Y1) * Y2)
+    sigma = np.abs(Q)
+    sigma[Y==0] = 1 # Avoid dividing by zero
+
+    snr = Y / sigma
+    if return_ftmap == True:
+        trigger = Spectrogram(snr, times = ftmap1.times, frequencies = ftmap1.frequencies)
+    return trigger
+
+    P1 = np.abs(Y1)**2
+    P2 = np.abs(Y2)**2
+
+    En1 = np.abs(P1 - snr)
+    En2 = np.abs(P2 - snr)
+    snr_gamma = np.sum(snr)
+    remaining_power = np.sum(En1) / np.sum(P1) + np.sum(En2) / np.sum(P2)
+    Lambda = snr_gamma / (snr_gamma + remaining_power)
+    p_Lambda = -np.log10(np.abs(1-Lambda))
+
+    e1_null = np.sum(En1) / np.sum(P1)
+    e2_null = np.sum(En2) / np.sum(P2)
+
+    return snr_gamma, p_Lambda, e1_null, e2_null
 
 
 def compute_coherence(ftmap1, ftmap2, det1, det2, ra, dec, p, return_ftmap=False):

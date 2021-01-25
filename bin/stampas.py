@@ -16,63 +16,65 @@ except Exception as e:
         print('already done')
 
 from pystampas import project
-from pystampas import dag, jobs
+from pystampas import dag, jobs, utilities
 
 
-print('-- PySTAMP --')
+print('-- PySTAMPAS -- Long duration GW search pipeline\n')
 
 def parse_command_line():
 
     parser = argparse.ArgumentParser()
-    group = parser.add_mutually_exclusive_group()
-
-    # Tools
-    group.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
-    group.add_argument("--psd", action="store_true", help="generate a psd")
-
-    # Projects
-    group.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
+    utilities = parser.add_argument_group(title='Utilities')
+    group = utilities.add_mutually_exclusive_group()
+    
+    # Utilities
+    utilities = parser.add_argument_group(title='Utilities')
+    group1 = utilities.add_mutually_exclusive_group()
 
 
-    # Dags
-    group.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
-    group.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 BKG dag")
-    group.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
-    group.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag for zero-lag")
+    group1.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
+    group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
+    group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
+                        help="Generate a psd (Welch's method)")
+    group1.add_argument('--build_ftmap', nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
+                        help='Build a time-frequency map')
+    group1.add_argument('--inject', nargs=4, metavar=('<Waveform>', '<Alpha>', '<Det>',\
+                        '<Start>'), help='Build a time-frequency map with injected signal')
+    group1.add_argument('--inject_coherently', nargs=8, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
+                        '<Det2>, ''<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
+    help='Build a coherent time-frequency map with injected signal')
+
+    # Dag commands
+    dag_cmd = parser.add_argument_group('Condor dag commands')
+    group2 = dag_cmd.add_mutually_exclusive_group()
+    
+    group2.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
+    group2.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 dag")
+    group2.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
+    group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
-    group.add_argument("--dag_psd", nargs=1, metavar=('<det>'), help="generates psd dag")
 
-    # Jobs
-    group.add_argument("--job_preproc", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
+    # Job commands 
+    job_cmd = parser.add_argument_group('Condor job commands (to be run by Condor)')
+    group3 = job_cmd.add_mutually_exclusive_group()
+    group3.add_argument("--job_preproc", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
                        help="preproc job")
 
-    group.add_argument("--job_stage1", nargs=4, metavar=('<det>','<start_win>', '<stop_sin>' , '<jobId>'), \
+    group3.add_argument("--job_stage1", nargs=4, metavar=('<det>','<start_win>', '<stop_sin>' , '<jobId>'), \
                        help="stage 1 job")
 
-    group.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
+    group3.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
                                                           '<alpha>','<istart>'), help="injection job")
-    group.add_argument("--job_psd", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
+    group3.add_argument("--job_psd", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
                        help="psd job")
 
-    group.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
-                                                             '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
+    group3.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
+                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
     group.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
-                                                             '<cl_stop>', '<id>'), help="stage 2 ZL job")
-    group.add_argument("--merge_windows", nargs=1, metavar=('<det1>'), help="stage 2 job")
+                       '<cl_stop>', '<id>'), help="stage 2 ZL job")
+    # Projects
 
 
-    # Post-processing
-    group.add_argument("--extract_triggers", nargs=2, metavar=('search dir','analysis'), \
-                       help="Merge triggers, remove doubles and apply vetos")
-
-    group.add_argument("--efficiency_estimation", nargs=2, metavar=('injections dir', 'threshold'),\
-                       help="Runs post-processing for INJ dag")
-
-    group.add_argument("--background_estimation", nargs=1, metavar=('search dir'), \
-                       help="Merge triggers, remove doubles and apply vetos")
-
-
-    parser.add_argument("--verbosity", metavar="<level>", type=int, help="verbose level")
 
     args=parser.parse_args()
 
@@ -81,13 +83,38 @@ def parse_command_line():
 
 args = parse_command_line()
 
+# Utilities
 if args.project:
 
     print("Creating project : " + args.project[0] + '\n')
     project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
     print('Project created.')
 
+if args.build_ftmap:
+    print('Build ft-map...')
+    ifo, t_start, t_end = args.build_ftmap
+    
+    utilities.build_ftmap(ifo, float(t_start), float(t_end))
+    print('Done.')
+    
+if args.psd:
+    print('Estimate PSD...')
+    ifo, t_start, t_end = args.psd   
+    utilities.estimate_psd(ifo, float(t_start), float(t_end))
+    print('Done.')
 
+if args.inject:
+    print('Start injection...')
+    wvf, alpha, ifo, t_start = args.inject   
+    utilities.inject(wvf, float(alpha), ifo, float(t_start))
+    print('Done.')
+
+if args.inject_coherently:
+    print('Start coherent injection...')
+    wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi = args.inject_coherently
+    utilities.inject_coherently(wvf, float(alpha), ifo1, ifo2, float(t_start), float(ra), \
+                                float(dec), float(iota), float(psi))
+    print('Done.')
 
 #-- DAGS --#
 
@@ -112,10 +139,6 @@ if args.dag_inj:
 
     dag.dag_inj(args.dag_inj[0], args.dag_inj[1])
 
-
-if args.dag_psd:
-
-    dag.dag_psd(args.dag_psd[0])
 
 
 #-- JOBS --#
@@ -158,25 +181,6 @@ if args.job_inj:
     istart = int(args.job_inj[4])
     jobs.job_inj(det1, det2, wvf, alpha, istart)
 
-if args.job_psd:
-
-    wstart = int(args.job_psd[1])
-    wstop = int(args.job_psd[2])
-    jobs.job_psd(args.job_psd[0],wstart,wstop)
-
-
-#-- POST-PROCESSING --#
-
-if args.extract_triggers:
-    extract_triggers(args.extract_triggers[0], args.extract_triggers[1])
-
-if args.efficiency_estimation:
-    thr = float(args.efficiency_estimation[1])
-    efficiency_estimation(args.efficiency_estimation[0], thr)
-
-if args.background_estimation:
-
-    background_estimation(args.background_estimation[0])
 
 
 

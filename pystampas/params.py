@@ -28,9 +28,12 @@ def read_params(analysis_type):
         cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
     analysis_file = 'analysis.yml'
-    with open(analysis_file, 'r') as f :
-        analysis = yaml.load(f, Loader=yaml.FullLoader)
-
+    if os.path.exists(analysis_file):
+        with open(analysis_file, 'r') as f :
+            analysis = yaml.load(f, Loader=yaml.FullLoader)
+    else:
+        print('Warning : analysis.yml not found')
+        analysis = {}
     if analysis_type == 'preproc':
         params_file = 'params/preproc.yml'
         p = read_yaml(params_file)

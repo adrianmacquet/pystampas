@@ -19,7 +19,7 @@ INJ:
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
-DO_MC       : false       # Use MC data or real data
+DO_MC       : true       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
 DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
@@ -33,17 +33,17 @@ CALIBRATION:
   H2 : C01
 
 PSD_FILES:
-  H1 : psd/psd_ALIGO.txt
-  L1 : psd/psd_ALIGO.txt
-  V1 : psd/psd_ALIGO.txt
-  H2 : psd/psd_ALIGO.txt
+  H1 : psd/psd_ALIGO.dat
+  L1 : psd/psd_ALIGO.dat
+  V1 : psd/psd_ALIGO.dat
+  H2 : psd/psd_ALIGO.dat
 
 ## ::: FT-MAPS ::: ##
 FMAX    :   2020.0
 FMIN    :   30.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
-TIME_BUFFER : 1  # [bins]
+TIME_BUFFER : 4  # [bins]
 FREQUENCY_BUFFER : 20 # [Hz]
 
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)

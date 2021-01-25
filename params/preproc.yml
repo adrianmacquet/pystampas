@@ -7,7 +7,7 @@ JOB_SIZE : 10   # number of ft-maps per job
 
 #- STRAIN DATA -#
 SAMPLE_RATE : 4096.0 
-DO_MC       : false    # Monte-Carlo simulation / real data
+DO_MC       : true    # Monte-Carlo simulation / real data
 DO_HP       : true     # High-pass filter
 HP_FREQ     : 22       # HP filter cutoff frequency [Hz]
 DO_GATING   : false    # Notch short glitches
@@ -21,10 +21,10 @@ CALIBRATION:
   H2 : C03
 
 PSD_FILES:
-  H1 : psd/psd_ALIGO.txt
-  L1 : psd/psd_ALIGO.txt
-  V1 : psd/psd_ALIGO.txt
-  H2 : psd/psd_ALIGO.txt
+  H1 : psd/psd_ALIGO.dat
+  L1 : psd/psd_ALIGO.dat
+  V1 : psd/psd_ALIGO.dat
+  H2 : psd/psd_ALIGO.dat
 
 #- FT-MAPS -#
 FMAX    : 2020.0    # [Hz]

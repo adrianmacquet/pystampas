@@ -12,7 +12,6 @@ import numpy as np
 
 from pystampas.algorithms import burstegard
 from pystampas.cluster import Cluster
-# Comment ok
 
 def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     """Run a clustering algorithm over a given window.

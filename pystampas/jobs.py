@@ -2,6 +2,7 @@
 #1;5202;0c -*- coding: utf-8 -*-
 """
 Functions called by condor jobs.
+They are not meant to be called by user except for debugging.
 """
 import os
 import sys
@@ -12,7 +13,8 @@ import re
 import glob
 import numpy as np
 
-from pystampas.preproc import preproc_for_one_window, notch_frequency_segment, build_supermap, save_spectrogram
+from pystampas.preproc import preproc_for_one_window, build_supermap, \
+save_spectrogram, apply_frequency_notch
 from pystampas.loader import load_preproc, load_spectrogram
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
@@ -20,7 +22,6 @@ from pystampas.params import read_params, read_inj_params
 from pystampas.windows import select_windows
 from pystampas.injections import Injection, generate_injection_parameters
 
-# Comment ok
 
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
@@ -153,19 +154,21 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             # PREPROC
             ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj)
             ftmaps2 = preproc_for_one_window(ifo2, start, stop, p, inj)
-            print(ftmaps1)
+            
             # Do frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
-                f1 = p['FREQ_NOTCH_FILES'][ifo1]
-                f2 = p['FREQ_NOTCH_FILES'][ifo2]
-                freqs1 = np.loadtxt(f1)
-                freqs2 = np.loadtxt(f2)
-                for seg1 in freqs1:
-                    for ftmap1 in ftmaps1:
-                        notch_frequency_segment(ftmap1, seg1)
-                for seg2 in freqs2:
-                    for ftmap2 in ftmaps2:
-                        notch_frequency_segment(ftmap2, seg2)
+                for i, ft_map in enumerate(ftmaps1):
+                    freqnotch_file = 'frequencies/' + ifo1 + '_RES-' + str(p['DELTA_T'][i]) + \
+                    's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
+                    suspicious_freqs = np.loadtxt(freqnotch_file)
+                    apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+
+                for i, ft_map in enumerate(ftmaps2):
+                    freqnotch_file = 'frequencies/' + ifo2 + '_RES-' + str(p['DELTA_T'][i]) + \
+                    's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
+                    suspicious_freqs = np.loadtxt(freqnotch_file)
+                    apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+
 
             # STAGE 1
             clusters1 = stage1_for_one_window(ftmaps1, ifo1, start, stop, p)

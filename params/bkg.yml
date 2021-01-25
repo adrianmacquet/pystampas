@@ -12,15 +12,10 @@ DELTA_F : [0.25, 0.5, 1.0, 2.0]
 
 TIME_BUFFER : 1
 
+DO_FREQUENCY_NOTCH : false
+
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
-
-DO_FREQUENCY_NOTCH : false
-FREQ_NOTCH_FILES  : 
-  H1 : params/freqs_H1.txt
-  L1 : params/freqs_H1.txt  
-  V1 : params/freqs_V1.txt  
-  H2 : params/freqs_H2.txt
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
@@ -28,34 +23,37 @@ BURSTEGARD :
   MIN_PIXEL      : 30
   RADIUS         : 2
   THR            : 1.90
-  MERGE_CLUSTERS : false    # Identify clusters splited by freq notch and merge them.
-
-CLUSTER_SELECTION:
-  MIN_DURATION    : 5 # [s]
-#  FREQUENCY_ZONES : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
 ## ::: STAGE 2 PARAMETERS::: ##
 
-# Sky direction
-FIXED_ANTENNA_PATTERN : false
+# Signal reconstruction
 
-N_SKY_POSITION : 100 
-RA  : random
-DEC : random
-#T0  : null # For fixed sky position only, set the t0 of the target event to fix antenna patterns.
+FIXED_SKY_POSITION : false
+RA  : 0.0 # Right ascension [hrs]
+DEC : 0.0 # Declination [deg]
+T0  : 1000000000    # GPS time of the event
 
-START_LAG :   1         # Initial time shift [windows]     
+USE_POLARIZED_FILTER : false
+IOTA : random # Source inclination [rad]
+PSI  : random # Polarization angle [rad]
+
+ALL_SKY_SEARCH : true
+N_TRIES : 100
+
+# Time-slides
+START_LAG     : 1         # Initial time shift [windows]     
 N_LAG         : 10      # Number of big lags to perform
 MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
-N_CLUSTER_JOB : 5       # Number of det1 windows per job - Only clusters are loaded
-N_LAG_JOB     : 2       # Number of det2 windows per job
+N_CLUSTER_JOB : 5       # Number of clusters processed per job
+N_LAG_JOB     : 2       # Number of lags performed per job
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : stage2/triggers
 
+# Save ft-maps
 SAVE_COHERENT_FTMAPS : true
 SAVE_THR             : 2.9  # Only triggers that have p_lambda above threshold have their ft-map saved.
 FTMAPS_DIR           : stage2/ftmaps

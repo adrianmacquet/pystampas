@@ -41,7 +41,7 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
 
     y = logistic_curve(xx, popt[0], popt[1])
 
-    plt.figure(figsize=(6,8))
+    plt.figure(figsize=(16,9))
     ax = plt.gca()
     ax.errorbar(x, eff, errors, marker='o', linestyle='', color='slategrey')
     ax.plot(xxx, y, color='grey')

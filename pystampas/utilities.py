@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Sun Jan 24 09:09:37 2021
+
+@author: amacquet
+"""
+
+import os
+
+import numpy as np
+#from matplotlib import warnings
+#warnings.filterwarnings('ignore')
+
+from pystampas.preproc import preproc_for_one_window, build_supermap
+from pystampas.params import read_params, read_inj_params
+from pystampas.stage2 import apply_polarized_filter, compute_coherence_allsky
+from pystampas.detectors import Detector
+from pystampas.injections import Injection, generate_injection_parameters
+from pystampas.algorithms.burstegard import burstegard
+from pystampas.timedata import get_tsd
+
+def build_ftmap(ifo, t_start, t_end):
+    """Build a single-detector multi-resolution ft-map.
+    
+    Parameters
+    ----------
+    ifo : str
+        Detector name
+    t_start : float
+        GPS start time
+    t_end : float
+        GPS end time
+    """
+
+    params = read_params('preproc')
+    ftmaps = preproc_for_one_window(ifo, t_start, t_end, params)
+    ftmap = build_supermap(ftmaps)
+    
+    os.makedirs('ftmaps', exist_ok=True)
+    filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
+    plot_ftmap(ftmap, filename)
+
+    return ftmap
+
+def plot_ftmap(ftmap, filename):
+    """Plot a ftmap."""
+    
+    if ftmap.dtype==complex:
+        fig = ftmap.abs().plot()
+    else:
+        fig = ftmap.plot()
+    fig.colorbar()
+    fig.savefig(filename)
+
+def estimate_psd(ifo, t_start, t_end):
+    """Estimate the one sided power spectral density over a chunk of data.
+    
+    Parameters
+    ----------
+    ifo : str
+        Detector name
+    t_start : float
+        GPS start time
+    t_end : float
+        GPS end time
+        
+    Notes
+    -----
+    The PSD is estimated using Welch's method with 1.0s time-segments and 50% overlap.
+    """
+
+    params = read_params('preproc')
+    tsd = get_tsd(ifo, t_start, t_end, params)
+    psd = tsd.psd(fftlength=1.0)
+    
+    os.makedirs('psds', exist_ok=True)
+    filename = 'psds/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
+    fig = psd.plot(xlim=(20,2000))
+    fig.savefig(filename)
+
+def inject(wvf, alpha, ifo, t_start):
+    """Visualize quickly an injection in a standard parameters ft-map.
+    Parameters
+    ----------
+    wvf : str
+        Waveform name
+    alpha : float
+        Amplitude factor
+    plot : bool, optional
+        Plot the resulting ft-map
+        
+    Returns
+    -------
+    ftmap : gwpy.spectrogram.Spectrogram
+        Time-frequency map of noise data plus injection.
+    """
+    
+    wvf_params = read_inj_params(wvf)
+    params = read_params('inj')
+    
+    t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
+    
+    dt_max = np.max(params['DELTA_T'])
+    t_end = (t_end // dt_max) * dt_max + dt_max
+    
+    params['DO_INJ'] = True
+    params['INJ']['WVF'] = wvf
+    params['INJ']['ALPHA'] = alpha
+    params['INJ']['START'] = t_start + 30.0
+    inj_params = generate_injection_parameters(params)
+    inj = Injection(inj_params)
+    ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
+    ftmap = build_supermap(ftmaps)
+
+    ftmap = ftmap.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
+
+    os.makedirs('ftmaps', exist_ok=True)
+    filename = 'ftmaps/' + wvf + '-' + str(alpha) + '-' + ifo + '-' + format(t_start, '.0f') + '-' \
+    + format(t_end, '.0f') + '.png'
+    plot_ftmap(ftmap, filename)
+
+
+def inject_coherently(wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi):
+    
+    wvf_params = read_inj_params(wvf)
+    params = read_params('inj')
+    
+    t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
+    
+    dt_max = np.max(params['DELTA_T'])
+    t_end = (t_end // dt_max) * dt_max + dt_max
+    
+    params['DO_INJ'] = True
+    params['INJ']['WVF'] = wvf
+    params['INJ']['ALPHA'] = alpha
+    params['INJ']['START'] = t_start + 30.0
+    params['INJ']['RA'] = ra
+    params['INJ']['DEC'] = dec
+    params['INJ']['IOTA'] = iota
+    params['INJ']['PSI'] = psi
+
+    inj_params = generate_injection_parameters(params)
+    inj = Injection(inj_params)
+    ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params, inj)
+    ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params, inj)
+
+    ftmap1 = build_supermap(ftmaps1)
+    ftmap2 = build_supermap(ftmaps2)
+
+    ftmap1 = ftmap1.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
+    ftmap2 = ftmap2.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
+
+    det1 = Detector(ifo1)
+    det2 = Detector(ifo2)
+
+    ftmap_coherent = apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, return_ftmap=True)
+    snr_gamma, plambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi)
+
+    print('Reconstructed SNR gamma : ' + format(snr_gamma, '.2f'))
+    print('Reconstructed p_lambda : ' + format(plambda, '.2f') + '\n')
+
+    # Test that signal reconstruction is OK by looping over phase factors
+    
+    fmax = np.max(ftmap1.frequencies.value)
+    N_tries = 100
+    taus = np.linspace(0, 1 / fmax, N_tries)
+    
+    snr_max = np.NINF
+    plambda_max = np.NINF
+    i=0
+    for tau in taus:
+        i+=1
+        snr, pl, e1_null, e2_null = compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau)
+                                                    
+        if snr > snr_max :
+            snr_max = snr
+            plambda_max = pl
+
+    print('Loop over 100 values of delay tau : ')
+    print('Reconstructed SNR gamma : ' + format(snr_max, '.2f'))
+    print('Reconstructed p_lambda : ' + format(plambda_max, '.2f') + '\n')
+
+    print('If everything is fine, the values should be close.')
+
+    os.makedirs('ftmaps', exist_ok=True)
+    filename = 'ftmaps/' + wvf + '-' + str(alpha) + '-' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' \
+    + format(t_end, '.0f') + '.png'
+    plot_ftmap(ftmap_coherent, filename)
+
+
+
+
+
+
+
+
+
+
+
+
