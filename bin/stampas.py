@@ -24,8 +24,6 @@ print('-- PySTAMPAS -- Long duration GW search pipeline\n')
 def parse_command_line():
 
     parser = argparse.ArgumentParser()
-    utilities = parser.add_argument_group(title='Utilities')
-    group = utilities.add_mutually_exclusive_group()
     
     # Utilities
     utilities = parser.add_argument_group(title='Utilities')
@@ -40,7 +38,7 @@ def parse_command_line():
                         help='Build a time-frequency map')
     group1.add_argument('--inject', nargs=4, metavar=('<Waveform>', '<Alpha>', '<Det>',\
                         '<Start>'), help='Build a time-frequency map with injected signal')
-    group1.add_argument('--inject_coherently', nargs=8, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
+    group1.add_argument('--inject_coherently', nargs=9, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
                         '<Det2>, ''<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
     help='Build a coherent time-frequency map with injected signal')
 
@@ -52,7 +50,7 @@ def parse_command_line():
     group2.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 dag")
     group2.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
-    group.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
+    group2.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
 
     # Job commands 
     job_cmd = parser.add_argument_group('Condor job commands (to be run by Condor)')
@@ -70,7 +68,7 @@ def parse_command_line():
 
     group3.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
-    group.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
+    group3.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
                        '<cl_stop>', '<id>'), help="stage 2 ZL job")
     # Projects
 

@@ -246,6 +246,7 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
                                                ra, dec, iota, psi, return_ftmap=True)
 
         else:
+            print('do unpolarized')
             snr_max, p_Lambda, e1_0, e2_0 = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
                                                ra, dec)
             coherent_ftmap = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, \
@@ -455,7 +456,7 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, iota, psi, retur
     snr = Y / sigma
     if return_ftmap == True:
         trigger = Spectrogram(snr, times = ftmap1.times, frequencies = ftmap1.frequencies)
-    return trigger
+        return trigger
 
     P1 = np.abs(Y1)**2
     P2 = np.abs(Y2)**2
@@ -541,7 +542,7 @@ def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, ra, dec, return_ftmap=F
     snr = Y / sigma
     if return_ftmap == True:
         trigger = Spectrogram(snr, times = ftmap1.times, frequencies = ftmap1.frequencies)
-    return trigger
+        return trigger
 
     P1 = np.abs(Y1)**2
     P2 = np.abs(Y2)**2

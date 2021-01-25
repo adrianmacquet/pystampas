@@ -7,12 +7,12 @@ OVERLAP  : 256 # Overlap between windows
 ## ::: FT-MAPS PARAMETERS ::: ##
 PREPROC_DIR : onthefly               # path to preproc files
 
-DELTA_T : [4.0, 2.0, 1.0, 0.5]
-DELTA_F : [0.25, 0.5, 1.0, 2.0]
+DELTA_T : [1.0, 0.5]
+DELTA_F : [1.0, 2.0]
 
 TIME_BUFFER : 1
 
-DO_FREQUENCY_NOTCH : false
+DO_FREQUENCY_NOTCH : true
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
@@ -20,27 +20,29 @@ JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL      : 30
+  MIN_PIXEL      : 10
   RADIUS         : 2
-  THR            : 1.90
+  THR            : 2.2
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
 ## ::: STAGE 2 PARAMETERS::: ##
-
+CLUSTER_LIST:
+  H1 : stage1/results/clusters_H1_allCut.npy
+  L1 : stage1/results/clusters_L1_allCut.npy
 # Signal reconstruction
 
-FIXED_SKY_POSITION : false
+FIXED_SKY_POSITION : true
 RA  : 0.0 # Right ascension [hrs]
 DEC : 0.0 # Declination [deg]
 T0  : 1000000000    # GPS time of the event
 
-USE_POLARIZED_FILTER : false
-IOTA : random # Source inclination [rad]
-PSI  : random # Polarization angle [rad]
+USE_POLARIZED_FILTER : true
+IOTA : 0 # Source inclination [rad]
+PSI  : 2.1 # Polarization angle [rad]
 
-ALL_SKY_SEARCH : true
+ALL_SKY_SEARCH : false
 N_TRIES : 100
 
 # Time-slides

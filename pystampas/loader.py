@@ -88,8 +88,9 @@ def load_preproc(det, start, stop, params, idx):
         for i, ft_map in enumerate(ft_maps):
             freqnotch_file = 'frequencies/' + det + '_RES-' + str(params['DELTA_T'][i]) + 's-' + \
             str(params['DELTA_F'][i]) + 'Hz.txt'
-            suspicious_freqs = np.loadtxt(freqnotch_file)
-            apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+            suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+            if len(suspicious_freqs) > 0:
+                apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
             
     return ft_maps
 

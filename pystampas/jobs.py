@@ -25,8 +25,8 @@ from pystampas.injections import Injection, generate_injection_parameters
 
 trigger_type = np.dtype([('p_lambda', np.float64), ('snr', np.float64), ('snr1', np.float64),\
                          ('snr2', np.float64), ('start', np.float64), ('stop', np.float64),\
-                         ('fmin', np.float64),  ('fmax', np.float64), ('ra', np.float64),\
-                         ('dec', np.float64), ('ifo1', 'U2'), ('ifo2', 'U2'), ('npix', np.int32),\
+                         ('fmin', np.float64),  ('fmax', np.float64), \
+                         ('ifo1', 'U2'), ('ifo2', 'U2'), ('tau', np.float64), ('npix', np.int32),\
                          ('e1_null', np.float64), ('e2_null', np.float64),\
                          ('snrfrac1', np.float64), ('start_lag', np.float64), \
                          ('minilag', np.int32), ('ftmap', 'U150'), ('ftmap1','U150'), \
@@ -160,14 +160,16 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
                 for i, ft_map in enumerate(ftmaps1):
                     freqnotch_file = 'frequencies/' + ifo1 + '_RES-' + str(p['DELTA_T'][i]) + \
                     's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
-                    suspicious_freqs = np.loadtxt(freqnotch_file)
-                    apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+                    suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+                    if len(suspicious_freqs) > 0:
+                        apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
 
                 for i, ft_map in enumerate(ftmaps2):
                     freqnotch_file = 'frequencies/' + ifo2 + '_RES-' + str(p['DELTA_T'][i]) + \
                     's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
-                    suspicious_freqs = np.loadtxt(freqnotch_file)
-                    apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+                    suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+                    if len(suspicious_freqs) > 0:
+                        apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
 
 
             # STAGE 1

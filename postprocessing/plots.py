@@ -856,8 +856,7 @@ def make_bkg_diag_plots(all_triggers, label, diagnostic_dir, thr=np.NINF):
                  'fmax',
                  'start',
                  'stop',
-                 'ra',
-                 'dec',
+                 'tau',
                  'snrfrac1',
                  'npix',
                  'e1_null',
@@ -935,9 +934,10 @@ def make_bkg_diag_plots(all_triggers, label, diagnostic_dir, thr=np.NINF):
     plt.close()
 
 def plot_distribution_sns(variable, name, filename):
-    plt.figure()
-    sns.distplot(variable, kde=False, rug=True, rug_kws={'alpha':0.5, 'height': 0.03})
+    plt.figure(figsize=(16,9))
     ax = plt.gca()
+    sns.histplot(variable, ax=ax)
+    sns.rugplot(variable, ax=ax)
     ax.set_xlabel(name)
     plt.title('Distribution of ' + name)
     plt.savefig(filename)

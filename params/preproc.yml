@@ -30,8 +30,8 @@ PSD_FILES:
 FMAX    : 2020.0    # [Hz]
 FMIN    :   30.0    # [Hz]
 
-DELTA_F : [0.25,  0.5,  1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
-DELTA_T : [4.0,   2.0,  1.0, 0.5]   # [s]
+DELTA_F : [1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
+DELTA_T : [1.0, 0.5]   # [s]
 
 TIME_BUFFER : 4  # Time bins loaded before and after a map    
 FREQUENCY_BUFFER : 20 # [Hz] frequency bins discarded
