@@ -23,8 +23,7 @@ null_trigger = {'p_lambda': np.nan,
            'stop':np.nan,
            'fmin':np.nan,
            'fmax':np.nan,
-           'ra':np.nan,
-           'dec':np.nan,
+           'tau' :np.nan,
            'det1':None,
            'det2':None,
            'npix':np.nan,
@@ -127,8 +126,18 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
     fmax = ftmap1.yspan[1]
 
     cut_ftmap = ftmap2.crop(start, stop)
-    cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
-
+    
+    try:
+        cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
+    except IndexError:
+        print('crop frequencies returned an IndexError. This may happen when fmax - fmin <= df.')
+        print('fmin : ' + str(fmin) + '\t fmax : ' + str(fmax) + '.')
+        f = ftmap1.frequencies.value
+        if len(f) == 1:
+            idx = int((f - cut_ftmap.f0.value) / cut_ftmap.df.value) 
+            cut_ftmap = cut_ftmap[:, idx]
+        print('Frequency axis has been cut manually instead.')
+        
     # Compute coherence
     trigger = build_coherent_trigger(ftmap1, cut_ftmap, det1, det2, p)
 
