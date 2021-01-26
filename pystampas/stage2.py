@@ -23,10 +23,10 @@ null_trigger = {'p_lambda': np.nan,
            'stop':np.nan,
            'fmin':np.nan,
            'fmax':np.nan,
-           'tau' :np.nan,
+           'tau' :0,
            'det1':None,
            'det2':None,
-           'npix':np.nan,
+           'npix':0,
            'e1_null':np.nan,
            'e2_null':np.nan,
            'snrfrac1' : np.nan
@@ -182,6 +182,9 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
 
     Y1 = ftmap1.value # sparse array
     Y2 = ftmap2.value
+    if Y2.shape != Y1.shape:
+        Y2 = Y2.reshape(Y1.shape)
+    
     Y2[Y1==0] = 0
     npix = len(Y1[Y1 !=0].flatten())
     snr1 = np.sum(np.abs(Y1)**2)
@@ -517,7 +520,8 @@ def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftm
         
     Y1 = ftmap1.value
     Y2 = ftmap2.value
-    
+    if Y2.shape != Y1.shape:
+        Y2 = Y2.reshape(Y1.shape)
     Y2[Y1==0] = 0
     
     t = ftmap1.times.value
