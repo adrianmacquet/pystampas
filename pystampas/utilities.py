@@ -14,7 +14,7 @@ import numpy as np
 
 from pystampas.preproc import preproc_for_one_window, build_supermap
 from pystampas.params import read_params, read_inj_params
-from pystampas.stage2 import apply_polarized_filter, compute_coherence_allsky
+from pystampas.stage2 import apply_polarized_filter, compute_coherence_allsky, apply_unpolarized_filter
 from pystampas.detectors import Detector
 from pystampas.injections import Injection, generate_injection_parameters
 from pystampas.algorithms.burstegard import burstegard
@@ -42,6 +42,41 @@ def build_ftmap(ifo, t_start, t_end):
     plot_ftmap(ftmap, filename)
 
     return ftmap
+
+def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
+    """Build a coherent multi-resolution ft-map.
+    
+    Use unpolarized filter.
+    
+    Parameters
+    ----------
+    ifo1 : str
+        Detector name
+    ifo2 : str
+        Detector name
+    t_start : float
+        GPS start time
+    t_end : float
+        GPS end time
+    """
+
+    params = read_params('preproc')
+    ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params)
+    ftmap1 = build_supermap(ftmaps1)
+    ftmaps2 = preproc_for_one_window(ifo1, t_start, t_end, params)
+    ftmap2 = build_supermap(ftmaps2)
+
+    det1 = Detector(ifo1)
+    det2 = Detector(ifo2)
+    
+    t0 = np.mean(ftmap1.times.value)
+    
+    ftmap_coherent = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftmap=True)
+    
+    os.makedirs('ftmaps', exist_ok=True)
+    filename = 'ftmaps/' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
+    plot_ftmap(ftmap_coherent, filename)
+
 
 def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""

@@ -36,6 +36,11 @@ def parse_command_line():
                         help="Generate a psd (Welch's method)")
     group1.add_argument('--build_ftmap', nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                         help='Build a time-frequency map')
+    
+    group1.add_argument('--build_coherent_ftmap', nargs=6, metavar=('<Det1>', '<Det2>','<Start>', \
+                        '<Stop>', '<Ra>', '<Dec>'), help='Build a coherent time-frequency map')
+
+    
     group1.add_argument('--inject', nargs=4, metavar=('<Waveform>', '<Alpha>', '<Det>',\
                         '<Start>'), help='Build a time-frequency map with injected signal')
     group1.add_argument('--inject_coherently', nargs=9, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
@@ -94,6 +99,14 @@ if args.build_ftmap:
     
     utilities.build_ftmap(ifo, float(t_start), float(t_end))
     print('Done.')
+    
+if args.build_coherent_ftmap:
+    print('Build coherent ft-map...')
+    ifo1, ifo2, t_start, t_end, ra, dec = args.build_coherent_ftmap
+    
+    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), float(ra), float(dec))
+    print('Done.')
+
     
 if args.psd:
     print('Estimate PSD...')
