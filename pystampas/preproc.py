@@ -132,12 +132,12 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     fftgram = compute_fftgram(tsd, dt, df, p)
 
     # Estimate PSD
-    sigma = compute_psd(fftgram, p)
-    sigma[sigma==0] = 1 # Avoid divide by zero (happens only in the buffer)
+    sigma_squared = compute_psd(fftgram, p)
+    sigma_squared[sigma_squared==0] = 1 # Avoid divide by zero (happens only in the buffer)
     
 
-    # Whighten the data
-    fftgram[:] = fftgram[:] / np.sqrt(2*sigma**2)
+    # Compute y(t;f) ~ FFT / sigma
+    fftgram[:] = fftgram[:] / np.sqrt(2 * sigma_squared)
 
     # Cut buffers
     # Uncomment in case of bug or strange behaviour when concatenating resolutions
@@ -198,44 +198,18 @@ def compute_psd(fftgram, p):
         Array containing the estimated value of the PSD for each pixel of the fftgram.
     """
 
+    fft_squared = fftgram.abs().value**2
+
     method = p['PSD_ESTIMATION_METHOD']
     if method == 'null' :
         return fftgram * 0 + 1
     elif method == 'mmedian' :
-        return run_medfilt(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.df.value)
+        return run_medfilt(fft_squared, p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
     elif method == 'mean':
-        return run_meanfilt(fftgram[:], p['MEAN']['SEGMENT_SIZE'])
-
-    elif method == 'mediantime':
-        return run_medfilt_time(fftgram[:], p['MMEDIAN']['WINDOW'], fftgram.dt.value)
-
-    elif method == 'mean_allmap':
-        psd = np.repeat(np.mean(fftgram.abs().value, axis=0, keepdims=True), len(fftgram), axis=0)
-        
-    if p.get('DO_LOW_FREQ_PSD', False) == True:
-        psd = estimate_psd(fftgram, p)
-    
-    return psd
-
-def estimate_psd(fftgram, params):
-    
-    psd = np.zeros(fftgram.shape)
-    
-    flim = params['LOW_FREQ_PSD']['F_LIM']
-
-    i_flim = int((flim - fftgram.f0.value) / fftgram.df.value) 
-
-    # For frequencies above flim : average over whole map
-    psd[:, i_flim:] = np.repeat(np.mean(fftgram[:, i_flim:].abs().value, axis=0, keepdims=True), \
-       len(fftgram), axis=0)
-    
-    # For frequencies under flim : average over shorter time segment
-    segment_size = params['LOW_FREQ_PSD']['SEGMENT_SIZE']
-    psd[:, :i_flim] = run_meanfilt(fftgram[:, :i_flim], segment_size)
+        return run_meanfilt(fft_squared, p['MEAN']['SEGMENT_SIZE'])
     
     
-    return psd
 def run_medfilt(data, window, delta_f):
     """Evaluates the PSD by median filtering over the frequency axis.
 

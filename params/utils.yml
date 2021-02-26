@@ -36,6 +36,9 @@ FMAX    :   2020.0
 FMIN    :   30.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
+#DELTA_F: [1.0]
+#DELTA_T : [1.0]
+
 TIME_BUFFER : 1  # [bins]
 FREQUENCY_BUFFER : 20
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
