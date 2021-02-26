@@ -82,9 +82,9 @@ def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
     
     if ftmap.dtype==complex:
-        fig = ftmap.abs().plot()
+        fig = ftmap.abs().plot(vmax=2)
     else:
-        fig = ftmap.plot()
+        fig = ftmap.plot(vmin=-2, vmax=2)
     fig.colorbar()
     fig.savefig(filename)
 

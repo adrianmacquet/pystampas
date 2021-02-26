@@ -37,6 +37,9 @@ def load_spectrogram(filename):
     For now ft-maps are saved in numpy npz format.
     """
 
+    if filename[-2:]=='h5':
+        ftmap = Spectrogram.read(filename)
+        return ftmap
     try:
         obj = np.load(filename)
     except OSError as error:
@@ -75,10 +78,14 @@ def load_preproc(det, start, stop, params, idx):
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
     # Load ft-map for each resolution
+    if params['PREPROC_DIR'] == 'custom':
+        print(start, stop)
+        filename = 'preproc/' + det + '/RES-1.0s-1.0Hz/PREPROC-' + format(start, '.0f') + '-' + format(stop, '.0f') + '.h5'
+        ft_maps[0] = Spectrogram.read(filename)
     if params['PREPROC_DIR'] == 'onthefly':
         preproc_params = read_params('preproc')
         ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
-    else:
+    elif params['PREPROC_DIR'] != 'custom':
         for i in range(n_res):
             ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
             ft_maps[i] = ftmap

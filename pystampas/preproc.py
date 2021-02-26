@@ -86,14 +86,15 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
          
         for i, ftmap in enumerate(ft_maps):
             freqs = ftmap.frequencies.value
-            mean = np.mean(ftmap.abs().value, axis=0) # average over time
+            median = np.median(ftmap.abs().value, axis=0) # average over time
+            mean = np.mean(ftmap.abs().value, axis=0)
             save_dir = params['PREPROC_DIR'] + '/psd/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
             str(df[i]) + 'Hz'
             os.makedirs(save_dir, exist_ok=True)
             filename = save_dir + '/PSD-' + '{:10.0f}'.format(start) + '-' + \
                 '{:10.0f}'.format(stop) + '.npy'
             if not os.path.exists(filename):
-                np.save(filename, np.column_stack((freqs, mean)))
+                np.save(filename, np.column_stack((freqs, median, mean)))
 
     return ft_maps
 
