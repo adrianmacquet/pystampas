@@ -211,10 +211,10 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
         
         # Loop over 'N_tries' values of tau from 0 to 1 / fmax
         # Choose value that maximizes SNR_gamma
-        
+        print('Loop over time delay')
         fmax = np.max(ftmap1.frequencies.value)
         N_tries = p.get('N_TRIES', 100)
-        taus = np.linspace(0, 0.02, N_tries) - 0.01
+        taus = np.random.random(N_tries) * 0.02- 0.01
         
         snr_max = np.NINF
         p_Lambda = np.NINF

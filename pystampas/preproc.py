@@ -137,7 +137,7 @@ def build_ftmap(tsd, start, stop, dt, df, p):
     
 
     # Compute y(t;f) ~ FFT / sigma
-    fftgram[:] = fftgram[:] / np.sqrt(2 * sigma_squared)
+    fftgram[:] = fftgram[:] / np.sqrt(2 * sigma_squared**2)
 
     # Cut buffers
     # Uncomment in case of bug or strange behaviour when concatenating resolutions
@@ -204,7 +204,7 @@ def compute_psd(fftgram, p):
     if method == 'null' :
         return fftgram * 0 + 1
     elif method == 'mmedian' :
-        return run_medfilt(fft_squared, p['MMEDIAN']['WINDOW'], fftgram.df.value)
+        return run_medfilt(fftgram.value, p['MMEDIAN']['WINDOW'], fftgram.df.value)
 
     elif method == 'mean':
         return run_meanfilt(fft_squared, p['MEAN']['SEGMENT_SIZE'])
@@ -231,9 +231,9 @@ def run_medfilt(data, window, delta_f):
     
     footprint = np.hstack((ones, 0, ones))
     footprint = np.vstack((np.zeros(len(footprint)), np.hstack((ones, 0, ones))))
-    psd = median_filter(np.abs(data), footprint=footprint, mode='nearest')
+    psd = median_filter(np.abs(data)**2, footprint=footprint, mode='nearest')
 
-    return psd
+    return np.sqrt(psd)
 
 def run_medfilt_time(data, window, df):
     """Evaluates the PSD by median filtering over the time axis."""
@@ -268,9 +268,7 @@ def run_meanfilt(data, window):
     footprint = np.hstack((np.ones(window), np.zeros(15), np.ones(window)))
     psd = convolve1d(np.abs(data), footprint, axis=0) / (2 * window)
 
-    
-
-    return psd
+    return np.sqrt(psd)
 
 # Frequency notch functions
 

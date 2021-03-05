@@ -452,7 +452,7 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
 
     save_folder = 'zerolag/' + ifo1 + ifo2
     os.makedirs(save_folder, exist_ok=True)
-
+    all_triggers = []
     # Loop over ifo1 windows that have clusters
     for i in range(cl_start, cl_stop + 1):
         
@@ -465,7 +465,6 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
 
 
         print('Stage 2 for window ' + str(window_index) + '...')
-        all_triggers = []
 
         # Load ft-map from ifo2
         print('Window ' + str(window_index) + ' : ')
@@ -484,15 +483,16 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
         gc.collect() # Call garbage collector to free some memory
 
         # Save triggers
-        fname = save_folder + '/triggers_window' + str(window_index)
-        saved_triggers = []
-        for tr in all_triggers:
-            t = tuple(attr for attr in tr.values())
-            saved_triggers.append(t)
-
-        data = np.array(saved_triggers, dtype=trigger_type)
-        print('data type : ' + str(type(data)))
-        np.save(fname, data, allow_pickle=False)
+    fname = save_folder + '/triggers_window' + str(window_index)
+    saved_triggers = []
+    for tr in all_triggers:
+        t = tuple(attr for attr in tr.values())
+        saved_triggers.append(t)
+            
+    data = np.array(saved_triggers, dtype=trigger_type)
+    print(len(data))
+    print('data type : ' + str(type(data)))
+    np.save(fname, data, allow_pickle=False)
 
 
     t1 = time.time()

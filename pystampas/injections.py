@@ -105,7 +105,8 @@ class Injection:
 
         h_p = a_p * c_psi * h[:,0] - a_x * s_psi * h[:,1]
         h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
-
+        h_p = h[:,0]
+        h_x = h[:,1]
         # Compute time delay and set time vector
         time_delay = det.compute_delay(self.realstart, self.ra, self.dec)
         start = self.start + time_delay

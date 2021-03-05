@@ -63,7 +63,7 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
     params = read_params('preproc')
     ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params)
     ftmap1 = build_supermap(ftmaps1)
-    ftmaps2 = preproc_for_one_window(ifo1, t_start, t_end, params)
+    ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params)
     ftmap2 = build_supermap(ftmaps2)
 
     det1 = Detector(ifo1)
@@ -82,10 +82,10 @@ def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
     
     if ftmap.dtype==complex:
-        fig = ftmap.abs().plot(vmax=2)
+        fig = ftmap.abs().plot(vmax=5)
     else:
         fig = ftmap.plot(vmin=-2, vmax=2)
-    fig.colorbar()
+    #fig.colorbar()
     fig.savefig(filename)
 
 def estimate_psd(ifo, t_start, t_end):
