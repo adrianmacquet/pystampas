@@ -28,9 +28,9 @@ CALIBRATION:
 
 RUN : O3
 PSD_FILES:
-  H1 : psd/psd_ALIGO.dat
-  L1 : psd/psd_ALIGO.dat
-
+  ET1 : psd/ET.dat
+  ET2 : psd/ET.dat
+  CE : psd/CE.dat
 ## ::: FT-MAPS ::: ##
 FMAX    :   2020.0
 FMIN    :   30.0 

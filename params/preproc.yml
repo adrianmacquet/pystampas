@@ -25,16 +25,19 @@ PSD_FILES:
   L1 : psd/psd_ALIGO.dat
   V1 : psd/psd_ALIGO.dat
   H2 : psd/psd_ALIGO.dat
+  ET1 : psd/ET.dat
+  ET2 : psd/ET.dat
+  CE : psd/CE.dat
 
 #- FT-MAPS -#
-FMAX    : 2020.0    # [Hz]
-FMIN    :   30.0    # [Hz]
+FMAX    : 2010.0    # [Hz]
+FMIN    :   20.0    # [Hz]
 
-DELTA_F : [1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
-DELTA_T : [1.0, 0.5]   # [s]
+DELTA_F : [0.25 , 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues !
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after a map    
-FREQUENCY_BUFFER : 20 # [Hz] frequency bins discarded
+TIME_BUFFER : 1  # Time bins loaded before and after a map    
+FREQUENCY_BUFFER : 10 # [Hz] frequency bins discarded
 #- PSD ESTIMATION -#
 
 # null : no PSD estimation
@@ -56,7 +59,7 @@ SAVE_PREPROC   : false
 PREPROC_DIR    : onthefly 
 
 #- LINE ANALYSIS -#
-FIND_LINES : true
+FIND_LINES : false
   
 
 

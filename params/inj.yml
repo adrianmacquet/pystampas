@@ -37,14 +37,16 @@ PSD_FILES:
   L1 : psd/psd_ALIGO.dat
   V1 : psd/psd_ALIGO.dat
   H2 : psd/psd_ALIGO.dat
-
+  ET1 : psd/ET.dat
+  ET2 : psd/ET.dat
+  CE : psd/CE.dat
 ## ::: FT-MAPS ::: ##
-FMAX    :   2020.0
-FMIN    :   30.0 
+FMAX    :   2010.0
+FMIN    :   20.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER : 4  # [bins]
-FREQUENCY_BUFFER : 20 # [Hz]
+FREQUENCY_BUFFER : 10 # [Hz]
 
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
 
@@ -66,23 +68,13 @@ MEAN:
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 
 DO_FREQUENCY_NOTCH : false
-FREQ_NOTCH_FILES  : 
-  H1 : params/freqs_H1.txt
-  L1 : params/freqs_L1.txt  
-  V1 : params/freqs_V1.txt  
-  H2 : params/freqs_H2.txt
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL      : 80
+  MIN_PIXEL      : 40
   RADIUS         : 2
   THR            : 2.0
-  MERGE_CLUSTERS : true
-
-CLUSTER_SELECTION:
-  MIN_DURATION : 5 # [s]
-#  FREQUENCY_ZONE : [30 120 2000] # [Hz] If this option is set, only one cluster is selected for each frequency zone defined.
 
 SAVE_CLUSTERS : false  
 
@@ -95,7 +87,7 @@ N_TRIES : 100
 FIXED_SKY_POSITION : false
 RA  : 0.0 # Right ascension [hrs]
 DEC : 0.0 # Declination [deg]
-T0  : 1000000000    # GPS time of the event
+#T0  : 1000000000    # GPS time of the event
 
 USE_POLARIZED_FILTER : false
 IOTA : 0 # Source inclination [rad]

@@ -195,6 +195,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     sample_rate : 'int'
         sample rate
     """
+    
     freqs = psd[:,0]
     psd = psd[:,1]
     psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
@@ -210,8 +211,8 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 
     df = 1 / duration
     f = np.arange(0, N_freqs, 1) * df
-
     psd_interp = psd_of_f(f)
+    psd_interp[psd_interp<0] = 0
     amp = np.sqrt(psd_interp) * norm
     re = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
     im = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)

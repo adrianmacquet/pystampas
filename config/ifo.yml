@@ -1,6 +1,6 @@
 #
 #
-#
+# Units 
 DETECTORS:
   H1:
     POSITION: 
@@ -53,3 +53,46 @@ DETECTORS:
       AZ: -1.2316
       ALT: 0
     SAMPLE_RATE: 20000
+
+# 3rd generation detectors - Positions and orientation are not accurate  
+
+## Einstein Telescope
+# 2 ifos representing 2 parts of a triangle
+  ET1:
+    POSITION:
+      LAT: 0.4628
+      LON: 0.1268
+      HEIGHT: 0
+    XARM:
+      AZ: 0.0 
+      ALT: 0
+    YARM:
+      AZ: 1.0472 # Pi / 3
+      ALT: 0
+    SAMPLE_RATE: 16384    
+
+  ET2:
+    POSITION:
+      LAT: 0.4628
+      LON: 0.1268
+      HEIGHT: 0
+    XARM:
+      AZ: 0.0
+      ALT: 0
+    YARM:
+      AZ: -1.0472 # - Pi / 3
+      ALT: 0
+    SAMPLE_RATE : 16384
+
+  CE:
+    POSITION:
+      LAT: 0.62923
+      LON: -1.9572
+      HEIGHT: 0
+    XARM:
+      AZ: 0
+      ALT: 0
+    YARM:
+      AZ:  1.5708
+      ALT: 0
+    SAMPLE_RATE: 16384    

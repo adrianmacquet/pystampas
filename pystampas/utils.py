@@ -174,13 +174,13 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     
     t_start = 1185580818
     t_end = 1185581318
-    ifo='H1'
+    ifo='CE'
     
     if params == None:
         params_file=default_params
         params = read_yaml(params_file)
 
-    params['PSD_ESTIMATION_METHOD'] = 'mean'
+    params['PSD_ESTIMATION_METHOD'] = 'mmedian'
     params['MEAN']['SEGMENT_SIZE'] = 32
     params['DO_INJ'] = True
     params['INJ']['WVF'] = wvf
