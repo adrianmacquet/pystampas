@@ -58,7 +58,7 @@ DETECTORS:
 
 ## Einstein Telescope
 # 2 ifos representing 2 parts of a triangle
-  ET1:
+  E1:
     POSITION:
       LAT: 0.4628
       LON: 0.1268
@@ -71,7 +71,7 @@ DETECTORS:
       ALT: 0
     SAMPLE_RATE: 16384    
 
-  ET2:
+  E2:
     POSITION:
       LAT: 0.4628
       LON: 0.1268

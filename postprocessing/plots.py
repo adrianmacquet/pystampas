@@ -142,6 +142,34 @@ def generate_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
+    # MissedFound 3
+    name = fname + '/missedfound3.png'
+    alphas = np.unique(all_injs['alpha'])
+    plt.figure()
+    ax = plt.gca()
+    
+    for i, alpha in enumerate(alphas):
+        good_indexes = np.where(all_injs['alpha'] == alpha)
+        good_injs = all_injs[good_indexes]
+        good_triggers = all_triggers[good_indexes]
+        n_inj = len(good_injs)
+        n_recovered = len(good_injs[good_injs['found'] == True])
+        n_missed = len(good_injs[good_injs['found'] == False])
+        n_missed_stage1 = len(good_triggers[good_triggers['p_lambda'] == 0])
+
+        green = n_recovered / n_inj
+        orange = n_missed / n_inj
+        red = n_missed_stage1 / n_inj
+
+        b1 = ax.bar(i, 1, color='g')
+        b2 = ax.bar(i, orange, color='orange')
+        b3 = ax.bar(i, red, color='r')
+
+    
+    plt.legend([b1, b2, b3], ['Found', 'Below threshold', 'Missed'])
+    plt.savefig(name)
+    plt.close()
+
     #-- Wafevorm reconstruction --#
 
     # duration of p_lambda

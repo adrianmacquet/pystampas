@@ -28,7 +28,7 @@ duration = float(sys.argv[1])
 f0 = float(sys.argv[2])
 hrss_0 = float(sys.argv[3])
 
-name = 'sineDamped-' + format(duration, '.d') + 's-' + format('.d', f0) + 'Hz'
+name = 'sineDamped-' + format(duration, '.0f') + 's-' + format(f0, '.0f') + 'Hz'
 fs = 4096
 tau = duration / 5
 t = np.arange(0, duration, 1 / fs)

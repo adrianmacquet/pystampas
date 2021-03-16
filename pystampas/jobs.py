@@ -125,11 +125,14 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
 
     # Restrict frequency band to the boundaries of the injection to gain time
     if p.get('RESTRICT_BAND', False) == True:
-        fmin = p_inj['MIN'] - 20 - p['FREQUENCY_BUFFER']
+        fmin = p_inj['FMIN'] - 20 - p['FREQUENCY_BUFFER']
         fmax = p_inj['FMAX'] + 20 + p['FREQUENCY_BUFFER']
 
-        p['FMIN'] = fmin
-        p['FMAX'] = fmax
+        fmin = (fmin // 100) * 100
+        fmax = (fmax// 100) * 100 + 100
+        
+        p['FMIN'] = max(fmin, p['FMIN'])
+        p['FMAX'] = min(fmax, p['FMAX'])
     # Loop over injections to perform
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
         print('Performing injection number ' + str(i_inj) + ' ...')

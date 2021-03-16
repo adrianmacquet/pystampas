@@ -172,7 +172,8 @@ def dag_inj(ifo1, ifo2):
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             alphas = wvf_dic[wvf]
-            alphas = [alpha / 20 for alpha in alphas] # Delete this line
+            #alphas = [float(alpha) * 100 for alpha in alphas]
+            #print(alphas)# Delete this line
             for alpha in alphas:
                 if os.path.exists('inj/' + ifo1 + ifo2 + '/' + wvf + '/' + str(alpha)):
                     continue # Skip if this factor is already done (sometimes you restart dag with new alphas)
