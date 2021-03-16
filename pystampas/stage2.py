@@ -33,31 +33,37 @@ null_trigger = {'p_lambda': np.nan,
            }
 
 def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
-    """Run stage 2 for one ft-map and one cluster and performs minilags (used for BKG analysis).
+    """Run stage 2 (coherent analysis) for one cluster and and do minilags.
+    
+    Cluster's pixels are cross-correlated with counterparts in the other detector to produce a
+    coherent statistic p_lambda.
+    
+    Minilags consist in shifting the time axis of the second ftmap to simulate more background.
+    
     Parameters
     ----------
     ftmap1 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 1 - contains the cluster.
+        Ft-map from detector 1 which contains the cluster
     ftmap2 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 2.
+        Ft-map from detector 2
     ifo1 : str
-        Name of detector 1.
+        Name of detector 1
     ifo2 : str
-        Name of detector 2.
+        Name of detector 2
     p : dict
-        Dictionary of parameters.
+        Parameters dictionary
 
     Return
     ------
-    trigger : list of dict
-        List of dictionnaries containing triggers caracteristics.
+    trigger : [dict]
+        List of dictionnaries containing triggers characteristics.
 
     Notes
     -----
     Mini-lags are performed by shifting 'ftmap2' circularly over its time axis.
     """
 
-    print('Running stage 2 for one ft-map and one cluster...')
+    print('Run stage 2 with minilags...')
 
     # Create Detector objects
     det1 = Detector(ifo1)
@@ -81,7 +87,7 @@ def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
     # -> lag = 64 pixels, n_minilags = 32, shift = [0, 64, 128, ..., (64*31)]
 
 
-    # Use parallel processing to perform mini-lags
+    # Use parallel processing to perform mini-lags more efficiently
     with ProcessPoolExecutor() as executor:
         trigger = executor.map(build_coherent_trigger, repeat(ftmap1), repeat(new_ftmap2), repeat(det1)\
                                , repeat(det2), repeat(p), pix_shift)
@@ -92,28 +98,30 @@ def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
     return triggers
 
 def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
-    """Run stage 2 for one ft-map and one cluster.
-
+    """Run stage 2 (coherent analysis) for one cluster.
+    
+    Same function than 'stage2_with_minilags' but returns only one trigger.
+    
     Parameters
     ----------
     ftmap1 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 1 - contains the cluster.
+        Ft-map from detector 1 which contains the cluster
     ftmap2 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 2.
+        Ft-map from detector 2
     ifo1 : str
-        Name of detector 1.
+        Name of detector 1
     ifo2 : str
-        Name of detector 2.
+        Name of detector 2
     p : dict
-        Dictionary of parameters.
+        Parameters dictionary
 
     Return
     ------
     trigger : dict
-        Dictionary containing the trigger caracteristics.
+        Dictionnary containing trigger characteristics.
     """
 
-    print('Running stage 2 for one ft-map and one cluster.')
+    print('Run stage 2...')
 
     # Create Detector objects
     det1 = Detector(ifo1)
@@ -148,50 +156,55 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
 def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
     """Build a coherent trigger from single-detector pixels.
 
-    Compute the pixels' cross-correlation SNR and global detection statistics using a filter
+    Compute the pixels' coherent SNR and global detection statistics using a filter
     function 'Q' that takes accounts of antenna patterns, time delay between detectors and
     (optionally) polarization state of the source.
     Two types of search are implemented : 
-        all-sky : loop over phase factors to maximize SNR_gamma.
-        targeted : fix the values of the filter to correspond to a given source. It is also possible
-        to fix the polarization state of the source.
+        all-sky : loop over phase factors (sky positions) to maximize SNR_gamma.
+        targeted : fix the values of the filter so they  correspond to a given source. It is also 
+        possible to fix the polarization state of the source.
 
     Parameters
     ----------
     ftmap1 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 1 - contains the cluster.
+        Ft-map from detector 1 which contains the cluster
     ft_map2 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 2.
+        Ft-map from detector 2 - cropped to the frequency range of 'ftmap1'
     det1 : pystampas.detectors.Detector
-        Detector 1.
+        Detector 1
     det2 : pystampas.detectors.Detector
-        Detector 2.
+        Detector 2
     p : dict
-        Dictionary of parameters.
+        Parameters dictionnary
     Return
     ----------
     trigger : 'dict'
         Dictionnary containing coherent trigger informations
     """
 
-    # Shift time axis of ftmap2 by 'shift' to do a mini-lag
+    # Shift time axis of ftmap2 by 'shift' to do a mini-lag if requested
     ftmap2 = np.roll(ft_map2, shift, axis=0)
     
     ftmap2.t0 = ftmap1.t0
     ftmap2 = ftmap2.crop(ftmap1.xspan[0], ftmap1.xspan[1])
 
-    Y1 = ftmap1.value # sparse array
+    Y1 = ftmap1.value 
     Y2 = ftmap2.value
     if Y2.shape != Y1.shape:
+        # Can happen for clusters that spread over only one frequency or time bin
+        print('Reshaping ft-map 2 ' + str(Y2.shape) + ' to match ft-map 1 ' + str(Y1.shape))
         Y2 = Y2.reshape(Y1.shape)
     
+    # Set value of pixels to 0 when there is no coincident data (pixel notched or outside the cluster)
     Y2[Y1==0] = 0
+    Y1[Y2==0] = 0
     npix = len(Y1[Y1 !=0].flatten())
     snr1 = np.sum(np.abs(Y1)**2)
     snr2 = np.sum(np.abs(Y2)**2)
 
     if snr2 == 0:
-        print('Data from det2 has been notched.')
+        print('Data from det2 has been completely notched (most probably because of frequency \
+notch or gating. A null trigger is generated instead')
         trigger = null_trigger
         trigger['lag_start'] = ftmap2.xspan[0]
         trigger['minilag'] = int(shift*ftmap1.dt.value)
@@ -207,14 +220,17 @@ def build_coherent_trigger(ftmap1, ft_map2, det1, det2, p, shift=0):
     snrfrac1 = np.sum(energy_per_dt1[-n_bins:])
 
     # Select search method - all sky or targeted (fixed sky position)
+
+    # Note : 'ALL_SKY_SEARCH' takes precedence over 'FIXED_SKY_POSITION' if both are set to True     
     if p.get('ALL_SKY_SEARCH', False) == True:
         
         # Loop over 'N_tries' values of tau from 0 to 1 / fmax
         # Choose value that maximizes SNR_gamma
-        print('Loop over time delay')
-        fmax = np.max(ftmap1.frequencies.value)
         N_tries = p.get('N_TRIES', 100)
-        taus = np.random.random(N_tries) * 0.02- 0.01
+        print('Loop over ' + str(N_tries) + ' time delays')
+        
+        # TODO : set range of delays according to detectors' location (+/- Distance / c)
+        taus = np.random.random(N_tries) * 0.02 - 0.01
         
         snr_max = np.NINF
         p_Lambda = np.NINF
