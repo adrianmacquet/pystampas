@@ -133,8 +133,16 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
     fmin = ftmap1.yspan[0]
     fmax = ftmap1.yspan[1]
 
-    cut_ftmap = ftmap2.crop(start, stop)
-    
+    try:
+        cut_ftmap = ftmap2.crop(start, stop)
+    except IndexError:
+        print('crop times returned an IndexError. This may happen when t_end - t_start <= dt.')
+        t = ftmap1.times.value
+        if len(t) == 1:
+            idx = int((t - cut_ftmap.t0.value) / cut_ftmap.dt.value) 
+            cut_ftmap = cut_ftmap[:, idx]
+        print('Time axis has been cut manually instead.')
+
     try:
         cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
     except IndexError:
@@ -329,7 +337,6 @@ notch or gating. A null trigger is generated instead')
 
     return trigger
 
-
 def compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau, return_ftmap=False):
     """Computes the coherent statistics for a trigger and a given time delay 'tau'.
 
@@ -362,6 +369,13 @@ def compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau, return_ftmap=False
 
     Y1 = ftmap1.value
     Y2 = ftmap2.value
+    if Y2.shape != Y1.shape:
+        # Can happen for clusters that spread over only one frequency or time bin
+        # Shape (n,) instead of (n,1)
+        print('Reshaping ft-map 2 ' + str(Y2.shape) + ' to match ft-map 1 ' + str(Y1.shape))
+        Y2 = Y2.reshape(Y1.shape)
+    
+    # Set value of pixels to 0 when there is no coincident data (pixel notched or outside the cluster)
     Y2[Y1==0] = 0
     Y1[Y2==0] = 0
     t = ftmap1.times.value
@@ -430,7 +444,17 @@ def apply_polarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, iota, psi, r
     Y1 = ftmap1.value
     Y2 = ftmap2.value
     
+    Y1 = ftmap1.value
+    Y2 = ftmap2.value
+    if Y2.shape != Y1.shape:
+        # Can happen for clusters that spread over only one frequency or time bin
+        # Shape (n,) instead of (n,1)
+        print('Reshaping ft-map 2 ' + str(Y2.shape) + ' to match ft-map 1 ' + str(Y1.shape))
+        Y2 = Y2.reshape(Y1.shape)
+    
+    # Set value of pixels to 0 when there is no coincident data (pixel notched or outside the cluster)
     Y2[Y1==0] = 0
+    Y1[Y2==0] = 0
     
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
@@ -533,12 +557,18 @@ def apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftm
     e1_null : float
         Nomalized residual energy in detector 2.
     """
-        
+    
     Y1 = ftmap1.value
     Y2 = ftmap2.value
     if Y2.shape != Y1.shape:
+        # Can happen for clusters that spread over only one frequency or time bin
+        # Shape (n,) instead of (n,1)
+        print('Reshaping ft-map 2 ' + str(Y2.shape) + ' to match ft-map 1 ' + str(Y1.shape))
         Y2 = Y2.reshape(Y1.shape)
+    
+    # Set value of pixels to 0 when there is no coincident data (pixel notched or outside the cluster)
     Y2[Y1==0] = 0
+    Y1[Y2==0] = 0
     
     t = ftmap1.times.value
     f = ftmap1.frequencies.value
