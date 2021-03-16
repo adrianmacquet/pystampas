@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Functions to organize and set-up condor dags.
+Functions that organize and set-up condor dags.
 In general this consists in :
     - Read parameters file(s)
     - Split data into windows
@@ -31,7 +31,7 @@ def dag_preproc(ifo):
         name of the detector [H1 / H2 / L1 / V1].
     """
 
-    print('Set-up preproc dag... \n')
+    print('Set-up pre-processing dag... \n')
     # Read and check parameters
     p = read_params('preproc')
 
@@ -40,7 +40,7 @@ def dag_preproc(ifo):
     os.makedirs(p['PREPROC_DIR'], exist_ok=True)
     os.makedirs(p['PREPROC_DIR'] + '/' + ifo, exist_ok=True)
 
-    # Split analysis into windows
+    # Split data segments into windows
     print('Generate windows from segments...')
     buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
@@ -171,9 +171,17 @@ def dag_inj(ifo1, ifo2):
     dag_file = 'dag/INJ/pystampas_inj_' + ifo1 + ifo2 + '.dag'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
-            alphas = wvf_dic[wvf]
-            #alphas = [float(alpha) * 100 for alpha in alphas]
-            #print(alphas)# Delete this line
+            
+            # Amplitude factors can be specified as a list or with lower and upper values and number
+            if type(wvf_dic[wvf] == list):
+                alphas = wvf_dic[wvf]
+                alphas = np.array(alphas).astype(float)
+            elif type(wvf_dic[wvf] == dict):
+                alpha_low = np.log10(wvf_dic[wvf]['LOW'])
+                alpha_up = np.log10(wvf_dic[wvf]['HIGH'])
+                n_alphas = int(wvf_dic[wvf]['N'])
+                alphas = 10**np.linspace(alpha_low, alpha_up, n_alphas)
+
             for alpha in alphas:
                 if os.path.exists('inj/' + ifo1 + ifo2 + '/' + wvf + '/' + str(alpha)):
                     continue # Skip if this factor is already done (sometimes you restart dag with new alphas)
@@ -181,7 +189,7 @@ def dag_inj(ifo1, ifo2):
                 while istart < N_inj :
 
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 5 \n')
+                    f.write('RETRY ' + str(jobId) + ' 2 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
                     f.write('ifo1=\"' + ifo1 + '\" ')
