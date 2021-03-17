@@ -135,8 +135,17 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
     t_end = ftmap1.xspan[1]
     
     ftmap2_cut = ftmap2.crop_frequencies(fmin, fmax)
-    ftmap2_cut = ftmap2.crop(t_start, t_end)
+    ftmap2_cut = ftmap2_cut.crop(t_start, t_end)
     
+    
+    if len(ftmap2_cut.frequencies) == len(ftmap1.frequencies) - 1:
+        nf = len(ftmap2_cut.frequencies)
+        ftmap2_cut = ftmap2_cut.insert(nf, 0, axis=1)
+        
+    if len(ftmap2_cut.times) == len(ftmap1.times) - 1:
+        nt = len(ftmap2_cut.times)
+        ftmap2_cut = ftmap2_cut.insert(nt, 0, axis=0)
+   
     # Compute coherence
     trigger = build_coherent_trigger(ftmap1, ftmap2_cut, det1, det2, p)
 
