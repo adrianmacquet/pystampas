@@ -87,8 +87,8 @@ class Cluster:
         """
 
         # Build a Spectrogram with the correct parameters
-        n_t = int((self.stop - self.start) / self.dt)
-        n_f = int((self.fmax - self.fmin) / self.df)
+        n_t = int((self.stop - self.start) / self.dt) + 1
+        n_f = int((self.fmax - self.fmin) / self.df) + 1
 
         data = np.zeros((n_t, n_f), dtype=complex)
         ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
