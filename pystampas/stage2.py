@@ -32,34 +32,6 @@ null_trigger = {'p_lambda': np.nan,
            'snrfrac1' : np.nan
            }
 
-def crop_ftmap(ftmap, ftmap_model):
-    t = ftmap.times.value
-    start = ftmap_model.xspan[0]
-    stop = ftmap_model.xspan[1]
-    cut_ftmap = np.copy(ftmap)
-    if len(t) > 1:
-        cut_ftmap = cut_ftmap.crop(start, stop)
-    elif len(t) == 1:
-        idx = int((t - ftmap_model.t0.value) / ftmap_model.dt.value)
-        data = ftmap[idx, :]
-        data = data.reshape((1, len(ftmap.frequencies.value)))
-        cut_ftmap = Spectrogram(data, times=ftmap_model.times, frequencies=ftmap.frequencies)
-
-def crop_ftmap_frequencies(ftmap, ftmap_model):
-    f = ftmap.times.value
-    fmin = ftmap_model.yspan[0]
-    fmax = ftmap_model.yspan[1]
-    cut_ftmap = np.copy(ftmap)
-    if len(f) > 1:
-        cut_ftmap = cut_ftmap.crop_frequencies(fmin, fmax)
-    elif len(f) == 1:
-        idx = int((f - ftmap_model.f0.value) / ftmap_model.df.value)
-        data = ftmap[:, idx]
-        data = data.reshape((len(ftmap.times.value), 1))
-        cut_ftmap = Spectrogram(data, times=ftmap.times, frequencies=ftmap_model.frequencies)
-
-
-
 def stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p):
     """Run stage 2 (coherent analysis) for one cluster and and do minilags.
     
@@ -155,13 +127,18 @@ def stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p):
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
 
-    # Cut ft-map from det1 to the cluster dimensions
+    # Cut ft-map from det2 to the cluster dimensions
 
-    cut_ftmap = crop_ftmap(ftmap2, ftmap1)
-    cut_ftmap = crop_ftmap_frequencies(cut_ftmap, ftmap1)
-        
+    fmin = ftmap1.yspan[0]
+    fmax = ftmap1.yspan[1]
+    t_start = ftmap1.xspan[0]
+    t_end = ftmap1.xspan[1]
+    
+    ftmap2_cut = ftmap2.crop_frequencies(fmin, fmax)
+    ftmap2_cut = ftmap2.crop(t_start, t_end)
+    
     # Compute coherence
-    trigger = build_coherent_trigger(ftmap1, cut_ftmap, det1, det2, p)
+    trigger = build_coherent_trigger(ftmap1, ftmap2_cut, det1, det2, p)
 
     print('Stage 2 done. Coherent trigger has statistic ' + format(trigger['p_lambda'], '.2f') + '.')
 
