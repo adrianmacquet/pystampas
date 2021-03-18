@@ -35,7 +35,7 @@ def read_params(analysis_type):
         print('Warning : analysis.yml not found')
         analysis = {}
     if analysis_type == 'preproc':
-        params_file = 'params/preproc.yml'
+        params_file = 'params/bkg.yml'
         p = read_yaml(params_file)
 
         check_preproc_params(p)

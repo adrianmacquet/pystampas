@@ -16,41 +16,9 @@ import h5py
 import numpy as np
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.preproc import apply_frequency_notch, preproc_for_one_window
+from pystampas.ftmap import preproc_for_one_window, FTmap
 from pystampas.params import read_params
 
-def load_spectrogram(filename):
-    """Load a spectrogram and generate the corresponding Spectrogram object.
-
-    Parameters
-    ----------
-    filename : str
-        Path to the file.
-
-    Returns
-    -------
-    ftmap : gwpy.spectrogram.Spectrogram
-        Ft-map.
-
-    Notes
-    -----
-    For now ft-maps are saved in numpy npz format.
-    """
-
-    if filename[-2:]=='h5':
-        ftmap = Spectrogram.read(filename)
-        return ftmap
-    try:
-        obj = np.load(filename)
-    except OSError as error:
-        print(error + '\n' + filename, file=sys.stderr)
-        sys.exit(1)
-    ftmap = Spectrogram(obj['data'], times=obj['times'], frequencies=obj['freqs'])
-
-    if len(ftmap.frequencies) == 1:
-        ftmap.df = 1.0
-
-    return ftmap
 
 def load_preproc(det, start, stop, params, idx):
     """Load preproc files.

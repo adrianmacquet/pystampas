@@ -6,12 +6,7 @@ Cluster class representing output of stage 1.
 
 import numpy as np
 
-from gwpy.spectrogram import Spectrogram
-
-data = np.random.random((10,5))
-s = Spectrogram(data)
-#s.plot()
-# Comment ok
+from pystampas.ftmap import FTmap
 
 class Cluster:
     """Represent a cluster of pixels in a ft-map.
@@ -73,7 +68,8 @@ class Cluster:
     def compute_snr(self):
         energy = np.sum(self.seeds[:,4]**2 + self.seeds[:,5]**2)
         return energy
-    #TODO: Cythonize this method (not urgent)
+    
+    #TODO: Cythonize this method (not urgent - works fine in python)
     def reconstruct_ftmap(self):
         """Builds a ft-map from the cluster seeds.
 
@@ -94,7 +90,7 @@ class Cluster:
         n_f = max(int((self.fmax - self.fmin) / self.df), 2) 
 
         data = np.zeros((n_t, n_f), dtype=complex)
-        ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
+        ft_map = FTmap(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
         times = np.arange(self.start, self.stop, self.dt)
         freqs = np.arange(self.fmin, self.fmax, self.df)
         seeds = self.seeds

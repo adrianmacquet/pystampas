@@ -10,12 +10,9 @@ import gc
 import time
 import re
 
-import glob
 import numpy as np
 
-from pystampas.preproc import preproc_for_one_window, build_supermap, \
-save_spectrogram, apply_frequency_notch
-from pystampas.loader import load_preproc, load_spectrogram
+from pystampas.ftmap import FTmap, preproc_for_one_window, load_preproc
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_with_minilags, stage2_without_minilag
 from pystampas.params import read_params, read_inj_params
@@ -143,7 +140,7 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
         # Generate injection parameters (position and polarization)
         inj_params = generate_injection_parameters(p)
 
-        # Instanciante Injection object
+        # Instanciate Injection object
         inj = Injection(inj_params)
         # Select window(s) that overlap the injection (between 2 and 3)
         i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
@@ -161,44 +158,36 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
             start = current_win[0]
             stop = current_win[1]
 
-            # PREPROC
+            # Build ft-maps
             ftmaps1 = preproc_for_one_window(ifo1, start, stop, p, inj)
             ftmaps2 = preproc_for_one_window(ifo2, start, stop, p, inj)
             
-            # Do frequency notch
+            # Apply frequency notch
             if p['DO_FREQUENCY_NOTCH'] == True:
                 for i, ft_map in enumerate(ftmaps1):
                     freqnotch_file = 'frequencies/' + ifo1 + '_RES-' + str(p['DELTA_T'][i]) + \
                     's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
                     suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
                     if len(suspicious_freqs) > 0:
-                        apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+                        ft_map.notch_frequencies(suspicious_freqs[:, 0])
 
                 for i, ft_map in enumerate(ftmaps2):
                     freqnotch_file = 'frequencies/' + ifo2 + '_RES-' + str(p['DELTA_T'][i]) + \
                     's-' + str(p['DELTA_F'][i]) + 'Hz.txt'
                     suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
                     if len(suspicious_freqs) > 0:
-                        apply_frequency_notch(ft_map, suspicious_freqs[:, 1])
+                        ft_map.notch_frequencies(suspicious_freqs[:, 0])
 
 
-            # STAGE 1
+            # STAGE 1 - clustering
             clusters1 = stage1_for_one_window(ftmaps1, ifo1, start, stop, p)
             clusters2 = stage1_for_one_window(ftmaps2, ifo2, start, stop, p)
 
-            # STAGE 2 (for both order in ifo pair)
+            # STAGE 2 - cross-correlation
             if len(clusters1) > 0:
                 
-                supermap = build_supermap(ftmaps2)
+                supermap = FTmap.concatenate(ftmaps2)
                 
-                # Save map if requested
-                if p.get('SAVE_FTMAPS_SAMPLE', False) == True and i_inj==0:
-                    os.makedirs('inj/ftmaps', exist_ok=True)
-                    filename = 'inj/ftmaps/ftmap_' + wvf + '_' + str(alpha) + '_' + ifo2 + '_' + str(i) + '.h5'
-                    try:
-                        supermap.write(filename, path='ABSOLUTE')
-                    except:
-                        pass
                 for cl in clusters1:
                     clustermap = cl.reconstruct_ftmap()
                     trigger1 = stage2_without_minilag(clustermap, supermap, ifo1, ifo2, p)
@@ -209,16 +198,8 @@ def job_inj(ifo1, ifo2, wvf, alpha, istart):
                 gc.collect()
 
             if len(clusters2) > 0:
-                supermap = build_supermap(ftmaps1)
+                supermap = FTmap.concatenate(ftmaps1)
                 
-                # Save map if requested
-                if p.get('SAVE_FTMAPS_SAMPLE', False) == True and i_inj==0:
-                    os.makedirs('inj/ftmaps', exist_ok=True)
-                    filename = 'inj/ftmaps/ftmap_' + wvf + '_' + str(alpha) + '_' + ifo1 + '_' + str(i) + '.h5'
-                    try:
-                        supermap.write(filename, path='ABSOLUTE')
-                    except:
-                        pass
                 for cl in clusters2:
                     clustermap = cl.reconstruct_ftmap()
                     trigger2 = stage2_without_minilag(clustermap, supermap, ifo2, ifo1, p)
@@ -312,7 +293,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
                     clustermap = cl.reconstruct_ftmap()
-                    save_spectrogram(clustermap, fname)
+                    clustermap.save(fname)
             print(str(len(clusters)) + ' saved.')
             
         del ftmaps, clusters
@@ -386,11 +367,11 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             
             ftmaps2 = load_preproc(ifo2, win2[0], win2[1], p, jobId)
         
-            ftmap2 = build_supermap(ftmaps2)
+            ftmap2 = FTmap.concatenate(ftmaps2)
             ftmap2.t0 = win1[0]
 
             # Compute coherence 
-            ftmap1 = load_spectrogram(cluster_file)
+            ftmap1 = FTmap.load(cluster_file)
             if len(ftmap1.frequencies) == 1 or len(ftmap1.times) == 1:
                 continue
             triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
@@ -480,10 +461,10 @@ def job_zerolag(ifo1, ifo2, cl_start, cl_stop, jobId):
         print('Window ' + str(window_index) + ' : ')
         ftmaps2 = load_preproc(ifo2, win1[0], win1[1], p, jobId)
 
-        ftmap2 = build_supermap(ftmaps2)
+        ftmap2 = FTmap.concatenate(ftmaps2)
         ftmap2.t0 = win1[0]
 
-        ftmap1 = load_spectrogram(cluster_file)
+        ftmap1 = FTmap.load(cluster_file)
         trigger = stage2_without_minilag(ftmap1, ftmap2, ifo1, ifo2, p)
         all_triggers = np.append(all_triggers, trigger)
         ftmap1 = None

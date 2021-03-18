@@ -23,8 +23,8 @@ DO_MC       : true       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
 DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
-GATING_THR  : 50       
-GATING_N    : 1       
+GATING_THR  : 10       
+GATING_N    : 2       
 
 CALIBRATION:
   H1 : C01
@@ -41,32 +41,19 @@ PSD_FILES:
   ET2 : psd/ET.dat
   CE : psd/CE.dat
 ## ::: FT-MAPS ::: ##
-FMAX    :   2010.0
+FMAX    :   2000.0
 FMIN    :   20.0 
 DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
 TIME_BUFFER : 4  # [bins]
-FREQUENCY_BUFFER : 10 # [Hz]
 
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
 
-## ::: PSD ESTIMATION ::: ##
-
-# null : no PSD estimation
-# mmedian : median over neighbouring frequency bins
-# mean : average over neighbouring time segments
-# mean_allmap : average over whole time segment
-PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean | mean_allmap
-
-MMEDIAN:
-  WINDOW : 20 # [Hz]
-
-MEAN:
-  SEGMENT_SIZE : 4 # [pixel]
+PSD_ESTIMATION:
+  METHOD : mmedian
+  WINDOW : 20
 
 ## ::: STAGE 1 PARAMETERS ::: ##
-JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
-
 DO_FREQUENCY_NOTCH : false
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 

@@ -1,18 +1,57 @@
-# Configuration file for background / zero-lag analysis
+# Configuration file for background and zero-lag analysis
 
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
 
-## ::: FT-MAPS PARAMETERS ::: ##
-PREPROC_DIR : onthefly               # path to preproc files
+#- PRE-PROCESSING -#
+SAMPLE_RATE : 4096.0 
+DO_MC       : true    # Monte-Carlo simulation / real data
+DO_HP       : true    # High-pass filter
+HP_FREQ     : 22      # HP filter cutoff frequency [Hz]
+DO_GATING   : false   # Notch short glitches (useful is PSD estimated over adjacent time bins)
+GATING_THR  : 10        
+GATING_N    : 2       # Gating is applied N times (in case a smaller glitch is present in the same window as a loud glitch)  
+    
+CALIBRATION:    
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+  H2 : C03
+  ET1 : x
+  ET2 : x
+  CE : x
 
-DELTA_T : [0.25, 0.5, 1.0, 0.5]
-DELTA_F : [4.0, 2.0, 1.0, 2.0]
+PSD_FILES:
+  H1 : psd/psd_ALIGO.dat
+  L1 : psd/psd_ALIGO.dat
+  V1 : psd/psd_ALIGO.dat
+  H2 : psd/psd_ALIGO.dat
+  ET1 : psd/ET.dat
+  ET2 : psd/ET.dat
+  CE : psd/CE.dat
 
-TIME_BUFFER : 1
+#- FT-MAPS -#
+FMAX    : 2000.0    # [Hz]
+FMIN    :   20.0    # [Hz]
 
-DO_FREQUENCY_NOTCH : false
+DELTA_F : [0.25 , 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
+
+TIME_BUFFER : 4  # Time bins loaded before and after a map    
+#- PSD ESTIMATION -#
+
+PSD_ESTIMATION:
+  METHOD : mmedian
+  WINDOW : 20
+
+#- I/O -#
+SAVE_FTMAPS   : false    
+PREPROC_DIR    : onthefly 
+
+#- LINE ANALYSIS -#
+FIND_LINES : true
+DO_FREQUENCY_NOTCH : true
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
@@ -20,9 +59,9 @@ JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL      : 40
+  MIN_PIXEL      : 5
   RADIUS         : 2
-  THR            : 2
+  THR            : 2.5
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
@@ -31,20 +70,18 @@ CLUSTERS_DIR  : stage1/clusters
 CLUSTER_LIST:
   H1 : stage1/results/clusters_H1_allCut.npy
   L1 : stage1/results/clusters_L1_allCut.npy
-# Signal reconstruction
 
-ALL_SKY_SEARCH : false
-N_TRIES : 100
+ALL_SKY_SEARCH : true
+N_TRIES : 100   # Number of time delays (sky positions) tested
 
 FIXED_SKY_POSITION : false
 RA  : 0.0 # Right ascension [hrs]
 DEC : 0.0 # Declination [deg]
-T0  : 1000000000    # GPS time of the event
+#T0  : 1000000000    # GPS time of the event
 
 USE_POLARIZED_FILTER : false
-IOTA : 0 # Source inclination [rad]
+IOTA : 0   # Source inclination [rad]
 PSI  : 2.1 # Polarization angle [rad]
-
 
 # Time-slides
 START_LAG     : 1         # Initial time shift [windows]     
@@ -58,7 +95,7 @@ TRIGGERS_DIR  : stage2/triggers
 
 # Save ft-maps
 SAVE_COHERENT_FTMAPS : true
-SAVE_THR             : 2.9  # Only triggers that have p_lambda above threshold have their ft-map saved.
+SAVE_THR             : 2.5  # Only triggers that have p_lambda above threshold have their ft-map saved.
 FTMAPS_DIR           : stage2/ftmaps
 
 
