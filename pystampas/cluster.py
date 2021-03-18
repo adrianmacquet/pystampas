@@ -8,6 +8,9 @@ import numpy as np
 
 from gwpy.spectrogram import Spectrogram
 
+data = np.random.random((10,5))
+s = Spectrogram(data)
+#s.plot()
 # Comment ok
 
 class Cluster:
@@ -87,8 +90,8 @@ class Cluster:
         """
 
         # Build a Spectrogram with the correct parameters
-        n_t = min(int((self.stop - self.start) / self.dt), 2) 
-        n_f = min(int((self.fmax - self.fmin) / self.df), 2) 
+        n_t = max(int((self.stop - self.start) / self.dt), 2) 
+        n_f = max(int((self.fmax - self.fmin) / self.df), 2) 
 
         data = np.zeros((n_t, n_f), dtype=complex)
         ft_map = Spectrogram(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
