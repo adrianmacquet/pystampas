@@ -15,7 +15,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
-from pystampas.loader import load_spectrogram
+from pystampas.ftmap import FTmap
 
 from generate_html import make_zerolag_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts

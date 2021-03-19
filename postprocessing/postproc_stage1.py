@@ -13,7 +13,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-from pystampas.loader import load_spectrogram
+from pystampas.ftmap import FTmap
 
 from generate_html import make_stage1_html
 from extract_trigger import apply_single_cut, apply_multiple_cuts
@@ -127,7 +127,7 @@ def merge_stage1_clusters(stage1_dir, ifo):
 
         for f in cluster_files:
             try:
-                cluster = load_spectrogram(f)
+                cluster = FTmap.load(f)
                 seeds = cluster.abs().value.flatten()
                 npix = len(seeds[seeds > 0])
                 energy = np.sum(seeds**2)

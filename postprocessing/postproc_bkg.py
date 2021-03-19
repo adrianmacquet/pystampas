@@ -12,7 +12,7 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
-from pystampas.loader import load_spectrogram
+from pystampas.ftmap import FTmap
 from generate_html import make_bkg_html
 from extract_trigger import merge_triggers, apply_single_cut, apply_multiple_cuts
 from plots import generate_diagnostic_plots_bkg, plot_ftmap, make_bkg_diag_plots
@@ -423,7 +423,7 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
             filename = trigger[ftmap_name] + '.npz'
 
         try:
-            ftmap = load_spectrogram(filename)
+            ftmap = FTmap.load(filename)
         except TypeError:
             some_not_found = True
             continue
