@@ -129,11 +129,12 @@ class FTmap(Spectrogram):
             print(error)
 
     @classmethod
-    def load(filename):
+    def load(cls, filename):
     
         if filename[-2:]=='h5':
             ftmap = Spectrogram.read(filename)
             return ftmap
+        
         try:
             obj = np.load(filename)
         except OSError as error:
