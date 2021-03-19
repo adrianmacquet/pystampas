@@ -12,7 +12,7 @@ import numpy as np
 #from matplotlib import warnings
 #warnings.filterwarnings('ignore')
 
-from pystampas.preproc import preproc_for_one_window, build_supermap
+from pystampas.ftmap import preproc_for_one_window, FTmap
 from pystampas.params import read_params, read_inj_params
 from pystampas.stage2 import apply_polarized_filter, compute_coherence_allsky, apply_unpolarized_filter
 from pystampas.detectors import Detector
@@ -35,7 +35,7 @@ def build_ftmap(ifo, t_start, t_end):
 
     params = read_params('preproc')
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params)
-    ftmap = build_supermap(ftmaps)
+    ftmap = FTmap.concatenate(ftmaps)
     
     os.makedirs('ftmaps', exist_ok=True)
     filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
