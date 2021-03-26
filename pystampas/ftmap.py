@@ -103,7 +103,10 @@ class FTmap(Spectrogram):
 
     def notch_frequencies(self, freqs, fill_value=0):
         
-        bins = ((freqs - self.f0.value) / self.df.value).astype(int)
+        fmin = self.yspan[0]
+        fmax = self.yspan[1]
+        good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
+        bins = ((good_freqs - self.f0.value) / self.df.value).astype(int)
         self[:, bins.astype(int)] = fill_value
 
     def psd(self, method='mmedian', window=20):

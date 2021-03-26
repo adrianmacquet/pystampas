@@ -309,7 +309,7 @@ def plot_loudest_clusters(clusters, report_dir):
         filename = cluster['file']
 
         try:
-            ftmap = load_spectrogram(filename)
+            ftmap = FTmap.load(filename)
         except TypeError:
             some_not_found = True
             continue
@@ -317,8 +317,8 @@ def plot_loudest_clusters(clusters, report_dir):
         vmin = 0
         data = ftmap.abs()
         
-        fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
-        fig.save(report_dir + '/loudest/cluster_' + str(i) + '.png')
+        fig, _ = ftmap.abs().plot(vmin=vmin, vmax=vmax)
+        fig.savefig(report_dir + '/loudest/cluster_' + str(i) + '.png')
         plt.close()
     
     if some_not_found == True:

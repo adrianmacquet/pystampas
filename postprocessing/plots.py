@@ -13,9 +13,9 @@ import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 
 def plot_ftmap(ftmap, vmin=0, vmax=2, logscale=False):
-    figure = ftmap.plot(vmin=vmin, vmax=vmax)
-    ax = figure.gca()
-    ax.colorbar(label='Whitened PSD')
+    figure, ax = ftmap.plot(vmin=vmin, vmax=vmax)
+    #ax = figure.gca()
+    #ax.colorbar(label='Whitened PSD')
 
     return figure
 

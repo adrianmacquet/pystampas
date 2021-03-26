@@ -220,7 +220,8 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     n_all_triggers = len(triggers_noCut)
     results_stage2['Number of triggers before vetos :'] = n_all_triggers
-    for cut in vetos.keys():
+    #for cut in vetos.keys():
+    if 0:
         print('Passed ' + cut + ' :')
         fname_triggers = results_dir + '/triggers_' + ifos + '_symmetrized_' + cut +'.npy'
         triggers = np.load(fname_triggers)
@@ -261,14 +262,14 @@ def analyze_background(results_dir, report_dir, ifos, vetos):
 
     print('Make diagnostic plots...\n')
     os.makedirs(report_dir + '/diagnostic/' + 'allCut', exist_ok=True)
-    make_bkg_diag_plots(triggers_allCut, 'allCut', report_dir + '/diagnostic/allCut')
+    #make_bkg_diag_plots(triggers_allCut, 'allCut', report_dir + '/diagnostic/allCut')
 
     # Extract and plot loudest triggers
     print('Extract and plot loudest triggers...')
     os.makedirs(report_dir + '/loudest', exist_ok=True)
     
     #n_loudest = len(ftmaps[ftmaps != 'unsaved'])
-    n_loudest = 20
+    n_loudest = 10
     loudest_triggers = get_loudest_triggers(triggers_allCut, n_loudest)
     plot_loudest_triggers(loudest_triggers, 'ftmap', report_dir)
     plot_loudest_triggers(loudest_triggers, 'ftmap1', report_dir)
@@ -421,10 +422,13 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
             filename = trigger[ftmap_name]
         else:
             filename = trigger[ftmap_name] + '.npz'
-
+            
+        if filename == 'unsaved.npz':
+            continue
         try:
             ftmap = FTmap.load(filename)
-        except TypeError:
+        except Exception as e:
+            print(e)
             some_not_found = True
             continue
         if ftmap_name == 'ftmap': # Coherent ft-map
@@ -438,7 +442,7 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
         
         
         fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
-        fig.save(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
+        fig.savefig(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
         plt.close()
     
     if some_not_found == True:

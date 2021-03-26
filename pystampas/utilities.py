@@ -62,9 +62,9 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
 
     params = read_params('preproc')
     ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params)
-    ftmap1 = build_supermap(ftmaps1)
+    ftmap1 = FTmap.concatenate(ftmaps1)
     ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params)
-    ftmap2 = build_supermap(ftmaps2)
+    ftmap2 = FTmap.concatenate(ftmaps2)
 
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
@@ -72,19 +72,19 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
     t0 = np.mean(ftmap1.times.value)
     
     ftmap_coherent = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftmap=True)
-    
+    ftmap_coherent = FTmap(ftmap_coherent)
     os.makedirs('ftmaps', exist_ok=True)
-    filename = 'ftmaps/' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
-    plot_ftmap(ftmap_coherent, filename)
-
+    filename = 'ftmaps/' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.h5'
+    #plot_ftmap(ftmap_coherent, filename)
+    ftmap_coherent.save(filename)
 
 def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
     
     if ftmap.dtype==complex:
-        fig = ftmap.abs().plot(vmax=5)
+        fig, ax = ftmap.abs().plot(vmax=3)
     else:
-        fig = ftmap.plot(vmin=-2, vmax=2)
+        fig, ax = ftmap.plot(vmin=-2, vmax=2)
     #fig.colorbar()
     fig.savefig(filename)
 

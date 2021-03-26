@@ -368,9 +368,10 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
     for i, trigger in enumerate(triggers):
 
         filename = trigger[ftmap_name] + '.npz'
-
+        if 'unsaved' in filename:
+            continue
         try:
-            ftmap = load_spectrogram(filename)
+            ftmap = FTmap.load(filename)
         except Exception as e:
             print(e)
             print(filename)
@@ -382,10 +383,10 @@ def plot_loudest_triggers(triggers, ftmap_name, report_dir):
         else:                     # single-ifo ft-map
             vmax = np.max(ftmap.abs().value)
             vmin = 0
-            data = ftmap.abs()
+            
         
         
-        fig = plot_ftmap(data, vmin=vmin, vmax=vmax)
-        fig.save(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
+        fig, _ = ftmap.abs().plot(vmin=vmin, vmax=vmax)
+        fig.savefig(report_dir + '/loudest/trigger_' + str(i) + '_' + ftmap_name + '.png')
         plt.close()
 
