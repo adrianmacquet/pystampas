@@ -17,7 +17,7 @@ except Exception as e:
 
 from pystampas import project
 from pystampas import dag, jobs, utilities
-
+from pystampas import multidetector as md
 
 print('-- PySTAMPAS -- Long duration GW search pipeline\n')
 
@@ -56,6 +56,7 @@ def parse_command_line():
     group2.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group2.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
+    group2.add_argument("--dag_stage2_3det", nargs=3, metavar=('<det1>', '<det2>',  '<det3>'), help="generates stage 2 3 det dag")
 
     # Job commands 
     job_cmd = parser.add_argument_group('Condor job commands (to be run by Condor)')
@@ -73,6 +74,10 @@ def parse_command_line():
 
     group3.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
+    
+    group3.add_argument("--job_stage2_3det", nargs=8, metavar=('<det1>', '<det2>', '<det3>', '<cl_start>', \
+                    '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 3 detjob")
+
     group3.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
                        '<cl_stop>', '<id>'), help="stage 2 ZL job")
     # Projects
@@ -142,6 +147,10 @@ if args.dag_stage2:
 
     dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
 
+if args.dag_stage2_3det:
+
+    md.dag_stage2_3det(args.dag_stage2_3det[0], args.dag_stage2_3det[1], args.dag_stage2_3det[2])
+
 if args.dag_zerolag:
 
     dag.dag_zerolag(args.dag_zerolag[0], args.dag_zerolag[1])
@@ -168,6 +177,16 @@ if args.job_stage2:
     wstop2 = int(args.job_stage2[5])
     jobId = int(args.job_stage2[6])
     jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
+
+if args.job_stage2_3det:
+
+    wstart1 = int(args.job_stage2_3det[3])
+    wstop1 = int(args.job_stage2_3det[4])
+    wstart2 = int(args.job_stage2_3det[5])
+    wstop2 = int(args.job_stage2_3det[6])
+    jobId = int(args.job_stage2_3det[7])
+    md.job_stage2_3det(args.job_stage2_3det[0], args.job_stage2_3det[1], args.job_stage2_3det[2], wstart1, wstop1, wstart2, wstop2, jobId)
+
 
 if args.job_zerolag:
 

@@ -10,7 +10,7 @@ import numpy as np
 #from matplotlib import warnings
 #warnings.filterwarnings('ignore')
 
-from pystampas.preproc import preproc_for_one_window, build_supermap
+from pystampas.ftmap import preproc_for_one_window, FTmap
 from pystampas.params import read_yaml, read_inj_params
 from pystampas.stage2 import compute_coherence
 from pystampas.detectors import Detector
