@@ -31,6 +31,7 @@ PSD_FILES:
   ET1 : psd/ET.dat
   ET2 : psd/ET.dat
   CE : psd/CE.dat
+  H1 : psd/O2_H1.dat
 ## ::: FT-MAPS ::: ##
 FMAX    :   2020.0
 FMIN    :   30.0 
@@ -38,7 +39,7 @@ DELTA_F : [0.25,  0.5,  1.0, 2.0]
 DELTA_T : [4.0,   2.0,  1.0, 0.5]
 #DELTA_F: [1.0]
 #DELTA_T : [1.0]
-
+SAVE_FTMAPS : false
 TIME_BUFFER : 1  # [bins]
 FREQUENCY_BUFFER : 20
 SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
@@ -49,8 +50,9 @@ SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 M
 # mmedian : median over neighbouring frequency bins
 # mean : average over neighbouring time segments
 # mean_allmap : average over whole time segment
-PSD_ESTIMATION_METHOD : mmedian # mmedian | null | mean | mean_allmap
-
+PSD_ESTIMATION:
+  METHOD : mmedian # mmedian | null | mean | mean_allmap
+  WINDOW : 20
 MMEDIAN:
   WINDOW : 20 # [Hz]
 

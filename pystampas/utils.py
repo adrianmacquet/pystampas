@@ -174,7 +174,7 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     
     t_start = 1185580818
     t_end = 1185581318
-    ifo='CE'
+    ifo='H1'
     
     if params == None:
         params_file=default_params
@@ -192,7 +192,7 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
         cl = burstegard(ftmaps, 2, 2, 80)
         ftmap = cl[0].reconstruct_ftmap().abs()
     else:
-        ftmap = build_supermap(ftmaps)
+        ftmap = FTmap.concatenate(ftmaps)
 
     if plot==True:
         ftmap.abs().plot()
