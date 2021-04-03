@@ -370,10 +370,9 @@ def job_stage2(ifo1, ifo2, cl_start, cl_stop, lag_start, lag_stop, jobId):
             ftmap2 = FTmap.concatenate(ftmaps2)
             ftmap2.t0 = win1[0]
 
-            # Compute coherence 
+            # Generate coherent trigger(s)
             ftmap1 = FTmap.load(cluster_file)
-            if len(ftmap1.frequencies) == 1 or len(ftmap1.times) == 1:
-                continue
+
             triggers = stage2_with_minilags(ftmap1, ftmap2, ifo1, ifo2, p)
             all_triggers = np.append(all_triggers, triggers)
             ftmap1 = None

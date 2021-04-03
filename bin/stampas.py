@@ -56,7 +56,7 @@ def parse_command_line():
     group2.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group2.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
-    group2.add_argument("--dag_stage2_3det", nargs=3, metavar=('<det1>', '<det2>',  '<det3>'), help="generates stage 2 3 det dag")
+    group2.add_argument("--dag_stage2_mdet", nargs=3, metavar=('<det1>', '<det2>',  '<det3>'), help="generates stage 2 3 det dag")
 
     # Job commands 
     job_cmd = parser.add_argument_group('Condor job commands (to be run by Condor)')
