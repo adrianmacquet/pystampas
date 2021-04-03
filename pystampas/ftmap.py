@@ -131,6 +131,30 @@ class FTmap(Spectrogram):
         except OSError as error:
             print(error)
 
+    def cross_correlate(self, ftmap2, filter_function=None, filter_params=None):
+        
+        if filter_function == 'unpolarized':
+            ra = filter_params['RA']
+            dec = filter_params['DEC']
+            
+            Q = compute_unpolarized_filter(times, frequencies, ra, dec, ifo1, ifo2)
+
+        elif filter_function == 'polarized':
+            ra = filter_params['RA']
+            dec = filter_params['DEC']
+            iota = filter_params['IOTA']
+            psi = filter_params['PSI']
+            
+            Q = compute_polarized_filter(times, frequencies, ra, dec, iota, psi, ifo1, ifo2)
+          
+        else:
+            Q = 1
+        snr = np.real(Q * self.conjugate() * ftmap2)
+        
+        return snr
+    
+    
+
     @classmethod
     def load(cls, filename):
     

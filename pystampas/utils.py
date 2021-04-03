@@ -180,7 +180,7 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
         params_file=default_params
         params = read_yaml(params_file)
 
-    params['PSD_ESTIMATION_METHOD'] = 'mmedian'
+    params['PSD_ESTIMATION_METHOD'] = 'mean'
     params['MEAN']['SEGMENT_SIZE'] = 32
     params['DO_INJ'] = True
     params['INJ']['WVF'] = wvf
