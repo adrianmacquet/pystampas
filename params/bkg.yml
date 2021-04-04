@@ -3,6 +3,14 @@
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512 # Windows duration
 OVERLAP  : 256 # Overlap between windows
+WINDOWS_FILE : dag/BKG/windows.txt
+SEGMENTS_FILE : none
+
+## ::: DAG ::: ##
+JOB_SIZE_PREPROC : 10
+JOB_SIZE_STAGE1  : 10
+N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
+N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
 
 #- PRE-PROCESSING -#
 SAMPLE_RATE : 4096.0 
@@ -10,97 +18,80 @@ DO_MC       : true    # Monte-Carlo simulation / real data
 DO_HP       : true    # High-pass filter
 HP_FREQ     : 22      # HP filter cutoff frequency [Hz]
 DO_GATING   : false   # Notch short glitches (useful is PSD estimated over adjacent time bins)
-GATING_THR  : 10        
-GATING_N    : 2       # Gating is applied N times (in case a smaller glitch is present in the same window as a loud glitch)  
+GATING_THR  : 20        
+GATING_N    : 1      # Gating is applied N times (in case a smaller glitch is present in the same window as a loud glitch)  
     
 CALIBRATION:    
   H1 : C01
   L1 : C01
   V1 : V1Online
-  H2 : C03
-  ET1 : x
-  ET2 : x
-  CE : x
 
 PSD_FILES:
-  H1 : psd/psd_ALIGO.dat
-  L1 : psd/psd_ALIGO.dat
-  V1 : psd/psd_ALIGO.dat
-  H2 : psd/psd_ALIGO.dat
-  ET1 : psd/ET.dat
-  ET2 : psd/ET.dat
-  CE : psd/CE.dat
+  H1 : psd/O2_H1.dat
+  H1 : psd/O2_L1.dat
+  V1 : psd/O2_V1_fake.dat
 
 #- FT-MAPS -#
 FMAX    : 2000.0    # [Hz]
-FMIN    :   20.0    # [Hz]
+FMIN    :   22.0    # [Hz]
 
-DELTA_F : [0.25 , 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_F : [0.25, 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
 DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after a map    
-#- PSD ESTIMATION -#
+TIME_BUFFER : 4  # Time bins loaded before and after each map   
 
+#- PSD ESTIMATION -#
 PSD_ESTIMATION:
-  METHOD : mmedian
+  METHOD : mmedian # frequency-median | time-average
   WINDOW : 20
 
 #- I/O -#
 SAVE_FTMAPS   : false    
-PREPROC_DIR    : onthefly 
+PREPROC_DIR    : onthefly # 'onthefly' or directory
 
 #- LINE ANALYSIS -#
 FIND_LINES : true
-DO_FREQUENCY_NOTCH : true
+DO_FREQUENCY_NOTCH : false
 
 ## ::: STAGE 1 PARAMETERS ::: ##
-JOB_SIZE_STAGE1 : 10 # Number of windows processed per job
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 
 
 BURSTEGARD :
-  MIN_PIXEL      : 5
+  MIN_PIXEL      : 80
   RADIUS         : 2
-  THR            : 2.5
+  THR            : 2
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
-## ::: STAGE 2 PARAMETERS::: ##
+## ::: STAGE 2 ::: ##
+
 CLUSTER_LIST:
-  H1 : stage1/results/clusters_H1_allCut.npy
-  L1 : stage1/results/clusters_L1_allCut.npy
+  H1 : stage1/results/clusters_H1_noCut.npy
+  L1 : stage1/results/clusters_L1_noCut.npy
+  V1 : stage1/results/clusters_V1_noCut.npy
 
-ALL_SKY_SEARCH : true
-N_TRIES : 100   # Number of time delays (sky positions) tested
+SEARCH : allsky # allsky | targeted
 
-FIXED_SKY_POSITION : false
-RA  : 0.0 # Right ascension [hrs]
-DEC : 0.0 # Declination [deg]
-#T0  : 1000000000    # GPS time of the event
+# all-sky param
+N_SKY_POSITIONS : 100
 
+# targeted search params
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+FIXED_T0  : 1000000000  # GPS time of the event
 USE_POLARIZED_FILTER : false
 IOTA : 0   # Source inclination [rad]
 PSI  : 2.1 # Polarization angle [rad]
 
+
+DO_MINILAGS : true
+MINILAG_DT  : 16      # Time-shift between minilags
+
 # Time-slides
 START_LAG     : 1         # Initial time shift [windows]     
 N_LAG         : 10      # Number of big lags to perform
-MINILAG_DT    : 16      # Time-shift between minilags (should be >= max dt resolution)
-N_CLUSTER_JOB : 5       # Number of clusters processed per job
-N_LAG_JOB     : 2       # Number of lags performed per job
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : stage2/triggers
-
-# Save ft-maps
-SAVE_COHERENT_FTMAPS : true
-SAVE_THR             : 2.5  # Only triggers that have p_lambda above threshold have their ft-map saved.
-FTMAPS_DIR           : stage2/ftmaps
-
-
-
-
-
-
-

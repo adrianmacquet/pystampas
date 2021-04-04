@@ -76,12 +76,12 @@ continuous segment for the whole analysis.')
         wstart = 0
         wstop = -1
         while wstop < N_win - 1:
-            wstop = min(wstop + p['JOB_SIZE'], N_win - 1)
+            wstop = min(wstop + p['JOB_SIZE_PREPROC'], N_win - 1)
             f.write('JOB '+ str(jobId) + ' dag/pystampas_preproc.sub \n')
             f.write('RETRY ' + str(jobId) + ' 1 \n')
             f.write('VARS '+ str(jobId) + ' ')
             f.write('CMD=\"--job_preproc\" ')
-            f.write('ifo=\"' + str(ifo) + '\" ')
+            f.write('ifo=\"--detectors ' + str(ifo) + '\" ')
             f.write('START_WIN=\"' + str(wstart) + '\" ')
             f.write('STOP_WIN=\"' + str(wstop) + '\" ')
             f.write('scratchPath=\"' + scratchPath + '\" ')

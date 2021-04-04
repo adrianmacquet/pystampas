@@ -48,8 +48,8 @@ def dag_stage1(ifos):
     os.makedirs('dag/BKG', exist_ok=True)
     os.makedirs('stage1', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-    os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
+#    os.makedirs(scratchPath, exist_ok=True)
+#    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
 
     # Create windows file from segments
     print('Generate windows from segments...')
@@ -89,7 +89,7 @@ def dag_stage1(ifos):
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
-                f.write('ifo=\"' + ifo + '\" ')
+                f.write('ifo=\"--detectors ' + ifo + '\" ')
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')

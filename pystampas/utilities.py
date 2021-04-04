@@ -12,9 +12,9 @@ import numpy as np
 #from matplotlib import warnings
 #warnings.filterwarnings('ignore')
 
-from pystampas.ftmap import preproc_for_one_window, FTmap
+from pystampas.ftmap import FTmap
+from pystampas.preproc import preproc_for_one_window
 from pystampas.params import read_params, read_inj_params
-from pystampas.stage2 import apply_polarized_filter, compute_coherence_allsky, apply_unpolarized_filter
 from pystampas.detectors import Detector
 from pystampas.injections import Injection, generate_injection_parameters
 from pystampas.algorithms.burstegard import burstegard

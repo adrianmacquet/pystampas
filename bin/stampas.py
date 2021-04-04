@@ -16,11 +16,15 @@ except Exception as e:
         print('already done')
 
 from pystampas import project
-from pystampas import dag, jobs, utilities
-from pystampas import multidetector as md
+from pystampas import utilities
 
-print('-- PySTAMPAS -- Long duration GW search pipeline\n')
+from pystampas.preproc import dag_preproc, job_preproc
+from pystampas.stage1 import dag_stage1, job_stage1
+from pystampas.stage2 import dag_stage2, job_stage2
+from pystampas.injections import dag_inj, job_inj
 
+print('-- PySTAMPAS -- Long duration GW search pipeline')
+print('The Python Stochastic Transient Analysis Multi-detector Pipeline - All sky\n')
 def parse_command_line():
 
     parser = argparse.ArgumentParser()
@@ -28,7 +32,6 @@ def parse_command_line():
     # Utilities
     utilities = parser.add_argument_group(title='Utilities')
     group1 = utilities.add_mutually_exclusive_group()
-
 
     group1.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
     group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
@@ -49,39 +52,36 @@ def parse_command_line():
 
     # Dag commands
     dag_cmd = parser.add_argument_group('Condor dag commands')
+    
     group2 = dag_cmd.add_mutually_exclusive_group()
     
     group2.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
-    group2.add_argument("--dag_stage1", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 1 dag")
-    group2.add_argument("--dag_stage2", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 BKG dag")
+    group2.add_argument("--dag_stage1", nargs='+', metavar=('Detectors'), help="generates stage 1 dag")
+    group2.add_argument("--dag_stage2", nargs='+', metavar=('Detectors'), help="generates stage 2 BKG dag")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
-    group2.add_argument("--dag_inj", nargs=2, metavar=('<det1>', '<det2>'), help="generates INJ dag")
-    group2.add_argument("--dag_stage2_mdet", nargs=3, metavar=('<det1>', '<det2>',  '<det3>'), help="generates stage 2 3 det dag")
+    group2.add_argument("--dag_inj", nargs='+', metavar=('Detectors'), help="generates INJ dag")
+
 
     # Job commands 
-    job_cmd = parser.add_argument_group('Condor job commands (to be run by Condor)')
-    group3 = job_cmd.add_mutually_exclusive_group()
-    group3.add_argument("--job_preproc", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
-                       help="preproc job")
+    job_cmd = parser.add_argument_group('Condor job commands')
+    
+    job_cmd.add_argument('--detectors', metavar='ifo', type=str, nargs='+',
+                     help='List of detectors')
 
-    group3.add_argument("--job_stage1", nargs=4, metavar=('<det>','<start_win>', '<stop_sin>' , '<jobId>'), \
+    
+    group3 = job_cmd.add_mutually_exclusive_group()
+    group3.add_argument("--job_preproc", nargs=2, metavar=('<wstart>','<wstop>'), \
+                        help="preproc job")
+
+    group3.add_argument("--job_stage1", nargs=3, metavar=('<start_win>', '<stop_sin>' , '<jobId>'), \
                        help="stage 1 job")
 
-    group3.add_argument("--job_inj", nargs=5, metavar=('<det1>', '<det2>', '<waveform>',\
-                                                          '<alpha>','<istart>'), help="injection job")
-    group3.add_argument("--job_psd", nargs=3, metavar=('<Det>','<wstart>','<wstop>'), \
-                       help="psd job")
+    group3.add_argument("--job_inj", nargs=3, metavar=('<waveform>',\
+                        '<alpha>','<istart>'), help="injection job")
 
-    group3.add_argument("--job_stage2", nargs=7, metavar=('<det1>', '<det2>', '<cl_start>', \
+    group3.add_argument("--job_stage2", nargs=5, metavar=('<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
     
-    group3.add_argument("--job_stage2_3det", nargs=8, metavar=('<det1>', '<det2>', '<det3>', '<cl_start>', \
-                    '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 3 detjob")
-
-    group3.add_argument("--job_zerolag", nargs=5, metavar=('<det1>', '<det2>', '<cl_start>', \
-                       '<cl_stop>', '<id>'), help="stage 2 ZL job")
-    # Projects
-
 
 
     args=parser.parse_args()
@@ -90,11 +90,10 @@ def parse_command_line():
 
 
 args = parse_command_line()
-
 # Utilities
 if args.project:
 
-    print("Creating project : " + args.project[0] + '\n')
+    print("Create project : " + args.project[0] + '\n')
     project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
     print('Project created.')
 
@@ -135,29 +134,16 @@ if args.inject_coherently:
 #-- DAGS --#
 
 if args.dag_preproc:
-
-    dag.dag_preproc(args.dag_preproc[0])
+    dag_preproc(args.dag_preproc[0])
 
 if args.dag_stage1:
-
-    dag.dag_stage1(args.dag_stage1[0], args.dag_stage1[1])
-
+    dag_stage1(args.dag_stage1)
 
 if args.dag_stage2:
-
-    dag.dag_stage2(args.dag_stage2[0], args.dag_stage2[1])
-
-if args.dag_stage2_3det:
-
-    md.dag_stage2_3det(args.dag_stage2_3det[0], args.dag_stage2_3det[1], args.dag_stage2_3det[2])
-
-if args.dag_zerolag:
-
-    dag.dag_zerolag(args.dag_zerolag[0], args.dag_zerolag[1])
+    dag_stage2(args.dag_stage2)
 
 if args.dag_inj:
-
-    dag.dag_inj(args.dag_inj[0], args.dag_inj[1])
+    dag_inj(args.dag_inj)
 
 
 
@@ -165,51 +151,40 @@ if args.dag_inj:
 
 if args.job_preproc:
 
-    wstart = int(args.job_preproc[1])
-    wstop = int(args.job_preproc[2])
-    jobs.job_preproc(args.job_preproc[0],wstart,wstop)
+    ifo = args.detectors[0]
+    
+    wstart = int(args.job_preproc[0])
+    wstop = int(args.job_preproc[1])
+    
+    job_preproc(args.job_preproc[0],wstart,wstop)
 
 if args.job_stage2:
 
-    wstart1 = int(args.job_stage2[2])
-    wstop1 = int(args.job_stage2[3])
-    wstart2 = int(args.job_stage2[4])
-    wstop2 = int(args.job_stage2[5])
-    jobId = int(args.job_stage2[6])
-    jobs.job_stage2(args.job_stage2[0], args.job_stage2[1], wstart1, wstop1, wstart2, wstop2, jobId)
-
-if args.job_stage2_3det:
-
-    wstart1 = int(args.job_stage2_3det[3])
-    wstop1 = int(args.job_stage2_3det[4])
-    wstart2 = int(args.job_stage2_3det[5])
-    wstop2 = int(args.job_stage2_3det[6])
-    jobId = int(args.job_stage2_3det[7])
-    md.job_stage2_3det(args.job_stage2_3det[0], args.job_stage2_3det[1], args.job_stage2_3det[2], wstart1, wstop1, wstart2, wstop2, jobId)
-
-
-if args.job_zerolag:
-
-    wstart1 = int(args.job_zerolag[2])
-    wstop1 = int(args.job_zerolag[3])
-    jobId = int(args.job_zerolag[4])
-    print(wstart1, wstop1, jobId)
-    jobs.job_zerolag(args.job_zerolag[0], args.job_zerolag[1], wstart1, wstop1, jobId)
+    ifos = args.detectors
+    
+    wstart1 = int(args.job_stage2[0])
+    wstop1 = int(args.job_stage2[1])
+    wstart2 = int(args.job_stage2[2])
+    wstop2 = int(args.job_stage2[3])
+    jobId = int(args.job_stage2[4])
+    job_stage2(ifos, wstart1, wstop1, wstart2, wstop2, jobId)
 
 if args.job_stage1:
 
-    start = int(args.job_stage1[1])
-    stop = int(args.job_stage1[2])
-    ids = int(args.job_stage1[3])
-    jobs.job_stage1(args.job_stage1[0], start, stop, ids)
+    ifo = args.detectors[0]
+    start = int(args.job_stage1[0])
+    stop = int(args.job_stage1[1])
+    ids = int(args.job_stage1[2])
+    job_stage1(ifo, start, stop, ids)
 
 if args.job_inj:
-    det1 = args.job_inj[0]
-    det2 = args.job_inj[1]
-    wvf = args.job_inj[2]
-    alpha = float(args.job_inj[3])
-    istart = int(args.job_inj[4])
-    jobs.job_inj(det1, det2, wvf, alpha, istart)
+    
+    ifos = args.detectors
+    
+    wvf = args.job_inj[0]
+    alpha = float(args.job_inj[1])
+    istart = int(args.job_inj[2])
+    job_inj(ifos, wvf, alpha, istart)
 
 
 

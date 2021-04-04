@@ -6,20 +6,13 @@ Created on Wed Mar 17 11:23:59 2021
 @author: amacquet
 """
 
-import os
-from concurrent.futures import ProcessPoolExecutor
-from itertools import repeat
-import glob 
-import re
 
 import numpy as np
 import matplotlib.pyplot as plt
 from gwpy.spectrogram import Spectrogram
 
-from pystampas.timedata import get_tsd
 from pystampas.supermap.concatenate import merge_ftmaps
-from pystampas.params import read_params
-
+from pystampas.filters import compute_unpolarized_filter, compute_polarized_filter
 from gwpy.time import tconvert
 
 #from pystampas.supermap.concatenate import merge_ftmaps
@@ -131,7 +124,10 @@ class FTmap(Spectrogram):
         except OSError as error:
             print(error)
 
-    def cross_correlate(self, ftmap2, filter_function=None, filter_params=None):
+    def cross_correlate(self, ftmap2, ifo1, ifo2, filter_function=None, filter_params=None):
+        
+        times = self.times.value
+        frequencies = self.frequencies.value
         
         if filter_function == 'unpolarized':
             ra = filter_params['RA']
@@ -247,19 +243,11 @@ class FTmap(Spectrogram):
         supermap = FTmap(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
         return supermap
     
-#tsd = TimeSeries(np.random.normal(size=512*4096), t0=1185580818, sample_rate=4096)
-#
-#dt = [0.5, 1.0, 2.0, 4.0]
-#df = [2.0, 1.0, 0.5, 0.25]
-#
-#t_start = 1185580830
-#t_end = t_start + 200
-#
-#ft_maps = np.zeros(4, dtype=FTmap)
-#with ProcessPoolExecutor() as executor: #Parallel processing
-#    res = executor.map(FTmap.build, repeat(tsd), repeat(t_start), repeat(t_end), dt, df, repeat(30), repeat(2000), repeat('SNR'), repeat('mmedian'), repeat(20))
-#for i, ftmap in enumerate(res):
-#    ft_maps[i] = ftmap
+
+
+
+
+
 
 
 

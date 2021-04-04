@@ -13,7 +13,12 @@ import pandas as pd
 from pystampas.ftmap import FTmap
 
 class Trigger(FTmap):
+    """Represent a GW candidate.
     
+    A trigger is a set of pixels from a coherent ft-map with metadata such as duration,
+    frequency, ranking statistic.
+    
+    """
     def __init__(self, data=None, **kwargs):
         super().__init__()
 
@@ -35,15 +40,15 @@ class Trigger(FTmap):
         return p_lambda        
                 
     @classmethod
-    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift=0):
+    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift):
         """Build a coherent Trigger from ft-maps from different detectors.
         """
         
         n_ifos = len(ifos)
         
         # Manage mini-lags
-        if shift != 0:
-            new_ftmaps = np.zeros(FTmap, n_ifos)
+        if shift != None:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = np.copy(ftmaps[0])
             for i in range(1, n_ifos):
                 new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
@@ -52,7 +57,10 @@ class Trigger(FTmap):
 
         else:
             new_ftmaps = ftmaps
-        
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
         # Set pixels outside cluster to 0
         mask = np.where(new_ftmaps[0].abs().value==0)
         for i in range(1, len(new_ftmaps)):
@@ -71,8 +79,8 @@ class Trigger(FTmap):
             
             # Compute cross-correlation for each detector pair
             for i1, i2 in combinations(range(n_ifos), 2):
-                snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], filter_function='unpgolarized',\
-                                                 filter_params=filter_params)
+                snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
+                                filter_function='unpolarized', filter_params=filter_params)
                 snr_gamma += np.sum(snr.value)
                 
             if snr_gamma > snr_max :
@@ -86,7 +94,7 @@ class Trigger(FTmap):
         coherent_trigger = Trigger(np.copy(new_ftmaps[0]))
         coherent_trigger[:] = 0
         for i1, i2 in combinations(range(n_ifos), 2):
-            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], filter_function='ulnpolarized',\
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], filter_function='ulnpolarized',\
                                              filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
         

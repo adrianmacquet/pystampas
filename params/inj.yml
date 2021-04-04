@@ -1,9 +1,11 @@
-## ::: DAG PARAMETERS ::: ##
+## ::: DAG ::: ##
 JOB_SIZE : 10  # Number of injections per job
+
+## ::: WINDOWS ::: ##
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
-
-INJ_DIR : inj
+SEGMENTS_FILE : none
+WINDOWS_FILE : dag/BKG/windows.txt
 
 ## ::: INJECTIONS ::: ##
 DO_INJ : true
@@ -16,6 +18,7 @@ INJ:
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
 #  T0 : null    # uncomment do inject at fixed antenna pattern for this t0
+INJ_DIR : inj
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE : 4096.0
@@ -23,37 +26,37 @@ DO_MC       : true       # Use MC data or real data
 DO_HP       : true      # Use high-pass filter 
 HP_FREQ     : 22         # HP filter cutoff frequency [Hz]
 DO_GATING   : false    # Apply gate on time series to eliminate loud glitches
-GATING_THR  : 10       
-GATING_N    : 2       
+GATING_THR  : 20       
+GATING_N    : 1       
 
 CALIBRATION:
   H1 : C01
   L1 : C01
   V1 : V1Online
-  H2 : C01
+=
 
 PSD_FILES:
-  H1 : psd/psd_ALIGO.dat
-  L1 : psd/psd_ALIGO.dat
-  V1 : psd/psd_ALIGO.dat
-  H2 : psd/psd_ALIGO.dat
-  ET1 : psd/ET.dat
-  ET2 : psd/ET.dat
-  CE : psd/CE.dat
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
 ## ::: FT-MAPS ::: ##
 FMAX    :   2000.0
-FMIN    :   20.0 
-DELTA_F : [0.25,  0.5,  1.0, 2.0]
-DELTA_T : [4.0,   2.0,  1.0, 0.5]
-TIME_BUFFER : 4  # [bins]
+FMIN    :   22.0 
 
-SAVE_PREPROC : false    # Warning - saving all ft-maps can be very heavy (~100 Mo / map)
+DELTA_F : [0.25, 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
+
+TIME_BUFFER : 4  # [bins]
 
 PSD_ESTIMATION:
   METHOD : mmedian
   WINDOW : 20
 
-## ::: STAGE 1 PARAMETERS ::: ##
+SAVE_FTMAPS : false
+
+## ::: STAGE 1 ::: ##
+
 DO_FREQUENCY_NOTCH : false
 
 CLUSTERING_ALGORITHM : burstegard # burstegard 
@@ -67,18 +70,18 @@ SAVE_CLUSTERS : false
 
 ## ::: STAGE 2 PARAMETERS::: ##
 
-# Signal reconstruction
-ALL_SKY_SEARCH : true
-N_TRIES : 100
+SEARCH : allsky
 
-FIXED_SKY_POSITION : false
-RA  : 0.0 # Right ascension [hrs]
-DEC : 0.0 # Declination [deg]
-#T0  : 1000000000    # GPS time of the event
+# all-sky param
+N_SKY_POSITIONS : 100
 
+# targeted search params
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+FIXED_T0  : 1000000000  # GPS time of the event
 USE_POLARIZED_FILTER : false
-IOTA : 0 # Source inclination [rad]
-PSI  : 0 # Polarization angle [rad]
+IOTA : 0   # Source inclination [rad]
+PSI  : 2.1 # Polarization angle [rad]
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : inj

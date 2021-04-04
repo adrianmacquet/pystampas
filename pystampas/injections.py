@@ -5,12 +5,22 @@ Functions related to injections.
 """
 
 import os
+import sys
+import time 
+import gc
 
 import yaml
 import numpy as np
+import pandas as pd
 
 from pystampas.detectors import Detector
 from pystampas.params import read_inj_params, read_yaml
+from pystampas.params import read_params
+from pystampas.windows import generate_windows_from_segments, compute_total_time, select_windows
+from pystampas.preproc import preproc_for_one_window
+from pystampas.stage1 import stage1_for_one_window
+from pystampas.stage2 import stage2_for_one_cluster
+from pystampas.ftmap import FTmap
 
 class Injection:
     """Represents an injection.
@@ -96,7 +106,7 @@ class Injection:
             except OSError:
                 print('Error : cannot read injection file ' + data_file + '.')
         else :
-            h = np.transpose(generate_adhoc_waveform(self.waveform))
+            sys.exit(1)
         # Compute h_p and h_x in the equatorial basis
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
@@ -258,28 +268,294 @@ def generate_injection_parameters(p):
             'IOTA': iota,
             'PSI': psi
             }
-    if 'T0' in p:
-        inj_params['T0'] = p['T0']
+    if 'T0' in p['INJ']:
+        inj_params['T0'] = p['INJ']['T0']
 
     return inj_params
 
-# Not used
-def generate_adhoc_waveform(waveform):
-
-    p = read_inj_params(waveform)
-    f0 = p['F0']
-    fdot = p['FDOT']
-    fddot = p['FDDOT']
-    hrss = p['HRSS']
-
-    t = np.arange(0, p['DURATION'], 1/p['FS'])
-    phi_t = f0*t + (1.0/2.0)*fdot*t**2 + (1.0/6.0)*fddot*t**3
-    h_p = hrss * np.cos(2*np.pi*phi_t)
-    h_x = hrss * np.sin(2*np.pi*phi_t)
-
-    return np.array([h_p, h_x])
 
 
+def dag_inj(ifos):
+    """Set up INJ Condor dag.
+
+    Read waveforms file.
+    Read segments file.
+    Split segments into windows.
+    Generate random injection times.
+    Group injections into jobs.
+    Write .dag file
+
+    Parameters
+    ----------
+    ifos : [str]
+        List of detectors
+    Notes
+    -----
+    The order of detector does not matter, they are treated symmetrically.
+    """
+
+    print('Set-up injections dag...')
+
+    # Read parameters and waveform dictionnary
+    p = read_params('inj')
+    wvf_dic = read_yaml('params/waveforms.yml')
+
+    # Create subdirectories
+    os.makedirs('dag/INJ', exist_ok=True)
+    os.makedirs('inj', exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    try:
+        os.makedirs(scratchPath, exist_ok=True)
+        os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
+    except:
+        pass
+    waveforms = list(wvf_dic.keys())
+    N_inj = p['INJ']['N_INJ']
+    max_duration = p['INJ']['MAX_DURATION']
+
+    # Create windows file from segments
+    print('Generate windows from segments...')
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+    segments_file = p['SEGMENTS_FILE']
+    win_file = p['WINDOWS_FILE']
+    try:
+        segments = np.loadtxt(segments_file, usecols=(0,1))
+    except OSError:
+        segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
+        print('No segment file found. Will assume continuous data segment.')
+    wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
+                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+
+    np.savetxt(win_file, wins, fmt='%.0f')
+
+    total_time = compute_total_time(wins)
+
+    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
+    print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
+
+    # Generate or load injection times
+    if p['INJ']['TIMES'] == 'random':
+        print('\nGenerate random injection times uniformly distributed over segments...')
+        times = generate_injection_times(wins, N_inj, max_duration)
+        inj_times_file = 'dag/INJ/injection_times.txt'
+        np.savetxt(inj_times_file, times, fmt = "%10.0f")
+    else:
+        try:
+            print('Read injection times from ' + p['INJ']['TIMES'] + '...\n')
+            times = np.loadtxt(p['INJ']['TIMES'])
+        except OSError:
+            print('Error : cannot read file ' + p['INJ']['TIMES'] + '...Aborting.')
+            sys.exit(1)
+
+    # Create and write the dag file
+    # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
+    print('Write dag file...')
+    jobId = 1
+    dag_file = 'dag/INJ/pystampas_inj_' + ''.join(ifos) + '.dag'
+    with open(dag_file,'w') as f:
+        for wvf in waveforms:
+            
+            # Amplitude factors can be specified as a list or with lower and upper values and number
+            if type(wvf_dic[wvf] == list):
+                alphas = wvf_dic[wvf]
+                alphas = np.array(alphas).astype(float)
+                
+            elif type(wvf_dic[wvf] == dict):
+                alpha_low = np.log10(wvf_dic[wvf]['LOW'])
+                alpha_up = np.log10(wvf_dic[wvf]['HIGH'])
+                n_alphas = int(wvf_dic[wvf]['N'])
+                alphas = 10**np.linspace(alpha_low, alpha_up, n_alphas)
+
+            for alpha in alphas:
+                if os.path.exists('inj/' + ''.join(ifos) + '/' + wvf + '/' + str(alpha)):
+                    continue # Skip if this factor is already done (sometimes you restart dag with new alphas)
+                istart = 0
+                while istart < N_inj :
+
+                    f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
+                    f.write('RETRY ' + str(jobId) + ' 2 \n')
+                    f.write('VARS '+ str(jobId) + ' ')
+                    f.write('CMD=\"--job_inj\" ')
+                    f.write('ifos=\"--detectors ' + ' '.join(ifos) + '\" ')
+                    f.write('WVF=\"' + wvf + '\" ')
+                    f.write('ALPHA=\"' + str(alpha) + '\" ')
+                    f.write('ISTART=\"' + str(istart) + '\" ')
+                    f.write('scratchPath=\"' + scratchPath + '\" ')
+                    f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                    f.write('\n \n')
+
+                    jobId = jobId + 1
+                    istart = istart + p['JOB_SIZE']
+
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
+    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
+def job_inj(ifos, wvf, alpha, istart):
+    """Function called by INJ HTCondor jobs.
 
+    One job performs a given number of injections for a given waveform and amplitude factor.
+
+    Parameters
+    ----------
+    ifo1s: [str]
+        List of detectors
+    wvf : str
+        Name of the waveform.
+    alpha : float
+        Amplitude factor.
+    istart : int
+        Index of the first window to process.
+    Notes
+    -----
+    Windows index refer to a windows list located in dag/INJ.
+    The detectors 'ifo1' and 'ifo2' are treated symmetrically.
+    """
+
+    t0 = time.time()
+    print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
+
+    # Read parameter files
+    p = read_params('inj')
+    p_inj = read_inj_params(wvf)
+    inj_times_file = 'dag/INJ/injection_times.txt'
+
+    try:
+        times = np.loadtxt(inj_times_file, ndmin=1)
+    except OSError as error:
+        print('Error : impossible to read injection times file ' + inj_times_file + '.')
+        print(error)
+        sys.exit(1)
+
+    win_file = p['WINDOWS_FILE']
+    try:
+        wins = np.loadtxt(win_file)
+    except OSError as error:
+        print('Error : impossible to read windows file ' + win_file + '.')
+        print(error)
+        sys.exit(1)
+
+    p['INJ']['WVF'] = wvf
+    p['INJ']['ALPHA'] = alpha
+
+    # Restrict frequency band to the boundaries of the injection to gain time
+    if p.get('RESTRICT_BAND', False) == True:
+        fmin = p_inj['FMIN'] - 30
+        fmax = p_inj['FMAX'] + 30 
+
+        fmin = (fmin // 10) * 100 + 100
+        
+        p['FMIN'] = max(fmin, p['FMIN'])
+        p['FMAX'] = min(fmax, p['FMAX'])
+    # Loop over injections to perform
+    for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
+        print('Performing injection number ' + str(i_inj) + ' ...')
+
+        all_triggers = []
+
+        start = times[i_inj]
+        p['INJ']['START'] = start
+
+        # Generate injection parameters (position and polarization)
+        inj_params = generate_injection_parameters(p)
+
+        # Instanciate Injection object
+        inj = Injection(inj_params)
+        # Select window(s) that overlap the injection (between 2 and 3)
+        i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
+        good_wins = wins[i_good_wins]
+
+        if len(good_wins) == 0:
+            print('Warning : no window has been found for an injection at time ' + str(start) + '.')
+        else:
+            print(str(len(good_wins)) + ' window(s) overlap the injection.')
+
+        # Perform analysis on these windows only
+        for i, current_win in enumerate(good_wins):
+            start = current_win[0]
+            stop = current_win[1]
+
+            triggers = inject_in_one_window(ifos, start, stop, p, inj)
+            # [dict] containing triggers characteristics
+
+            all_triggers.extend(triggers)
+        # Save triggers and injection parameters
+        if p['SAVE_TRIGGERS'] == True:
+            folder = 'inj/' + ''.join(ifos) + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+            os.makedirs(folder, exist_ok=True)
+            fname_trig = folder + '/triggers_' + str(i_inj) + '.pickle'
+            fname_inj = folder + '/inj_' + str(i_inj) + '.yml'
+
+            inj.save(fname_inj)
+
+            dataframe = pd.DataFrame(all_triggers)
+            dataframe.to_pickle(fname_trig)
+
+    t1 = time.time()
+    print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
+
+def inject_in_one_window(ifos, start, stop, p, inj):
+    
+    n_ifos = len(ifos)
+    all_triggers = []
+    # Build ft-maps and extract clusters
+    ftmaps = np.zeros(n_ifos, dtype=FTmap)
+    all_clusters = []
+    for i in range(n_ifos):
+        ifo_ftmaps = preproc_for_one_window(ifos[i], start, stop, p, inj)
+    
+        # Apply frequency notch
+        if p['DO_FREQUENCY_NOTCH'] == True:
+            for j, ft_map in enumerate(ifo_ftmaps):
+                freqnotch_file = 'frequencies/' + ifos[i] + '_RES-' + str(p['DELTA_T'][j]) + \
+                's-' + str(p['DELTA_F'][j]) + 'Hz.txt'
+                suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+                if len(suspicious_freqs) > 0:
+                    ft_map.notch_frequencies(suspicious_freqs[:, 0])
+
+        clusters = stage1_for_one_window(ifo_ftmaps, ifos[i], start, stop, p)
+        all_clusters.append(clusters)
+        ftmaps[i] = FTmap.concatenate(ifo_ftmaps)
+
+    # STAGE 2 - cross-correlation
+    for i in range(n_ifos):
+        ifo_ref = ifos[i]
+        other_ifos = ifos[:i] + ifos[i+1:]
+        other_ifos.insert(0, ifo_ref)
+        
+        print('Run stage 2 for clusters from ifo ' + ifo_ref + '...')
+        print('DEBUG - ifo order : ' + ' '.join(other_ifos) + '\n')
+        if len(all_clusters[i]) == 0:
+            continue
+        for cluster in all_clusters[i]:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = cluster.reconstruct_ftmap()
+    
+            for j in range(1, n_ifos):
+                ifo_index = ifos.index(other_ifos[j])
+                print('DEBUG - index of ifo ' + other_ifos[j] + ' : ' + str(ifo_index) + '\n')
+                new_ftmaps[j] = np.copy(ftmaps[ifo_index])
+                new_ftmaps[j] = new_ftmaps[j].crop_frequencies(new_ftmaps[0].yspan[0], \
+                          new_ftmaps[0].yspan[1])
+                new_ftmaps[j] = new_ftmaps[j].crop(new_ftmaps[0].xspan[0], \
+                          new_ftmaps[0].xspan[1])
+
+            # Call main function
+            triggers = stage2_for_one_cluster(new_ftmaps, ifos, p)
+
+            for trigger in triggers:
+                trigger_characs = vars(trigger)          
+                all_triggers.append(trigger_characs)
+    
+            # Free memory
+            triggers = None
+            del triggers
+
+            new_ftmaps = None
+            del new_ftmaps
+
+    ftmaps = None
+    del ftmaps
+    gc.collect() 
+
+    return all_triggers
