@@ -60,6 +60,7 @@ def dag_stage2(ifos):
 
     dag_file = 'dag/BKG/pystampas_stage2' + ''.join(ifos) + '.dag'
     with open(dag_file,'w') as f:
+        jobId = 1
         # Loop over reference ifo (from which clusters are extracted)
         for i in range(n_ifos):
             ifo_ref = ifos[i]
@@ -69,7 +70,7 @@ def dag_stage2(ifos):
     
             # Create and write the dag file : 1 job = N1 clusters * N2 big lags
             print('Write dag file...')
-            jobId = 1
+            #jobId = 1
                             
             cl_start = 0
             cl_stop = -1

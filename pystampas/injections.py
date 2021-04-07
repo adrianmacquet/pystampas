@@ -534,7 +534,7 @@ def inject_in_one_window(ifos, start, stop, p, inj):
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])
                 print('DEBUG - index of ifo ' + other_ifos[j] + ' : ' + str(ifo_index) + '\n')
-                new_ftmaps[j] = np.copy(ftmaps[ifo_index])
+                new_ftmaps[j] = ftmaps[ifo_index].copy()
                 new_ftmaps[j] = new_ftmaps[j].crop_frequencies(new_ftmaps[0].yspan[0], \
                           new_ftmaps[0].yspan[1])
                 new_ftmaps[j] = new_ftmaps[j].crop(new_ftmaps[0].xspan[0], \

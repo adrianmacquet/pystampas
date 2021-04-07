@@ -25,12 +25,15 @@ class Trigger(FTmap):
     def compute_plambda(self, ftmaps):
         
         n_ifos = len(ftmaps)
+        n_pairs = n_ifos * (n_ifos - 1) / 2
+        n_pairs = int(n_pairs)
+        print(n_pairs)
         snr_gamma = self.sum().value
 
         residual_energies = np.zeros(n_ifos)
         for i in range(n_ifos):
             single_ifo_energy = np.sum(ftmaps[i].abs().value**2)
-            residual_energy = np.abs(self.value / n_ifos - ftmaps[i].abs().value**2)
+            residual_energy = np.abs(self.value / n_pairs - ftmaps[i].abs().value**2)
             residual_energies[i] = np.sum(residual_energy) /single_ifo_energy
         
         lambda_statistic = snr_gamma / (snr_gamma + np.sum(residual_energies))
@@ -49,7 +52,7 @@ class Trigger(FTmap):
         # Manage mini-lags
         if shift != None:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
-            new_ftmaps[0] = np.copy(ftmaps[0])
+            new_ftmaps[0] = ftmaps[0].copy()
             for i in range(1, n_ifos):
                 new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
                 new_ftmaps[i].t0 = new_ftmaps[0].t0
@@ -69,18 +72,20 @@ class Trigger(FTmap):
         print('Scan ' + str(n_sky_positions) + ' random sky positions', end='\r')
         
         ras = np.random.random(n_sky_positions) * 24   # [Hr]
-        decs = np.arccos(np.random.random(n_sky_positions) * 2 - 1) # [Deg]
+        decs = (180 / np.pi) * (np.arccos(1 - 2 * np.random.random(n_sky_positions)) - np.pi / 2) # [Deg]
         snr_max = np.NINF
         ra_max = np.nan
         dec_max = np.nan
+        count = 0
         for ra, dec in zip(ras, decs):
             snr_gamma = 0
             filter_params = {'RA': ra, 'DEC': dec}
-            
+            count = count + 1
+            #print(str(count), end='\r')
             # Compute cross-correlation for each detector pair
             for i1, i2 in combinations(range(n_ifos), 2):
                 snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
-                                filter_function='unpolarized', filter_params=filter_params)
+                                filter_function='unpodlarized', filter_params=filter_params)
                 snr_gamma += np.sum(snr.value)
                 
             if snr_gamma > snr_max :
@@ -91,10 +96,10 @@ class Trigger(FTmap):
         # Get final trigger ftmap
         filter_params = {'RA': ra_max, 'DEC': dec_max}
         
-        coherent_trigger = Trigger(np.copy(new_ftmaps[0]))
+        coherent_trigger = Trigger(new_ftmaps[0].copy())
         coherent_trigger[:] = 0
         for i1, i2 in combinations(range(n_ifos), 2):
-            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], filter_function='ulnpolarized',\
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], filter_function='unpolardzed',\
                                              filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
         

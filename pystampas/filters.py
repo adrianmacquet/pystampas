@@ -7,14 +7,17 @@ Created on Sun Apr  4 08:08:56 2021
 """
 
 import numpy as np
-
+import time
 from pystampas.detectors import Detector
 
 def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     
+    t_start = time.time()
+
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
 
+    t1 = time.time()
 
     if fixed_t0 != None:
         Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
@@ -26,7 +29,7 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
-    
+    t2 = time.time()
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     if isinstance(Epsilon, float) == True:
         Epsilon = np.repeat(Epsilon, len(t))
@@ -35,10 +38,21 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
-    
-    Q = np.dot(Epsilon, np.exp(-2  * np.pi * phase * 1j))
+    t3 = time.time()
+    Q = np.exp(-2  * np.pi * phase * 1j)
 
+    t_end = time.time()
 
+    #print('Total time:')
+    #print(t_end - t_start)
+    #print('Instanciate detectors:')
+    #print(t1 - t_start)
+    #print('Compute delay and F :')
+    #print(t2 - t1)
+    #print('Compute Q :')
+    #print(t_end - t3)
+    #print('Diagonaloze epsilon:')
+    #print(t3-t2)
     return Q
 
 def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None):

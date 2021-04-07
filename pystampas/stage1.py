@@ -48,8 +48,8 @@ def dag_stage1(ifos):
     os.makedirs('dag/BKG', exist_ok=True)
     os.makedirs('stage1', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-#    os.makedirs(scratchPath, exist_ok=True)
-#    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
+    os.makedirs(scratchPath, exist_ok=True)
+    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
 
     # Create windows file from segments
     print('Generate windows from segments...')
