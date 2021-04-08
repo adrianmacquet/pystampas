@@ -7,6 +7,7 @@ Created on Tue Apr  6 15:32:08 2021
 """
 import os
 import argparse
+import yaml
 
 import pandas as pd
 import numpy as np
@@ -52,6 +53,26 @@ if args.distance:
     distance_adhoc = args.distance
 else:
     distance_adhoc = 0
+
+with open('analysis.yml', 'r') as f:
+    analysis = yaml.load(f, Loader=yaml.FullLoader)
+
+default_html = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' +  \
+os.path.split(os.getcwd())[-1]
+html_dir = analysis.get('HTML_DIR', default_html)
+
+# Centralize all informations about the project into one file
+with open('meta.yml', 'r') as f:
+    meta = yaml.load(f, Loader=yaml.FullLoader)
+
+analysis['DETECTORS'] = args.ifos
+analysis['USER'] = meta['USER']
+analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
+analysis['PROJECT DIRECTORY'] = os.getcwd()
+
+with open(report_dir + '/dag_infos.yml', 'w') as f:
+    yaml.dump(analysis, f, sort_keys=False)
+
 
 # Summary arrays
 hrss_50 = []

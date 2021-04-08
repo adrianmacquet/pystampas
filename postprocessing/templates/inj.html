@@ -7,7 +7,7 @@
     </head>
 
     <body>
-        <h1> PySTAMPAS report page for injections </h1>
+        <h1> PySTAMPAS - Efficiency estimation </h1>
         <hr>
 
             <div class = box>
@@ -26,9 +26,6 @@
                 
                <div class = box>
             <h2>Dectection efficiency</h2>
-
-            {% for j in range(n_cuts) %}
-                <h3>{{cuts[j]}}</h3>
                 <table class=tablestage1>
                     <tr>
                     <th>Waveform</th>
@@ -43,7 +40,7 @@
                     </tr>
                     {% for i in range(0, n_waveforms) %}
                     <tr>
-                    <td><a href="{{waveform_dir[j][i]}}">{{waveforms[i]}}</a></td>
+                    <td><a href="{{waveform_dir[i]}}">{{waveforms[i]}}</a></td>
                     <td>{{mf[j][i]}}</td>
                     <td>{{dur[j][i]}}</td>
                     <td>{{hrss0[j][i]}}</td>
@@ -56,7 +53,6 @@
                     </tr>
                     {% endfor %}
                 </table>
-            {% endfor %}
             </div>
 
 
