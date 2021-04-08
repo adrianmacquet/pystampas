@@ -134,7 +134,7 @@ for wvf in waveforms:
     # Loop over amplitude factors
     for j, alpha in enumerate(alphas):
 
-        good_injections = injections[injections.alpha==float(alpha)]
+        good_injections = injections.loc[injections.alpha==float(alpha)]
         triggers_dir = wvf_dir + '/' + alpha
         triggers = merge_triggers(triggers_dir) 
         

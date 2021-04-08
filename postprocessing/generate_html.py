@@ -292,21 +292,22 @@ def make_inj_html(html_dir, report_dir, ifos):
 
     results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
     results = np.atleast_2d(results) # in case there is only one waveform
+    print(results)
     waveforms = results[:,0]
-    hrss0.append(results[:,1])
-    dist0.append(results[:,2])
-    energy0.append(results[:,3])
-    hrss50.append(results[:,4])
-    dist50.append(results[:,5])
-    energy50.append(results[:,6])
-    mean_freqs.append(results[:,7])
-    durations.append(results[:,8])
-    waveform_dir.append(np.zeros(len(waveforms), dtype='U50'))
+    hrss0 =(results[:,1])
+    dist0 =(results[:,2])
+    energy0 =(results[:,3])
+    hrss50 =(results[:,4])
+    dist50 =(results[:,5])
+    energy50 =(results[:,6])
+    mean_freqs =(results[:,7])
+    durations =results[:,8]
+    waveform_dir =(np.zeros(len(waveforms), dtype='U50'))
     
     # Generate specific html page for each waveform
     for i in range(len(waveforms)):
         waveform_dir[i]  =  'INJ/' + waveforms[i] + '.html'
-        make_waveform_html(html_dir + '/' + ifos + '/INJ', waveforms[i])
+        make_waveform_html(html_dir + '/' + ifos + '/INJ', report_dir, waveforms[i])
 
     with app.app_context():
 
