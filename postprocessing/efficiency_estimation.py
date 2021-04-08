@@ -17,6 +17,7 @@ from pystampas.utils import compute_waveform_energy
 
 from plots import plot_efficiency, make_diagnostic_plots_inj
 from functions import compute_efficiency, compute_hrss50
+from generate_html import make_inj_html
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str)
@@ -72,6 +73,12 @@ analysis['PROJECT DIRECTORY'] = os.getcwd()
 
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
+
+with open(report_dir + '/inj_infos.yml', 'r') as f:
+    inj_infos = yaml.load(f, Loader=yaml.FullLoader)
+inj_infos['THRESHOLD'] = threshold
+with open(report_dir + '/inj_infos.yml', 'w') as f:
+    inj_infos = yaml.dump(inj_infos, f)
 
 
 # Summary arrays
@@ -178,8 +185,12 @@ given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
 results = np.array([waveforms, hrss_0, dist_0, energy_0, hrss_50, dist_50, energy_50,\
                 mean_freqs, durations])
 header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 energy50 f0 dur'
-np.savetxt(report_dir + '/results_' + ifos + '.txt', np.transpose(results), \
+np.savetxt(report_dir + '/results.txt', np.transpose(results), \
        fmt='%s', header=header)
+
+# Generate html pages
+make_inj_html(html_dir, report_dir, args.ifos)
+
 
 print('Job done.\n')
 

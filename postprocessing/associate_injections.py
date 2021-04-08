@@ -7,7 +7,7 @@ Created on Tue Apr  6 14:02:12 2021
 """
 
 import os
-import sys
+import yaml
 import glob
 import argparse
 
@@ -120,6 +120,18 @@ if args.vetos:
     for veto in args.vetos:
         thr = input(veto + ' : ')
         vetos_thr.append(float(thr))
+
+inj_infos = {'VETOS': {},
+             'THRESHOLD' : 0}
+
+for i in range(len(args.vetos)):
+    inj_infos['VETOS'][args.vetos[i]] = vetos_thr[i]
+
+report_dir = 'report/inj'
+with open(report_dir + '/inj_infos.yml', 'w') as f:
+    yaml.dump(inj_infos, f)
+    
+    
 
 for wvf in waveforms:
 
