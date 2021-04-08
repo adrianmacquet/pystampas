@@ -156,7 +156,7 @@ with open(report_dir + '/results_bkg.yml', 'w') as f:
 
 
 # Generate html pages
-make_bkg_html(html_dir, args.ifos)
+make_bkg_html(html_dir, report_dir,args.ifos)
 
 
 

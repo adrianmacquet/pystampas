@@ -221,8 +221,8 @@ def get_loudest_triggers(triggers, n):
         loudest_triggers = triggers
 
     idx2 = np.argsort(-loudest_triggers['p_lambda'].values)
+    loudest_triggers.reset_index(drop=True, inplace=True)
 #    loudest_triggers = loudest_triggers.loc[idx2]
-
     return loudest_triggers
 
 
@@ -239,9 +239,12 @@ def plot_loudest_triggers(triggers, save_dir):
     
     some_not_found = False
     
-    ftmap_files = triggers['coherent_ftmap'].values
-    
-    for i, filename in ftmap_files:
+    try:
+        ftmap_files = triggers['coherent_ftmap'].values
+    except Exception as e:
+        print(e)
+        return
+    for i, filename in enumerate(ftmap_files):
         
         if filename == 'unsaved':
             continue

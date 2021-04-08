@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+B1;5202;0c<!DOCTYPE html>
 <html>
     <head>
         <meta charset="utf-8" />
         <link rel="stylesheet" href="style.css" />
-        <title>PySTAMPAS BKG report page</title>
+        <title>PySTAMPAS report - BKG</title>
     </head>
 
     <body>
-        <h1> PySTAMPAS BKG report page </h1>
+        <h1> PySTAMPAS report page for background study </h1>
         <hr>
 
             <div class = box>
@@ -21,13 +21,7 @@
                     <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
                 </table>
 
-                <h3> Vetos used </h3>
-                <ul>
-                {% for key, value in vetos.items() %}
-                    <li><a href="{{value}}">{{key}}</a></li>
-                {% endfor %}
-                </ul>
-                </div>
+            </div>
                 
                 <div class = box>
                 <h2> STAGE 1 results </h2>
@@ -52,7 +46,7 @@
  
 
             <div class = box>
-            <h2> STAGE 2 results </h2>
+            <h2> Main results </h2>
             <h3>Informations</h3>
             <table class=tablestage1>
             {% for key, value in stage2_infos.items() %}
@@ -69,9 +63,11 @@
                  height = 350>
             </a>
             {% endfor %}
-
-
-
+            </div>
+            
+            <div class = box>
+            <h2> Properties of remaining triggers </h2>
+            
             <h3>Diagnostic plots</h3>
             {% for file in diagnostic_plots %}
             <a target="_blank" href="{{file}}">
@@ -85,10 +81,37 @@
 
             <h3>Loudest triggers</h3>
 
-            <table class=tablestage1>
-                <tr><th>Index</th><th>plambda</th><th>Coherent SNR</th><th>GPS Start DET1</th><th>GPS Start DET2</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>DET1</th><th>DET2</th><th>E1</th><th>E2</th><th>E1_0</th><th>E2_0</th><th>Coherent ft-map</th></tr>
-            {% for i in range(0, n_loudest) %}
-                <tr></td><td>{{i + 1}}</td><td>{{clusters[i]['p_lambda']}}</td><td>{{clusters[i]['snr']}}</td><td>{{clusters[i]['start']}}</td><td>{{clusters[i]['start_lag']}}</td><td>{{clusters[i]['stop'] - clusters[i]['start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td><a=href="report/stage2/loudest/trigger_{{i}}_ftmap1.png">{{clusters[i]['ifo1']}}</a></td><td><a=href="report/stage2/loudest/trigger_{{i}}_ftmap2.png">{{clusters[i]['ifo2']}}</a></td><td>{{clusters[i]['snr1']}}</td><td>{{clusters[i]['snr2']}}</td><td>{{clusters[i]['e1_null']}}</td><td>{{clusters[i]['e2_null']}}</td><td><a href="report/stage2/loudest/trigger_{{i}}_ftmap.png">ftmap</td></tr>
+            <table style="font-size: 10px;">
+                <tr>
+                <th>Index</th>
+                <th>plambda</th>
+                <th>Coherent SNR</th>
+                <th>Start</th>
+                <th>Lags</th>
+                <th>Duration</th>
+                <th>Fmin</th>
+                <th>Fmax</th> 
+                <th>ifos</th>
+                <th>Coherent ft-map</th>
+                <th>FAR</th>
+                <th>FAP</th>
+                </tr>
+                {% for i in range(0, n_loudest) %}
+                <tr>
+
+                <td>{{i + 1}}</td>
+                <td>{{clusters.loc[i,'p_lambda']}}</td>
+                <td>{{clusters.loc[i,'snr_gamma']}}</td>
+                <td>{{clusters.loc[i,'start']}}</td>
+		<td>{{clusters.loc[i, 'lags']}}</td<
+                <td>{{clusters.loc[i,'stop'] - clusters.loc[i,'start']}}</td>
+                <td>{{clusters.loc[i,'fmin']}}</td>
+                <td>{{clusters.loc[i,'fmax']}}</td>
+                <td>{{clusters.loc[i,'ifos']}}</td>
+                <td><a href={{ftmaps[i]}}>ftmap</td>
+                <td>{{far[i]}}</td>                
+                <td>{{fap[i]}}</td>                
+</tr>
             {% endfor %}
             </table>
 

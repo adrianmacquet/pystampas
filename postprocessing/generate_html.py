@@ -77,11 +77,13 @@ def make_bkg_html(html_dir, report_dir, ifos):
 
     far_plots = glob.glob(report_dir + '/FARs/*')
     diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
-    loudest_triggers = pd.read_picle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
+    loudest_triggers = pd.read_pickle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
+    loudest_triggers.reset_index(drop=True, inplace=True)
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
-
+    ftmaps = glob.glob(report_dir + '/loudest/trigger*.png')
+    print(ftmaps)
     # Generate html page from template
     with app.app_context():
         rendered = render_template('bkg.html', \
@@ -98,7 +100,8 @@ def make_bkg_html(html_dir, report_dir, ifos):
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
-            fap = fap)
+            fap = fap,
+            ftmaps=ftmaps)
                                    
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/' + ifos + '/bkg.html', 'w') as f:
