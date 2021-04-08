@@ -123,9 +123,9 @@ if args.vetos:
 
 inj_infos = {'VETOS': {},
              'THRESHOLD' : 0}
-
-for i in range(len(args.vetos)):
-    inj_infos['VETOS'][args.vetos[i]] = vetos_thr[i]
+if args.vetos:
+    for i in range(len(args.vetos)):
+        inj_infos['VETOS'][args.vetos[i]] = vetos_thr[i]
 
 report_dir = 'report/inj'
 with open(report_dir + '/inj_infos.yml', 'w') as f:
