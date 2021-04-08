@@ -10,13 +10,17 @@ import os
 import sys
 import argparse
 
+import yaml
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.interpolate import interp1d
 
 from functions import compute_far, get_loudest_triggers,\
-plot_loudest_triggers
+plot_loudest_triggers, compute_fap
 from plots import make_diagnostic_plots_bkg
+from generate_html import make_bkg_html
+
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str)
@@ -39,8 +43,6 @@ if not os.path.exists(args.path):
     print('Path does not exist.')
     sys.exit(1)
 
-print('Analyze background...\n')
-
 # Prepare report directory
 report_dir = 'report/bkg'
 os.makedirs(report_dir, exist_ok=True) 
@@ -51,6 +53,30 @@ os.makedirs(report_dir + '/loudest', exist_ok=True)
 os.popen('cp analysis.yml '  + report_dir + '/params')
 os.popen('cp meta.yml '  + report_dir + '/params')
 os.popen('cp params/bkg.yml '  + report_dir + '/params')
+
+
+
+with open('analysis.yml', 'r') as f:
+    analysis = yaml.load(f, Loader=yaml.FullLoader)
+
+default_html = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' +  \
+os.path.split(os.getcwd())[-1]
+html_dir = analysis.get('HTML_DIR', default_html)
+
+# Centralize all informations about the project into one file
+with open('meta.yml', 'r') as f:
+    meta = yaml.load(f, Loader=yaml.FullLoader)
+
+analysis['DETECTORS'] = args.ifos
+analysis['USER'] = meta['USER']
+analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
+analysis['PROJECT DIRECTORY'] = os.getcwd()
+
+with open(report_dir + '/dag_infos.yml', 'w') as f:
+    yaml.dump(analysis, f, sort_keys=False)
+
+print('Analyze background...\n')
+
 
 # Read lifetime
 with open('dag/BKG/lifetime_' + args.ifos + '.txt', 'r') as f:
@@ -97,6 +123,8 @@ for veto in args.vetos:
     # Plot variable distributions
     if veto == 'allCut':
         
+        far_of_plambda = interp1d(p_lambda, far, fill_value=0, bounds_error=False)
+        
         print('Make diagnostic plots...')
         make_diagnostic_plots_bkg(triggers, report_dir + '/diagnostic')    
 
@@ -105,10 +133,11 @@ for veto in args.vetos:
         
         n_loudest = 10
         loudest_triggers = get_loudest_triggers(triggers, n_loudest)
-#        plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
-#        plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
-#        plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
+        plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
+        loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
+        np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
+        loudest_triggers.to_pickle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
         
 # Save FAR plot with every veto
 filename = report_dir + '/FARs/far_everyCut.png'
@@ -120,5 +149,22 @@ ax.tick_params(labelsize=10)
 ax.set_ylim(auto=True)
 plt.savefig(filename)
 plt.close()
+
+# Save results summary
+with open(report_dir + '/results_bkg.yml', 'w') as f:
+    yaml.dump(results, f, sort_keys=False)
+
+
+# Generate html pages
+make_bkg_html(html_dir, args.ifos)
+
+
+
+
+
+
+
+
+
 
     

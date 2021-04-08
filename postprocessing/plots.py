@@ -267,7 +267,7 @@ def make_diagnostic_plots_bkg(triggers, save_dir):
 def plot_distribution_sns(variable, name, filename):
     plt.figure(figsize=(16,9))
     ax = plt.gca()
-    sns.distplot(variable, ax=ax)
+    sns.histplot(variable, ax=ax)
     sns.rugplot(variable, ax=ax)
     ax.set_xlabel(name)
     plt.title('Distribution of ' + name)

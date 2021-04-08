@@ -5,7 +5,7 @@ Created on Tue Apr  6 12:25:17 2021
 
 @author: amacquet
 """
-
+import os
 import glob
 
 import numpy as np
@@ -188,7 +188,7 @@ def compute_fap(triggers, far_of_plambda, lifetime):
         Array containing false-alarm rate and false-alarm probability of triggers
     """
 
-    triggers_far = far_of_plambda(triggers['p_lambda'])
+    triggers_far = far_of_plambda(triggers['p_lambda'].values)
     triggers_fap = 1 - np.exp(-triggers_far * lifetime)
 
     false_alarms = np.column_stack((triggers_far, triggers_fap))
@@ -246,16 +246,12 @@ def plot_loudest_triggers(triggers, save_dir):
         if filename == 'unsaved':
             continue
         try:
-            ftmap = FTmap.load(filename)
+            os.popen('cp ' + filename + ' ' + save_dir + '/trigger_' + str(i) + '.png')
         except Exception as e:
             print(e)
             some_not_found = True
             continue
-                
-        fig = ftmap.plot()
-        fig.savefig(save_dir + '/trigger_' + str(i) + '.png')
-        plt.close()
-    
+                    
     if some_not_found == True:
         print('Warning : Some triggers have not been plotted because their significance was not high \
 enough to be saved (see params/bkg.yml).')

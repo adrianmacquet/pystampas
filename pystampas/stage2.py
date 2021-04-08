@@ -188,7 +188,8 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             
                     fig, ax = np.real(trigger).plot()
                     fig.savefig(filename)
-                    
+                else:
+                    trigger.coherent_ftmap = 'unsaved'
                 all_triggers.append(trigger_characs)
     
             # Free memory

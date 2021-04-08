@@ -15,7 +15,7 @@ from flask import render_template
 import flask
 import yaml
 import numpy as np
-
+import pandas as pd
 
 # Structure of html directory :
 # Project/
@@ -39,7 +39,7 @@ def set_html_dir(html_dir, ifos):
     os.popen('cp -r report ' + html_dir + '/' + ifos)
 
 
-def make_bkg_html(html_dir, ifos):
+def make_bkg_html(html_dir, report_dir, ifos):
     """Generate html report pages for background analysis."""
 
     # Initiate html directory
@@ -53,22 +53,8 @@ def make_bkg_html(html_dir, ifos):
     ifo2 = ifos[2:4]
 
     # Load dag informations file
-    with open('report/dag_infos.yml', 'r') as f:
+    with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
-
-    # Generate a specific report page for each veto (in html_dir/ifos/BKG)
-    with open('postprocessing/vetos.yml', 'r') as f:
-        vetos = yaml.load(f, Loader=yaml.FullLoader)
-
-    vetos_list = {'noCut': 'BKG/noCut.html'}
-    os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
-    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'noCut', ifos)
-
-    for cut in vetos.keys():
-        vetos_list[cut] = 'BKG/' + cut + '.html'
-        make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', cut, ifos)
-    vetos_list['allCut'] = 'BKG/allCut.html'
-    make_bkg_cut_html(html_dir + '/' + ifos + '/BKG', 'allCut', ifos)
 
     # Read stage 1 results
     try:
@@ -86,13 +72,13 @@ def make_bkg_html(html_dir, ifos):
         stage1_infos_det2 = {'No data' : ''}
 
     # Read stage 2 results 
-    with open('report/stage2/results_stage2.yml', 'r') as f:
+    with open(report_dir + '/results_bkg.yml', 'r') as f:
         stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    far_plots = glob.glob('report/stage2/FARs/*')
-    diagnostic_plots = glob.glob('report/stage2/diagnostic/allCut/*.png')
-    loudest_triggers = np.load('report/stage2/loudest/loudest_triggers_allCut.npy')
-    falsealarm = np.load('report/stage2/loudest/falsealarm.npy')
+    far_plots = glob.glob(report_dir + '/FARs/*')
+    diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
+    loudest_triggers = pd.read_picle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
+    falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
 
@@ -109,7 +95,6 @@ def make_bkg_html(html_dir, ifos):
             diagnostic_plots = diagnostic_plots,
             stage1_det1 = 'stage1_' + ifo1 + '.html',
             stage1_det2 = 'stage1_' + ifo2 + '.html',
-            vetos = vetos_list,
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
