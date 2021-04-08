@@ -13,38 +13,65 @@ import pandas as pd
 from pystampas.ftmap import FTmap
 
 class Trigger(FTmap):
-    """Represent a GW candidate.
+    """Represent a GW trigger.
     
     A trigger is a set of pixels from a coherent ft-map with metadata such as duration,
     frequency, ranking statistic.
+    
+    Methods
+    -------
     
     """
     def __init__(self, data=None, **kwargs):
         super().__init__()
 
     def compute_plambda(self, ftmaps):
+        """Compute the coherent ranking statistic p_lambda of the trigger.
         
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        
+        Returns
+        -------
+        p_lambda : float
+            Ranking statistic
+        """
         n_ifos = len(ftmaps)
-        n_pairs = n_ifos * (n_ifos - 1) / 2
-        n_pairs = int(n_pairs)
-        print(n_pairs)
+        n_pairs = int(n_ifos * (n_ifos - 1) / 2)
         snr_gamma = self.sum().value
 
         residual_energies = np.zeros(n_ifos)
         for i in range(n_ifos):
-            single_ifo_energy = np.sum(ftmaps[i].abs().value**2)
-            residual_energy = np.abs(self.value / n_pairs - ftmaps[i].abs().value**2)
+            single_ifo_energy = np.sum(ftmaps[i].abs().value**2) # E_i
+            residual_energy = np.abs(self.value / n_pairs - ftmaps[i].abs().value**2) # E_i^res
             residual_energies[i] = np.sum(residual_energy) /single_ifo_energy
         
         lambda_statistic = snr_gamma / (snr_gamma + np.sum(residual_energies))
-
         p_lambda = -np.log10(np.abs(1-lambda_statistic))
         
         return p_lambda        
                 
     @classmethod
     def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift):
-        """Build a coherent Trigger from ft-maps from different detectors.
+        """Build a coherent Trigger from single-detector ft-maps.
+        
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        ifos : list of str
+            List of detectors corresponding to each ft-map
+        n_sky_positions : int
+            Number of sky positions tested
+        shift : int
+            Number of pixels to shift ft-maps w.r.t the first one (for mini-lags)
+            
+        Returns
+        -------
+        trigger : Trigger
+            Coherent trigger
         """
         
         n_ifos = len(ifos)
@@ -81,11 +108,10 @@ class Trigger(FTmap):
             snr_gamma = 0
             filter_params = {'RA': ra, 'DEC': dec}
             count = count + 1
-            #print(str(count), end='\r')
-            # Compute cross-correlation for each detector pair
+
             for i1, i2 in combinations(range(n_ifos), 2):
                 snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
-                                filter_function='unpodlarized', filter_params=filter_params)
+                                filter_function='unpolarized', filter_params=filter_params)
                 snr_gamma += np.sum(snr.value)
                 
             if snr_gamma > snr_max :
@@ -96,11 +122,12 @@ class Trigger(FTmap):
         # Get final trigger ftmap
         filter_params = {'RA': ra_max, 'DEC': dec_max}
         
-        coherent_trigger = Trigger(new_ftmaps[0].copy())
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
         coherent_trigger[:] = 0
+        
         for i1, i2 in combinations(range(n_ifos), 2):
-            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], filter_function='unpolardzed',\
-                                             filter_params=filter_params)
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
+                            filter_function='unpolarized', filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
         
         # Compute detection statistic

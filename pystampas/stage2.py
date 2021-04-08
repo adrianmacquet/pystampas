@@ -177,6 +177,17 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 trigger.original_cluster = cluster_file
                 trigger_characs = vars(trigger)
             
+                # Save coherent ftmaps if requested
+                if p['COHERENT_FTMAPS']['SAVE'] == True and trigger.p_lambda >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
+                    os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
+                    filename = p['COHERENT_FTMAP']['SAVE_DIR'] + '/ftmap_' + \
+                    format(trigger.start ,'0f') + '_' + format(trigger.stop, '.0f') + '_' +\
+                    ''.join(triggers.ifos) + '_lag' + format(trigger.lags[0], '.0f') + '.png'
+                    trigger.coherent_ftmap = filename
+            
+                    fig, ax = trigger.plot()
+                    fig.savefig(filename)
+                    
                 all_triggers.append(trigger_characs)
     
             # Free memory

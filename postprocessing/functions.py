@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Apr  6 12:25:17 2021
+
+@author: amacquet
+"""
+
+import glob
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.optimize import curve_fit
+from scipy.interpolate import interp1d
+
+from pystampas.ftmap import FTmap
+
+def merge_triggers(triggers_dir):
+    """Merge all trigger files in a directory into a single trigger array.
+    
+    Parameters
+    ----------
+    triggers_dir : str
+        Path to triggers directory
+    
+    Returns
+    -------
+    all_triggers : [trigger_type]
+        Array containing triggers caracteristics.
+    """
+    
+    all_triggers = pd.DataFrame()
+    
+    trigger_files = glob.glob(triggers_dir + '/trigger*')
+
+    i = 0
+    n = len(trigger_files)
+    for f in trigger_files:
+        i = i + 1
+        print(str(i) + '/' + str(n), end='\r')
+        try:
+            triggers = pd.read_pickle(f)            
+            all_triggers = all_triggers.append(triggers, ignore_index=True)
+        except Exception as e:
+            print('Error occured when reading file ' + f + ' :')
+            print(e)
+
+    return all_triggers
+
+
+def compute_efficiency(triggers, injections, threshold=0.1):
+    """Compute detection efficiency for a given waveform.
+    
+    Parameters
+    ----------
+    triggers : [trigger_type]
+        Custom array containing triggers caracteristics.
+    injs : [inj_type]
+        Custom array containing injections caracteristics.
+    threshold : float
+        Detection threshold over which injections are considered recovered.
+        
+    Returns
+    -------
+    alphas : [float]
+        Amplitude factors
+    efficiency : [float]
+        Detection efficiency
+    errors : [float]
+        Error over detection efficiency
+    """
+    alphas = pd.unique(injections['alpha'])
+    efficiency = np.zeros(len(alphas))
+    errors = np.zeros(len(alphas))
+
+    # Loop over alpha factors
+    for j, alpha in enumerate(alphas):
+
+        index = injections.index[injections.alpha==float(alpha)]
+
+        good_triggers = triggers.iloc[index]
+        n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
+        efficiency[j] = n_recovered / len(good_triggers)
+        errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))
+
+    order = np.argsort(alphas)
+    alphas = np.sort(alphas)
+    efficiency = efficiency[order]
+    errors = errors[order]
+
+    return alphas, efficiency, errors
+
+def compute_hrss50(hrss, eff, err):
+    """Compute hrss@50%
+    
+    Parameters
+    ----------
+    hrss : [float]
+        Array containing hrss.
+    eff : [float]
+        Array containing efficiencies.
+    err : [float]
+        Array containing error over efficiencies.
+    
+    Returns
+    -------
+    hrss_50 : float
+        Estimated value of hrss for which detection efficiency is 0.5.
+        
+    Notes
+    -----
+    Two methods are used to modelize eff(hrss). The first one tries to fit a sigmoid to the
+    data while the second one uses an interpolation.
+    """
+    
+    def logistic_curve(x, k , x0):
+        return 1 / (1 + np.exp(-k * (x - x0)))
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+        hrss_50 = 10**popt[1]
+    except:
+        hrss_50 = -1
+        print('Warning : fit for efficiency curve did not converge. Using interpolate instead.')
+        
+    # Compute hrss@50% with interpolation
+    x = np.log10(hrss)
+    f = interp1d(x, eff)
+    xx = np.linspace(np.min(x), np.max(x), 1000)
+    yy = np.abs(f(xx) - 0.5)
+    i_min = np.argmin(yy)
+    
+    hrss_50_2 = 10**xx[i_min]
+        
+    if hrss_50 == -1:
+        return hrss_50_2
+    else:
+        if not np.isclose(np.log10(hrss_50), np.log10(hrss_50_2), atol=0.2):
+            print('Warning : curve fit and interpolation give different values for hrss50 :')
+            print('Curve fit : ' + format(hrss_50), '.2e')
+            print('Interpolation : ' + format(hrss_50_2), '.2e')
+            print('You should check efficiency plot.')
+            
+    return hrss_50
+
+def compute_far(statistic, lifetime=1):
+    """Compute a false alarm rate histogram from a list of triggers and a lifetime.
+
+    Parameters
+    ----------
+    statistic : [float]
+        Array containing the detection statistic of triggers from which to compute FAR.
+    lifetime : float, optional
+        Duration of simulated background [s].
+    
+    Returns
+    -------
+    bins : [float]
+        bins of p_lambda
+    far : [float]
+        False-alarm rate corresponding to each bin
+    """
+    statistic[np.where(np.isnan(statistic))] = 0.0
+    n = len(statistic)
+    sorted_stat = np.sort(statistic)
+    cumulative_dist = np.array(range(n))
+    inverse_cumulative_dist = np.max(cumulative_dist) - cumulative_dist + 1
+
+    far = inverse_cumulative_dist / lifetime
+
+    return sorted_stat, far
+
+def compute_fap(triggers, far_of_plambda, lifetime):
+    """Compute the false-alarm probability for each trigger (assuming Poissonian distribution).
+    
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    far_of_plambda : function
+        Function returning the false-alarm rate for a given p_lambda
+    lifetime : float
+        Physical duration of the analysis
+
+    Returns
+    -------
+    false_alarms : numpy array
+        Array containing false-alarm rate and false-alarm probability of triggers
+    """
+
+    triggers_far = far_of_plambda(triggers['p_lambda'])
+    triggers_fap = 1 - np.exp(-triggers_far * lifetime)
+
+    false_alarms = np.column_stack((triggers_far, triggers_fap))
+
+    return false_alarms
+
+
+def get_loudest_triggers(triggers, n):
+    """Return the n loudest triggers from a list of triggers.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    n : int
+        Number of loudest triggers to return
+
+    Returns
+    -------
+    loudest_triggers : numpy structured arrray
+        Array containing the 'n' loudest triggers
+    """
+
+    # Select loudest triggers and sort them in decreasing order
+    if len(triggers) > n:
+        idx = (-triggers['p_lambda'].values).argsort()[:n]
+        loudest_triggers = triggers.loc[idx]
+    else:
+        idx = (-triggers['p_lambda'].values).argsort()
+        loudest_triggers = triggers
+
+    idx2 = np.argsort(-loudest_triggers['p_lambda'].values)
+#    loudest_triggers = loudest_triggers.loc[idx2]
+
+    return loudest_triggers
+
+
+def plot_loudest_triggers(triggers, save_dir):
+    """Plot ft-maps for a list of triggers.
+
+    Parameters
+    ----------
+    triggers : [trigger_type]
+        Array containing triggers.
+    ftmap_name : str
+        Type of ftmap to plot [ftmap / ftmap1 / ftmap2].
+    """
+    
+    some_not_found = False
+    
+    ftmap_files = triggers['coherent_ftmap'].values
+    
+    for i, filename in ftmap_files:
+        
+        if filename == 'unsaved':
+            continue
+        try:
+            ftmap = FTmap.load(filename)
+        except Exception as e:
+            print(e)
+            some_not_found = True
+            continue
+                
+        fig = ftmap.plot()
+        fig.savefig(save_dir + '/trigger_' + str(i) + '.png')
+        plt.close()
+    
+    if some_not_found == True:
+        print('Warning : Some triggers have not been plotted because their significance was not high \
+enough to be saved (see params/bkg.yml).')
+                

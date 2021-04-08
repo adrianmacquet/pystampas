@@ -95,3 +95,14 @@ N_LAG         : 10      # Number of big lags to perform
 
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : stage2/triggers
+
+COHERENT_FTMAPS:
+  SAVE : true
+  PLAMBDA_THR : 2.5
+  SAVE_DIR : stage2/ftmaps
+
+
+
+
+
+
