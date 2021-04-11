@@ -86,7 +86,7 @@ def dag_stage2(ifos):
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_stage2\" ')
-                    f.write('ifos=\"--detectors ' + ' '.join(ifos) + '\" ')
+                    f.write('ifos=\"--detectors ' + ' '.join(other_ifos) + '\" ')
                     f.write('CL_START=\"' + str(cl_start) + '\" ')
                     f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
                     f.write('LAG_START=\"' + str(lag_start) + '\" ')
@@ -103,7 +103,7 @@ def dag_stage2(ifos):
     # Compute lifetime
     real_lifetime = compute_total_time(wins)
     n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
-    bkg_lifetime = real_lifetime * p['N_LAG']
+    bkg_lifetime = real_lifetime * p['N_LAG'] * n_minilag
 
     with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
         f.write(str(real_lifetime) + '\n')
@@ -135,6 +135,7 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
         # Get cluster file and window index        
         cluster_file = clusters_ifo0[i]['file']
+        snrfrac = clusters_ifo0[i]['snrfrac1']
         window_index = re.findall('[0-9]{5}', cluster_file)[0]
         
         print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
@@ -175,6 +176,7 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             for trigger in triggers:
                 trigger.lags = lag_indexes
                 trigger.original_cluster = cluster_file
+                trigger.snrfrac = snrfrac
                 trigger_characs = vars(trigger)
             
                 # Save coherent ftmaps if requested

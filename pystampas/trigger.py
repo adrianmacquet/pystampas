@@ -50,7 +50,7 @@ class Trigger(FTmap):
         
         lambda_statistic = snr_gamma / (snr_gamma + np.sum(residual_energies))
         p_lambda = -np.log10(np.abs(1-lambda_statistic))
-        
+        self.residual = np.sum(residual_energies)
         return p_lambda        
                 
     @classmethod

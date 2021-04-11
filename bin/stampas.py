@@ -156,7 +156,7 @@ if args.job_preproc:
     wstart = int(args.job_preproc[0])
     wstop = int(args.job_preproc[1])
     
-    job_preproc(args.job_preproc[0],wstart,wstop)
+    job_preproc(ifo ,wstart,wstop)
 
 if args.job_stage2:
 
