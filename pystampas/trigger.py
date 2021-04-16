@@ -136,7 +136,7 @@ class Trigger(FTmap):
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
         coherent_trigger.snr_gamma = snr_max
-        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in ftmaps]
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
         coherent_trigger.start = coherent_trigger.xspan[0]
         coherent_trigger.stop = coherent_trigger.xspan[1]
         coherent_trigger.fmin = coherent_trigger.yspan[0]

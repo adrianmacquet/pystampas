@@ -194,7 +194,6 @@ def make_zerolag_html(html_dir, ifos):
 def make_stage1_html(html_dir, ifos, ifo):
     """Generate html report pages for background analysis."""
 
-
     # Initiate html directory
     set_html_dir(html_dir, ifos)
     os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo, exist_ok=True)

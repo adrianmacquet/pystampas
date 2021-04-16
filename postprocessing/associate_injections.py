@@ -8,93 +8,13 @@ Created on Tue Apr  6 14:02:12 2021
 
 import os
 import yaml
-import glob
 import argparse
 
 import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
 
-from pystampas.injections import Injection
-
+from pystampas.params import read_inj_params
 from vetos import apply_veto
-
-def associate_injection(triggers, inj):
-    """Try to associate a trigger to an injection.
-    
-    Parameters
-    ----------
-    inj : [inj_type]
-        Custom array containing injections caracteristics.
-    triggers : [trigger_type]
-        Custom array containing triggers caracteristics.
-    duration : float
-        Duration of the waveform injected.
-    fmin : float
-        Minimal frequency of the waveform injected.
-    fmax : float
-        Maximal frequency of the waveform injected.
-
-    Returns
-    -------
-    good_trigger : [trigger_type] 
-        Trigger that matches the injection.
-        
-    Notes
-    -----
-    In case there are several triggers that match the injection, the function returns the most
-    significant one.
-    If there is no trigger matching the injection, it returns a 'null_trigger' which has statistic
-    0.    
-    """
-    inj_start = inj.start
-    inj_stop = inj.start + inj.duration
-    inj_fmin = inj.fmin
-    inj_fmax = inj.fmax
-
-    # Select triggers that overlap the injection in time and frequency range
-    overlap = (triggers['start'] < inj_stop)&(triggers['stop'] > inj_start)&(triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
-
-
-    matching_triggers = triggers[overlap]
-    if len(matching_triggers) == 0:
-        return ['no trigger']
-    elif len(matching_triggers) == 1:
-        return matching_triggers.iloc[0]
-    else:
-        i = np.nanargmax(matching_triggers['p_lambda'])
-        return matching_triggers.iloc[i]
-
-def merge_triggers(triggers_dir):
-    """Merge all trigger files in a directory into a single trigger array.
-    
-    Parameters
-    ----------
-    triggers_dir : str
-        Path to triggers directory
-    
-    Returns
-    -------
-    all_triggers : [trigger_type]
-        Array containing triggers caracteristics.
-    """
-    
-    all_triggers = pd.DataFrame()
-    
-    trigger_files = glob.glob(triggers_dir + '/trigger*')
-
-    i = 0
-    n = len(trigger_files)
-    for f in trigger_files:
-        i = i + 1
-        try:
-            triggers = pd.read_pickle(f)            
-            all_triggers = all_triggers.append(triggers)
-        except Exception as e:
-            print('Error occured when reading file ' + f + ' :')
-            print(e)
-
-    return all_triggers
+from functions import merge_triggers, associate_injection
 
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -131,12 +51,10 @@ report_dir = 'report/inj'
 with open(report_dir + '/inj_infos.yml', 'w') as f:
     yaml.dump(inj_infos, f)
     
-    
-
 for wvf in waveforms:
-
+    
     wvf_dir = inj_dir + '/' + ifos + '/' + wvf
-
+    wvf_params = read_inj_params(wvf)
     print('Waveform : ' + wvf, end='\r')
     wvf_dir = inj_dir + '/' + ifos + '/' + wvf
     alphas = os.listdir(wvf_dir)
@@ -156,13 +74,12 @@ for wvf in waveforms:
         
         # Associate triggers with injections
         for i, inj in good_injections.iterrows():
-            inj.duration = 40
-            inj.fmin = 130
-            inj.fmax = 160
+            inj.duration = wvf_params['DURATION']
+            inj.fmin = wvf_params['FMIN']
+            inj.fmax = wvf_params['FMAX']
 
             good_trigger = associate_injection(triggers, inj)
             good_triggers = good_triggers.append(good_trigger)
-
 
     filename = inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut.pickle'
     good_triggers.to_pickle(filename)

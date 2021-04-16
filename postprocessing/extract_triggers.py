@@ -15,8 +15,7 @@ path : str
 ifos : str
     List of detectors (e.g 'H1L1V1')
 vetos: [str], optional
-    List of vetos (e.g '--vetos SNRfrac Rveto')
-    
+    Vetos to be used(e.g '--vetos SNRfrac Rveto')
 """
 
 import os
@@ -28,12 +27,11 @@ import numpy as np
 from vetos import apply_veto
 from functions import merge_triggers
 
-
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str)
     parser.add_argument('ifos', type=str)
-    parser.add_argument('--vetos', nargs='+', type=str)
+    parser.add_argument('--vetos', nargs='+', type=str, help='Apply veto(s)')
     parser.add_argument('--loudest', type=int, metavar='<N>', help='Extract only N loudest triggers')
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
     args=parser.parse_args()
@@ -43,7 +41,7 @@ def parse_input():
 args = parse_input()
 
 if not os.path.exists(args.path):
-    print('Path does not exist.')
+    print('Path does not exist ' + args.path + '.')
     sys.exit(1)
 
 save_dir = args.path + '/results'
@@ -56,12 +54,21 @@ else:
     print('Merge background triggers from detectors ' + args.ifos + '...')    
     triggers = merge_triggers(args.path + '/triggers')
 
+# Save triggers basic characteristics for further hand-made analysis
+try:
+    data = np.column_stack((triggers['p_lambda'].values, triggers['snr_gamma'].values, \
+                            triggers['snrfrac'].values, triggers['fmin'].values))
+    np.save(save_dir + '/triggers_info', data)
+except:
+    pass
 
 if args.loudest:
     triggers.sort_values('p_lambda', inplace=True, ascending=False)
     N = int(min(args.loudest, len(triggers)))
     print('Select ' + str(N) + ' loudest triggers')
     triggers = triggers[0:N]
+
+# Save uncutted list of triggers
 pd.to_pickle(triggers, filename)
 
 print('Loudest trigger : ' + format(np.max(triggers['p_lambda'].values), '.2f'))
@@ -86,5 +93,6 @@ else:
     filename = save_dir + '/triggers_' + args.ifos + '_allCut.pickle'
     pd.to_pickle(triggers, filename)
  
+    
 print('Extract triggers done.')
 exit(0)

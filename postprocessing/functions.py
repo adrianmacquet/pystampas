@@ -74,6 +74,51 @@ def remove_double_clusters(clusters):
     
     clusters = clusters[u]
     return clusters
+def associate_injection(triggers, inj):
+    """Try to associate a trigger to an injection.
+    
+    Parameters
+    ----------
+    inj : [inj_type]
+        Custom array containing injections caracteristics.
+    triggers : [trigger_type]
+        Custom array containing triggers caracteristics.
+    duration : float
+        Duration of the waveform injected.
+    fmin : float
+        Minimal frequency of the waveform injected.
+    fmax : float
+        Maximal frequency of the waveform injected.
+
+    Returns
+    -------
+    good_trigger : [trigger_type] 
+        Trigger that matches the injection.
+        
+    Notes
+    -----
+    In case there are several triggers that match the injection, the function returns the most
+    significant one.
+    If there is no trigger matching the injection, it returns a 'null_trigger' which has statistic
+    0.    
+    """
+    inj_start = inj.start
+    inj_stop = inj.start + inj.duration
+    inj_fmin = inj.fmin
+    inj_fmax = inj.fmax
+
+    # Select triggers that overlap the injection in time and frequency range
+    overlap = (triggers['start'] < inj_stop)&(triggers['stop'] > inj_start)&(triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
+
+
+    matching_triggers = triggers[overlap]
+    if len(matching_triggers) == 0:
+        return ['no trigger']
+    elif len(matching_triggers) == 1:
+        return matching_triggers.iloc[0]
+    else:
+        i = np.nanargmax(matching_triggers['p_lambda'])
+        return matching_triggers.iloc[i]
 
 def merge_triggers(triggers_dir):
     """Merge all trigger files in a directory into a single trigger array.
