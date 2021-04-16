@@ -263,6 +263,7 @@ def make_diagnostic_plots_bkg(triggers, save_dir):
             
         filename = save_dir + '/vs_plambda_' + var + '.png'
         plot_vs(values, varY, var, nameY, filename, xlog=xlog)
+    
 
 def plot_distribution_sns(variable, name, filename):
     plt.figure(figsize=(16,9))
@@ -294,7 +295,7 @@ def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
 
 # STAGE 1 plots
 
-def make_diagnostic_plots_stage1(clusters, diagnostic_dir):
+def make_stage1_diag_plots(clusters, diagnostic_dir):
     """Generate diagnostic plot for stage 1."""
     
     dur = clusters['t_end'] - clusters['t_start']

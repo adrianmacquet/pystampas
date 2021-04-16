@@ -23,6 +23,7 @@ import os
 import sys
 import argparse
 import pandas as pd
+import numpy as np
 
 from vetos import apply_veto
 from functions import merge_triggers
@@ -33,6 +34,8 @@ def parse_input():
     parser.add_argument('path', type=str)
     parser.add_argument('ifos', type=str)
     parser.add_argument('--vetos', nargs='+', type=str)
+    parser.add_argument('--loudest', type=int, metavar='<N>', help='Extract only N loudest triggers')
+    parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
     args=parser.parse_args()
 
     return args
@@ -43,14 +46,25 @@ if not os.path.exists(args.path):
     print('Path does not exist.')
     sys.exit(1)
 
-print('Merge background triggers from detectors ' + args.ifos + '...')    
-triggers = merge_triggers(args.path + '/' + args.ifos)
-
 save_dir = args.path + '/results'
 os.makedirs(save_dir, exist_ok=True)
 filename = save_dir + '/triggers_' + args.ifos + '_noCut.pickle'
 
+if args.skip_merge == True:
+    triggers = pd.read_pickle(filename)
+else:
+    print('Merge background triggers from detectors ' + args.ifos + '...')    
+    triggers = merge_triggers(args.path + '/triggers')
+
+
+if args.loudest:
+    triggers.sort_values('p_lambda', inplace=True, ascending=False)
+    N = int(min(args.loudest, len(triggers)))
+    print('Select ' + str(N) + ' loudest triggers')
+    triggers = triggers[0:N]
 pd.to_pickle(triggers, filename)
+
+print('Loudest trigger : ' + format(np.max(triggers['p_lambda'].values), '.2f'))
 
 if args.vetos is not None:
     print('Apply post-processing vetos...')
@@ -73,3 +87,4 @@ else:
     pd.to_pickle(triggers, filename)
  
 print('Extract triggers done.')
+exit(0)

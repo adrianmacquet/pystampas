@@ -4,6 +4,7 @@
 Created on Tue Apr  6 11:01:23 2021
 
 @author: amacquet
+Analyze background triggers and generate FAR and diagnostic plots.
 """
 
 import os
@@ -23,9 +24,9 @@ from generate_html import make_bkg_html
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('path', type=str)
-    parser.add_argument('ifos', type=str)
-    parser.add_argument('--vetos', nargs='+', type=str)
+    parser.add_argument('path', type=str, help='Path to triggers directory (e.g stage2/)')
+    parser.add_argument('ifos', type=str, help='Detector pair (e.g H1L1)')
+    parser.add_argument('--vetos', nargs='+', type=str, help='Post-processing vetos to use')
     args=parser.parse_args()
 
     return args
@@ -43,19 +44,25 @@ if not os.path.exists(args.path):
     print('Path does not exist.')
     sys.exit(1)
 
+print('Set-up report directory...')
+
 # Prepare report directory
 report_dir = 'report/bkg'
 os.makedirs(report_dir, exist_ok=True) 
 os.makedirs(report_dir + '/FARs', exist_ok=True)
-os.makedirs(report_dir + '/diagnostic', exist_ok=True)
+os.makedirs(report_dir + '/diagnostic', exist_ok=True)  
 os.makedirs(report_dir + '/loudest', exist_ok=True)
+os.makedirs(report_dir + '/params')
 
+# Copy parameter files
 os.popen('cp analysis.yml '  + report_dir + '/params')
 os.popen('cp meta.yml '  + report_dir + '/params')
 os.popen('cp params/bkg.yml '  + report_dir + '/params')
 
+if os.path.exists('frequencies'):
+    os.popen('cp -r frequencies/ ' + report_dir + '/params')
 
-
+# Copy dag informatoins
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
 
@@ -77,45 +84,55 @@ with open(report_dir + '/dag_infos.yml', 'w') as f:
 
 print('Analyze background...\n')
 
-
 # Read lifetime
-with open('dag/BKG/lifetime_' + args.ifos + '.txt', 'r') as f:
-    data = f.read().splitlines()
-    physical_time = float(data[0])
-    lifetime = float(data[1])
-    dur = physical_time / 86400
+lifetime_file = 'dag/BKG/lifetime_' + args.ifos + '.txt'
+if os.path.exists(lifetime_file):
+    with open(lifetime_file, 'r') as f:
+        data = f.read().splitlines()
+        physical_time = float(data[0])
+        lifetime = float(data[1])
+        dur = physical_time / 86400
+        
+    print('Amount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
+    print('Background lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' \
+          + format(lifetime / 31536000, '.2f') + ' year(s)).\n')
+    
+else : 
+    print('Warning : lifetime file ' + lifetime_file + 'not found. Lifetime will be set to 1s.')
+    physical_time = 1.0
+    lifetime = 1.0
 
-print('Amount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
-print('Amount of background simulated : ' + format(lifetime/86400, '.2f') + ' day(s) (' \
-      + format(lifetime / 31536000, '.2f') + ' year(s)).\n')
 
-
-results = {'Total lifetime': lifetime,
+results = {'Background lifetime': lifetime,
            'Physical lifetime': physical_time,
-           'FAR reached': format(1/lifetime, '.2e') + 's^-1'
+           'FAR of loudest BKG trigger': format(1/lifetime, '.2e') + 's^-1'
           }
 
 big_far_plot =  plt.figure()
 ax = big_far_plot.gca()
 
 for veto in args.vetos:
-    
+    print('Veto : ' + veto)
     # Read triggers
     triggers_file = args.path + '/results/triggers_' + args.ifos + '_' + veto + '.pickle'
+    if not os.path.exists(triggers_file):
+        print('Warning : triggers file ' + triggers_file + ' not found. Skip to next veto.')
+        continue
     try:
         triggers = pd.read_pickle(triggers_file)
     except Exception as e:
         print('Error : cannot read triggers file ' + triggers_file)
         print(e)
-        
-        
+
+    if np.any(np.isnan(triggers['p_lambda'])) == True:
+        print('Warning : some triggers have NaN value.')
+    
+    print('Number of triggers : ' + str(len(triggers)))
     print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))
     results['Loudest - ' + veto] = format(np.nanmax(triggers['p_lambda']), '.2f')
-    # Compute and plot FAR (only tail of the distribution to gain_time)
     
-    loudest_triggers = triggers[triggers['p_lambda']>=0]
-    
-    p_lambda, far = compute_far(loudest_triggers['p_lambda'].values, lifetime)
+    # Compute and plot FAR       
+    p_lambda, far = compute_far(triggers['p_lambda'].values, lifetime)
 
     ax.plot(p_lambda, far, lw=1, ls='-', label=veto)
     ax.fill_between(p_lambda, far, alpha=0.5)
@@ -145,6 +162,8 @@ ax.set_yscale('log')
 ax.legend(fontsize=12)
 ax.set_xlabel(r'$p_{\Lambda}$', fontsize=15)
 ax.set_ylabel(r'FAR [$s^{-1}$]', fontsize=15)
+ax.set_ylim(top=1e-6)
+ax.set_xlim(left=2.0)
 ax.tick_params(labelsize=10)
 ax.set_ylim(auto=True)
 plt.savefig(filename)
@@ -156,8 +175,10 @@ with open(report_dir + '/results_bkg.yml', 'w') as f:
 
 
 # Generate html pages
+print('Generate html pages...')
 make_bkg_html(html_dir, report_dir,args.ifos)
-
+print('Post-processing done.')
+exit(0)
 
 
 

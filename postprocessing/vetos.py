@@ -8,10 +8,14 @@ import numpy as np
 
 def apply_Rveto(triggers, thr):
 
+    # For N > 2 detectors, the SNR ratio is defined as the ratio between the two highest SNR.
+    
     snrs = np.stack(triggers['snrs'].values, axis=0)
-    snr_cluster = snrs[:,0]
-    snr2 = np.max(snrs[:,1:])
-    ratio = snr_cluster / snr2
+    snrs_sorted = np.sort(snrs, axis=1)
+    snrs_max = snrs_sorted[:,-1]
+    snrs_max2 = snrs_sorted[:, -2]
+
+    ratio = snrs_max / snrs_max2
     pass_veto = (ratio <= thr)
     
     surviving_triggers = triggers.loc[pass_veto]
@@ -21,7 +25,7 @@ def apply_Rveto(triggers, thr):
 def apply_SNRfrac(triggers, thr):
     
    
-    snrfrac = triggers['snrfrac1'].values
+    snrfrac = triggers['snrfrac'].values
     pass_veto = (snrfrac <= thr)
     surviving_triggers = triggers.loc[pass_veto]
 
@@ -42,7 +46,8 @@ def apply_veto(triggers, veto_name, threshold):
     
     veto_function = veto_functions[veto_name]
     surviving_triggers = veto_function(triggers, threshold)
-
+    surviving_triggers.reset_index(inplace=True, drop=True)
+    
     return surviving_triggers
 
 

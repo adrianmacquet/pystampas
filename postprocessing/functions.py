@@ -10,11 +10,70 @@ import glob
 
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
 from scipy.interpolate import interp1d
 
 from pystampas.ftmap import FTmap
+
+cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
+                         ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
+                         ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
+                         ('halfduration', np.float64), ('file', 'U60')])
+
+
+
+def merge_stage1_clusters(stage1_dir, ifo):
+        
+    cluster_dir = stage1_dir + '/clusters/' + ifo
+    all_clusters = np.empty(0, dtype=cluster_type)
+
+    # Loop over all reconstructed clusters
+    windows = os.listdir(cluster_dir)
+    print(str(len(windows)) + ' windows contain at least one cluster.')
+    
+    for i, w in enumerate(windows):
+        print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
+
+        cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
+
+        for f in cluster_files:
+            try:
+                cluster = FTmap.load(f)
+                seeds = cluster.abs().value.flatten()
+                npix = len(seeds[seeds > 0])
+                energy = np.sum(seeds**2)
+                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
+                frac = np.sort(frac)
+                snrfrac = np.sum(frac[-4:])
+                
+                # Compute half duration
+                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
+                pix50 = np.argmin(0.5 - np.cumsum(frac))
+                pix50 = len(cluster.times.value) - pix50
+                t50 = pix50 * cluster.dt.value
+                
+                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
+                cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
+                             cluster.yspan[1], npix, energy, snrfrac, tf_ratio, t50, f)
+                cl = np.array([cluster_descr], dtype=cluster_type)
+
+                all_clusters = np.append(all_clusters, cl)
+            except Exception as e:
+                print('error when reading file ' + f)
+                print(e)
+                continue
+    print(str(len(all_clusters)) + ' clusters extracted.')
+
+    return all_clusters
+
+def remove_double_clusters(clusters):
+    """Remove clusters that appear twice or more (because of windows overlap)."""
+    
+    times = np.column_stack((clusters['t_start'], clusters['t_end']))
+    _, u = np.unique(times, axis=0, return_index=True)
+    
+    clusters = clusters[u]
+    return clusters
 
 def merge_triggers(triggers_dir):
     """Merge all trigger files in a directory into a single trigger array.
@@ -213,6 +272,7 @@ def get_loudest_triggers(triggers, n):
     """
 
     # Select loudest triggers and sort them in decreasing order
+    triggers.reset_index(drop=True, inplace=True)
     if len(triggers) > n:
         idx = (-triggers['p_lambda'].values).argsort()[:n]
         loudest_triggers = triggers.loc[idx]

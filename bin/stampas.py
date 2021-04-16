@@ -16,13 +16,13 @@ except Exception as e:
         print('already done')
 
 from pystampas import project
-from pystampas import utilities
+#from pystampas import utilities
 
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
 from pystampas.injections import dag_inj, job_inj
-
+from pystampas import utilities
 print('-- PySTAMPAS -- Long duration GW search pipeline')
 print('The Python Stochastic Transient Analysis Multi-detector Pipeline - All sky\n')
 def parse_command_line():

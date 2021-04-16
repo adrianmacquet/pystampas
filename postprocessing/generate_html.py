@@ -33,7 +33,6 @@ import pandas as pd
 def set_html_dir(html_dir, ifos):
     """Set-up html directory."""
     
-    print('Set-up html directory...')
     os.makedirs(html_dir + '/' + ifos, exist_ok=True)
     os.popen('cp templates/style.css ' + html_dir + '/' + ifos)
     os.popen('cp -r report ' + html_dir + '/' + ifos)
@@ -49,27 +48,24 @@ def make_bkg_html(html_dir, report_dir, ifos):
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    ifo1 = ifos[0:2]
-    ifo2 = ifos[2:4]
-
     # Load dag informations file
     with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Read stage 1 results
-    try:
-        f = open('report/stage1/' + ifo1 + '/results_stage1.yml', 'r')
-        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
-    except:
-        print('No results found for stage1 ' + ifo1)
-        stage1_infos_det1 = {'No data' : ''}
-
-    try:
-        f = open('report/stage1/' + ifo2 + '/results_stage1.yml', 'r')
-        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
-    except:
-        print('No results found for stage1 ' + ifo2)
-        stage1_infos_det2 = {'No data' : ''}
+#    # Read stage 1 results
+#    try:
+#        f = open('report/stage1/' + ifo1 + '/results_stage1.yml', 'r')
+#        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
+#    except:
+#        print('No results found for stage1 ' + ifo1)
+#        stage1_infos_det1 = {'No data' : ''}
+#
+#    try:
+#        f = open('report/stage1/' + ifo2 + '/results_stage1.yml', 'r')
+#        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
+#    except:
+#        print('No results found for stage1 ' + ifo2)
+#        stage1_infos_det2 = {'No data' : ''}
 
     # Read stage 2 results 
     with open(report_dir + '/results_bkg.yml', 'r') as f:
@@ -83,20 +79,13 @@ def make_bkg_html(html_dir, report_dir, ifos):
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
     ftmaps = glob.glob(report_dir + '/loudest/trigger*.png')
-    print(ftmaps)
     # Generate html page from template
     with app.app_context():
         rendered = render_template('bkg.html', \
-            det1 = ifo1,
-            det2 = ifo2,
             dag_infos = dag_infos, \
-            stage1_infos_det1 = stage1_infos_det1,
-            stage1_infos_det2 = stage1_infos_det2,
             stage2_infos = stage2_infos,
             far_plots = far_plots,
             diagnostic_plots = diagnostic_plots,
-            stage1_det1 = 'stage1_' + ifo1 + '.html',
-            stage1_det2 = 'stage1_' + ifo2 + '.html',
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
@@ -106,10 +95,6 @@ def make_bkg_html(html_dir, report_dir, ifos):
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/' + ifos + '/bkg.html', 'w') as f:
             f.write(rendered)
-
-    print('html pages generated.')
-
-
 
 def make_zerolag_html(html_dir, ifos):
     '''Generates html report pages for zero-lag analysis.'''
@@ -206,16 +191,13 @@ def make_zerolag_html(html_dir, ifos):
 
 ##-- STAGE 1 --##
 
-def make_stage1_html(html_dir, ifos):
+def make_stage1_html(html_dir, ifos, ifo):
     """Generate html report pages for background analysis."""
 
-    ifo1 = ifos[0:2]
-    ifo2 = ifos[2:4]
 
     # Initiate html directory
     set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo1, exist_ok=True)
-    os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo2, exist_ok=True)
+    os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo, exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
@@ -224,42 +206,26 @@ def make_stage1_html(html_dir, ifos):
     with open('report/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    # Generate a specific report page for each veto (in html_dir/ifos/BKG)
-    with open('postprocessing/vetos_stage1.yml', 'r') as f:
-        vetos = yaml.load(f, Loader=yaml.FullLoader)
+    # Read stage 1 results 
+    with open('report/stage1/' + ifo + '/results_stage1_' + ifo + '.yml', 'r') as f:
+        stage1_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    for ifo in [ifo1, ifo2]:
-        vetos_list = {'noCut': 'STAGE1/' + ifo + '/' + ifo + '_noCut.html'}
-        os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo, exist_ok=True)
-        make_stage1_cut_html(html_dir + '/' + ifos + '/STAGE1/' + ifo, 'noCut', ifo)
-    
-        for cut in vetos.keys():
-            vetos_list[cut] = 'STAGE1/' + ifo + '/' + ifo + '_' + cut + '.html'
-            make_stage1_cut_html(html_dir + '/' + ifos + '/STAGE1/' + ifo, cut, ifo)
-        vetos_list['allCut'] = 'STAGE1/' + ifo + '/' + ifo + '_allCut.html'
-        make_stage1_cut_html(html_dir + '/' + ifos + '/STAGE1/' + ifo , 'allCut', ifo)
+    diagnostic_plots = glob.glob('report/stage1/' + ifo + '/diagnostic/*.png')
+    loudest_clusters = np.load('report/stage1/' + ifo + '/loudest/loudest_clusters_allCut.npy')
 
-        # Read stage 1 results 
-        with open('report/stage1/' + ifo + '/results_stage1_' + ifo + '.yml', 'r') as f:
-            stage1_infos = yaml.load(f, Loader=yaml.FullLoader)
-    
-        diagnostic_plots = glob.glob('report/stage1/' + ifo + '/diagnostic/allCut/*.png')
-        loudest_clusters = np.load('report/stage1/' + ifo + '/loudest/loudest_clusters_allCut.npy')
-    
-        # Generate html page from template
-        with app.app_context():
-            rendered = render_template('stage1.html', \
-                det = ifo,
-                dag_infos = dag_infos, \
-                stage1_infos = stage1_infos,
-                diagnostic_plots = diagnostic_plots,
-                vetos = vetos_list,
-                n_loudest = len(loudest_clusters),
-                clusters = loudest_clusters)
-                                       
-            os.makedirs(html_dir, exist_ok=True)
-            with open(html_dir + '/' + ifos + '/stage1_' + ifo + '.html', 'w') as f:
-                f.write(rendered)
+    # Generate html page from template
+    with app.app_context():
+        rendered = render_template('stage1.html', \
+            det = ifo,
+            dag_infos = dag_infos, \
+            stage1_infos = stage1_infos,
+            diagnostic_plots = diagnostic_plots,
+            n_loudest = len(loudest_clusters),
+            clusters = loudest_clusters)
+                                   
+        os.makedirs(html_dir, exist_ok=True)
+        with open(html_dir + '/' + ifos + '/stage1_' + ifo + '.html', 'w') as f:
+            f.write(rendered)
 
     print('html pages generated.')
 

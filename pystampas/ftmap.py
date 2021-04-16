@@ -8,7 +8,11 @@ Created on Wed Mar 17 11:23:59 2021
 
 
 import numpy as np
-import matplotlib.pyplot as plt
+
+try:
+    import matplotlib.pyplot as plt
+except:
+    pass
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.supermap.concatenate import merge_ftmaps
