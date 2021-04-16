@@ -52,7 +52,7 @@ os.makedirs(report_dir, exist_ok=True)
 os.makedirs(report_dir + '/FARs', exist_ok=True)
 os.makedirs(report_dir + '/diagnostic', exist_ok=True)  
 os.makedirs(report_dir + '/loudest', exist_ok=True)
-os.makedirs(report_dir + '/params')
+os.makedirs(report_dir + '/params', exist_ok=True)
 
 # Copy parameter files
 os.popen('cp analysis.yml '  + report_dir + '/params')
