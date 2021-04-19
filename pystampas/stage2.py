@@ -243,7 +243,14 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     # Get type of search (allsky or targeted)
     search = p['SEARCH']
     if search == 'allsky':
-        n_sky_positions = p['N_SKY_POSITIONS']
+        if 'N_SKY_POSITIONS' in p:
+            n_sky_positions = p['N_SKY_POSITIONS']
+
+        # Determine number of sky position from max loss of SNR authorized
+        elif 'EPSILON' in p:
+            fmin = ftmaps[0].yspan[0]
+            fmax = ftmaps[0].yspan[1]
+            n_sky_positions = int(max(100, 2 * np.pi * fmax / (fmin * np.arccos(p['EPSILON']))))
 
     elif search == 'targeted':
         ra = p['RA']
