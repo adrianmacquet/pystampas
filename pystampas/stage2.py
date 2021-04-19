@@ -174,11 +174,15 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             # Call main function
             triggers = stage2_for_one_cluster(ftmaps, ifos, p)
             for trigger in triggers:
-                trigger.lags = lag_indexes
-                trigger.original_cluster = cluster_file
-                trigger.snrfrac = snrfrac
-                trigger_characs = vars(trigger)
-            
+                    
+                # Keep trigger if it is significant enough (for memory)
+                if trigger.p_lambda >= p.get('SAVE_THR', np.NINF):
+                    trigger.lags = lag_indexes
+                    trigger.original_cluster = cluster_file
+                    trigger.snrfrac = snrfrac
+                    trigger_characs = vars(trigger)
+                else:
+                    trigger_characs = {}
                 # Save coherent ftmaps if requested
                 if p['COHERENT_FTMAPS']['SAVE'] == True and trigger.p_lambda >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
                     os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
@@ -201,7 +205,7 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             ftmaps = None
             del ftmaps
             gc.collect() 
-
+        
     # Save triggers
     if p['SAVE_TRIGGERS'] == True:
         save_dir = p['TRIGGERS_DIR'] 
