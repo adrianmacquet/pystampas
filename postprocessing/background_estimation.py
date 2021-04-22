@@ -124,6 +124,11 @@ for veto in args.vetos:
         print('Error : cannot read triggers file ' + triggers_file)
         print(e)
 
+    tstart = triggers['start'].values
+    mask = (tstart < 1177369600)|(tstart > 1177369800)
+    triggers = triggers.loc[mask]
+    triggers.reset_index(drop=True, inplace=True)
+
     if np.any(np.isnan(triggers['p_lambda'])) == True:
         print('Warning : some triggers have NaN value.')
     

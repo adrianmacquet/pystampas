@@ -27,7 +27,7 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str, help='Path to clusters directory')
-    parser.add_argument('ifos', nargs='+', type=str, 'List of detectors')
+    parser.add_argument('ifos', nargs='+', type=str, help='List of detectors')
     parser.add_argument('--vetos', nargs='+', type=str, help='Vetos to be used after stage 1')
     args=parser.parse_args()
 
@@ -53,7 +53,8 @@ analysis['DETECTORS'] = args.ifos
 analysis['USER'] = meta['USER']
 analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
 analysis['PROJECT DIRECTORY'] = os.getcwd()
-
+report_dir = 'report'
+os.makedirs(report_dir, exist_ok=True)
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 

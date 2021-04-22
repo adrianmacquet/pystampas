@@ -120,7 +120,7 @@ def associate_injection(triggers, inj):
         i = np.nanargmax(matching_triggers['p_lambda'])
         return matching_triggers.iloc[i]
 
-def merge_triggers(triggers_dir):
+def merge_triggers(triggers_dir, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
     
     Parameters
@@ -135,7 +135,7 @@ def merge_triggers(triggers_dir):
     """
     
     all_triggers = pd.DataFrame()
-    
+    thr = 2
     trigger_files = glob.glob(triggers_dir + '/trigger*')
 
     i = 0
@@ -149,7 +149,10 @@ def merge_triggers(triggers_dir):
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
-
+    pl = all_triggers['p_lambda'].values
+    mask = (pl >= thr)
+    all_triggers = all_triggers.loc[mask]
+    all_triggers.reset_index(inplace=True)
     return all_triggers
 
 
