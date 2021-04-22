@@ -153,20 +153,20 @@ print('Compute false alarm...')
 far_of_plambda = interp1d(stat, far, bounds_error=False, fill_value=(np.min(far), np.max(far)))
 far_triggers = far_of_plambda(triggers['p_lambda'].values)
 fap_triggers = 1 - np.exp(-physical_time * far_triggers)
-triggers.far = far_triggers
-triggers.fap = fap_triggers
+triggers['far'] = far_triggers
+triggers['fap'] = fap_triggers
 
 triggers.to_pickle(triggers_file)
 
 # Plot loudest triggers on top of FAR curve
 p_lambda = np.sort(triggers['p_lambda'].values)
-fig, ax = plt.figure()
-
+fig = plt.figure()
+ax = plt.gca()
 ax.plot(stat, far, lw=1, ls='-', label='BKG')
 ax.fill_between(stat, far, alpha=0.5)
 
 n = int(min(len(p_lambda), 50))
-ax.scatter(p_lambda[-n:], far_of_plambda[p_lambda[-n:]], color='r', marker='x', label='Coincident triggers')
+ax.scatter(p_lambda[-n:], far_of_plambda(p_lambda[-n:]), color='r', marker='x', label='Coincident triggers')
 
 ax.set_yscale('log')
 ax.set_ylabel(r'FAR [$s^{-1}$]')

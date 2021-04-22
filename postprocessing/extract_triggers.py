@@ -54,7 +54,7 @@ if args.skip_merge == True:
     triggers = pd.read_pickle(filename)
 else:
     print('Merge background triggers from detectors ' + args.ifos + '...')    
-    triggers = merge_triggers(args.path + '/triggers', threshold=args.threshold)
+    triggers = merge_triggers(args.path + '/triggers', thr=args.threshold)
 
 # Save triggers basic characteristics for further hand-made analysis (DataFrames are heavy)
 try:
