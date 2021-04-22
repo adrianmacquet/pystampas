@@ -14,13 +14,11 @@ from functools import partial
 import numpy as np
 import pandas as pd
 
-from pystampas.detectors import Detector
 from pystampas.params import read_params
 from pystampas.windows import compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
 from pystampas.trigger import Trigger
-# Comment ok
 
 def dag_stage2(ifos):
     """Set-up STAGE2 Condor dag for multi-detector analysis.

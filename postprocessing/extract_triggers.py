@@ -29,10 +29,12 @@ from functions import merge_triggers
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('path', type=str)
-    parser.add_argument('ifos', type=str)
+    parser.add_argument('path', type=str, help='Path to trigger directory (e.g stage2/)')
+    parser.add_argument('ifos', type=str, help='List of detectors (e.g H1L1V1)')
     parser.add_argument('--vetos', nargs='+', type=str, help='Apply veto(s)')
     parser.add_argument('--loudest', type=int, metavar='<N>', help='Extract only N loudest triggers')
+    parser.add_argument('--threshold', type=float, metavar='<thr>', \
+                        help='Extract only triggers above this threshold')
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
     args=parser.parse_args()
 
@@ -52,9 +54,9 @@ if args.skip_merge == True:
     triggers = pd.read_pickle(filename)
 else:
     print('Merge background triggers from detectors ' + args.ifos + '...')    
-    triggers = merge_triggers(args.path + '/triggers')
+    triggers = merge_triggers(args.path + '/triggers', threshold=args.threshold)
 
-# Save triggers basic characteristics for further hand-made analysis
+# Save triggers basic characteristics for further hand-made analysis (DataFrames are heavy)
 try:
     data = np.column_stack((triggers['p_lambda'].values, triggers['snr_gamma'].values, \
                             triggers['snrfrac'].values, triggers['fmin'].values))
@@ -71,7 +73,6 @@ if args.loudest:
 # Save uncutted list of triggers
 pd.to_pickle(triggers, filename)
 
-print('Loudest trigger : ' + format(np.max(triggers['p_lambda'].values), '.2f'))
 
 if args.vetos is not None:
     print('Apply post-processing vetos...')
@@ -92,7 +93,7 @@ if args.vetos is not None:
 else:
     filename = save_dir + '/triggers_' + args.ifos + '_allCut.pickle'
     pd.to_pickle(triggers, filename)
- 
-    
-print('Extract triggers done.')
+
+print('Triggers merged correctly.') 
+print('Loudest trigger : ' + format(np.max(triggers['p_lambda'].values), '.2f'))
 exit(0)

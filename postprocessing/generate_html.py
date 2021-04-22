@@ -38,7 +38,7 @@ def set_html_dir(html_dir, ifos):
     os.popen('cp -r report ' + html_dir + '/' + ifos)
 
 
-def make_bkg_html(html_dir, report_dir, ifos):
+def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
     """Generate html report pages for background analysis."""
 
     # Initiate html directory
@@ -93,7 +93,11 @@ def make_bkg_html(html_dir, report_dir, ifos):
             ftmaps=ftmaps)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/' + ifos + '/bkg.html', 'w') as f:
+        if zerolag == False:    
+            html_page = html_dir + '/' + ifos + '/bkg.html'
+        else:
+            html_page = html_dir + '/' + ifos + '/zerolag.html'
+        with open(html_page, 'w') as f:
             f.write(rendered)
 
 def make_zerolag_html(html_dir, ifos):
