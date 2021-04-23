@@ -29,8 +29,10 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
     def logistic_curve(x, k , x0):
         return 1 / (1 + np.exp(-k * (x - x0)))
     p0 = [5, np.mean(np.log10(x))]
-    popt, pcov = curve_fit(logistic_curve, np.log10(x), eff, p0=p0)
-
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(x), eff, p0=p0)
+    except:
+        popt = p0
     xx = np.linspace(np.min(np.log10(x)), np.max(np.log10(x)), 100)
     xxx = 10**xx
 

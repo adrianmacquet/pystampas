@@ -113,7 +113,9 @@ def estimate_psd(ifo, t_start, t_end):
     filename = 'psds/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
     fig = psd.plot(xlim=(20,2000))
     fig.savefig(filename)
-
+    
+    filename2  =filename + '.txt'
+    psd.write(filename2)
 def inject(wvf, alpha, ifo, t_start):
     """Visualize quickly an injection in a standard parameters ft-map.
     Parameters
