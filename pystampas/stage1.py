@@ -205,13 +205,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         if p['BURSTEGARD'].get('MERGE_CLUSTERS', False) == True:
             
             clusters = burstegard.burstegard(ft_maps, thr, radius, 10)
-            
-            frequencies_notched = np.loadtxt(p['FREQ_NOTCH_FILES'][ifo])
-            for cl in clusters:
-                cl.intersects_FrequencyNotch(frequencies_notched)
-        
-            new_clusters = Cluster.group_clusters(clusters, 30.0)
-            
+            new_clusters = Cluster.merge_splitted_clusters(clusters, 30, 20)            
             # Apply final 'min_pix' selection
             npix = np.array([cl.nb_pix for cl in new_clusters])
             good_i = np.where(npix >= min_pix)

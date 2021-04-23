@@ -53,8 +53,6 @@ class Cluster:
         self.seeds = seeds
         self.nb_pix = len(seeds)
         self.duration = self.stop - self.start
-        self.upper_freqnotch = -1
-        self.lower_freqnotch = -1
 
     def update_caracteristics(self):
         """Update cluster caracteristics."""
@@ -124,90 +122,7 @@ class Cluster:
     
         return merged_cluster
     
-    def get_dist(self, other):
-
-        y_dist = min(np.abs(self.fmax - other.fmin), np.abs(self.fmin - other.fmax))
-        t_dist = min(np.abs(self.stop - other.start), np.abs(self.start - other.stop))
-
-        return np.sqrt(t_dist**2 + y_dist**2)
-
-
-    def intersects_FrequencyNotch(self, FrequencyMask):
-        
-        upper_freq = np.where(FrequencyMask[:,0] == self.fmax)[0]
     
-        if len(upper_freq) == 0:
-            upper = -1
-        elif len(upper_freq) == 1:
-            upper = upper_freq[0] # Index of frequency mask segment that intersects fmax
-        else:
-            print('Warning : bad behaviour in cluster.Cluster.intersects_FrequenCyNotch.')
-        
-        lower_freq = np.where(FrequencyMask[:,1] == self.fmin)[0]
-    
-        if len(lower_freq) == 0:
-            lower = -1
-        elif len(lower_freq) == 1:
-            lower = lower_freq[0] # Index of frequency mask segment that intersects fmax
-        else:
-            print('Warning : bad behaviour in cluster.Cluster.intersects_FrequenCyNotch.')
-
-        self.upper_freqnotch = upper
-        self.lower_freqnotch = lower
-    
-    
-    def get_time_distance(self, other):
-        t_dist = min(np.abs(self.stop - other.start), np.abs(self.start - other.stop))
-        return t_dist
-
-
-    def get_upper_cluster_index(self, clusters):
-        
-        others_lower_limit = np.array([cl.lower_freqnotch for cl in clusters])
-        
-        # CASE NO UPPER NOTCH BOUNDARY
-        if self.upper_freqnotch == -1:
-            return -1
-        # CASE UPPER NOTCH BOUNDARY
-        candidates = np.where(others_lower_limit == self.upper_freqnotch)[0]
-        if len(candidates) == 0:
-            return -1
-        
-        if len(candidates == 1):
-            return candidates[0]
-        
-        if len(candidates > 1):
-            delta_t = np.zeros(len(candidates))
-            for i in range(len(candidates)):
-                delta_t[i] = self.get_time_distance(clusters[candidates[i]])
-            good_i = np.argmin(delta_t)
-            
-            return candidates[good_i]
-        
-    def get_lower_cluster_index(self, clusters):
-        
-        others_upper_limit = np.array([cl.upper_freqnotch for cl in clusters])
-        
-        # CASE NO UPPER NOTCH BOUNDARY
-        if self.lower_freqnotch == -1:
-            return -1
-        # CASE UPPER NOTCH BOUNDARY
-        candidates = np.where(others_upper_limit== self.lower_freqnotch)[0]
-        print(candidates)
-        if len(candidates) == 0:
-            return -1
-        
-        if len(candidates == 1):
-            return candidates[0]
-        
-        if len(candidates > 1):
-            delta_t = np.zeros(len(candidates))
-            for i in range(len(candidates)):
-                delta_t[i] = self.get_time_distance(clusters[candidates[i]])
-            good_i = np.argmin(delta_t)
-            
-            return candidates[good_i]
-        
     @classmethod
     def merge_clusters(cls, clusters):
         """Merge several clusters into one single cluster.
@@ -230,103 +145,48 @@ class Cluster:
         
         merged_cluster.update_caracteristics()
         return merged_cluster
+        
     
-    def is_cut(self, ftmaps):
-        
-        fmax = self.fmax
-        fmin = self.fmin
-        
-        cutted_on_top = False
-        cutted_on_bottom = False
-        for ftmap in ftmaps:
-            f0 = ftmap.f0.value
-            df = ftmap.df.value
-            i_fmax = int((fmax - f0) / df)
-            if i_fmax == len(ftmap.frequencies) - 1:
-                continue
-            if np.any(ftmap.abs()[:,i_fmax + 1].value == 0):
-                cutted_on_top = True
-                
-            i_fmin = int((fmin - f0) / df)
-            if i_fmin == 0:
-                continue
-            if np.any(ftmap.abs()[:,i_fmin - 1].value == 0):
-                cutted_on_bottom = True
+    def get_dist(self, other):
 
-        return cutted_on_top, cutted_on_bottom
-    
-    def group_clusters(clusters, dt_max):
-        """Merge clusters that have been splitted because of frequency notch.
-        
-        Parameters
-        ----------
-        clusters : [Cluster]
-            List / array of Cluster objects to merge
-        dt_max : float
-            Maximal time separation between two clusters [s]
-        
-        Return 
-        ------
-        new_clusters : [Cluster]
-            List / array of Cluster objects merged accordingly.
-        """
-        
+        y_dist = min(np.abs(self.fmax - other.fmin), np.abs(self.fmin - other.fmax))
+        x_dist = min(np.abs(self.stop - other.start), np.abs(self.start - other.stop))
+
+        return x_dist, y_dist
+
+    @classmethod
+    def merge_splitted_clusters(cls, clusters, x_radius, y_radius):
+
+        print('Try to regroup clusters that may have been splitted...')
         n = len(clusters)
-        done = np.zeros(n)
-        
-        all_clusters = np.empty(0)
-        
-        print('Apply merging algorithm over ' + str(n) + ' clusters...\n')
-        
-        # Loop over each cluster
+        print('DEBUG : ' + str(n) + ' clusters considered.')
+        clustered = np.zeros(n)
+        final_clusters = np.empty(0, dtype=Cluster)
         for i in range(n):
-            print('Start with cluster ' + str(i) + '...')
-            if done[i] == True:
-                print('Already ' + str(i) + ' done.')
+            if clustered[i] == 1:
                 continue
             
-            current_cluster = clusters[i]
-            cluster_group = np.array([current_cluster])
-            done[i] = 1
+            ref_cluster = clusters[i]
+            meta_cluster = np.array([ref_cluster])
+            clustered[i] = 1
             
-            i_current = 0
-            
-            # While clusters are still added to the group
-            while i_current < len(cluster_group) and i_current < 5:
-                print('Current cluster : ' + str(i_current))
-                current_cluster = cluster_group[i_current]
-                
-                # Get potential clusters that should be putted together
-                i_up = current_cluster.get_upper_cluster_index(clusters)
-                i_down = current_cluster.get_lower_cluster_index(clusters)
-                # Add clusters to the group
-                if i_up != -1 and current_cluster.get_time_distance(clusters[i_up]) <= dt_max and done[i_up] ==0:
-                   print('Add cluster ' + str(i_up) + ' to the supercluster.')
-                   cluster_group = np.append(cluster_group, clusters[i_up])
-                   done[i_up] = 1
-                if i_down != -1 and current_cluster.get_time_distance(clusters[i_down]) <= dt_max and done[i_down] == 0:
-                   print('Add cluster ' + str(i_down) + ' to the supercluster.')
-                   cluster_group = np.append(cluster_group, clusters[i_down])
-                   done[i_down] = 1
-    
-                i_current += 1
-                print(i_current, len(cluster_group))
-            # No more clusters to add to that group
-            print('Merge ' + str(len(cluster_group)) + ' clusters.')
-            merged_cluster = Cluster.merge_clusters(cluster_group)
-            merged_cluster.update_caracteristics()
-            
-            all_clusters = np.append(all_clusters, merged_cluster)
-    
-        return all_clusters
-    
-    
+            i_cl = 0
+            while i_cl <len(meta_cluster):
+                # Get all unclustered clusters close to i_cl
+                current_cluster = meta_cluster[i_cl]
+                for j_cl in range(n):
+                    if clustered[j_cl] == 1:
+                        continue
+                    x_dist, y_dist = current_cluster.get_dist(clusters[j_cl])
+                    if x_dist <= x_radius and y_dist <= y_radius:
+                        meta_cluster = np.append(meta_cluster, clusters[j_cl])
+                        clustered[j_cl] = 1
+                i_cl += 1
+            print('DEBUG : merge ' + str(len(meta_cluster)) + ' clusters into one.')
+            big_cluster = Cluster.merge_clusters(meta_cluster)
+            final_clusters = np.append(final_clusters, big_cluster)
 
-
-
-
-
-
+        return final_clusters
 
 
 
