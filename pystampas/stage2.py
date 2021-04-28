@@ -299,7 +299,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     else:
 
         if search == 'allsky':
-            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, None)
+            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
     
         elif search == 'targeted':
             trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec)

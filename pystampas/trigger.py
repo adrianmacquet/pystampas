@@ -138,8 +138,8 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec_max
         
         return coherent_trigger
-
-    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift):
+    @classmethod
+    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift=None):
         """Build a coherent Trigger from single-detector ft-maps.
         
         Parameters

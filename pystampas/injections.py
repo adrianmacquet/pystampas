@@ -449,10 +449,11 @@ def job_inj(ifos, wvf, alpha, istart):
         fmin = p_inj['FMIN'] - 30
         fmax = p_inj['FMAX'] + 30 
 
-        fmin = (fmin // 10) * 100 + 100
-        
+        fmin = (fmin // 100) * 100# + 100
+        fmax = (fmax //100) * 100 + 100
         p['FMIN'] = max(fmin, p['FMIN'])
         p['FMAX'] = min(fmax, p['FMAX'])
+        print(p["FMIN"], p['FMAX'])
     # Loop over injections to perform
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
         print('Performing injection number ' + str(i_inj) + ' ...')
