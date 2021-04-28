@@ -240,7 +240,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         List of coherent Triggers (one per minilag).
     """
 
-    print('Run stage 2 with minilags...')
+    print('Run stage 2 for one cluster...')
 
     # Get type of search (allsky or targeted)
     search = p['SEARCH']
@@ -269,7 +269,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     # Manage minilags
     # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
     if p.get('DO_MINILAGS', False) == True:
-    
+        print('Do minilags')
         n_pix = int(p['MINILAG_DT'] / ftmaps[0].dt.value)    # Number of pixels to shift for one minilag
         n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
         triggers = [Trigger]*n_minilags
@@ -299,7 +299,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     else:
 
         if search == 'allsky':
-            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, 0)
+            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, None)
     
         elif search == 'targeted':
             trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec)

@@ -133,11 +133,16 @@ class FTmap(Spectrogram):
         times = self.times.value
         frequencies = self.frequencies.value
         
+        if 'T0' in filter_params:
+            t0 = filter_params['T0']
+        else:
+            t0 = None
+        
         if filter_function == 'unpolarized':
             ra = filter_params['RA']
             dec = filter_params['DEC']
             
-            Q = compute_unpolarized_filter(times, frequencies, ra, dec, ifo1, ifo2)
+            Q = compute_unpolarized_filter(times, frequencies, ra, dec, ifo1, ifo2, fixed_t0=t0)
 
         elif filter_function == 'polarized':
             ra = filter_params['RA']

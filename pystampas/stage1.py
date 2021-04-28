@@ -196,24 +196,26 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     if cluster_method == 'burstegard':
         thr = p['BURSTEGARD']['THR']
-        radius = p['BURSTEGARD']['RADIUS']
+        x_radius = p['BURSTEGARD']['X_RADIUS']
+        y_radius = p['BURSTEGARD']['Y_RADIUS']
         min_pix = p['BURSTEGARD']['MIN_PIXEL']
-        
         
         # If MERGE_CLUSTERS is required burstegard is run with a lower 'min_pix' parameter
         # so it extracts smaller clusters that may be merged together
-        if p['BURSTEGARD'].get('MERGE_CLUSTERS', False) == True:
-            
-            clusters = burstegard.burstegard(ft_maps, thr, radius, 10)
-            new_clusters = Cluster.merge_splitted_clusters(clusters, 30, 20)            
+        if p.get('DO_MERGE_CLUSTERS', False) == True:
+            max_time = p['MERGE_CLUSTERS']['MAX_DT']
+            max_freq = p['MERGE_CLUSTERS']['MAX_DF']
+            final_min_pix = p['MERGE_CLUSTERS']['FINAL_MIN_PIX']
+            clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
+            new_clusters = Cluster.merge_splitted_clusters(clusters, max_time, max_freq)            
             # Apply final 'min_pix' selection
             npix = np.array([cl.nb_pix for cl in new_clusters])
-            good_i = np.where(npix >= min_pix)
+            good_i = np.where(npix >= final_min_pix)
             clusters = new_clusters[good_i]
 
         # Without MERGE_CLUSTER
         else:
-            clusters = burstegard.burstegard(ft_maps, thr, radius, min_pix)
+            clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
 
         print(str(len(clusters)) + ' cluster(s) found by burstegard.')
         if len(clusters) <= 1:

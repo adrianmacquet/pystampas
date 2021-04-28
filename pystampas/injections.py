@@ -64,7 +64,10 @@ class Injection:
         self.f_p = dict()
         self.f_x = dict()
         self.time_delay = dict()
-        self.realstart = params.get('T0', self.start)
+        
+        # realstart : if 'FIXED_T0' is set antenna pattern and delay are fixed to what they would
+        # be for this specific time (useful for targeted searches).
+        self.realstart = params.get('FIXED_T0', self.start)
 
     def generate_time_series(self, ifo):
         """Generate the strain time series injected in the detector data for a given injection.
@@ -92,7 +95,7 @@ class Injection:
         inj_params = read_inj_params(self.waveform)
 
 
-        print('Inject simulated signal' + self.waveform + ' in ' + ifo + ' data...')
+        print('Inject waveform ' + self.waveform + ' in ' + ifo + ' data...')
 
         det = Detector(ifo)
 
@@ -107,7 +110,7 @@ class Injection:
                 print('Error : cannot read injection file ' + data_file + '.')
         else :
             sys.exit(1)
-        # Compute h_p and h_x in the equatorial basis
+        # Compute h_p and h_x in the equatorial basis 
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
         a_p = (1.0 + np.cos(self.iota)**2) / 2.0
@@ -239,25 +242,29 @@ def generate_injection_parameters(p):
         Dictionnary containing injection parameters
     """
 
+    # Right ascension : uniform between 0 and 24 hours
     if p['INJ']['RA'] == 'random':
         ra = np.random.random() * 24
     else:
         ra = p['INJ']['RA']
 
+    # declination : cos(dec + pi/2) uniform in [-1, 1] (dec in [-90°, +90°])
     if p['INJ']['DEC'] == 'random':
         dec = (180 / np.pi) * (np.arccos(1-2*np.random.random()) - np.pi/2)
     else:
         dec = p['INJ']['DEC']
 
-    if p['INJ']['PSI'] == 'random':
-        psi = np.arccos(1 - 2 * np.random.random())
-    else:
-        psi = p['INJ']['PSI']
-
+    # Source inclination : cos(iota) uniform in [-1,1] (iota in [0, pi])
     if p['INJ']['IOTA'] == 'random':
-        iota = 2 * np.pi * np.random.random()   # rad
+        iota = np.arccos(1 - 2 * np.random.random())
     else:
         iota = p['INJ']['IOTA']
+
+    # Polarization angle : uniform in [0, 2 pi]
+    if p['INJ']['PSI'] == 'random':
+        psi = 2 * np.pi * np.random.random()   # rad
+    else:
+        psi = p['INJ']['PSI']
 
     inj_params = {
             'WVF': p['INJ']['WVF'],
@@ -268,12 +275,11 @@ def generate_injection_parameters(p):
             'IOTA': iota,
             'PSI': psi
             }
-    if 'T0' in p['INJ']:
-        inj_params['T0'] = p['INJ']['T0']
+    t0 = p['INJ'].get('FIXED_T0', None)
+    if t0 != None:
+        inj_params['FIXED_T0'] = t0
 
     return inj_params
-
-
 
 def dag_inj(ifos):
     """Set up INJ Condor dag.

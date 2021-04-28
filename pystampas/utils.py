@@ -179,15 +179,16 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     if params == None:
         params_file=default_params
         params = read_yaml(params_file)
-
-    params['PSD_ESTIMATION_METHOD'] = 'mean'
-    params['MEAN']['SEGMENT_SIZE'] = 32
+    params['PSD_ESTIMATION']['METHOD'] = 'mmedian'
+    params['WINDOW'] = 20
     params['DO_INJ'] = True
+    params['FMIN'] = 50
     params['INJ']['WVF'] = wvf
     params['INJ']['ALPHA'] = alpha
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
+    return ftmaps
     if do_cluster == True:
         cl = burstegard(ftmaps, 2, 2, 80)
         ftmap = cl[0].reconstruct_ftmap().abs()

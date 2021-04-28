@@ -74,8 +74,32 @@ def get_ghost_pixels(ft_maps, freqnotch_value=0):
 
     return good_pixels
 
-def burstegard(ft_maps, thr,  r,  min_pix, context=True):
-
+def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
+    """Run the burstegard clustering algorithm over a set of ft-maps of different resolution.
+    
+    The algorithm groups pixels with statistic |y| above 'thr' together via next nearest neighbour
+    clustering.
+    
+    Parameters
+    ----------
+    ft_maps : [FTmap]
+        Array of ft-maps of different resolutions. All maps should have same f-t boundaries.
+    thr : float
+        Threshold on |y(t;f)| to consider seeds.
+    x_r : float
+        Clustering radius on the time axis [s]
+    y_r : float
+        Clustering radius on the frequency axis [Hz]
+    min_pix : int
+        Minimum number of seeds in one cluster
+    context : bool
+        Indicate that ft-maps segments are 50% overlaping
+    
+    Return
+    ------
+    clusters : [Cluster]
+        Array of clusters extracted from the maps
+    """
     n = 0
     max_pix = 0
     total_time = time.clock()
@@ -110,7 +134,7 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
             current_seed  = candidate_cluster[i_current_seed]
             index = int(current_seed[7])
             #new_seeds,tim = cluster_around_seed(current_seed, seeds[index-1000:index+1000], x_metric, y_metric, r)
-            new_seeds, tim = cluster_around_seed(current_seed, seeds, x_metric, y_metric, r)
+            new_seeds, tim = cluster_around_seed(current_seed, seeds, x_r, y_r)
 
             n = n + 1
             cluster_time += tim
@@ -140,9 +164,10 @@ def burstegard(ft_maps, thr,  r,  min_pix, context=True):
     return clusters
 
 
-def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
+def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric):
 
     t2 = time.clock()
+
 
     # Get center of pixel
     start = pixel[0]
@@ -150,11 +175,11 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric,  radius):
     fmin = pixel[1]
     fmax = pixel[1] + pixel[3]
 
-    good_t_seeds = np.where((pixelmap[:,6] ==0)&(pixelmap[:,0] < stop + radius * x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start - radius * x_metric))
+    good_t_seeds = np.where((pixelmap[:,6] ==0)&(pixelmap[:,0] < stop + x_metric) & (pixelmap[:,0] + pixelmap[:,2] > start -  x_metric))
     
     
     t_candidates = pixelmap[good_t_seeds]
-    good_f_seeds = np.where((t_candidates[:,1] < fmax + radius * y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - radius * y_metric) & (t_candidates[:,6] ==0))
+    good_f_seeds = np.where((t_candidates[:,1] < fmax +  y_metric) & (t_candidates[:,1] + t_candidates[:,3] > fmin - y_metric) & (t_candidates[:,6] ==0))
 
 
     pixs_in_range = t_candidates[good_f_seeds]

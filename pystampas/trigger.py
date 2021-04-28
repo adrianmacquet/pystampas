@@ -54,6 +54,91 @@ class Trigger(FTmap):
         return p_lambda        
                 
     @classmethod
+    def build_targeted(cls, ftmaps, ifos, ra, dec, t0=None, shift=None):
+        """Build a coherent Trigger from single-detector ft-maps, assuming known sky position.
+        
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        ifos : list of str
+            List of detectors corresponding to each ft-map
+        ra : float
+            Right ascension [Hrs]
+        dec : float
+            Declination [deg]
+        t0 : float, optional
+            GPS time of the targeted event
+        shift : int, optional
+            Number of pixels to shift ft-maps w.r.t the first one (for mini-lags)
+            
+        Returns
+        -------
+        trigger : Trigger
+            Coherent trigger
+        """
+        
+        n_ifos = len(ifos)
+        
+        # Manage mini-lags
+        if shift != None:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = ftmaps[0].copy()
+            for i in range(1, n_ifos):
+                new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        else:
+            new_ftmaps = ftmaps
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        # Set pixels outside cluster to 0
+        mask = np.where(new_ftmaps[0].abs().value==0)
+        for i in range(1, len(new_ftmaps)):
+            new_ftmaps[i][mask] = 0
+        
+      
+        
+        count = 0
+        snr_gamma = 0
+        filter_params = {'RA': ra, 'DEC': dec}
+
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
+                            filter_function='unpolarized', filter_params=filter_params)
+            snr_gamma += np.sum(snr.value)
+                
+        # Get final trigger ftmap
+        filter_params = {'RA': ra, 'DEC': dec, 'T0': t0}
+        
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
+        coherent_trigger[:] = 0
+        
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
+                            filter_function='unpolarized', filter_params=filter_params)
+            coherent_trigger = coherent_trigger + snr
+        
+        # Compute detection statistic
+        p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
+        
+        # Update trigger characteristics
+        coherent_trigger.p_lambda = p_lambda
+        coherent_trigger.snr_gamma = snr_max
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
+        coherent_trigger.start = coherent_trigger.xspan[0]
+        coherent_trigger.stop = coherent_trigger.xspan[1]
+        coherent_trigger.fmin = coherent_trigger.yspan[0]
+        coherent_trigger.fmax = coherent_trigger.yspan[1]
+        coherent_trigger.ifos = ifos
+        coherent_trigger.ra = ra_max
+        coherent_trigger.dec = dec_max
+        
+        return coherent_trigger
+
     def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift):
         """Build a coherent Trigger from single-detector ft-maps.
         
@@ -88,14 +173,13 @@ class Trigger(FTmap):
         else:
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
-                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         # Set pixels outside cluster to 0
         mask = np.where(new_ftmaps[0].abs().value==0)
         for i in range(1, len(new_ftmaps)):
             new_ftmaps[i][mask] = 0
-            
+        
         print('Scan ' + str(n_sky_positions) + ' random sky positions', end='\r')
         
         ras = np.random.random(n_sky_positions) * 24   # [Hr]
@@ -146,6 +230,7 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec_max
         
         return coherent_trigger
+
 
     @classmethod
     def save_to_dataframe(cls, triggers, filename, form='pickle'):
