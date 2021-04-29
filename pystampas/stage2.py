@@ -302,10 +302,10 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
     
         elif search == 'targeted':
-            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec)
+            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=None, shift=None)
             
         elif search == 'targeted+polarized':
-            trigger = Trigger.build_allsky(ftmaps, ifos, ra, dec, iota, psi)
+            trigger = Trigger.build_allsky(ftmaps, ifos, ra, dec, iota, psi, t0=None, shift=None)
             
         triggers = [trigger]
             

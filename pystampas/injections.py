@@ -54,6 +54,8 @@ class Injection:
     """
     def __init__(self, params):
 
+        print('Create new injection from parameters...')
+        
         self.waveform = params['WVF']
         self.start = params['START']
         self.alpha = params['ALPHA']
@@ -64,7 +66,7 @@ class Injection:
         self.f_p = dict()
         self.f_x = dict()
         self.time_delay = dict()
-        
+        self.injected_hrss = dict()
         # realstart : if 'FIXED_T0' is set antenna pattern and delay are fixed to what they would
         # be for this specific time (useful for targeted searches).
         self.realstart = params.get('FIXED_T0', self.start)
@@ -88,14 +90,14 @@ class Injection:
         """
 
         # Read parameters
-        cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
+        cfg_file = os.environ.get('STAMPASDIR') + '/config/config.yml'
         with open(cfg_file, 'r') as fp:
             cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
         inj_params = read_inj_params(self.waveform)
 
 
-        print('Inject waveform ' + self.waveform + ' in ' + ifo + ' data...')
+        print('Compute ' + ifo + ' response to ' + self.waveform + '...\n')
 
         det = Detector(ifo)
 
@@ -111,6 +113,11 @@ class Injection:
         else :
             sys.exit(1)
         # Compute h_p and h_x in the equatorial basis 
+        
+        print('Polarization :')
+        print('Inclination (iota) = ' + str(self.iota))
+        print('Polarization angle (psi) = ' + str(self.psi))
+        
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
         a_p = (1.0 + np.cos(self.iota)**2) / 2.0
@@ -119,12 +126,18 @@ class Injection:
         h_p = a_p * c_psi * h[:,0] - a_x * s_psi * h[:,1]
         h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
 
+        hrss_nominal = compute_hrss(h, 4096)
+        hrss_polar = compute_hrss(np.column_stack((h_p, h_x)), 4096)
+        print('Factor hrss due to inclination : ' + format(hrss_polar/hrss_nominal, '.2f'))
         # Compute time delay and set time vector
+        print('Localization : ')
+        print('RA = ' + format(self.ra, '.2f') + ' Hrs.')
+        print('DEC = ' + format(self.dec, '.2f') + ' deg.')
         time_delay = det.compute_delay(self.realstart, self.ra, self.dec)
         start = self.start + time_delay
 
         times = np.linspace(start, start + inj_params['DURATION'], len(h))
-        print('Time delay for ifo ' + det.name + ' : ' + str(time_delay) + ' s.')
+        print('Time delay : ' + str(time_delay) + ' s.')
 
         # Compute antenna factors
         if self.start == self.realstart:
@@ -134,15 +147,19 @@ class Injection:
             f_p, f_x = det.compute_antenna_factor(self.realstart, self.ra, self.dec)
             f_p = np.repeat(f_p, len(times))
             f_x = np.repeat(f_x, len(times))
-        print('Mean antenna factor : ' + str(np.mean(np.sqrt(f_p**2 + f_x**2))))
+
+        mean_antenna_factor = np.mean(np.sqrt(f_p**2 + f_x**2))
+        print('Average sqrt(f_p^2 + f_x^2) : ' + format(mean_antenna_factor, '.2f'))
         self.f_p[ifo] = f_p[0]
         self.f_x[ifo] = f_x[0]
         self.time_delay[ifo] = time_delay
         # Compute the strain amplitude expected in the detector
+        print('Rescale amplitude by factor ' + format(self.alpha, '.2e'))
         h_strain = np.sqrt(self.alpha) * (h_p * f_p + h_x * f_x)
 
         hrss = np.sqrt(np.sum(h_strain**2)) * 1/4096
-        self.injected_hrss = hrss
+        print('Injected hrss in ' + ifo + ' : ' + format(hrss, '.2e'))
+        self.injected_hrss[ifo] = hrss
 
         return times, h_strain
 
@@ -260,6 +277,8 @@ def generate_injection_parameters(p):
     else:
         iota = p['INJ']['IOTA']
 
+    # DEBUG
+    iota = 2 * np.pi * np.random.random()
     # Polarization angle : uniform in [0, 2 pi]
     if p['INJ']['PSI'] == 'random':
         psi = 2 * np.pi * np.random.random()   # rad
@@ -566,3 +585,26 @@ def inject_in_one_window(ifos, start, stop, p, inj):
     gc.collect() 
 
     return all_triggers
+def compute_hrss(h, fs):
+    """Compute the hrss of a signal.
+
+    Parameters
+    ----------
+    h : [float]
+        Array containing hp and hx time series
+    fs : float
+        sample rate [Hz]
+        
+    Returns
+    -------
+    hrss : float
+        hrss of the signal [Hz^(1/2)]
+    """
+
+    hp = h[:,0]
+    hx = h[:,1]
+
+    hh = (hp**2 + hx**2)
+    hrss = np.sqrt(np.sum(hh) * 1/fs)
+
+    return hrss

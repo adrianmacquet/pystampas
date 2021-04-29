@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Sun Apr  4 08:08:56 2021
-
-@author: amacquet
+This module contains the coherent filter functions that take into account time delay, antenna
+patterns and GW polarization.
+See https://journals.aps.org/prd/abstract/10.1103/PhysRevD.83.083004 for details.
 """
 
 import numpy as np
@@ -11,13 +11,33 @@ import time
 from pystampas.detectors import Detector
 
 def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
+    """Compute coherent filter for unpolarized GW signal.
     
-    t_start = time.time()
+    Parameters
+    ----------
+    t : [float]
+        Time array
+    f : [float]
+        Frequency array
+    ra : float
+        Right ascension [Hrs]
+    dec : float
+        Declination [deg]
+    ifo 1 : str
+        Name of detector 1
+    ifo 2 : str
+        Name of detector 2
+    fixed_t0 : float, optional
+        Fixed GPS time (to perform targeted searches)
+        
+    Returns
+    -------
+    Q : [float]
+        2-d array containing values of the filter for each time and frequency
+    """
 
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
-
-    t1 = time.time()
 
     if fixed_t0 != None:
         Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
@@ -29,7 +49,6 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 
-    t2 = time.time()
     Epsilon = (0.5 * (F1_p * F2_p + F1_x * F2_x))
     if isinstance(Epsilon, float) == True:
         Epsilon = np.repeat(Epsilon, len(t))
@@ -38,57 +57,38 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
-    t3 = time.time()
     Q = np.exp(-2  * np.pi * phase * 1j)
 
-    t_end = time.time()
-
-    #print('Total time:')
-    #print(t_end - t_start)
-    #print('Instanciate detectors:')
-    #print(t1 - t_start)
-    #print('Compute delay and F :')
-    #print(t2 - t1)
-    #print('Compute Q :')
-    #print(t_end - t3)
-    #print('Diagonaloze epsilon:')
-    #print(t3-t2)
     return Q
 
 def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None):
-    """Computes coherent statistics for a trigger and a given sky position and polarization.
-
+    """Compute coherent filter for a polarized GW signal.
+    
     Parameters
     ----------
-    ftmap1 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 1 - contains the cluster's pixels.
-    ft_map2 : gwpy.spectrogram.Spectrogram
-        Ft-map from detector 2.
-    det1 : pystampas.detectors.Detector
-        Detector 1.
-    det2 : pystampas.detectors.Detector
-        Detector 2.
+    t : [float]
+        Time array
+    f : [float]
+        Frequency array
     ra : float
-        Source's right ascension [hr]
+        Right ascension [Hrs]
     dec : float
-        Source's declination [deg]
+        Declination [deg]
     iota : float
-        Source's inclination [rad] 
-    dec : float
-        Polarization angle [rad] 
-    return_ftmap : bool, optional
-        Wether return the coherent ft-map or just the trigger caracteristics.
-
+        Inclination angle of the source [rad]
+    psi : float
+        Polarization angle of the source [rad]
+    ifo 1 : str
+        Name of detector 1
+    ifo 2 : str
+        Name of detector 2
+    fixed_t0 : float, optional
+        Fixed GPS time (to perform targeted searches)
+        
     Returns
     -------
-    snr_gamma : float
-        SNR_Gamma of the trigger
-    p_Lambda : float
-        p_lambda statistic of the trigger.
-    e1_null : float
-        Normalized residual energy in detector 1.
-    e1_null : float
-        Nomalized residual energy in detector 2.
+    Q : [float]
+        2-d array containing values of the filter for each time and frequency
     """
 
     det1 = Detector(ifo1)

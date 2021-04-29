@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Detector class and functions to compute antenna patterns and time delay.
+This module contains the Detector class with functions to compute antenna factors and time delay.
 """
 
 import os

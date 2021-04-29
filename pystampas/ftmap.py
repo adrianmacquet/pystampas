@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Wed Mar 17 11:23:59 2021
-
-@author: amacquet
+This module contains the FTmap class and functions to compute and manipulate time-frequency maps.
 """
 
 
 import numpy as np
 
 try:
-    import matplotlib.pyplot as plt
+    import matplotlib.pyplot as plt  # Sometimes bug at CIT
 except:
     pass
 from gwpy.spectrogram import Spectrogram
@@ -31,7 +29,16 @@ class FTmap(Spectrogram):
     
     Methods
     -------
-    
+    crop(t_start, t_end)
+        Cut ftmap to the times specified.
+    crop_frequencies(t_start, t_end)
+        Cut ftmap to the times specified.
+    plot(**kwargs)
+        Plot the ftmap.
+    notch_frequencies(freqs, fill_value=0)
+        Notch the specified frequency bins.
+    psd(method, window)
+        Return the PSD estimated with the method specified.
     """
     def __init__(self, data=None, **kwargs):
         super().__init__()

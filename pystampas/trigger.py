@@ -101,10 +101,8 @@ class Trigger(FTmap):
             new_ftmaps[i][mask] = 0
         
       
-        
-        count = 0
         snr_gamma = 0
-        filter_params = {'RA': ra, 'DEC': dec}
+        filter_params = {'RA': ra, 'DEC': dec, 'T0': t0}
 
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
@@ -127,15 +125,15 @@ class Trigger(FTmap):
         
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
-        coherent_trigger.snr_gamma = snr_max
+        coherent_trigger.snr_gamma = snr_gamma
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
         coherent_trigger.start = coherent_trigger.xspan[0]
         coherent_trigger.stop = coherent_trigger.xspan[1]
         coherent_trigger.fmin = coherent_trigger.yspan[0]
         coherent_trigger.fmax = coherent_trigger.yspan[1]
         coherent_trigger.ifos = ifos
-        coherent_trigger.ra = ra_max
-        coherent_trigger.dec = dec_max
+        coherent_trigger.ra = ra
+        coherent_trigger.dec = dec
         
         return coherent_trigger
     @classmethod
