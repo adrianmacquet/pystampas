@@ -47,6 +47,8 @@ class FTmap(Spectrogram):
         
         if t_end < t_start or t_start < self.t0.value or t_end > self.xspan[1]:
             print('Crop : times given outside the ftmap. No effect.')
+            print('Segment of time required : [' + str(t_start) + ' ' + str(t_end) + ']')
+            print('FT-map time segment : [' + str(t_start) + ' ' + str(t_end) + ']')
             return self
         
         
@@ -156,8 +158,8 @@ class FTmap(Spectrogram):
             dec = filter_params['DEC']
             iota = filter_params['IOTA']
             psi = filter_params['PSI']
-            
-            Q = compute_polarized_filter(times, frequencies, ra, dec, iota, psi, ifo1, ifo2)
+            t0 = filter_params.get('T0', None)
+            Q = compute_polarized_filter(times, frequencies, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=t0)
           
         else:
             Q = 1

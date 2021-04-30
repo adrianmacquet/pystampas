@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Merge clusters extracted during stage 1.
-Remove clusters in double due to windows overlap.
-Apply vetos if requested.
-
-Output : 'path'/results/clusters_'ifo'_noCut.npy
+This script is intended to be used at the end of the STAGE 1 dag (clustering step) for background
+and zero-lag analyzes. 
+It merges clusters extracted during stage 1 and remove clusters in double due to windows overlap.
+It generates several plots of clusters' characteristics in a html page and creates a file
+'path'/results/clusters_'ifo'_noCut.npy containing the list of all clusters that is needed by
+the STAGE 2 dag.
 """
 
 import os
@@ -14,6 +15,8 @@ import argparse
 
 import yaml
 import numpy as np
+
+from pystampas.ftmap import FTmap
 
 from generate_html import make_stage1_html
 from plots import make_stage1_diag_plots
@@ -53,11 +56,10 @@ analysis['DETECTORS'] = args.ifos
 analysis['USER'] = meta['USER']
 analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
 analysis['PROJECT DIRECTORY'] = os.getcwd()
-report_dir = 'report'
+report_dir = 'report/stage1'
 os.makedirs(report_dir, exist_ok=True)
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
-
 
 for ifo in args.ifos:
     print('Merge clusters from detector ' + ifo + '...')    
@@ -66,13 +68,14 @@ for ifo in args.ifos:
     print('Remove double...')
     clusters = remove_double_clusters(clusters)
     
+    # Not implemented yet
     if args.vetos:
         print('Remove glitches')
         #clusters = remove_glitches(clusters)
     
     results = {'Number of clusters' : len(clusters)}
-    with open(report_dir + '/stage1_' + ifo + '.yml', 'w') as f:
-        yaml.dump(analysis, f, sort_keys=False)
+    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
+        yaml.dump(results, f, sort_keys=False)
     
     filename = save_dir + '/clusters_' + ifo + '_noCut'
     np.save(filename, clusters)
@@ -82,9 +85,24 @@ for ifo in args.ifos:
     os.makedirs(save_dir, exist_ok=True)
     make_stage1_diag_plots(clusters, save_dir)
     
+    print('Plot loudest clusters...')
+    foldername = report_dir + '/' + ifo + '/loudest'
+    os.makedirs(foldername, exist_ok=True)
+    i_sort = np.argsort(clusters['energy'])
+    clusters_sorted = clusters[i_sort]
+    n_loudest = int(max(20, len(clusters)))
+    loudest_clusters = clusters_sorted[-n_loudest:]
+    loudest_clusters = np.flip(loudest_clusters)
+    np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)
+    for i in range(n_loudest):
+        f = loudest_clusters[i]['file']
+        ftmap = FTmap.load(f)
+        filename = foldername + '/cluster_' + str(i) + '.png'
+        fig = ftmap.plot()
+        fig.savefig(filename)
     print('Make html page...')
     html_dir = analysis['HTML_DIR']
-    make_stage1_html(html_dir, args.ifos, ifo)
+    make_stage1_html(html_dir, report_dir, args.ifos, ifo)
 print('Job done.')        
 
         

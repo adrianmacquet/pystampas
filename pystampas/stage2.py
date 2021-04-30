@@ -257,6 +257,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     elif search == 'targeted':
         ra = p['RA']
         dec = p['DEC']
+        t0 = p.get('FIXED_T0', None)
         if p.get('USE_POLARIZED_FILTER', False) == True:
             iota = p['IOTA']
             psi = p['PSI']
@@ -290,7 +291,6 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
                 trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
 
             # Get triggers from all mini-lags
-        print(dir(trigger))
         for i, tr in enumerate(trigger):
             print(tr.p_lambda)
             triggers[i] = tr
@@ -302,11 +302,11 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
     
         elif search == 'targeted':
-            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=None, shift=None)
+            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
             
         elif search == 'targeted+polarized':
-            trigger = Trigger.build_allsky(ftmaps, ifos, ra, dec, iota, psi, t0=None, shift=None)
-            
+            trigger = Trigger.build_targeted_polarized(ftmaps, ifos, ra, dec, iota, psi, t0=t0, shift=None)
+        print(trigger.p_lambda)
         triggers = [trigger]
             
     return triggers

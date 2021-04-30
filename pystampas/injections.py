@@ -277,8 +277,6 @@ def generate_injection_parameters(p):
     else:
         iota = p['INJ']['IOTA']
 
-    # DEBUG
-    iota = 2 * np.pi * np.random.random()
     # Polarization angle : uniform in [0, 2 pi]
     if p['INJ']['PSI'] == 'random':
         psi = 2 * np.pi * np.random.random()   # rad

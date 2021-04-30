@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Tue Apr  6 14:43:00 2021
+Merge injections characteristics generated during an INJ dag.
 
 @author: amacquet
 """

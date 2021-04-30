@@ -195,8 +195,8 @@ def make_zerolag_html(html_dir, ifos):
 
 ##-- STAGE 1 --##
 
-def make_stage1_html(html_dir, ifos, ifo):
-    """Generate html report pages for background analysis."""
+def make_stage1_html(html_dir, report_dir, ifos, ifo):
+    """Generate html report pages for STAGE 1 (single detector step)."""
 
     # Initiate html directory
     set_html_dir(html_dir, ifos)
@@ -210,11 +210,11 @@ def make_stage1_html(html_dir, ifos, ifo):
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
     # Read stage 1 results 
-    with open('report/stage1/' + ifo + '/results_stage1_' + ifo + '.yml', 'r') as f:
+    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'r') as f:
         stage1_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    diagnostic_plots = glob.glob('report/stage1/' + ifo + '/diagnostic/*.png')
-    loudest_clusters = np.load('report/stage1/' + ifo + '/loudest/loudest_clusters_allCut.npy')
+    diagnostic_plots = glob.glob(report_dir + '/' + ifo + '/diagnostic/*.png')
+    loudest_clusters = np.load(report_dir + '/' + ifo + '/loudest/loudest_clusters_allCut.npy')
 
     # Generate html page from template
     with app.app_context():

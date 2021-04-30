@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Tue Apr  6 14:02:12 2021
+Extract triggers from an INJ dag and match them with the corresponding injection.
 
 @author: amacquet
 """
@@ -48,6 +48,7 @@ if args.vetos:
         inj_infos['VETOS'][args.vetos[i]] = vetos_thr[i]
 
 report_dir = 'report/inj'
+os.makedirs(report_dir, exist_ok=True)
 with open(report_dir + '/inj_infos.yml', 'w') as f:
     yaml.dump(inj_infos, f)
     

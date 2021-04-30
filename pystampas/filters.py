@@ -95,7 +95,6 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
     det2 = Detector(ifo2)
 
     
-    
     # Compute the polarized filter function Q
     ap = 0.5 * (1 + np.cos(iota)**2)
     ax = np.cos(iota)
@@ -108,11 +107,14 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
         Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
         F1p, F1x = det1.compute_antenna_factor(fixed_t0, ra, dec)
         F2p, F2x = det2.compute_antenna_factor(fixed_t0, ra, dec)
+        
+        print('DEBUG - Tau = ' + str(Tau))
 
     else:
         Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
         F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
         F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
+        print('DEBUG - Tau = ' + str(Tau[0]))
 
     # Compute filter
     epsilon = F1p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
@@ -120,25 +122,22 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
                  (F1p * F2x + F1x * F2p) * (ap**2 - ax**2) * (cpsi * spsi) + \
                  (F1x * F2p - F1p * F2x) * ap * ax * 1j
     epsilon = epsilon / (ap**2 + ax**2)
-    
+        
     if isinstance(epsilon, float) == True:
         epsilon = np.repeat(epsilon, len(t))
     
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
 
-    
-
     eta = -np.angle(epsilon)
     rho = np.diag(np.abs(epsilon))
-    
+        
     phase_delay = np.outer(Tau , f) #2d array
     phase_pol = np.repeat(eta[:, np.newaxis], len(f), axis=1)
-    
     Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j + phase_pol * 1j))
 
 
-    return Q
+    return Q / np.abs(Q)
 
 
 
