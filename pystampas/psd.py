@@ -51,7 +51,7 @@ def average_over_times(data, window):
     """
 
     footprint = np.hstack((np.ones(window), 1, np.ones(window)))
-    footprint = np.hstack((np.ones(window), np.zeros(15), np.ones(window)))
+    footprint = np.hstack((np.ones(window), 0, np.ones(window)))
     psd = convolve1d(np.abs(data)**2, footprint, axis=0) / (2 * window)
 
     return np.sqrt(psd)

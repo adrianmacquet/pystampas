@@ -80,9 +80,10 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
 
 def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
+    #fig1, ax = ftmap.abs().plot(norm='log')
     
     if ftmap.dtype==complex:
-        fig, ax = ftmap.abs().plot(vmax=3)
+        fig, ax = ftmap.abs().plot(vmin=0, vmax=3)
     else:
         fig, ax = ftmap.plot(vmin=-2, vmax=2)
     #fig.colorbar()

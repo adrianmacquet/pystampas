@@ -20,8 +20,15 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
                          ('halfduration', np.float64), ('file', 'U60')])
 
-
-
+null_trigger = pd.DataFrame()
+null_trigger['p_lambda'] = [0]
+null_trigger['start'] = [0]
+null_trigger['stop'] = [0]
+null_trigger['fmin'] = [0]
+null_trigger['fmax'] = [0]
+null_trigger['snrfrac1'] = [0]
+null_trigger['snrs'] = [[0,0]]
+null_trigger['snr_gamma'] = 0
 def merge_stage1_clusters(stage1_dir, ifo):
         
     cluster_dir = stage1_dir + '/clusters/' + ifo
@@ -113,7 +120,7 @@ def associate_injection(triggers, inj):
 
     matching_triggers = triggers[overlap]
     if len(matching_triggers) == 0:
-        return ['no trigger']
+        return null_trigger
     elif len(matching_triggers) == 1:
         return matching_triggers.iloc[0]
     else:
@@ -146,11 +153,16 @@ def merge_triggers(triggers_dir, thr=np.NINF):
         i = i + 1
         print(str(i) + '/' + str(n), end='\r')
         try:
-            triggers = pd.read_pickle(f)            
+            triggers = pd.read_pickle(f)
+            if len(triggers) == 0:
+                print('File ' + f + 'is empty.')
+                triggers = null_trigger
             all_triggers = all_triggers.append(triggers, ignore_index=True)
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
+    
+        # If file is empty, set DataFrame fields to avoid errors later
     
     # Select only triggers above threshold
     if type(thr) == int or type(thr) == float:           

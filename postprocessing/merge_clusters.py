@@ -98,7 +98,7 @@ for ifo in args.ifos:
         f = loudest_clusters[i]['file']
         ftmap = FTmap.load(f)
         filename = foldername + '/cluster_' + str(i) + '.png'
-        fig = ftmap.plot()
+        fig = ftmap.abs().plot()
         fig.savefig(filename)
     print('Make html page...')
     html_dir = analysis['HTML_DIR']

@@ -103,11 +103,18 @@ for wvf in waveforms:
     
     # Read results
     triggers = pd.read_pickle(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut.pickle')
+    if len(triggers) == 0:
+        triggers['p_lambda'] =[0]
+        
     injections = pd.read_pickle(inj_dir + '/results/injections_' + ifos + '_' + wvf + '.pickle')
     
     # Compute efficiency
     alphas, efficiency, errors = compute_efficiency(triggers, injections, threshold=threshold)
-    p_lambda = triggers['p_lambda'].values
+    try:
+        p_lambda = triggers['p_lambda'].values
+    except:
+        print(triggers)
+        exit(0)
     injections['found'] = False
     mask = (p_lambda >= threshold)
     injections.loc[mask, 'found'] = True

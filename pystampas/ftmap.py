@@ -102,7 +102,7 @@ class FTmap(Spectrogram):
         ax.grid()
         ax.set_xlabel('Time [s] from ' + str(t0))
         ax.set_ylabel('Frequency [Hz]')
-        plt.colorbar(f, ax=ax, label='Y')
+        plt.colorbar(f, ax=ax, label=r'$\tilde{y}(t;f)$')
  
         return fig, ax
 
