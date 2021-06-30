@@ -9,7 +9,7 @@ import numpy as np
 def apply_Rveto(triggers, thr):
 
     # For N > 2 detectors, the SNR ratio is defined as the ratio between the two highest incoherent SNR.
-    
+    thr = float(thr)
     snrs = np.stack(triggers['snrs'].values, axis=0)
     snrs_sorted = np.sort(snrs, axis=1)
     snrs_max = snrs_sorted[:,-1]
@@ -24,7 +24,7 @@ def apply_Rveto(triggers, thr):
 
 def apply_ExtremelyLoud(triggers, thr):
 
-    
+    thr = float(thr)
     snrs = np.stack(triggers['snrs'].values, axis=0)
     snrs_max = np.max(snrs, axis=1)
 
@@ -35,7 +35,7 @@ def apply_ExtremelyLoud(triggers, thr):
     return surviving_triggers
 
 def apply_RemoveHarmonics(triggers, freqs):
-
+    freqs = np.array(freqs).astype(float)
     
     surviving_triggers = triggers.copy()
     
@@ -50,7 +50,7 @@ def apply_RemoveHarmonics(triggers, freqs):
 
 def apply_SNRfrac(triggers, thr):
     
-   
+    thr = float(thr)
     snrfrac = triggers['snrfrac'].values
     pass_veto = (snrfrac <= thr)
     surviving_triggers = triggers.loc[pass_veto]

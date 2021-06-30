@@ -59,6 +59,11 @@ else:
 
 print(str(len(triggers)) + ' triggers in total.')
 
+# Remove null triggers
+starts = triggers['start'].values
+i_good_triggers = np.where(starts > 0)
+triggers = triggers.iloc[i_good_triggers]
+
 # Save triggers basic characteristics for further hand-made analysis (DataFrames can be heavy...)
 try:
     data = np.column_stack((triggers['p_lambda'].values, triggers['snr_gamma'].values, \
@@ -83,7 +88,7 @@ if args.vetos is not None:
     for veto in args.vetos:
         
         thr = input('Select threshold for ' + veto + ' : ')
-        thr = float(thr)
+        #thr = float(thr)
         triggers_veto = apply_veto(triggers, veto, thr)
         triggers_allCut = apply_veto(triggers_allCut, veto, thr)
 
