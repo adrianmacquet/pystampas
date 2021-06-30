@@ -69,7 +69,6 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 print('error when reading file ' + f)
                 print(e)
                 continue
-    print(str(len(all_clusters)) + ' clusters extracted.')
 
     return all_clusters
 
@@ -170,6 +169,7 @@ def merge_triggers(triggers_dir, thr=np.NINF):
                 triggers = null_trigger
         all_triggers = all_triggers.append(triggers, ignore_index=True)
     return all_triggers
+
 def compute_efficiency(triggers, injections, threshold=0.1):
     """Compute detection efficiency for a given waveform.
     
