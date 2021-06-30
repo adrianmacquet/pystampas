@@ -188,7 +188,6 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
-    return ftmaps
     if do_cluster == True:
         cl = burstegard(ftmaps, 2, 2, 80)
         ftmap = cl[0].reconstruct_ftmap().abs()
@@ -198,6 +197,7 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     if plot==True:
         ftmap.abs().plot()
 
+    ftmap[ftmap.abs().value>100] = 0
     return ftmap
 
 

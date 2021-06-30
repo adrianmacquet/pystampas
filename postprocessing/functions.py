@@ -137,7 +137,8 @@ def merge_triggers(triggers_dir, thr=np.NINF):
     ----------
     triggers_dir : str
         Path to triggers directory
-    
+    thr : float, optional
+        Threshold on p_lambda to save triggers
     Returns
     -------
     all_triggers : [trigger_type]
@@ -151,28 +152,24 @@ def merge_triggers(triggers_dir, thr=np.NINF):
     n = len(trigger_files)
     for f in trigger_files:
         i = i + 1
-        print(str(i) + '/' + str(n), end='\r')
+        print('File ' + str(i) + '/' + str(n), end='\r')
         try:
             triggers = pd.read_pickle(f)
-            if len(triggers) == 0:
-                print('File ' + f + 'is empty.')
-                triggers = null_trigger
-            all_triggers = all_triggers.append(triggers, ignore_index=True)
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
     
-        # If file is empty, set DataFrame fields to avoid errors later
-    
-    # Select only triggers above threshold
-    if type(thr) == int or type(thr) == float:           
-        pl = all_triggers['p_lambda'].values
-        mask = (pl >= thr)
-        all_triggers = all_triggers.loc[mask]
-        all_triggers.reset_index(inplace=True)
+        # Select only triggers with p_lambda above threshold
+        if type(thr) == int or type(thr) == float:
+            print('Threshold : ' + str(thr))
+            pl = triggers['p_lambda'].values
+            mask = (pl >= thr)
+            triggers = triggers.loc[mask]
+            triggers.reset_index(inplace=True)
+            if len(triggers) == 0:
+                triggers = null_trigger
+        all_triggers = all_triggers.append(triggers, ignore_index=True)
     return all_triggers
-
-
 def compute_efficiency(triggers, injections, threshold=0.1):
     """Compute detection efficiency for a given waveform.
     

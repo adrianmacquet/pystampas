@@ -7,7 +7,8 @@ Created on Tue Apr  6 10:15:03 2021
 
 Merge background or zero-lag triggers and apply vetos if requested.
 Output : 'path' / results / triggers_'ifos'_'veto'.pickle
-
+    e.g 'stage2/results/triggers_H1L1_SNRfrac.pickle
+    
 Arguments
 ---------
 path : str
@@ -56,13 +57,16 @@ else:
     print('Merge background triggers from detectors ' + args.ifos + '...')    
     triggers = merge_triggers(args.path + '/triggers', thr=args.threshold)
 
-# Save triggers basic characteristics for further hand-made analysis (DataFrames are heavy)
+print(str(len(triggers)) + ' triggers in total.')
+
+# Save triggers basic characteristics for further hand-made analysis (DataFrames can be heavy...)
 try:
     data = np.column_stack((triggers['p_lambda'].values, triggers['snr_gamma'].values, \
                             triggers['snrfrac'].values, triggers['fmin'].values))
     np.save(save_dir + '/triggers_info', data)
-except:
-    pass
+except Exception as e:
+    print(e)
+    print('WARNING : could not save trigger informations in .npy file.')
 
 if args.loudest:
     triggers.sort_values('p_lambda', inplace=True, ascending=False)
@@ -72,7 +76,6 @@ if args.loudest:
 
 # Save uncutted list of triggers
 pd.to_pickle(triggers, filename)
-
 
 if args.vetos is not None:
     print('Apply post-processing vetos...')
@@ -89,10 +92,12 @@ if args.vetos is not None:
     
     filename = save_dir + '/triggers_' + args.ifos + '_allCut.pickle'
     pd.to_pickle(triggers_allCut, filename)
+    print(str(len(triggers_allCut)) + ' triggers remaining after post-processing vetos.')
 
 else:
     filename = save_dir + '/triggers_' + args.ifos + '_allCut.pickle'
     pd.to_pickle(triggers, filename)
+
 
 print('Triggers merged correctly.') 
 print('Loudest trigger : ' + format(np.max(triggers['p_lambda'].values), '.2f'))
