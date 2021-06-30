@@ -25,7 +25,7 @@ import argparse
 import pandas as pd
 import numpy as np
 
-from vetos import apply_veto
+from vetos import apply_veto, remove_frequency
 from functions import merge_triggers
 
 def parse_input():
@@ -37,6 +37,8 @@ def parse_input():
     parser.add_argument('--threshold', type=float, metavar='<thr>', \
                         help='Extract only triggers above this threshold')
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
+    parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
+
     args=parser.parse_args()
 
     return args
@@ -62,8 +64,9 @@ print(str(len(triggers)) + ' triggers in total.')
 # Remove null triggers
 starts = triggers['start'].values
 i_good_triggers = np.where(starts > 0)
+i_bad_triggers = np.where(starts==0)
+print(str(len(i_bad_triggers[0])) + ' null triggers removed.')
 triggers = triggers.iloc[i_good_triggers]
-
 # Save triggers basic characteristics for further hand-made analysis (DataFrames can be heavy...)
 try:
     data = np.column_stack((triggers['p_lambda'].values, triggers['snr_gamma'].values, \
@@ -82,6 +85,13 @@ if args.loudest:
 # Save uncutted list of triggers
 pd.to_pickle(triggers, filename)
 
+# Notch triggers at specific frequency
+# Implemented because of a coincident trigger at f = 420 Hz (60 Hz harmonic)
+
+if args.notch is not None:
+    for f in args.notch:
+        print('Notch frequency ' + str(f) + ' Hz')
+        triggers = remove_frequency(triggers, f)
 if args.vetos is not None:
     print('Apply post-processing vetos...')
     triggers_allCut = triggers.copy()

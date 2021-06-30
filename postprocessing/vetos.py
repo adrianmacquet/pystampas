@@ -34,17 +34,12 @@ def apply_ExtremelyLoud(triggers, thr):
     
     return surviving_triggers
 
-def apply_RemoveHarmonics(triggers, freqs):
-    freqs = np.array(freqs).astype(float)
+def remove_frequency(triggers, freq):
     
-    surviving_triggers = triggers.copy()
-    
-    for f in freqs:
-        fmean = 0.5 * (triggers['fmin'].values + triggers['fmax.values'])
-        mask = (fmean <= f - 5)|(fmean >= f + 5)
-        surviving_triggers = triggers.loc[mask]
+    fmean = 0.5 * (triggers['fmin'].values + triggers['fmax.values'])
+    mask = (fmean <= freq - 5)|(fmean >= freq + 5)
+    surviving_triggers = triggers.loc[mask]
 
-        
     return surviving_triggers
 
 
@@ -61,7 +56,6 @@ veto_functions = {
         'Rveto' : apply_Rveto,
         'SNRfrac' : apply_SNRfrac,
         'ExtremelyLoud' : apply_ExtremelyLoud,
-        'RemoveHarmonics' : apply_RemoveHarmonics
         }
 
 
