@@ -27,7 +27,8 @@ def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str, help='Path to clusters directory')
     parser.add_argument('ifos', nargs='+', type=str, help='List of detectors')
-    parser.add_argument('--vetos', nargs='+', type=str, help='Vetos to be used after stage 1')
+    parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
+
     args=parser.parse_args()
 
     return args
@@ -52,30 +53,34 @@ analysis['DETECTORS'] = args.ifos
 analysis['USER'] = meta['USER']
 analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
 analysis['PROJECT DIRECTORY'] = os.getcwd()
+
 report_dir = 'report/stage1'
 os.makedirs(report_dir, exist_ok=True)
+
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
+# Read clusters from each detector
 for ifo in args.ifos:
-    print('Merge clusters from detector ' + ifo + '...')    
-    clusters = merge_stage1_clusters(args.path, ifo)
-    print(str(len(clusters)) + ' clusters extracted. \n') 
-    print('Remove double...')
-    clusters = remove_double_clusters(clusters)
-    print(str(len(clusters)) + ' clusters remaining. \n') 
+    
+    if args.skip_merge == True:
+        filename = save_dir + '/clusters_' + ifo + '_noCut.npy'
+        clusters = np.load(filename)
+    else:
+        print('Merge clusters from detector ' + ifo + '...')    
+        clusters = merge_stage1_clusters(args.path, ifo)
+        print(str(len(clusters)) + ' clusters extracted. \n') 
+        print('Remove double...')
+        clusters = remove_double_clusters(clusters)
+        print(str(len(clusters)) + ' clusters remaining. \n') 
 
-    # Not implemented yet
-    if args.vetos:
-        print('Remove glitches')
-        #clusters = remove_glitches(clusters)
+        filename = save_dir + '/clusters_' + ifo + '_noCut'
+        np.save(filename, clusters)
     
     results = {'Number of clusters' : len(clusters)}
     with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
         yaml.dump(results, f, sort_keys=False)
     
-    filename = save_dir + '/clusters_' + ifo + '_noCut'
-    np.save(filename, clusters)
 
     print('Generate diagnostic plots...')
     save_dir = 'report/stage1/' + ifo + '/diagnostic'
