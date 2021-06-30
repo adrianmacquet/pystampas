@@ -36,7 +36,7 @@ def apply_ExtremelyLoud(triggers, thr):
 
 def remove_frequency(triggers, freq):
     
-    fmean = 0.5 * (triggers['fmin'].values + triggers['fmax.values'])
+    fmean = 0.5 * (triggers['fmin'].values + triggers['fmax'].values)
     mask = (fmean <= freq - 5)|(fmean >= freq + 5)
     surviving_triggers = triggers.loc[mask]
 
