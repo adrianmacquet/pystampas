@@ -206,7 +206,7 @@ def make_stage1_html(html_dir, report_dir, ifos, ifo):
     app = flask.Flask('my app')
 
     # Load dag informations file
-    with open('report/dag_infos.yml', 'r') as f:
+    with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
     # Read stage 1 results 

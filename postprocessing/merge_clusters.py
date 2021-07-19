@@ -76,6 +76,7 @@ for ifo in args.ifos:
 
         filename = save_dir + '/clusters_' + ifo + '_noCut'
         np.save(filename, clusters)
+        print('Clusters saved in ' + filename )
     
     results = {'Number of clusters' : len(clusters)}
     with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
@@ -83,16 +84,16 @@ for ifo in args.ifos:
     
 
     print('Generate diagnostic plots...')
-    save_dir = 'report/stage1/' + ifo + '/diagnostic'
-    os.makedirs(save_dir, exist_ok=True)
-    make_stage1_diag_plots(clusters, save_dir)
+    diag_dir = 'report/stage1/' + ifo + '/diagnostic'
+    os.makedirs(diag_dir, exist_ok=True)
+    make_stage1_diag_plots(clusters, diag_dir)
     
     print('Plot ft-map of loudest clusters...')
     foldername = report_dir + '/' + ifo + '/loudest'
     os.makedirs(foldername, exist_ok=True)
     i_sort = np.argsort(clusters['energy'])
     clusters_sorted = clusters[i_sort]
-    n_loudest = int(max(20, len(clusters)))
+    n_loudest = int(min(20, len(clusters)))
     loudest_clusters = clusters_sorted[-n_loudest:]
     loudest_clusters = np.flip(loudest_clusters)
     np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)
@@ -106,7 +107,7 @@ for ifo in args.ifos:
         plt.close()
     print('Generate html pages...')
     html_dir = analysis['HTML_DIR']
-    make_stage1_html(html_dir, report_dir, args.ifos, ifo)
+    make_stage1_html(html_dir, report_dir, ''.join(args.ifos), ifo)
 print('Job done. Report pages in ' + html_dir + '.')        
 
         
