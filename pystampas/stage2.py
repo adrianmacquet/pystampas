@@ -12,13 +12,12 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from functools import partial
 import numpy as np
-import pandas as pd
 
 from pystampas.params import read_params
 from pystampas.windows import compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
-from pystampas.trigger import Trigger
+from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
 
 def dag_stage2(ifos):
     """Set-up STAGE2 Condor dag for multi-detector analysis.
@@ -38,7 +37,14 @@ def dag_stage2(ifos):
     # Create subdirectories
     os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-    os.makedirs(scratchPath, exist_ok=True)
+    try:
+        os.makedirs(scratchPath, exist_ok=True)
+    except PermissionError as err:
+        print(err)
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        scratchPath = '.'
+        os.makedirs(scratchPath, exist_ok=True)
+
     os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
 
     # Read windows file 
@@ -47,16 +53,17 @@ def dag_stage2(ifos):
     try:
         wins = np.loadtxt(win_file)
     except OSError:
-        print('Error : cannot read windows file. Check stage1 results.')
+        print('Error : cannot read windows file ' + str(win_file) + '.')
         sys.exit(1)
 
     N_win_tot = len(wins)
-    if p['N_LAG'] + n_ifos > N_win_tot:
+    if p['N_LAG'] + n_ifos > N_win_tot / 2:
         print('Not enough windows to make all the lags. Maximum number of lags is '\
-              + str(N_win_tot) + '.')
+              + format(N_win_tot / 2, '.0f') + '.')
         sys.exit(1)
 
-    dag_file = 'dag/BKG/pystampas_stage2' + ''.join(ifos) + '.dag'
+    os.makedirs('dag/BKG', exist_ok=True)
+    dag_file = 'dag/BKG/pystampas_stage2_' + ''.join(ifos) + '.dag'
     with open(dag_file,'w') as f:
         jobId = 1
         # Loop over reference ifo (from which clusters are extracted)
@@ -67,7 +74,7 @@ def dag_stage2(ifos):
             clusters = np.load(p['CLUSTER_LIST'][ifo_ref])    
     
             # Create and write the dag file : 1 job = N1 clusters * N2 big lags
-            print('Write dag file...')
+            print('Write dag file for detectors order ' + ' '.join(other_ifos))
             #jobId = 1
                             
             cl_start = 0
@@ -78,7 +85,8 @@ def dag_stage2(ifos):
                 lag_start = 0
                 lag_stop = -1
     
-                while lag_stop < p['N_LAG'] -1:
+    
+                while lag_stop < p['N_LAG'] -1:           
                     lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
@@ -117,6 +125,12 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
     # SET-UP JOB
     
+    n_ifos = len(ifos)
+    if n_ifos == 2:
+        trigger_dtype = trigger_2det_type
+    elif n_ifos ==3:
+        trigger_dtype = trigger_3det_type
+        
     all_triggers = []
     
     # Read parameters and windows files
@@ -126,37 +140,36 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
     clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifos[0]])        
     
-    # Loop over ifo 0 clusters
+    # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
 
         print('Stage 2 for ' + ifos[0] + ' cluster number ' + str(i) + '...\n')
 
         # Get cluster file and window index        
         cluster_file = clusters_ifo0[i]['file']
-        snrfrac = clusters_ifo0[i]['snrfrac1']
         window_index = re.findall('[0-9]{5}', cluster_file)[0]
         
         print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
 + window_index + '.')
         
         window_index = int(window_index)
-        win0 = wins[window_index] # Get t_start and t_end of the corresponding window
         
-        # Get cluster ft-map from ifo 0
+        # Get cluster ft-map 
         ftmap0 = FTmap.load(cluster_file)
 
-        # Loop over lags to perform
-        for lag in range(lag_start, lag_stop + 1):
+        # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
+        for lag in range(2*lag_start, 2*lag_stop + 2, 2):
 
             # Get and prepare ftmaps from other detectors
             ftmaps = np.zeros(len(ifos), dtype=FTmap)
             ftmaps[0] = ftmap0
 
-            print('Time-shift report : ')
-            print(ifos[0] + ' window ' + str(window_index) + ' matched with')
+            print('DEBUG : Cluster from' + ifos[0] + ' window ' + str(window_index) + \
+' matched with...')
             
             lag_indexes = [0]
                     
+            # Load and prepare corresponding tf-maps from other detectors
             for i, ifo in enumerate(ifos[1:]):
                 lag_index = (window_index + lag + p['START_LAG'] + i) % len(wins)
                 lag_indexes.append(lag_index)
@@ -165,28 +178,26 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
                 
                 maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
                 ftmaps[i+1] = FTmap.concatenate(maps)
-                ftmaps[i+1].t0 = win0[0]
+                #ftmaps[i+1].t0 = win0[0]
                 ftmaps[i+1] = ftmaps[i+1].crop_frequencies(ftmap0.yspan[0], ftmap0.yspan[1])
                 #ftmaps[i+1] = ftmaps[i+1].crop(ftmap0.xspan[0], ftmap0.xspan[1])
 
-            # Call main function
+            # BUILD TRIGGERS
             triggers = stage2_for_one_cluster(ftmaps, ifos, p)
+            
+            # SAVE TRIGGERS
             for trigger in triggers:
-                    
-                # Keep trigger if it is significant enough (for memory)
-                if trigger.p_lambda >= p.get('SAVE_THR', np.NINF):
-                    trigger.lags = lag_indexes
-                    trigger.original_cluster = cluster_file
-                    trigger.snrfrac = snrfrac
-                    trigger_characs = vars(trigger)
-                else:
-                    trigger_characs = {}
-                # Save coherent ftmaps if requested
+
+                # Keep trigger only if it is significant enough (for memory)
+                if trigger.p_lambda < p.get('SAVE_THR', np.NINF):
+                    continue
+
+                # Save coherent ftmap of the trigger if requested
                 if p['COHERENT_FTMAPS']['SAVE'] == True and trigger.p_lambda >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
                     os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
                     filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
-                    format(trigger.start ,'0f') + '_' + format(trigger.stop, '.0f') + '_' +\
-                    ''.join(trigger.ifos) + '_lag' + format(trigger.lags[0], '.0f') + \
+                    format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\
+                    ''.join(trigger.ifos) + '_lag' + format(lag, '.0f') + \
                     '_' + format(trigger.p_lambda, '.2f') + '.png'
                     trigger.coherent_ftmap = filename
             
@@ -194,8 +205,10 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
                     fig.savefig(filename)
                 else:
                     trigger.coherent_ftmap = 'unsaved'
+                
+                trigger_characs = trigger.to_tuple(n_ifos)                 
                 all_triggers.append(trigger_characs)
-    
+                       
             # Free memory
             triggers = None
             del triggers
@@ -208,12 +221,10 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     if p['SAVE_TRIGGERS'] == True:
         save_dir = p['TRIGGERS_DIR'] 
         os.makedirs(save_dir, exist_ok=True)
+        saved_triggers = np.array(all_triggers, dtype=trigger_dtype)
+        filename = save_dir + '/triggers_job' + str(jobId)
+        np.save(filename, saved_triggers)
         
-        filename = save_dir + '/triggers_job' + str(jobId) + '.pickle'
-    
-        dataframe = pd.DataFrame(all_triggers)
-        dataframe.to_pickle(filename)
-
     print('Job done. Triggers saved in ' + filename + '.')
 
 

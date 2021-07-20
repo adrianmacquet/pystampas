@@ -35,7 +35,7 @@ PSD_FILES:
   L1 : psd/O2_L1.dat
 ## ::: FT-MAPS ::: ##
 FMAX    :   2030.0
-FMIN    :   30.0 
+FMIN    :   20.0 
 DELTA_F : [2.0, 1.0, 0.5, 0.25]
 DELTA_T : [0.5, 1.0, 2.0, 4.0]
 #DELTA_F: [1.0]

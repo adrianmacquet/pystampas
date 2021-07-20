@@ -12,11 +12,26 @@ import pandas as pd
 
 from pystampas.ftmap import FTmap
 
+# Custom dtypes for numpy structured arrays
+trigger_2det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1', float), \
+                              ('snr2', float), ('start1', float), ('start2', float), ('duration', float),\
+                              ('fmin', float), ('fmax', float), ('ra', float), ('dec', float), \
+                              ('snrfrac1', float), ('snrfrac2', float),('residual', float), \
+                              ('ifo1', '<U10'), ('ifo2', '<U10'),('ftmap', '<U50')])
+                              
+trigger_3det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1', float), \
+                              ('snr2', float),  ('snr3', float), ('start1', float),\
+                              ('start2', float), ('start3', float),('fmin', float), \
+                              ('fmax', float), ('ra', float), ('dec', float), \
+                              ('snrfrac1', float), ('snrfrac2', float),  ('snrfrac3', float) ,\
+                              ('residual', float), ('ifo1', '<U10'), ('ifo2', '<U10'),\
+                              ('ifo3', '<U10')])
+
 class Trigger(FTmap):
     """Represent a GW trigger.
     
-    A trigger is a set of pixels from a coherent ft-map with metadata such as duration,
-    frequency, ranking statistic.
+    A trigger is a set of coherent pixels from a ft-map with metadata such as duration,
+    frequency, ranking statistic...
     
     Methods
     -------
@@ -24,6 +39,28 @@ class Trigger(FTmap):
     """
     def __init__(self, data=None, **kwargs):
         super().__init__()
+
+    def to_tuple(self, n_det=2):
+        """Export trigger main characteristics to a tuple.
+        
+        Tuples are to be saved later in a numpy structured array.
+        """
+        
+        if n_det == 2:
+        
+            trigger_characs = (self.p_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
+                               self.starts[0], self.starts[1], self.fmin, self.fmax, self.ra, \
+                               self.dec, self.snrfracs[0], self.snrfracs[1], self.residual, self.ifos[0], self.ifos[1])
+        
+        elif n_det == 3:
+        
+            trigger_characs = (self.p_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
+                                self.snrs[2], self.starts[0], self.starts[1],  self.starts[2], \
+                                self.fmin, self.fmax, self.ra, self.dec, self.snrfracs[0],\
+                                self.snrfracs[1],  self.snrfracs[2], self.residual,\
+                                self.ifos[0], self.ifos[1], self.ifos[2])
+            
+        return trigger_characs
 
     def compute_plambda(self, ftmaps):
         """Compute the coherent ranking statistic p_lambda of the trigger.
@@ -77,30 +114,34 @@ class Trigger(FTmap):
         trigger : Trigger
             Coherent trigger
         """
-        
         n_ifos = len(ifos)
         
-        # Manage mini-lags
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
         if shift != None:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy()
             for i in range(1, n_ifos):
                 new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
                 new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         else:
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
-                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         # Set pixels outside cluster to 0
         mask = np.where(new_ftmaps[0].abs().value==0)
         for i in range(1, len(new_ftmaps)):
             new_ftmaps[i][mask] = 0
-        
-      
+
         snr_gamma = 0
         filter_params = {'RA': ra, 'DEC': dec, 'T0': t0}
 
@@ -124,16 +165,18 @@ class Trigger(FTmap):
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         
         # Update trigger characteristics
+        
         coherent_trigger.p_lambda = p_lambda
-        coherent_trigger.snr_gamma = snr_gamma
+        coherent_trigger.snr_gamma = np.sum(snr).value
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
-        coherent_trigger.start = coherent_trigger.xspan[0]
-        coherent_trigger.stop = coherent_trigger.xspan[1]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
         coherent_trigger.fmin = coherent_trigger.yspan[0]
         coherent_trigger.fmax = coherent_trigger.yspan[1]
         coherent_trigger.ifos = ifos
         coherent_trigger.ra = ra
         coherent_trigger.dec = dec
+        coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
     @classmethod
@@ -159,12 +202,19 @@ class Trigger(FTmap):
         
         n_ifos = len(ifos)
         
-        # Manage mini-lags
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
         if shift != None:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy()
             for i in range(1, n_ifos):
                 new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
                 new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
@@ -177,9 +227,8 @@ class Trigger(FTmap):
         mask = np.where(new_ftmaps[0].abs().value==0)
         for i in range(1, len(new_ftmaps)):
             new_ftmaps[i][mask] = 0
-        
-        print('Scan ' + str(n_sky_positions) + ' random sky positions', end='\r')
-        
+                
+        # Select random positions uniformly in the sky
         ras = np.random.random(n_sky_positions) * 24   # [Hr]
         decs = (180 / np.pi) * (np.arccos(1 - 2 * np.random.random(n_sky_positions)) - np.pi / 2) # [Deg]
         snr_max = np.NINF
@@ -219,13 +268,14 @@ class Trigger(FTmap):
         coherent_trigger.p_lambda = p_lambda
         coherent_trigger.snr_gamma = snr_max
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
-        coherent_trigger.start = coherent_trigger.xspan[0]
-        coherent_trigger.stop = coherent_trigger.xspan[1]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
         coherent_trigger.fmin = coherent_trigger.yspan[0]
         coherent_trigger.fmax = coherent_trigger.yspan[1]
         coherent_trigger.ifos = ifos
         coherent_trigger.ra = ra_max
         coherent_trigger.dec = dec_max
+        coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
     @classmethod
@@ -252,30 +302,28 @@ class Trigger(FTmap):
         trigger : Trigger
             Coherent trigger
         """
-        
+                
         n_ifos = len(ifos)
         
-        print('DEBUG :')
-        print('RA : ' + str(ra))
-        print('DEC : ' + str(dec))
-        print('IOTA : ' + str(iota))
-        print('PSI : ' + str(psi))
-        print('T0 : ' + str(t0))
-
-
-        # Manage mini-lags
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
         if shift != None:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy()
             for i in range(1, n_ifos):
                 new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
                 new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         else:
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
-                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         # Set pixels outside cluster to 0
@@ -308,15 +356,16 @@ class Trigger(FTmap):
         
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
-        coherent_trigger.snr_gamma = snr_gamma
+        coherent_trigger.snr_gamma = np.sum(snr).value
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
-        coherent_trigger.start = coherent_trigger.xspan[0]
-        coherent_trigger.stop = coherent_trigger.xspan[1]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
         coherent_trigger.fmin = coherent_trigger.yspan[0]
         coherent_trigger.fmax = coherent_trigger.yspan[1]
         coherent_trigger.ifos = ifos
         coherent_trigger.ra = ra
         coherent_trigger.dec = dec
+        coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
 

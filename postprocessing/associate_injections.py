@@ -13,7 +13,7 @@ import argparse
 import pandas as pd
 
 from pystampas.params import read_inj_params
-from vetos import apply_veto
+from vetos import apply_veto, remove_frequency
 from functions import merge_triggers, associate_injection
 
 def parse_input():
@@ -21,6 +21,8 @@ def parse_input():
     parser.add_argument('path', type=str)
     parser.add_argument('ifos', type=str)
     parser.add_argument('--vetos', nargs='+', type=str)
+    parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
+
     args=parser.parse_args()
 
     return args
@@ -35,7 +37,7 @@ waveforms = os.listdir(inj_dir + '/' + ifos)
 print('Associate injections with triggers...')
 
 if args.vetos:
-    print('Please select thresholds for the specified post-processing vetos : ')
+    print('Select thresholds for the specified post-processing vetos : ')
     vetos_thr = []
     for veto in args.vetos:
         thr = input(veto + ' : ')
@@ -69,6 +71,11 @@ for wvf in waveforms:
         triggers_dir = wvf_dir + '/' + alpha
         triggers = merge_triggers(triggers_dir) 
         
+    if args.notch is not None:
+        for f in args.notch:
+            print('Notch frequency ' + str(f) + ' Hz')
+            triggers = remove_frequency(triggers, f)
+
         if args.vetos:
             for i, veto in enumerate(args.vetos):
                 triggers = apply_veto(triggers, veto, vetos_thr[i])

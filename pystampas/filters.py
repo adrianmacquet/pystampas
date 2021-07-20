@@ -108,13 +108,10 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
         F1p, F1x = det1.compute_antenna_factor(fixed_t0, ra, dec)
         F2p, F2x = det2.compute_antenna_factor(fixed_t0, ra, dec)
         
-        print('DEBUG - Tau = ' + str(Tau))
-
     else:
         Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
         F1p, F1x = det1.compute_antenna_factor(t, ra, dec)
         F2p, F2x = det2.compute_antenna_factor(t, ra, dec)
-        print('DEBUG - Tau = ' + str(Tau[0]))
 
     # Compute filter
     epsilon = F1p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \

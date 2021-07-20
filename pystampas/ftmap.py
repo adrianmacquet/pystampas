@@ -69,6 +69,14 @@ class FTmap(Spectrogram):
     
         return cropped_ftmap
 
+    def compute_snrfrac(self, nbins=4):
+        
+        nbins = int(nbins)
+        frac = np.sum(self.abs().value, axis=1) / np.sum(self.abs().value)
+        frac = np.sort(frac)
+        snrfrac = np.sum(frac[-nbins:])
+        return snrfrac
+    
     def crop_frequencies(self, low=None, high=None):
                     
         if high < low or low < self.f0.value or high > self.yspan[1]:

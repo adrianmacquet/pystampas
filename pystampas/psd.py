@@ -49,9 +49,9 @@ def average_over_times(data, window):
     psd : 2D numpy array of floats
         Array containing the estimated value of the PSD for each pixel of the fftgram.
     """
-
+    print('DEBUG : PSD - TimeAverage')
     footprint = np.hstack((np.ones(window), 1, np.ones(window)))
     footprint = np.hstack((np.ones(window), 0, np.ones(window)))
-    psd = convolve1d(np.abs(data)**2, footprint, axis=0) / (2 * window)
+    psd = convolve1d(np.abs(data)**2, footprint, axis=0) / np.sum(footprint)
 
     return np.sqrt(psd)

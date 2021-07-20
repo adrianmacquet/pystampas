@@ -21,7 +21,7 @@ default_params = os.environ['STAMPASDIR'] + '/params/utils.yml'
 
 ##-- FT-MAPS --##
 
-def make_ftmap(t_start, t_end, ifo, delta_t, params_file=default_params):
+def make_ftmap(t_start, t_end, ifo, delta_t, params=None):
     """Build a single-detector mono-resolution ft-map.
     
     Parameters
@@ -43,7 +43,8 @@ def make_ftmap(t_start, t_end, ifo, delta_t, params_file=default_params):
         Spectrogram object containing the ft-map.
     """
 
-    params = read_yaml(params_file)
+    if params == None:
+        params = read_yaml(default_params)
     params['DELTA_T'] = [delta_t]
 
     if params['DO_INJ'] == True:
@@ -179,17 +180,17 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     if params == None:
         params_file=default_params
         params = read_yaml(params_file)
-    params['PSD_ESTIMATION']['METHOD'] = 'mmedian'
-    params['WINDOW'] = 20
+    params['PSD_ESTIMATION']['METHOD'] = 'mean'
+    params['WINDOW'] = 32
     params['DO_INJ'] = True
-    params['FMIN'] = 50
+    params['FMIN'] = 20
     params['INJ']['WVF'] = wvf
     params['INJ']['ALPHA'] = alpha
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
     if do_cluster == True:
-        cl = burstegard(ftmaps, 2, 2, 80)
+        cl = burstegard(ftmaps, 2, 2,2, 80)
         ftmap = cl[0].reconstruct_ftmap().abs()
     else:
         ftmap = FTmap.concatenate(ftmaps)
@@ -197,7 +198,6 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     if plot==True:
         ftmap.abs().plot()
 
-    ftmap[ftmap.abs().value>100] = 0
     return ftmap
 
 
