@@ -166,13 +166,12 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     
         # Select only triggers with p_lambda above threshold
         if type(thr) == int or type(thr) == float:
-            print('Threshold : ' + str(thr))
+            #print('Threshold : ' + str(thr))
             pl = triggers['p_lambda']
             mask = (pl >= thr)
             triggers = triggers[mask]
             
-            if len(triggers) == 0:
-                triggers = null_trigger
+        
         all_triggers = np.append(all_triggers, triggers)
     return all_triggers
 
@@ -315,7 +314,7 @@ def compute_fap(triggers, far_of_plambda, lifetime):
         Array containing false-alarm rate and false-alarm probability of triggers
     """
 
-    triggers_far = far_of_plambda(triggers['p_lambda'].values)
+    triggers_far = far_of_plambda(triggers['p_lambda'])
     triggers_fap = 1 - np.exp(-triggers_far * lifetime)
 
     false_alarms = np.column_stack((triggers_far, triggers_fap))
@@ -340,16 +339,16 @@ def get_loudest_triggers(triggers, n):
     """
 
     # Select loudest triggers and sort them in decreasing order
-    triggers.reset_index(drop=True, inplace=True)
+    #triggers.reset_index(drop=True, inplace=True)
     if len(triggers) > n:
-        idx = (-triggers['p_lambda'].values).argsort()[:n]
-        loudest_triggers = triggers.loc[idx]
+        idx = (-triggers['p_lambda']).argsort()[:n]
+        loudest_triggers = triggers[idx]
     else:
-        idx = (-triggers['p_lambda'].values).argsort()
+        idx = (-triggers['p_lambda']).argsort()
         loudest_triggers = triggers
 
-    idx2 = np.argsort(-loudest_triggers['p_lambda'].values)
-    loudest_triggers.reset_index(drop=True, inplace=True)
+    idx2 = np.argsort(-loudest_triggers['p_lambda'])
+    #loudest_triggers.reset_index(drop=True, inplace=True)
 #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers
 

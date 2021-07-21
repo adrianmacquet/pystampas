@@ -36,9 +36,9 @@ def parse_input():
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
     # Define vetos here
     parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
-    parser.add_argument('--SNRfrac', nargs=1, type=float, help='Apply SNRfrac veto')
-    parser.add_argument('--Rveto', nargs=1, type=float, help='Apply Rveto')
-    parser.add_argument('--DQFlags', nargs='+', type=str, help='Apply DQveto for the given detectors')
+    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
+    parser.add_argument('--Rveto', type=float, help='Apply Rveto')
+    parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
 
     args=parser.parse_args()
 

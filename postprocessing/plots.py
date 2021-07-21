@@ -209,18 +209,19 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 def make_diagnostic_plots_bkg(triggers, save_dir):
     
     
-    dur = triggers['stop'] - triggers['start']
+    dur = triggers['duration']
     fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
     df = triggers['fmax'] - triggers['fmin']
     variables = ['p_lambda',
                  'snr_gamma',
                  'fmin',
                  'fmax',
-                 'start',
-                 'stop',
+                 'start1',
+                 'start2',
                  'ra',
                  'dec',
-                 #'snrfrac',
+                 'snrfrac1',
+                 'snrfrac2',
                  #'npix',
                  'duration',
                  'frequency_range',

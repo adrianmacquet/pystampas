@@ -466,6 +466,12 @@ def job_inj(ifos, wvf, alpha, istart):
     p['INJ']['WVF'] = wvf
     p['INJ']['ALPHA'] = alpha
 
+    n_ifos = len(ifos)
+    if n_ifos == 2:
+        trigger_dtype = trigger_2det_type
+    elif n_ifos ==3:
+        trigger_dtype = trigger_3det_type
+
     # Restrict frequency band to the boundaries of the injection to gain time
     if p.get('RESTRICT_BAND', False) == True:
         fmin = p_inj['FMIN'] - 30
@@ -480,7 +486,7 @@ def job_inj(ifos, wvf, alpha, istart):
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
         print('Performing injection number ' + str(i_inj) + ' ...')
 
-        all_triggers = []
+        all_triggers = np.empty(0, dtype=trigger_dtype)
 
         start = times[i_inj]
         p['INJ']['START'] = start

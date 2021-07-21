@@ -25,9 +25,9 @@ def parse_input():
     
     # Define vetos here
     parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
-    parser.add_argument('--SNRfrac', nargs=1, type=float, help='Apply SNRfrac veto (Arg : threshold)')
-    parser.add_argument('--Rveto', nargs=1, type=float, help='Apply Rveto (Arg: threshold)')
-    parser.add_argument('--DQFlags', nargs='+', type=str, help='Apply DQveto for the given\
+    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto (Arg : threshold)')
+    parser.add_argument('--Rveto', type=float, help='Apply Rveto (Arg: threshold)')
+    parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given\
 detectors (Arg: detector names')
 
     args=parser.parse_args()
@@ -93,7 +93,7 @@ for wvf in waveforms:
             inj_informations['SNRfrac'] = args.SNRfrac
 
         if args.Rveto is not None:
-            triggers_allCut = apply_Rveto(triggers_allCut, args.SNRfrac)
+            triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
             inj_informations['VETOS'].append('Rveto')
             inj_informations['Rveto'] = args.Rveto
 
@@ -104,9 +104,9 @@ for wvf in waveforms:
             inj.fmax = wvf_params['FMAX']
 
             good_trigger_allCut = associate_injection(triggers_allCut, inj)
-            good_triggers_allCut = good_triggers_allCut.append(good_trigger_allCut)
+            good_triggers_allCut = np.append(good_triggers_allCut, good_trigger_allCut)
             good_trigger_noCut = associate_injection(triggers_noCut, inj)
-            good_triggers_noCut = good_triggers_allCut.append(good_trigger_noCut)
+            good_triggers_noCut =np.append(good_triggers_noCut, good_trigger_noCut)
 
     np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut', triggers_allCut)
     np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_noCut', triggers_noCut)

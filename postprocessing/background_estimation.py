@@ -133,7 +133,7 @@ for veto in args.vetos:
     results['Loudest - ' + veto] = format(np.nanmax(triggers['p_lambda']), '.2f')
     
     # Compute and plot FAR       
-    p_lambda, far = compute_far(triggers['p_lambda'].values, lifetime)
+    p_lambda, far = compute_far(triggers['p_lambda'], lifetime)
 
     ax.plot(p_lambda, far, lw=1, ls='-', label=veto)
     ax.fill_between(p_lambda, far, alpha=0.5)
