@@ -12,7 +12,7 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from functools import partial
 import numpy as np
-
+import matplotlib.pyplot as plt
 from pystampas.params import read_params
 from pystampas.windows import compute_total_time
 from pystampas.preproc import load_preproc
@@ -203,6 +203,7 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             
                     fig, ax = np.real(trigger).plot()
                     fig.savefig(filename)
+                    plt.close()
                 else:
                     trigger.coherent_ftmap = 'unsaved'
                 
@@ -303,7 +304,6 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
 
             # Get triggers from all mini-lags
         for i, tr in enumerate(trigger):
-            print(tr.p_lambda)
             triggers[i] = tr
 
     # No minilags case

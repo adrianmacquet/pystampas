@@ -17,7 +17,7 @@ trigger_2det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1'
                               ('snr2', float), ('start1', float), ('start2', float), ('duration', float),\
                               ('fmin', float), ('fmax', float), ('ra', float), ('dec', float), \
                               ('snrfrac1', float), ('snrfrac2', float),('residual', float), \
-                              ('ifo1', '<U10'), ('ifo2', '<U10'),('ftmap', '<U50')])
+                              ('ifo1', '<U10'), ('ifo2', '<U10'),('ftmap', '<U100')])
                               
 trigger_3det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1', float), \
                               ('snr2', float),  ('snr3', float), ('start1', float),\
@@ -223,6 +223,9 @@ class Trigger(FTmap):
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        for i in range(n_ifos):
+            snrfracs[i] = new_ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
 
         # Set pixels outside cluster to 0
         mask = np.where(new_ftmaps[0].abs().value==0)

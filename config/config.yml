@@ -8,18 +8,11 @@ DIRECTORIES:
   DAG_DIR: dag
   SEGMENTS_DIR: segments
 
-# Default parameters files and frequency notch files - copied into the params subdirectory
+# Default parameters files - copied into the params subdirectory
 PARAMS_FILES :
-  PREPROC : preproc.yml
   BKG     : bkg.yml
   INJ     : inj.yml
   WVF     : waveforms.yml
-
-FREQUENCY_NOTCH :
-  H1 : freqs_H1.txt
-  H2 : freqs_H2.txt
-  L1 : freqs_L1.txt
-  V1 : freqs_V1.txt
 
 # Condor sub files - copied into the dag directory
 SUB_FILES :
@@ -27,7 +20,7 @@ SUB_FILES :
   INJ      : pystampas_inj.sub
   STAGE1   : pystampas_stage1.sub
   STAGE2   : pystampas_stage2.sub
-  ZEROLAG  : pystampas_zerolag.sub
+#  ZEROLAG  : pystampas_zerolag.sub
 ## ::: LOCATION OF IMPORTANT FILES ::: ##
 
 RUN_FILE : run.yml

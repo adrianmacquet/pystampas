@@ -14,7 +14,7 @@ from scipy.optimize import curve_fit
 from scipy.interpolate import interp1d
 
 from pystampas.ftmap import FTmap
-
+from pystampas.trigger import trigger_2det_type, trigger_3det_type
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
@@ -127,7 +127,7 @@ def associate_injection(triggers, inj):
         i = np.nanargmax(matching_triggers['p_lambda'])
         return matching_triggers[i]
 
-def merge_triggers(triggers_dir, thr=np.NINF):
+def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
     
     Triggers are represented by a panda DataFrame which contains relevant informations
@@ -144,6 +144,11 @@ def merge_triggers(triggers_dir, thr=np.NINF):
     all_triggers : [trigger_type]
         Array containing triggers caracteristics.
     """
+    
+    if n_dets == 2:
+        trigger_dtype = trigger_2det_type
+    elif n_dets == 3:
+        trigger_dtype = trigger_3det_type
     
     all_triggers = np.empty(0, dtype=trigger_dtype)
     trigger_files = glob.glob(triggers_dir + '/trigger*')
