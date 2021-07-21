@@ -45,12 +45,13 @@ class Trigger(FTmap):
         
         Tuples are to be saved later in a numpy structured array.
         """
-        
+        if 'coherent_ftmap' not in vars(self):
+            self.coherent_ftmap = 'unsaved'
         if n_det == 2:
         
             trigger_characs = (self.p_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
-                               self.starts[0], self.starts[1], self.fmin, self.fmax, self.ra, \
-                               self.dec, self.snrfracs[0], self.snrfracs[1], self.residual, self.ifos[0], self.ifos[1])
+                               self.starts[0], self.starts[1], self.duration, self.fmin, self.fmax, self.ra, \
+                               self.dec, self.snrfracs[0], self.snrfracs[1], self.residual, self.ifos[0], self.ifos[1], self.coherent_ftmap)
         
         elif n_det == 3:
         

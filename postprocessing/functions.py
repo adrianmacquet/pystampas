@@ -145,7 +145,7 @@ def merge_triggers(triggers_dir, thr=np.NINF):
         Array containing triggers caracteristics.
     """
     
-    all_triggers = pd.DataFrame()
+    all_triggers = np.empty(0, dtype=trigger_dtype)
     trigger_files = glob.glob(triggers_dir + '/trigger*')
 
     i = 0
@@ -154,7 +154,7 @@ def merge_triggers(triggers_dir, thr=np.NINF):
         i = i + 1
         print('File ' + str(i) + '/' + str(n), end='\r')
         try:
-            triggers = pd.read_pickle(f)
+            triggers = np.load(f)
         except Exception as e:
             print('Error occured when reading file ' + f + ' :')
             print(e)
@@ -162,13 +162,13 @@ def merge_triggers(triggers_dir, thr=np.NINF):
         # Select only triggers with p_lambda above threshold
         if type(thr) == int or type(thr) == float:
             print('Threshold : ' + str(thr))
-            pl = triggers['p_lambda'].values
+            pl = triggers['p_lambda']
             mask = (pl >= thr)
-            triggers = triggers.loc[mask]
-            triggers.reset_index(inplace=True)
+            triggers = triggers[mask]
+            
             if len(triggers) == 0:
                 triggers = null_trigger
-        all_triggers = all_triggers.append(triggers, ignore_index=True)
+        all_triggers = np.append(all_triggers, triggers)
     return all_triggers
 
 def compute_efficiency(triggers, injections, threshold=0.1):
