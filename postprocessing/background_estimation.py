@@ -114,26 +114,22 @@ ax = big_far_plot.gca()
 for veto in args.vetos:
     print('Veto : ' + veto)
     # Read triggers
-    triggers_file = args.path + '/results/triggers_' + args.ifos + '_' + veto + '.pickle'
+    triggers_file = args.path + '/results/triggers_' + args.ifos + '_' + veto + '.npy'
     if not os.path.exists(triggers_file):
         print('Warning : triggers file ' + triggers_file + ' not found. Skip to next veto.')
         continue
     try:
-        triggers = pd.read_pickle(triggers_file)
+        triggers = np.load(triggers_file)
     except Exception as e:
         print('Error : cannot read triggers file ' + triggers_file)
         print(e)
 
-    tstart = triggers['start'].values
-    mask = (tstart < 1177369600)|(tstart > 1177369800)
-    triggers = triggers.loc[mask]
-    triggers.reset_index(drop=True, inplace=True)
-
     if np.any(np.isnan(triggers['p_lambda'])) == True:
-        print('Warning : some triggers have NaN value.')
+        print('Warning : some triggers have NaN value. This hould not happen normally...')
     
     print('Number of triggers : ' + str(len(triggers)))
     print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))
+    results['Remaining after ' + veto] = str(len(triggers))
     results['Loudest - ' + veto] = format(np.nanmax(triggers['p_lambda']), '.2f')
     
     # Compute and plot FAR       
@@ -153,13 +149,13 @@ for veto in args.vetos:
         # Extract and plot loudest triggers
         print('Extract and plot loudest triggers...')
         
-        n_loudest = 10
+        n_loudest = 50
         loudest_triggers = get_loudest_triggers(triggers, n_loudest)
         plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
         loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
         np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
-        loudest_triggers.to_pickle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
+        np.save(report_dir + '/loudest/loudest_triggers_allCut.pickle', loudest_triggers)
         
 # Save FAR plot with every veto
 filename = report_dir + '/FARs/far_everyCut.png'
@@ -182,7 +178,7 @@ with open(report_dir + '/results_bkg.yml', 'w') as f:
 # Generate html pages
 print('Generate html pages...')
 make_bkg_html(html_dir, report_dir,args.ifos)
-print('Post-processing done.')
+print('Post-processing done for background estimation. See report pages in ' + html_dir + '.')
 exit(0)
 
 

@@ -22,8 +22,8 @@ def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str)
     parser.add_argument('ifos', type=str)
-    parser.add_argument('--threshold', type=float)
-    parser.add_argument('--distance', type=float)
+    parser.add_argument('--threshold', type=float, help='Threshold on plambda to recover injections')
+    parser.add_argument('--distance', type=float, help='Nominal distance for ad hoc waveforms [Mpc]')
 
     args=parser.parse_args()
 
@@ -31,7 +31,7 @@ def parse_input():
 
 args = parse_input()
 
-print('Estimate efficiency...\n')
+print('Set up report directory for INJ dag...\n')
 
 inj_dir = args.path
 ifos = args.ifos
@@ -44,16 +44,19 @@ os.popen('cp meta.yml '  + report_dir + '/params')
 os.popen('cp params/inj.yml '  + report_dir + '/params')
 os.popen('cp params/waveforms.yml '  + report_dir + '/params')
 
+if os.path.exists('frequencies'):
+    os.popen('cp -r frequencies/ ' + report_dir + '/params')
+
 if args.threshold:
     threshold = args.threshold
 else:
-    threshold = 0
-    print('Warning : no threshold defined for injections recovery. Set to 0.')
+    threshold = 0.00001
+    print('Warning : no threshold defined for injections recovery. Set to 0+.')
     
 if args.distance:
     distance_adhoc = args.distance
 else:
-    distance_adhoc = 0
+    distance_adhoc = 1
 
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
@@ -80,7 +83,6 @@ inj_infos['THRESHOLD'] = threshold
 with open(report_dir + '/inj_infos.yml', 'w') as f:
     inj_infos = yaml.dump(inj_infos, f)
 
-
 # Summary arrays
 hrss_50 = []
 dist_50 = []
@@ -102,21 +104,15 @@ for wvf in waveforms:
     inj_params = read_inj_params(wvf)
     
     # Read results
-    triggers = pd.read_pickle(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut.pickle')
-    if len(triggers) == 0:
-        triggers['p_lambda'] =[0]
+    triggers_noCut = np.load(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut.npy')
+    triggers_allCut = np.load(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut.npy')
         
     injections = pd.read_pickle(inj_dir + '/results/injections_' + ifos + '_' + wvf + '.pickle')
     
     # Compute efficiency
-    alphas, efficiency, errors = compute_efficiency(triggers, injections, threshold=threshold)
-    try:
-        p_lambda = triggers['p_lambda'].values
-    except:
-        print(triggers)
-        exit(0)
+    alphas, efficiency, errors = compute_efficiency(triggers_allCut, injections, threshold=threshold)
     injections['found'] = False
-    mask = (p_lambda >= threshold)
+    mask = (triggers_allCut['p_lambda'] >= threshold)
     injections.loc[mask, 'found'] = True
     # Get physical quantities from amplitude factors
     
@@ -184,9 +180,10 @@ given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
     print('Make diagnostic plots...')
     save_dir = report_dir + '/' + wvf + '/diagnostic'
     os.makedirs(save_dir, exist_ok=True)
-    make_diagnostic_plots_inj(triggers, injections, save_dir, inj_params)
+    make_diagnostic_plots_inj(triggers_allCut, injections, save_dir, inj_params)
 
     print('Done for waveform ' + wvf + '.\n')
+
 
 # Save summary of results for each waveform
 results = np.array([waveforms, hrss_0, dist_0, energy_0, hrss_50, dist_50, energy_50,\

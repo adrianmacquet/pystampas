@@ -113,18 +113,19 @@ def associate_injection(triggers, inj):
     inj_fmin = inj.fmin
     inj_fmax = inj.fmax
 
+    stops = triggers['start1'] + triggers['duration']
     # Select triggers that overlap the injection in time and frequency range
-    overlap = (triggers['start'] < inj_stop)&(triggers['stop'] > inj_start)&(triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
-
+    overlap = (triggers['start1'] < inj_stop)&(stops > inj_start)&\
+    (triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
 
     matching_triggers = triggers[overlap]
     if len(matching_triggers) == 0:
-        return null_trigger
+        return np.zeros(1, dtype=triggers.dtype)
     elif len(matching_triggers) == 1:
-        return matching_triggers.iloc[0]
+        return matching_triggers[0]
     else:
         i = np.nanargmax(matching_triggers['p_lambda'])
-        return matching_triggers.iloc[i]
+        return matching_triggers[i]
 
 def merge_triggers(triggers_dir, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
@@ -200,7 +201,7 @@ def compute_efficiency(triggers, injections, threshold=0.1):
 
         index = injections.index[injections.alpha==float(alpha)]
 
-        good_triggers = triggers.iloc[index]
+        good_triggers = triggers[index]
         n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
         efficiency[j] = n_recovered / len(good_triggers)
         errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))

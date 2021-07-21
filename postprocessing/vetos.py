@@ -4,72 +4,62 @@
 Post-processing vetos definitions.
 """
 
-import numpy as np
+from gwpy.segments import SegmentList, Segment
 
 def apply_Rveto(triggers, thr):
 
-    # For N > 2 detectors, the SNR ratio is defined as the ratio between the two highest incoherent SNR.
-    thr = float(thr)
-    snrs = np.stack(triggers['snrs'].values, axis=0)
-    snrs_sorted = np.sort(snrs, axis=1)
-    snrs_max = snrs_sorted[:,-1]
-    snrs_max2 = snrs_sorted[:, -2]
-
-    ratio = snrs_max / snrs_max2
-    pass_veto = (ratio <= thr)
+    # Rveto only works for 2 detectors for now
     
-    surviving_triggers = triggers.loc[pass_veto]
+    ratio = triggers['snr1'] / triggers['snr2']
+    pass_veto = ((ratio <= thr)&(ratio >= 1 / thr))
     
-    return surviving_triggers
-
-def apply_ExtremelyLoud(triggers, thr):
-
-    thr = float(thr)
-    snrs = np.stack(triggers['snrs'].values, axis=0)
-    snrs_max = np.max(snrs, axis=1)
-
-    pass_veto = (snrs_max <= thr)
-    
-    surviving_triggers = triggers.loc[pass_veto]
+    surviving_triggers = triggers[pass_veto]
     
     return surviving_triggers
 
 def remove_frequency(triggers, freq):
     
-    fmean = 0.5 * (triggers['fmin'].values + triggers['fmax'].values)
+    fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
     mask = (fmean <= freq - 5)|(fmean >= freq + 5)
-    surviving_triggers = triggers.loc[mask]
+    surviving_triggers = triggers[mask]
 
     return surviving_triggers
 
 
 def apply_SNRfrac(triggers, thr):
     
-    thr = float(thr)
-    snrfrac = triggers['snrfrac'].values
-    pass_veto = (snrfrac <= thr)
-    surviving_triggers = triggers.loc[pass_veto]
+    if 'snrfrac3' in triggers.dtype.fields:
+        pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr)\
+                     &(triggers['snrfrac3'] <= thr))
+    else:
+        pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr))
+
+    surviving_triggers = triggers[pass_veto]
 
     return surviving_triggers
 
-veto_functions = {
-        'Rveto' : apply_Rveto,
-        'SNRfrac' : apply_SNRfrac,
-        'ExtremelyLoud' : apply_ExtremelyLoud,
-        }
 
+def apply_DQveto(triggers, ifo, DQ_file):
 
-def apply_veto(triggers, veto_name, threshold):
-    
-    if veto_name not in veto_functions.keys():
-        print('Veto ' + veto_name + 'not recognized. No cut applied.')
-        print('Available vetos : ' )
-        print([k for k in veto_functions.keys()])
-    
-    veto_function = veto_functions[veto_name]
-    surviving_triggers = veto_function(triggers, threshold)
-    surviving_triggers.reset_index(inplace=True, drop=True)
-    
+    bad_segments = SegmentList.read(DQ_file)
+    index_bad_triggers = []
+    index_good_triggers = []
+    for i, tr in enumerate(triggers):
+        if ifo == tr['ifo1']:
+            start = tr['start1']
+        elif ifo == tr['ifo2']:
+            start = tr['start2']
+        elif ifo == tr['ifo3']:
+            start = tr['start3']
+
+        seg = Segment(start, start + tr['duration'])
+        
+        if bad_segments.intersect_segments(seg):
+            index_bad_triggers.append(i)
+        else:
+            index_good_triggers.append(i)
+
+    surviving_triggers = triggers[index_good_triggers]
     return surviving_triggers
 
 

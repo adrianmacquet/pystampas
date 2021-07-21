@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Functions related to injections.
+Functions related to injections :
+    - Class Injection
+    - dag_injection()
+    - job_injection()
+    - do_injection()
 """
 
 import os
@@ -21,6 +25,7 @@ from pystampas.preproc import preproc_for_one_window
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_cluster
 from pystampas.ftmap import FTmap
+from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
 
 class Injection:
     """Represents an injection.
@@ -500,20 +505,18 @@ def job_inj(ifos, wvf, alpha, istart):
             stop = current_win[1]
 
             triggers = inject_in_one_window(ifos, start, stop, p, inj)
-            # [dict] containing triggers characteristics
+            # Numpy structred array containing triggers characteristics
 
-            all_triggers.extend(triggers)
+            all_triggers = np.append(all_triggers, triggers)
         # Save triggers and injection parameters
         if p['SAVE_TRIGGERS'] == True:
             folder = 'inj/' + ''.join(ifos) + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
-            fname_trig = folder + '/triggers_' + str(i_inj) + '.pickle'
+            fname_trig = folder + '/triggers_' + str(i_inj)
             fname_inj = folder + '/inj_' + str(i_inj) + '.yml'
 
             inj.save(fname_inj)
-
-            dataframe = pd.DataFrame(all_triggers)
-            dataframe.to_pickle(fname_trig)
+            np.save(fname_trig, all_triggers)
 
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
@@ -521,10 +524,19 @@ def job_inj(ifos, wvf, alpha, istart):
 def inject_in_one_window(ifos, start, stop, p, inj):
     
     n_ifos = len(ifos)
+    
+    if n_ifos == 2:
+        trigger_dtype = trigger_2det_type
+    elif n_ifos ==3:
+        trigger_dtype = trigger_3det_type
+
+    
     all_triggers = []
     # Build ft-maps and extract clusters
     ftmaps = np.zeros(n_ifos, dtype=FTmap)
     all_clusters = []
+    
+    # STAGE 1 - Injection and clustering in each detector
     for i in range(n_ifos):
         ifo_ftmaps = preproc_for_one_window(ifos[i], start, stop, p, inj)
     
@@ -541,14 +553,12 @@ def inject_in_one_window(ifos, start, stop, p, inj):
         all_clusters.append(clusters)
         ftmaps[i] = FTmap.concatenate(ifo_ftmaps)
 
-    # STAGE 2 - cross-correlation
+    # STAGE 2 - cross-correlation between detectors
     for i in range(n_ifos):
         ifo_ref = ifos[i]
         other_ifos = ifos[:i] + ifos[i+1:]
         other_ifos.insert(0, ifo_ref)
         
-        print('Run stage 2 for clusters from ifo ' + ifo_ref + '...')
-        print('DEBUG - ifo order : ' + ' '.join(other_ifos) + '\n')
         if len(all_clusters[i]) == 0:
             continue
         for cluster in all_clusters[i]:
@@ -557,7 +567,6 @@ def inject_in_one_window(ifos, start, stop, p, inj):
     
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])
-                print('DEBUG - index of ifo ' + other_ifos[j] + ' : ' + str(ifo_index) + '\n')
                 new_ftmaps[j] = ftmaps[ifo_index].copy()
                 new_ftmaps[j] = new_ftmaps[j].crop_frequencies(new_ftmaps[0].yspan[0], \
                           new_ftmaps[0].yspan[1])
@@ -568,7 +577,7 @@ def inject_in_one_window(ifos, start, stop, p, inj):
             triggers = stage2_for_one_cluster(new_ftmaps, ifos, p)
 
             for trigger in triggers:
-                trigger_characs = vars(trigger)          
+                trigger_characs = trigger.to_tuple(n_ifos)
                 all_triggers.append(trigger_characs)
     
             # Free memory
@@ -582,6 +591,7 @@ def inject_in_one_window(ifos, start, stop, p, inj):
     del ftmaps
     gc.collect() 
 
+    all_triggers = np.array(all_triggers, dtype=trigger_dtype)
     return all_triggers
 def compute_hrss(h, fs):
     """Compute the hrss of a signal.
