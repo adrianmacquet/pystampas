@@ -222,6 +222,7 @@ class Trigger(FTmap):
         else:
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         for i in range(n_ifos):

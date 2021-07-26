@@ -26,7 +26,7 @@ def parse_input():
     parser.add_argument('path', type=str, help='Path to triggers directory (e.g zerolag/)')
     parser.add_argument('ifos', type=str, help='Detector pair (e.g H1L1)')
     parser.add_argument('--vetos', nargs='+', type=str, help='Post-processing vetos to use')
-    parser.add_argument('--use_FAR_file', type=str, help='FAR file to use')
+    parser.add_argument('--use_FAR_file', type=str, help='specific FAR file to use')
 
     args=parser.parse_args()
 
@@ -83,9 +83,9 @@ analysis['PROJECT DIRECTORY'] = os.getcwd()
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
-print('Analyze background...\n')
+print('Read background estimation results...\n')
 
-# Read lifetime false alarm rate from BKG analysis
+# Read background informations from BKG analysis
 lifetime_file = 'dag/BKG/lifetime_' + args.ifos + '.txt'
 if os.path.exists(lifetime_file):
     with open(lifetime_file, 'r') as f:
@@ -93,7 +93,7 @@ if os.path.exists(lifetime_file):
         physical_time = float(data[0])
         lifetime = float(data[1])
         dur = physical_time / 86400
-        
+    
     print('Amount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
     
 else : 
@@ -124,21 +124,17 @@ big_far_plot =  plt.figure()
 ax = big_far_plot.gca()
 
 
-# Read triggers (after every cut)
-triggers_file = args.path + '/results/triggers_' + args.ifos + '_allCut.pickle'
+# Read triggers 
+triggers_file = args.path + '/results/triggers_' + args.ifos + '_allCut.npy'
 if not os.path.exists(triggers_file):
     print('Error : triggers file ' + triggers_file + ' not found.')
     exit(1)
 try:
-    triggers = pd.read_pickle(triggers_file)
+    triggers = np.load(triggers_file)
 except Exception as e:
     print('Error : cannot read triggers file ' + triggers_file)
     print(e)
 
-tstart = triggers['start'].values
-mask = (tstart < 1177369600)|(tstart > 1177369800)
-triggers = triggers.loc[mask]
-triggers.reset_index(drop=True, inplace=True)
 
 if np.any(np.isnan(triggers['p_lambda'])) == True:
     print('Warning : some triggers have NaN value.')
@@ -151,7 +147,7 @@ results['Loudest trigger'] = format(np.nanmax(triggers['p_lambda']), '.2f')
 # Compute FAR and FAP for each trigger
 print('Compute false alarm...')
 far_of_plambda = interp1d(stat, far, bounds_error=False, fill_value=(np.min(far), np.max(far)))
-far_triggers = far_of_plambda(triggers['p_lambda'].values)
+far_triggers = far_of_plambda(triggers['p_lambda'])
 fap_triggers = 1 - np.exp(-physical_time * far_triggers)
 triggers['far'] = far_triggers
 triggers['fap'] = fap_triggers
@@ -159,7 +155,7 @@ triggers['fap'] = fap_triggers
 triggers.to_pickle(triggers_file)
 
 # Plot loudest triggers on top of FAR curve
-p_lambda = np.sort(triggers['p_lambda'].values)
+p_lambda = np.sort(triggers['p_lambda'])
 fig = plt.figure()
 ax = plt.gca()
 ax.plot(stat, far, lw=1, ls='-', label='BKG')
@@ -187,11 +183,11 @@ plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
 loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
 np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
-loudest_triggers.to_pickle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
+np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
         
 
 # Save results summary
-with open(report_dir + '/results_bkg.yml', 'w') as f:
+with open(report_dir + '/results_zl.yml', 'w') as f:
     yaml.dump(results, f, sort_keys=False)
 
 

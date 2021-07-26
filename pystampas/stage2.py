@@ -63,7 +63,29 @@ def dag_stage2(ifos):
         sys.exit(1)
 
     os.makedirs('dag/BKG', exist_ok=True)
-    dag_file = 'dag/BKG/pystampas_stage2_' + ''.join(ifos) + '.dag'
+    
+    # Differenciate background from zero-lag analysis
+    if p.get('DO_ZEROLAG', False) == True:
+        dag_file = 'dag/BKG/pystampas_stage2_ZL' + ''.join(ifos) + '.dag'
+        p['N_LAG'] = 1
+        p['START_LAG'] = 0
+        p['DO_MINILAGS'] = False
+    else:
+        dag_file = 'dag/BKG/pystampas_stage2_' + ''.join(ifos) + '.dag'
+        real_lifetime = compute_total_time(wins)
+        if p['DO_MINILAGS'] == True:
+            n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
+        else:
+            n_minilag = 1
+        bkg_lifetime = real_lifetime * p['N_LAG'] * n_minilag
+    
+        with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
+            f.write(str(real_lifetime) + '\n')
+            f.write(str(bkg_lifetime))
+        print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
+        print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+
+
     with open(dag_file,'w') as f:
         jobId = 1
         # Loop over reference ifo (from which clusters are extracted)
@@ -106,18 +128,8 @@ def dag_stage2(ifos):
     
                 cl_start = cl_stop + 1
 
-    # Compute lifetime
-    real_lifetime = compute_total_time(wins)
-    n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
-    bkg_lifetime = real_lifetime * p['N_LAG'] * n_minilag
-
-    with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
-        f.write(str(real_lifetime) + '\n')
-        f.write(str(bkg_lifetime))
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
-    print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
-    print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
@@ -139,6 +151,13 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     wins = np.loadtxt(win_file)
 
     clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifos[0]])        
+    
+    # Manage zero-lag case
+    if p.get('DO_ZEROLAG', False) == True:
+        p['N_LAG'] = 1
+        p['START_LAG'] = 0
+        p['DO_MINILAGS'] = False
+
     
     # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
@@ -171,9 +190,16 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
                     
             # Load and prepare corresponding tf-maps from other detectors
             for i, ifo in enumerate(ifos[1:]):
-                lag_index = (window_index + lag + p['START_LAG'] + i) % len(wins)
-                lag_indexes.append(lag_index)
-                lag_window = wins[lag_index]
+                
+                if p.get('DO_ZEROLAG', False) == True:
+                    lag_index = (window_index)
+                    lag_indexes.append(lag_index)
+                    lag_window = wins[lag_index]
+
+                else:
+                    lag_index = (window_index + lag + p['START_LAG'] + i) % len(wins)
+                    lag_indexes.append(lag_index)
+                    lag_window = wins[lag_index]
                 print(ifo + ' window ' + str(lag_index))
                 
                 maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
@@ -317,7 +343,6 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             
         elif search == 'targeted+polarized':
             trigger = Trigger.build_targeted_polarized(ftmaps, ifos, ra, dec, iota, psi, t0=t0, shift=None)
-        print(trigger.p_lambda)
         triggers = [trigger]
             
     return triggers

@@ -125,7 +125,7 @@ for veto in args.vetos:
         print(e)
 
     if np.any(np.isnan(triggers['p_lambda'])) == True:
-        print('Warning : some triggers have NaN value. This hould not happen normally...')
+        print('Warning : some triggers have NaN value.')
     
     print('Number of triggers : ' + str(len(triggers)))
     print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))
@@ -155,7 +155,7 @@ for veto in args.vetos:
         loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
         np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
-        np.save(report_dir + '/loudest/loudest_triggers_allCut.pickle', loudest_triggers)
+        np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
         
 # Save FAR plot with every veto
 filename = report_dir + '/FARs/far_everyCut.png'

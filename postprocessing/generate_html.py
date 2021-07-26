@@ -52,29 +52,13 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
     with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-#    # Read stage 1 results
-#    try:
-#        f = open('report/stage1/' + ifo1 + '/results_stage1.yml', 'r')
-#        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
-#    except:
-#        print('No results found for stage1 ' + ifo1)
-#        stage1_infos_det1 = {'No data' : ''}
-#
-#    try:
-#        f = open('report/stage1/' + ifo2 + '/results_stage1.yml', 'r')
-#        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
-#    except:
-#        print('No results found for stage1 ' + ifo2)
-#        stage1_infos_det2 = {'No data' : ''}
-
     # Read stage 2 results 
     with open(report_dir + '/results_bkg.yml', 'r') as f:
         stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
 
     far_plots = glob.glob(report_dir + '/FARs/*')
     diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
-    loudest_triggers = pd.read_pickle(report_dir + '/loudest/loudest_triggers_allCut.pickle')
-    loudest_triggers.reset_index(drop=True, inplace=True)
+    loudest_triggers = np.load(report_dir + '/loudest/loudest_triggers_allCut.npy')
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
@@ -93,100 +77,47 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
             ftmaps=ftmaps)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        if zerolag == False:    
-            html_page = html_dir + '/' + ifos + '/bkg.html'
-        else:
-            html_page = html_dir + '/' + ifos + '/zerolag.html'
+        html_page = html_dir + '/' + ifos + '/bkg.html'
         with open(html_page, 'w') as f:
             f.write(rendered)
 
-def make_zerolag_html(html_dir, ifos):
+def make_zerolag_html(html_dir, report_dir, ifos):
     '''Generates html report pages for zero-lag analysis.'''
 
-    print('Generate html pages...\n')
+    # Initiate html directory
     set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/ZL', exist_ok=True)
+    os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
 
+    # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    ifo1 = ifos[0:2]
-    ifo2 = ifos[2:4]
-
-    # Open info files
-    with open('report/dag_infos.yml', 'r') as f:
+    # Load informations files
+    with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open('postprocessing/vetos.yml', 'r') as f:
-        vetos = yaml.load(f, Loader=yaml.FullLoader)
-
-    # Generate report pages for each cut
-    vetos_list = {'noCut': 'ZL/noCut.html'}
-    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'noCut', ifos)
-
-    for cut in vetos.keys():
-        vetos_list[cut] = 'ZL/' + cut + '.html'
-        make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', cut, ifos)
-    vetos_list['allCut'] = 'ZL/allCut.html'
-    make_bkg_cut_html(html_dir + '/' + ifos + '/ZL', 'allCut', ifos)
-
-    # Generate main report page
-
-    # Try to read stage 1 results
-    try:
-        f = open('report/stage1/' + ifo1 + '/results_stage1.yml', 'r')
-        stage1_infos_det1 = yaml.load(f, Loader=yaml.FullLoader)
-    except:
-        print('No results found for stage1 ' + ifo1)
-        stage1_infos_det1 = {'No data' : ''}
-
-    try:
-        f = open('report/stage1/' + ifo2 + '/results_stage1.yml', 'r')
-        stage1_infos_det2 = yaml.load(f, Loader=yaml.FullLoader)
-    except:
-        print('No results found for stage1 ' + ifo2)
-        stage1_infos_det2 = {'No data' : ''}
-
-    with open('report/zerolag/results_zerolag.yml', 'r') as f:
+    with open(report_dir + '/results_zl.yml', 'r') as f:
         stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    parameter_files = {'PREPROC': 'report/zerolag/params/preproc.yml',
-                       'BKG': 'report/zerolag/params/bkg.yml'
-                       }
-
-    far_plot = 'report/zerolag/FARs/far_allCut_zl.png'
-    diagnostic_plots = glob.glob('report/zerolag/diagnostic/allCut/*.png')
-    try:
-        loudest_triggers = np.load('report/zerolag/loudest/triggers.npy')
-        n_loudest_triggers = len(loudest_triggers)
-    except OSError:
-        loudest_triggers = None
-        n_loudest_triggers = 0
-    try:
-        falsealarm = np.load('report/zerolag/loudest/falsealarm.npy')
-        far = falsealarm[:,0]
-        fap = falsealarm[:,1]
-    except OSError:
-        far = None
-        fap = None
+    # Generate main report page
+    far_plot = 'report/zerolag/FARs/far_zerolag.png'
+    diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
+    loudest_triggers = np.load(report_dir + '/loudest/loudest_triggers_allCut.npy')
+    falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
+    far = falsealarm[:,0]
+    fap = falsealarm[:,1]
+    ftmaps = glob.glob(report_dir + '/loudest/trigger*.png')
     # Generate a html page from a template
     with app.app_context():
         rendered = render_template('zerolag.html', \
-            det1 = ifo1,
-            det2 = ifo2,
             dag_infos = dag_infos, \
-            parameter_files = parameter_files, \
-            stage1_infos_det1 = stage1_infos_det1,
-            stage1_infos_det2 = stage1_infos_det2,
             stage2_infos = stage2_infos,
             far_plot = far_plot,
             diagnostic_plots = diagnostic_plots,
-            stage1_det1 = 'stage1_' + ifo1 + '.html',
-            stage1_det2 = 'stage1_' + ifo2 + '.html',
-            vetos = vetos_list,
-            n_loudest = n_loudest_triggers,
+            n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
-            fap = fap)
+            fap = fap,
+            ftmaps=ftmaps)
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/' + ifos + '/zerolag.html', 'w') as f:
             f.write(rendered)

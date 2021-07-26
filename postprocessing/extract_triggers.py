@@ -93,7 +93,7 @@ if args.SNRfrac is not None:
     triggers_allCut = apply_SNRfrac(triggers_allCut, args.SNRfrac)
     
     filename = save_dir + '/triggers_' + args.ifos + '_SNRfrac'
-
+    np.save(filename, triggers_SNRfrac)
 if args.Rveto is not None:
     triggers_Rveto = apply_Rveto(triggers, args.Rveto)
     triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
@@ -110,7 +110,7 @@ if args.Rveto is not None:
 #########################################################
     
 filename = save_dir + '/triggers_' + args.ifos + '_allCut'
-np.save(filename, triggers)
+np.save(filename, triggers_allCut)
 
 print(str(len(triggers_allCut)) + ' triggers remaining after all post-processing vetos.')
 print('Loudest trigger : ' + format(np.max(triggers_allCut['p_lambda']), '.2f'))

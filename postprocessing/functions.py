@@ -367,7 +367,7 @@ def plot_loudest_triggers(triggers, save_dir):
     some_not_found = False
     
     try:
-        ftmap_files = triggers['coherent_ftmap'].values
+        ftmap_files = triggers['ftmap']
     except Exception as e:
         print(e)
         return

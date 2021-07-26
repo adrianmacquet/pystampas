@@ -21,34 +21,8 @@
                     <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
                 </table>
 
-                <h3> Vetos used </h3>
-                <ul>
-                {% for key, value in vetos.items() %}
-                    <li><a href="{{value}}">{{key}}</a></li>
-                {% endfor %}
-                </ul>
-                </div>
-                
-                <div class = box>
-                <h2> STAGE 1 results </h2>
-
-                <h4>{{det1}}</h4>
-                <table class=tablestage1>
-                {% for key, value in stage1_infos_det1.items() %}
-                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
-                {% endfor %}
-                </table>
-                <a href="{{stage1_det1}}"> Detailed results</a>
-
-                <h4>{{det2}}</h4>
-                <table class=tablestage1>
-                {% for key, value in stage1_infos_det2.items() %}
-                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
-                {% endfor %}
-                </table>
-                
-                <a href="{{stage1_det2}}"> Detailed results</a>
             </div>
+                
  
 
             <div class = box>
@@ -61,22 +35,20 @@
             </table>
                                
 
-            <h3>False-alarm rate distribution</h3>
+            <h3>FAR curve</h3>
 
-            <div style="text-align:center">
-            <a target="_blank" href="{{far_plot}}">
+            <a target="_blank" href="{{file}}">
             <img src="{{far_plot}}"
                  width = 500
                  height = 350>
             </a>
-            </div>
-
+            {% endfor %}
             </div>
             
             <div class = box>
-            <h2> Triggers properties</h2>
+            <h2> Properties of remaining triggers </h2>
             
-<h3>Diagnostic plots</h3>
+            <h3>Diagnostic plots</h3>
             {% for file in diagnostic_plots %}
             <a target="_blank" href="{{file}}">
             <img src="{{file}}"
@@ -85,13 +57,31 @@
             </a>
             {% endfor %}
 
+
+
             <h3>Loudest triggers</h3>
 
             <table style="font-size: 10px;">
-                <tr><th>Index</th><th>plambda</th><th>Coherent SNR</th><th>GPS Start DET1</th><th>GPS Start DET2</th><th>Minilag</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>DET1</th><th>DET2</th><th>E1</th><th>E2</th><th>E1_0</th><th>E2_0</th><th>Coherent ft-map</th><th>FAR</th><th>FAP</th></tr>
-            {% for i in range(0, n_loudest) %}
-                <tr></td><td>{{i + 1}}</td><td>{{clusters[i]['p_lambda']}}</td><td>{{clusters[i]['snr']}}</td><td>{{clusters[i]['start']}}</td><td>{{clusters[i]['start_lag']}}</td><td>{{clusters[i]['minilag']}}</td><td>{{clusters[i]['stop'] - clusters[i]['start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td><a href="report/zerolag/loudest/trigger_{{i}}_ftmap1.png">{{clusters[i]['ifo1']}}</a></td><td><a href="report/zerolag/loudest/trigger_{{i}}_ftmap2.png">{{clusters[i]['ifo2']}}</a></td><td>{{clusters[i]['snr1']}}</td><td>{{clusters[i]['snr2']}}</td><td>{{clusters[i]['e1_null']}}</td><td>{{clusters[i]['e2_null']}}</td><td><a href="report/zerolag/loudest/trigger_{{i}}_ftmap.png">ftmap</td><td>{{far[i]}}</td><td>{{fap[i]}}</td></tr>
-            {% endfor %}
+                <tr>
+                {% for key in clusters.dtype.fields %}
+                    <th>{{key}}</th>
+                {% endfor %}
+                    <th>{{FAR}}</th>
+                    <th>{{FAP}}</th>
+                </tr>
+                {% for i in range(0, n_loudest) %}
+                <tr>
+                     {% for key in clusters.dtype.fields %}
+                        {% if key == 'ftmap' %}
+                            <td><a href={{clusters[key][i]}}>ftmap</td>
+                        {% else %}
+                            <td>{{clusters[key][i]}}</td>
+                        {% endif %}
+                        <td>{{far[i]}}</td>
+                        <td>{{fap[i]}}</td>
+                     {% endfor %}
+                
+                {% endfor %}
             </table>
 
 

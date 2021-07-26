@@ -93,6 +93,8 @@ IOTA : 0   # Source inclination [rad]
 PSI  : 2.1 # Polarization angle [rad]
 
 
+DO_ZEROLAG : false # True : do zero-lag (coincident) analysis
+
 DO_MINILAGS : true
 MINILAG_DT  : 16      # Time-shift between minilags
 
