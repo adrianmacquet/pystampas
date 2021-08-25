@@ -20,6 +20,8 @@ from pystampas.cluster import Cluster
 from pystampas.params import read_params
 from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.preproc import load_preproc
+from pystampas.ftmap import FTmap
+from pystampas.algorithms.seedtrack import find_track
 
 def dag_stage1(ifos):
     """Set up Condor dag for clustering step (stage 1).
@@ -143,7 +145,8 @@ def job_stage1(ifo, start_win, stop_win, jobId):
         # Load list of ft-maps (several resolutions)
         ftmaps = load_preproc(ifo, current_win[0], current_win[1], p, jobId)
         
-        # Main clustering function
+        # Call clustering algorithm
+        
         clusters = stage1_for_one_window(ftmaps, ifo, current_win[0], current_win[1], p)
 
         if len(clusters) > 0 and p['SAVE_CLUSTERS'] == True:
@@ -155,7 +158,12 @@ def job_stage1(ifo, start_win, stop_win, jobId):
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
-                    clustermap = cl.reconstruct_ftmap()
+                    
+                    if p['CLUSTERING_ALGORITHM'] == 'burstegard':
+                        clustermap = cl.reconstruct_ftmap()
+                    elif p['CLUSTERING_ALGORITHM'] == 'seedtrack':
+                        ftmap = FTmap.concatenate(ftmaps)
+                        clustermap = cl.reconstruct_ftmap(ftmap)
                     clustermap.save(fname)
             print(str(len(clusters)) + ' saved.')
             
@@ -221,6 +229,11 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         if len(clusters) <= 1:
             return clusters
 
+    elif cluster_method == 'seedtrack':
+        ftmap = FTmap.concatenate(ft_maps)
+        seedtrack_params = read_params('seedtrack')
+        clusters = find_track(ftmap, params)
+        
 #    elif cluster_method == 'seedless':
 #        print('Seedless not implemented yet')
 #        exit(1)

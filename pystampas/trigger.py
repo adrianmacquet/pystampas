@@ -181,7 +181,7 @@ class Trigger(FTmap):
         
         return coherent_trigger
     @classmethod
-    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift=None):
+    def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift=None, return_all=False):
         """Build a coherent Trigger from single-detector ft-maps.
         
         Parameters
@@ -239,11 +239,12 @@ class Trigger(FTmap):
         snr_max = np.NINF
         ra_max = np.nan
         dec_max = np.nan
-        count = 0
+        count = 0        
+        snrs = np.zeros(n_sky_positions)
+            
         for ra, dec in zip(ras, decs):
             snr_gamma = 0
             filter_params = {'RA': ra, 'DEC': dec}
-            count = count + 1
 
             for i1, i2 in combinations(range(n_ifos), 2):
                 snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
@@ -254,6 +255,9 @@ class Trigger(FTmap):
                 snr_max = snr_gamma
                 ra_max = ra
                 dec_max = dec
+            
+            snrs[count] = snr_max
+            count = count + 1
 
         # Get final trigger ftmap
         filter_params = {'RA': ra_max, 'DEC': dec_max}
@@ -282,6 +286,9 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec_max
         coherent_trigger.snrfracs = snrfracs
         
+        if return_all == True:
+            return coherent_trigger, snrs
+
         return coherent_trigger
     @classmethod
     def build_targeted_polarized(cls, ftmaps, ifos, ra, dec, iota, psi, t0=None, shift=None):
@@ -380,4 +387,106 @@ class Trigger(FTmap):
         data = pd.DataFrame([vars(trigger) for trigger in triggers])
         data.to_pickle(filename)
 
+    @classmethod
+    def build_test(cls, ftmaps, ifos, n_sky_positions, shift=None):
+        """Build a coherent Trigger from single-detector ft-maps.
+        
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        ifos : list of str
+            List of detectors corresponding to each ft-map
+        n_sky_positions : int
+            Number of sky positions tested
+        shift : int
+            Number of pixels to shift ft-maps w.r.t the first one (for mini-lags)
+            
+        Returns
+        -------
+        trigger : Trigger
+            Coherent trigger
+        """
+        
+        n_ifos = len(ifos)
+        
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
+        if shift != None:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = ftmaps[0].copy()
+            for i in range(1, n_ifos):
+                new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        else:
+            new_ftmaps = ftmaps
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        for i in range(n_ifos):
+            snrfracs[i] = new_ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+
+        # Set pixels outside cluster to 0
+        mask = np.where(new_ftmaps[0].abs().value==0)
+        for i in range(1, len(new_ftmaps)):
+            new_ftmaps[i][mask] = 0
+                
+        # Try different phase factors
+
+        phase = np.linspace(0, 2*np.pi, n_sky_positions)
+
+        snr_max = np.NINF
+        ra_max = np.nan
+        dec_max = np.nan
+        ph_max = 0
+        count = 0
+        for ph in phase:
+            snr_gamma = 0
+            count = count + 1
+
+            for i1, i2 in combinations(range(n_ifos), 2):
+                snr = np.real(new_ftmaps[i1].conjugate()*new_ftmaps[i2]*np.exp(ph*1j))
+                               
+                snr_gamma += np.sum(snr.value)
+                
+            if snr_gamma > snr_max :
+                snr_max = snr_gamma
+                ra_max = 0
+                dec_max = 0
+                ph_max = ph
+        # Get final trigger ftmap
+        
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
+        coherent_trigger[:] = 0
+        
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = np.real(new_ftmaps[i1].conjugate()*new_ftmaps[i2]*np.exp(ph_max*1j))
+            coherent_trigger = coherent_trigger + snr
+        
+        # Compute detection statistic
+        p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
+        
+        # Update trigger characteristics
+        coherent_trigger.p_lambda = p_lambda
+        coherent_trigger.snr_gamma = snr_max
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
+        coherent_trigger.fmin = coherent_trigger.yspan[0]
+        coherent_trigger.fmax = coherent_trigger.yspan[1]
+        coherent_trigger.ifos = ifos
+        coherent_trigger.ra = ra_max
+        coherent_trigger.dec = dec_max
+        coherent_trigger.snrfracs = snrfracs
+        coherent_trigger.phase = ph_max
+        return coherent_trigger
 

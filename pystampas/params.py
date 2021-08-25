@@ -52,7 +52,10 @@ def read_params(analysis_type):
 
         check_inj_params(p)
     
-    
+    elif analysis_type == 'seedtrack':
+        params_file = 'params/seedtrack.yml'
+        p = read_yaml(params_file)
+
     p.update(analysis)
     p.update(cfg)
     full_params = p

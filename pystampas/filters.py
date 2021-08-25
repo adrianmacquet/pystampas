@@ -58,8 +58,7 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
     Q = np.exp(-2  * np.pi * phase * 1j)
-
-    return Q
+    return Q 
 
 def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None):
     """Compute coherent filter for a polarized GW signal.
@@ -128,12 +127,10 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
 
     eta = -np.angle(epsilon)
     rho = np.diag(np.abs(epsilon))
-        
+    
     phase_delay = np.outer(Tau , f) #2d array
     phase_pol = np.repeat(eta[:, np.newaxis], len(f), axis=1)
     Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j + phase_pol * 1j))
-
-
     return Q / np.abs(Q)
 
 
