@@ -198,7 +198,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     print('Clustering algorithm: ' + cluster_method)
 
-    all_clusters = np.empty(0, dtype=FTmap)
+    all_clusters = []
 
     #-- BURSTEGARD --#
     if cluster_method == 'burstegard':
@@ -226,7 +226,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
         for cl in clusters:
             cl_ftmap = cl.reconstruct_ftmap()
-            all_clusters = np.append(all_clusters, cl_ftmap)
+            all_clusters.append(cl_ftmap)
 
 
         print(str(len(clusters)) + ' cluster(s) found by burstegard.')
@@ -239,7 +239,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         
         for cl in clusters:
             cl_ftmap = cl.reconstruct_ftmap(ftmap)
-            all_clusters = np.append(all_clusters, cl_ftmap)
+            all_clusters.append(cl_ftmap)
             
     return all_clusters
 

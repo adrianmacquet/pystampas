@@ -556,7 +556,6 @@ def inject_in_one_window(ifos, start, stop, p, inj):
                     ft_map.notch_frequencies(suspicious_freqs[:, 0])
 
         clusters = stage1_for_one_window(ifo_ftmaps, ifos[i], start, stop, p)
-        clusters[0].save('test')
         
         all_clusters.append(clusters)
         ftmaps[i] = FTmap.concatenate(ifo_ftmaps)
@@ -583,7 +582,7 @@ def inject_in_one_window(ifos, start, stop, p, inj):
                           new_ftmaps[0].xspan[1])
 
             # Call main function
-            triggers = stage2_for_one_cluster(new_ftmaps, ifos, p)
+            triggers = stage2_for_one_cluster(new_ftmaps, other_ifos, p)
 
             for trigger in triggers:
                 trigger_characs = trigger.to_tuple(n_ifos)
@@ -598,10 +597,10 @@ def inject_in_one_window(ifos, start, stop, p, inj):
 
     ftmaps = None
     del ftmaps
-    gc.collect() 
 
     all_triggers = np.array(all_triggers, dtype=trigger_dtype)
     return all_triggers
+
 def compute_hrss(h, fs):
     """Compute the hrss of a signal.
 
