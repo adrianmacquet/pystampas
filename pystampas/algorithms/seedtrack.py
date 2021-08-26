@@ -27,25 +27,28 @@ p['START_CLUSTER'] = p_start
 def find_track(ftmap, params):
     
     # Loop over seeds by decreasing value of |y|^2
-    pixels = ftmap.abs().value.flatten()
-    indexes = np.flip(np.argsort(pixels))
+    
     clusters = []
     
     j = 0
-    
-    for i in indexes[:params['MAX_ITER']]:
+    working_ftmap = ftmap.copy()
+    seed_index = np.argmax(working_ftmap.abs().value)
+    i_seed, j_seed = np.unravel_index(seed_index, working_ftmap.shape)
+    val = working_ftmap.abs().value[i_seed, j_seed]
+    while j < params['MAX_ITER']:
         j = j + 1
-        i_seed, j_seed = np.unravel_index(i, ftmap.shape)
+        seed_index = np.argmax(working_ftmap.abs().value)
+        i_seed, j_seed = np.unravel_index(seed_index, working_ftmap.shape)
         # Check whether the seed is promising or not
-        start_cluster = inspect_neighbours(ftmap, i_seed, j_seed, params['START_CLUSTER'])
+        start_cluster = inspect_neighbours(working_ftmap, i_seed, j_seed, params['START_CLUSTER'])
         if start_cluster == False:
             continue
         else:   # Grow cluster from that seed
             print('Grow cluster from seed ' + str(j) + ' ' + str(i_seed) + ' ' + str(j_seed))
             cluster = TransientTrack(params)
-            cluster.grow_cluster_from_seed(ftmap, i_seed, j_seed)
-            if j==1:
-                print(len(cluster.i_list))
+            cluster.grow_cluster_from_seed(working_ftmap, i_seed, j_seed)
+            for i in range(len(cluster.i_list)):
+                working_ftmap[cluster.i_list[i], cluster.j_list[i]] = 0
 
         if cluster.keep_cluster() == True:
             clusters.append(cluster)

@@ -556,9 +556,12 @@ def inject_in_one_window(ifos, start, stop, p, inj):
                     ft_map.notch_frequencies(suspicious_freqs[:, 0])
 
         clusters = stage1_for_one_window(ifo_ftmaps, ifos[i], start, stop, p)
+        clusters[0].save('test')
+        
         all_clusters.append(clusters)
         ftmaps[i] = FTmap.concatenate(ifo_ftmaps)
-
+    #print(all_clusters)
+    #print(all_clusters.shape)
     # STAGE 2 - cross-correlation between detectors
     for i in range(n_ifos):
         ifo_ref = ifos[i]
