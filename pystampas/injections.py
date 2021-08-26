@@ -569,7 +569,7 @@ def inject_in_one_window(ifos, start, stop, p, inj):
             continue
         for cluster in all_clusters[i]:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
-            new_ftmaps[0] = cluster.reconstruct_ftmap()
+            new_ftmaps[0] = cluster
     
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])

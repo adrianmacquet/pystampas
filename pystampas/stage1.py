@@ -158,13 +158,7 @@ def job_stage1(ifo, start_win, stop_win, jobId):
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
-                    
-                    if p['CLUSTERING_ALGORITHM'] == 'burstegard':
-                        clustermap = cl.reconstruct_ftmap()
-                    elif p['CLUSTERING_ALGORITHM'] == 'seedtrack':
-                        ftmap = FTmap.concatenate(ftmaps)
-                        clustermap = cl.reconstruct_ftmap(ftmap)
-                    clustermap.save(fname)
+                    cl.save(fname)
             print(str(len(clusters)) + ' saved.')
             
         del ftmaps, clusters
@@ -193,15 +187,20 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     Returns
     -------
-    clusters : [pystampas.cluster.Cluster]
-        Array of clusters extracted.
+    all_clusters : [pystampas.ftmao.FTmap]
+        Array of clusters extracted (under the form of ftmaps).
     """
 
-    print('Stage 1 for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
+    print('Stage 1 (clustering) for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Call clustering algorithm
     cluster_method = p['CLUSTERING_ALGORITHM']
 
+    print('Clustering algorithm: ' + cluster_method)
+
+    all_clusters = np.empty(0, dtype=FTmap)
+
+    #-- BURSTEGARD --#
     if cluster_method == 'burstegard':
         thr = p['BURSTEGARD']['THR']
         x_radius = p['BURSTEGARD']['X_RADIUS']
@@ -225,31 +224,24 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         else:
             clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
 
-        print(str(len(clusters)) + ' cluster(s) found by burstegard.')
-        if len(clusters) <= 1:
-            return clusters
+        for cl in clusters:
+            cl_ftmap = cl.reconstruct_ftmap()
+            all_clusters = np.append(all_clusters, cl_ftmap)
 
+
+        print(str(len(clusters)) + ' cluster(s) found by burstegard.')
+        
+    #-- SEEDTRACK --#
     elif cluster_method == 'seedtrack':
         ftmap = FTmap.concatenate(ft_maps)
         seedtrack_params = read_params('seedtrack')
         clusters = find_track(ftmap, seedtrack_params)
         
-#    elif cluster_method == 'seedless':
-#        print('Seedless not implemented yet')
-#        exit(1)
-#
-#    else:
-#        print('Clustering algorithm ' + cluster_method + ' not regonized.')
-#        exit(1)
-        
-    # Merge clusters that may have been splitted because of frequency notch
-        
-
-    # Apply cluster selection if requested
-    if 'CLUSTER_SELECTION' in p:
-        clusters = apply_cluster_selection(clusters, p['CLUSTER_SELECTION'])
-    print(str(len(clusters)) +  ' cluster(s) remaining')
-    return clusters
+        for cl in clusters:
+            cl_ftmap = cl.reconstruct_ftmap(ftmap)
+            all_clusters = np.append(all_clusters, cl_ftmap)
+            
+    return all_clusters
 
 def apply_cluster_selection(clusters, selection_params):
 
