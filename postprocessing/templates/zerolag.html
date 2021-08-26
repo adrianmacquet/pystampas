@@ -73,9 +73,9 @@
                 <tr>
                      {% for key in clusters.dtype.fields %}
                         {% if key == 'ftmap' %}
-                            <td><a href={{clusters[key][i]}}>ftmap</td>
+                            <td><a href={{cluster[key][i]}}>ftmap</td>
                         {% else %}
-                            <td>{{clusters[key][i]}}</td>
+                            <td>{{cluster[key][i]}}</td>
                         {% endif %}
                         <td>{{far[i]}}</td>
                         <td>{{fap[i]}}</td>

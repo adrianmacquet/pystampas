@@ -125,7 +125,7 @@ for veto in args.vetos:
         print(e)
 
     if np.any(np.isnan(triggers['p_lambda'])) == True:
-        print('Warning : some triggers have NaN value.')
+        print('Warning : some triggers have NaN value. This hould not happen normally...')
     
     print('Number of triggers : ' + str(len(triggers)))
     print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))

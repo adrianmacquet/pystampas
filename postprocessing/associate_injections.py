@@ -108,8 +108,8 @@ for wvf in waveforms:
             good_trigger_noCut = associate_injection(triggers_noCut, inj)
             good_triggers_noCut =np.append(good_triggers_noCut, good_trigger_noCut)
 
-    np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut', triggers_allCut)
-    np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_noCut', triggers_noCut)
+    np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_allCut', good_triggers_allCut)
+    np.save(inj_dir + '/results/triggers_' + ifos + '_' + wvf + '_noCut', good_triggers_noCut)
 
 os.makedirs('report/inj', exist_ok=True)
 with open('report/inj/inj_infos.yml', 'w') as f:

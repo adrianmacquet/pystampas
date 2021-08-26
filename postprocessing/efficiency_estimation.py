@@ -95,7 +95,7 @@ durations = []
 
 for wvf in waveforms:
 
-    print('Waveform ' + wvf, end='\r')
+    print('Waveform ' + wvf)
     # Prepare report directory
     os.makedirs(report_dir + '/' + wvf, exist_ok=True)
     os.makedirs(report_dir + wvf + '/diagnostic', exist_ok=True)
@@ -110,6 +110,8 @@ for wvf in waveforms:
     injections = pd.read_pickle(inj_dir + '/results/injections_' + ifos + '_' + wvf + '.pickle')
     
     # Compute efficiency
+    print(len(triggers_allCut))
+    print(len(injections))
     alphas, efficiency, errors = compute_efficiency(triggers_allCut, injections, threshold=threshold)
     injections['found'] = False
     mask = (triggers_allCut['p_lambda'] >= threshold)

@@ -232,7 +232,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     elif cluster_method == 'seedtrack':
         ftmap = FTmap.concatenate(ft_maps)
         seedtrack_params = read_params('seedtrack')
-        clusters = find_track(ftmap, params)
+        clusters = find_track(ftmap, seedtrack_params)
         
 #    elif cluster_method == 'seedless':
 #        print('Seedless not implemented yet')

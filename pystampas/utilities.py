@@ -35,6 +35,13 @@ def build_ftmap(ifo, t_start, t_end):
 
     params = read_params('preproc')
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params)
+    if params.get('DO_FREQUENCY_NOTCH', False) == True:
+        for i, ftmap in enumerate(ftmaps):
+            freqnotch_file = 'frequencies/' + ifo + '_RES-' + str(params['DELTA_T'][i]) + 's-' +\
+                             str(params['DELTA_F'][i]) + 'Hz.txt'
+            bad_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+            if len(bad_freqs) > 0:
+                ftmap.notch_frequencies(bad_freqs[:,0])
     ftmap = FTmap.concatenate(ftmaps)
     
     os.makedirs('ftmaps', exist_ok=True)

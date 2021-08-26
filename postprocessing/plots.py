@@ -58,11 +58,11 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     """Make diagnositc plots for a given waveform."""
 
 
-    recovered = ~np.isnan(triggers['p_lambda'].values)
+    recovered = triggers['p_lambda'] > 0
     all_triggers = triggers.copy()
     all_injs = injs.copy()
-    triggers = triggers.loc[recovered]
-    injs = injs.loc[recovered]
+    triggers = triggers[recovered]
+    injs = injs[recovered]
 
     if len(triggers) == 0:
         print('Zero trigger recovered for waveform ' + all_injs['waveform'][0])
@@ -119,11 +119,11 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     for i, alpha in enumerate(alphas):
         index = all_injs.index[all_injs.alpha==float(alpha)]
         good_injs = all_injs.iloc[index]
-        good_triggers = all_triggers.iloc[index]
+        good_triggers = all_triggers[index]
         n_inj = len(good_injs)
         n_recovered = len(good_injs[good_injs['found'] == True])
         n_missed = len(good_injs[good_injs['found'] == False])
-        n_missed_stage1 = np.count_nonzero(np.isnan(good_triggers['p_lambda'].values))
+        n_missed_stage1 = np.count_nonzero(np.isnan(good_triggers['p_lambda']))
 
         #green = n_recovered / n_inj
         orange = n_missed / n_inj
@@ -144,7 +144,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(plambda, triggers['stop'] - triggers['start'], marker='.', c=log_alpha)
+    plt.scatter(plambda, triggers['duration'], marker='.', c=log_alpha)
     plt.hlines(true_duration, 0, np.max(triggers['p_lambda']), label='Waveform duration')
     plt.xlabel(r'$p_{\Lambda}$')
     plt.grid()
@@ -181,8 +181,8 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.figure()
     for alpha in alphas:
         index = all_injs.index[all_injs.alpha==float(alpha)]
-        good_triggers = all_triggers.iloc[index]
-        good_plambda = good_triggers['p_lambda'].values
+        good_triggers = all_triggers[index]
+        good_plambda = good_triggers['p_lambda']
         plt.hist(good_plambda, nbins, histtype='step', label=format(alpha, '.2e'))
     plt.legend()
     plt.xlabel(r'$p_{\Lambda}$')
@@ -190,8 +190,8 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.close()
 
     # Autopowers of plambda
-    snrs = np.stack(triggers['snrs'].values)
-    for i in range(snrs.shape[1]):
+    snrs = np.column_stack((triggers['snr1'], triggers['snr2']))
+    for i in range(2):
         name = fname + '/e' + str(i) + '_of_plambda.png'
         plt.figure()
         plt.scatter(plambda, snrs[:,i], marker='.', c=log_alpha)

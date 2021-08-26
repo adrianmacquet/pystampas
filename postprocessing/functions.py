@@ -206,7 +206,9 @@ def compute_efficiency(triggers, injections, threshold=0.1):
         index = injections.index[injections.alpha==float(alpha)]
 
         good_triggers = triggers[index]
-        n_recovered = len(good_triggers[good_triggers['p_lambda'] >= threshold])
+        l_lambda = np.log10(good_triggers['snr_gamma']) / good_triggers['residual']
+
+        n_recovered = len(good_triggers[l_lambda >= threshold])
         efficiency[j] = n_recovered / len(good_triggers)
         errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))
 
