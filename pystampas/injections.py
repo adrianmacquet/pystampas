@@ -75,7 +75,9 @@ class Injection:
         # realstart : if 'FIXED_T0' is set antenna pattern and delay are fixed to what they would
         # be for this specific time (useful for targeted searches).
         self.realstart = params.get('FIXED_T0', self.start)
-
+        self.snr = dict()
+        self.snr_characteristic = dict()
+        
     def generate_time_series(self, ifo):
         """Generate the strain time series injected in the detector data for a given injection.
 

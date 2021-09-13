@@ -167,10 +167,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     buffer = params['TIME_BUFFER'] * np.max(dt)
     n_res = len(dt)
     params['ifo'] = ifo
-
     # Get time series
     tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
-    
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     method = params['PSD_ESTIMATION']['METHOD']

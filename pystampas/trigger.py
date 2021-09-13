@@ -168,7 +168,7 @@ class Trigger(FTmap):
         # Update trigger characteristics
         
         coherent_trigger.p_lambda = p_lambda
-        coherent_trigger.snr_gamma = np.sum(snr).value
+        coherent_trigger.snr_gamma = np.sum(coherent_trigger).value
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
         coherent_trigger.starts = starts
         coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
@@ -368,7 +368,7 @@ class Trigger(FTmap):
         
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
-        coherent_trigger.snr_gamma = np.sum(snr).value
+        coherent_trigger.snr_gamma = np.sum(coherent_trigger).value
         coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
         coherent_trigger.starts = starts
         coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
@@ -380,6 +380,130 @@ class Trigger(FTmap):
         coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
+    
+    @classmethod
+    def build_allsky_polarized(cls, ftmaps, ifos, n_trials, shift=None, return_all=False):
+        """Build a coherent Trigger from single-detector ft-maps with unknown sky position
+        and polarization.
+        
+        This function will test 'n_trials' points in the parameter space (sky position,
+        polarization angle and inclination) and return the maximal value of SNR_gamma.
+        
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        ifos : list of str
+            List of detectors corresponding to each ft-map
+        n_trials : int
+            Number of points in the parameter space tested
+        shift : int
+            Number of pixels to shift ft-maps w.r.t the first one (for mini-lags)
+            
+        Returns
+        -------
+        trigger : Trigger
+            Coherent trigger
+        """
+        
+        n_ifos = len(ifos)
+        
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
+        if shift != None:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = ftmaps[0].copy()
+            for i in range(1, n_ifos):
+                new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        else:
+            new_ftmaps = ftmaps
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        for i in range(n_ifos):
+            snrfracs[i] = new_ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+
+        # Set pixels outside cluster to 0
+        mask = np.where(new_ftmaps[0].abs().value==0)
+        for i in range(1, len(new_ftmaps)):
+            new_ftmaps[i][mask] = 0
+                
+        # Select random positions uniformly in the sky
+        ras = np.random.random(n_trials) * 24   # [Hr]
+        decs = (180 / np.pi) * (np.arccos(1 - 2 * np.random.random(n_trials)) - np.pi / 2) # [Deg]
+        iotas = (np.arccos(1 - 2 * np.random.random(n_trials)))
+        psis = np.random.random(n_trials) * 2 * np.pi
+        snr_max = np.NINF
+        ra_max = np.nan
+        dec_max = np.nan
+        iota_max = np.nan
+        psi_max = np.nan
+
+        count = 0        
+        snrs = np.zeros(n_trials)
+            
+        for ra, dec, iota, psi in zip(ras, decs, iotas, psis):
+            snr_gamma = 0
+            filter_params = {'RA': ra, 'DEC': dec, 'IOTA': iota, 'PSI': psi}
+
+            for i1, i2 in combinations(range(n_ifos), 2):
+                snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
+                                filter_function='polarized', filter_params=filter_params)
+                snr_gamma += np.sum(snr.value)
+                
+            if snr_gamma > snr_max :
+                snr_max = snr_gamma
+                ra_max = ra
+                dec_max = dec
+                iota_max = iota
+                psi_max = psi
+            snrs[count] = snr_max
+            count = count + 1
+
+        # Get final trigger ftmap
+        filter_params = {'RA': ra_max, 'DEC': dec_max, 'IOTA': iota_max, 'PSI': psi_max}
+        
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
+        coherent_trigger[:] = 0
+        
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
+                            filter_function='polarized', filter_params=filter_params)
+            coherent_trigger = coherent_trigger + snr
+        
+        # Compute detection statistic
+        p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
+        
+        # Update trigger characteristics
+        coherent_trigger.p_lambda = p_lambda
+        coherent_trigger.snr_gamma = snr_max
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
+        coherent_trigger.fmin = coherent_trigger.yspan[0]
+        coherent_trigger.fmax = coherent_trigger.yspan[1]
+        coherent_trigger.ifos = ifos
+        coherent_trigger.ra = ra_max
+        coherent_trigger.dec = dec_max
+        coherent_trigger.iota = iota_max
+        coherent_trigger.psi = psi_max
+        coherent_trigger.snrfracs = snrfracs
+        
+        if return_all == True:
+            return coherent_trigger, snrs
+
+        return coherent_trigger
+
 
     @classmethod
     def save_to_dataframe(cls, triggers, filename, form='pickle'):

@@ -162,7 +162,6 @@ class FTmap(Spectrogram):
             Q = compute_unpolarized_filter(times, frequencies, ra, dec, ifo1, ifo2, fixed_t0=t0)
 
         elif filter_function == 'polarized':
-            print('pol')
             ra = filter_params['RA']
             dec = filter_params['DEC']
             iota = filter_params['IOTA']

@@ -15,6 +15,7 @@ import numpy as np
 from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
+from pycbc.filter import matched_filter as mf
 
 # Comment ok
 
@@ -77,6 +78,9 @@ def read_data_from_file(fname, params, start, stop):
 def do_injection(tsd, ifo, inj):
     """Inject a waveform in a time series.
 
+    Compute the detector's response to a given injection and inject it in the time series.
+    In addition, the matched filter SNRs are also computed.
+
     Parameters
     ----------
     tsd : gwpy.timeseries.TimeSeries
@@ -92,6 +96,9 @@ def do_injection(tsd, ifo, inj):
         new TimeSeries object with waveform injected
     """
 
+    psd = tsd.psd(1.0)
+
+
     # Generate injection strain amplitude in the detector
     t_inj, h_inj = inj.generate_time_series(ifo)
     #tsd_temp= TimeSeries(h_inj, t0=t_inj[0], sample_rate=4096)
@@ -104,6 +111,17 @@ def do_injection(tsd, ifo, inj):
     #tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
     tsd = tsd.inject(tsd_inj)
     print('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
+
+    # Compute matched filter SNR
+    psd = psd.interpolate(tsd.sample_rate.value/tsd.size)
+    snr = mf(tsd_inj.to_pycbc(), tsd.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
+    snr_max = np.abs(snr.data)[0]
+    
+    snr_carac = mf(tsd_inj.to_pycbc(), tsd_inj.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
+    snr_max_carac = np.abs(snr_carac.data)[0]
+
+    inj.snr[ifo] = snr_max
+    inj.snr_characteristic[ifo] = snr_max_carac
 
     return tsd
 

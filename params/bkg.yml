@@ -28,7 +28,7 @@ CALIBRATION:
 
 PSD_FILES:
   H1 : psd/O2_H1.dat
-  H1 : psd/O2_L1.dat
+  L1 : psd/O2_L1.dat
   V1 : psd/O2_V1_fake.dat
 
 #- FT-MAPS -#
@@ -42,8 +42,8 @@ TIME_BUFFER : 4  # Time bins loaded before and after each map
 
 #- PSD ESTIMATION -#
 PSD_ESTIMATION:
-  METHOD : mmedian # frequency-median | time-average
-  WINDOW : 20
+  METHOD : mean # frequency-median | time-average
+  WINDOW : 512 
 
 #- I/O -#
 SAVE_FTMAPS   : false    
@@ -79,8 +79,9 @@ CLUSTER_LIST:
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH : allsky # allsky | targeted
+USE_POLARIZED_FILTER : false
 
-# all-sky param
+# all-sky parameters
 #N_SKY_POSITIONS : 100
 EPSILON : 0.95
 
@@ -88,24 +89,24 @@ EPSILON : 0.95
 RA        : random      # Right ascension [hrs]
 DEC       : random      # Declination [deg]
 FIXED_T0  : 1000000000  # GPS time of the event
-USE_POLARIZED_FILTER : false
-IOTA : 0   # Source inclination [rad]
-PSI  : 2.1 # Polarization angle [rad]
+
+IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
 
 DO_ZEROLAG : false # True : do zero-lag (coincident) analysis
 
+# Manage time-slides (unrelevant for zero-lag)
 DO_MINILAGS : true
 MINILAG_DT  : 16      # Time-shift between minilags
-
-# Time-slides
 START_LAG     : 1         # Initial time shift [windows]     
 N_LAG         : 10      # Number of big lags to perform
 
 SAVE_TRIGGERS : true
-SAVE_THR      : 0    
+SAVE_THR      : 2 # Only trigger with statistic greater than SAVE_THR are saved to save memory    
 TRIGGERS_DIR  : stage2/triggers
 
+# Save coherent ftmaps 
 COHERENT_FTMAPS:
   SAVE : true
   PLAMBDA_THR : 0.2

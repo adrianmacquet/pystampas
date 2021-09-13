@@ -230,7 +230,9 @@ class TransientTrack:
 
 
 def cluster_leftward(ftmap, i_seed, j_seed, freq_range, slope, abs_thr=2, rel_thr=0.5):
-    
+    """
+    Grow a cluster in the left direction.
+    """
     JMAX = len(ftmap.frequencies)
     JMIN = 0
     
