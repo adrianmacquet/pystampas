@@ -1,4 +1,4 @@
-# Configuration file for background and zero-lag analysis
+# Configuration file for background and zero-lag analyses
 
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512 # Windows duration
@@ -13,23 +13,27 @@ N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
 N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
 
 #- PRE-PROCESSING -#
-SAMPLE_RATE : 4096.0 
-DO_MC       : true    # Monte-Carlo simulation / real data
-DO_HP       : true    # High-pass filter
-HP_FREQ     : 22      # HP filter cutoff frequency [Hz]
-DO_GATING   : false   # Notch short glitches (useful is PSD estimated over adjacent time bins)
-GATING_THR  : 20        
-GATING_N    : 1      # Gating is applied N times (in case a smaller glitch is present in the same window as a loud glitch)  
-    
+SAMPLE_RATE        : 4096.0 
+DO_MC              : true    # Monte-Carlo simulation / real data
+DO_HP              : true    # High-pass filter
+HP_FREQ            : 22      # HP filter cutoff frequency [Hz]
+DO_GATING          : false   # Gate short glitches
+GATING_THR         : 10        
+GATING_N           : 2      # Gating is applied N times (in case a smaller glitch is present close to a loud glitch)  
+DO_FREQUENCY_NOTCH : false
+FIND_LINES         : false  # Analyze ft-maps for spectral lines
+
+# Calibration to be used for real data analysis (see pystampas/config/run.yml to check/modify channels and frames)
 CALIBRATION:    
   H1 : C01
   L1 : C01
   V1 : V1Online
 
+# PSD files used to generate Gaussian noise
 PSD_FILES:
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
-  V1 : psd/O2_V1_fake.dat
+  V1 : psd/O2_V1.dat
 
 #- FT-MAPS -#
 FMAX    : 2000.0    # [Hz]
@@ -42,16 +46,12 @@ TIME_BUFFER : 4  # Time bins loaded before and after each map
 
 #- PSD ESTIMATION -#
 PSD_ESTIMATION:
-  METHOD : mean # frequency-median | time-average
+  METHOD : mean # mmedian = frequency-median | mean = time-average
   WINDOW : 512 
 
 #- I/O -#
 SAVE_FTMAPS   : false    
-PREPROC_DIR    : onthefly # 'onthefly' or directory
-
-#- LINE ANALYSIS -#
-FIND_LINES : true
-DO_FREQUENCY_NOTCH : false
+PREPROC_DIR   : onthefly # 'onthefly' or directory 
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 
@@ -66,11 +66,13 @@ BURSTEGARD :
 SEEDLESS:
   PARAMS : params/seedless.yml
 
-DO_MERGE_CLUSTERS : false
+# Meta-clustering step: group clusters that are close to each others
+DO_MERGE_CLUSTERS : true
 MERGE_CLUSTERS:
   MAX_DT        : 20
   MAX_DF        : 20
   FINAL_MIN_PIX : 20
+
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
@@ -82,11 +84,10 @@ CLUSTER_LIST:
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH : allsky # allsky | targeted
-USE_POLARIZED_FILTER : false
+USE_POLARIZED_FILTER : true
 
-# all-sky parameters
-#N_SKY_POSITIONS : 100
-EPSILON : 0.95
+N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+#EPSILON : 0.95
 
 # targeted search params
 RA        : random      # Right ascension [hrs]
@@ -102,17 +103,17 @@ DO_ZEROLAG : false # True : do zero-lag (coincident) analysis
 # Manage time-slides (unrelevant for zero-lag)
 DO_MINILAGS : true
 MINILAG_DT  : 16      # Time-shift between minilags
-START_LAG     : 1         # Initial time shift [windows]     
-N_LAG         : 10      # Number of big lags to perform
+START_LAG   : 2       # Initial time shift [windows]     
+N_LAG       : 10      # Number of big lags to perform
 
 SAVE_TRIGGERS : true
-SAVE_THR      : 2 # Only trigger with statistic greater than SAVE_THR are saved to save memory    
+SAVE_THR      : 2               # Only trigger with statistic greater than SAVE_THR are saved to save memory    
 TRIGGERS_DIR  : stage2/triggers
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:
   SAVE : true
-  PLAMBDA_THR : 0.2
+  PLAMBDA_THR : 2.2
   SAVE_DIR : stage2/ftmaps
 
 
