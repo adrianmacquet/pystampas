@@ -16,8 +16,9 @@ import gc
 import numpy as np
 
 from pystampas.algorithms import burstegard
+from pystampas.algorithms.seedless import Seedless
 from pystampas.cluster import Cluster
-from pystampas.params import read_params
+from pystampas.params import read_params, read_yaml
 from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
@@ -50,7 +51,13 @@ def dag_stage1(ifos):
     os.makedirs('dag/BKG', exist_ok=True)
     os.makedirs('stage1', exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-    os.makedirs(scratchPath, exist_ok=True)
+    
+    try:
+        os.makedirs(scratchPath, exist_ok=True)
+    except PermissionError:
+        scratchPath = '.'
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+
     os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
 
     # Create windows file from segments
@@ -231,15 +238,20 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
         print(str(len(clusters)) + ' cluster(s) found by burstegard.')
         
-    #-- SEEDTRACK --#
-    elif cluster_method == 'seedtrack':
+    #-- SEEDLESS --#
+    elif cluster_method == 'seedless':
         ftmap = FTmap.concatenate(ft_maps)
-        seedtrack_params = read_params('seedtrack')
-        clusters = find_track(ftmap, seedtrack_params)
+        settings_file = p['SEEDLESS']['PARAMS']
+        settings = read_yaml(settings_file)
+
+        seedless = Seedless(settings)
+        loudest_snrs, loudest_B1, loudest_B2 = seedless.bezier_clusters(ftmap.abs().value)
+        _, clusters, _, _ = seedless.reconstruct_bezier_clusters(ftmap.value)
+        n_clusters = clusters.shape[0]
         
-        for cl in clusters:
-            cl_ftmap = cl.reconstruct_ftmap(ftmap)
-            all_clusters.append(cl_ftmap)
+        for i in n_clusters:
+            cluster = FTmap(clusters[i,:,:], t0=ftmap.t0, f0=ftmap.f0, dt=ftmap.dt, df=ftmap.df)
+            all_clusters.append(cluster)
             
     return all_clusters
 

@@ -88,7 +88,10 @@ def new_project(folder, run, start, stop):
         
     # Create symbolic link to log directory
     log_dir = '/scratch/' + os.environ['USER'] + '/' + folder + '/logs'
-    os.makedirs(log_dir, exist_ok=True)
+    try:
+        os.makedirs(log_dir, exist_ok=True)
+    except PermissionError as err:
+        print(err)
     os.popen('ln -s ' + log_dir + ' logs')
 
         

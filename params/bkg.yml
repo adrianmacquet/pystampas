@@ -55,13 +55,16 @@ DO_FREQUENCY_NOTCH : false
 
 ## ::: STAGE 1 PARAMETERS ::: ##
 
-CLUSTERING_ALGORITHM : burstegard # burstegard 
+CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
 
 BURSTEGARD :
   MIN_PIXEL      : 20
   X_RADIUS       : 2
   Y_RADIUS       : 2
   THR            : 2
+
+SEEDLESS:
+  PARAMS : params/seedless.yml
 
 DO_MERGE_CLUSTERS : false
 MERGE_CLUSTERS:
