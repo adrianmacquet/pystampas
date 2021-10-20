@@ -21,7 +21,7 @@ from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
 from pystampas.injections import dag_inj, job_inj
 from pystampas import utilities
-
+from pystampas.segments import generate_intersected_segments
 print('-- PySTAMPAS -- Long duration GW search pipeline')
 print('The Python Stochastic Transient Analysis Multi-detector Pipeline - All sky\n')
 print('Type stampas -h for list of available commands.')
@@ -49,6 +49,7 @@ def parse_command_line():
     group1.add_argument('--inject_coherently', nargs=9, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
                         '<Det2>', '<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
     help='Build a coherent time-frequency map with injected signal')
+    
 
     # Dag commands
     dag_cmd = parser.add_argument_group('Condor dag commands')
@@ -82,8 +83,19 @@ def parse_command_line():
     group3.add_argument("--job_stage2", nargs=5, metavar=('<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
     
-    args = parser.parse_args()
 
+
+    # Segment commands
+    segment_cmd = parser.add_argument_group('Segment commands')
+    
+    
+    group4 = segment_cmd.add_mutually_exclusive_group()
+
+    
+    group4.add_argument('--generate_segments', nargs=2, metavar=('<Run>', '<Calib>'), help=\
+                        'Generate segments for a given ifo network, run and calibration (CAT1 and CAT4).')
+
+    args = parser.parse_args()
     return args
 args = parse_command_line()
 
@@ -129,6 +141,8 @@ if args.inject_coherently:
     utilities.inject_coherently(wvf, float(alpha), ifo1, ifo2, float(t_start), float(ra), \
                                 float(dec), float(iota), float(psi))
     print('Done.')
+
+
 
 #-- DAGS --#
 
@@ -185,7 +199,14 @@ if args.job_inj:
     istart = int(args.job_inj[2])
     job_inj(ifos, wvf, alpha, istart)
 
+#-- SEGMENTS --#
 
+if args.generate_segments:
+    
+    ifos = args.detectors
+    run = args.generate_segments[0]
+    calib = args.generate_segments[1]
+    generate_intersected_segments(ifos, run, calib)
 
 
 

@@ -377,6 +377,9 @@ class Trigger(FTmap):
         coherent_trigger.ifos = ifos
         coherent_trigger.ra = ra
         coherent_trigger.dec = dec
+        coherent_trigger.iota = iota
+        coherent_trigger.psi = psi
+
         coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
