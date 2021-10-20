@@ -259,11 +259,10 @@ def load_preproc(det, start, stop, params, idx):
     # Notch frequencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
         for i, ft_map in enumerate(ft_maps):
-            freqnotch_file = 'frequencies/' + det + '_RES-' + str(params['DELTA_T'][i]) + 's-' + \
-            str(params['DELTA_F'][i]) + 'Hz.txt'
-            suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
-            if len(suspicious_freqs) > 0:
-                ft_map.notch_frequencies(suspicious_freqs[:, 0])
+            freqnotch_file = params['FREQUENCY_NOTCH_FILE']
+            bad_freqs = np.loadtxt(freqnotch_file)
+            if len(bad_freqs) > 0:
+                ft_map.notch_frequencies(bad_freqs)
             
     return ft_maps
 

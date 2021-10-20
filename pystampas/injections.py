@@ -551,11 +551,10 @@ def inject_in_one_window(ifos, start, stop, p, inj):
         # Apply frequency notch
         if p['DO_FREQUENCY_NOTCH'] == True:
             for j, ft_map in enumerate(ifo_ftmaps):
-                freqnotch_file = 'frequencies/' + ifos[i] + '_RES-' + str(p['DELTA_T'][j]) + \
-                's-' + str(p['DELTA_F'][j]) + 'Hz.txt'
-                suspicious_freqs = np.loadtxt(freqnotch_file, ndmin=2)
+                freqnotch_file = p['FREQUENCY_NOTCH_FILE']
+                suspicious_freqs = np.loadtxt(freqnotch_file)
                 if len(suspicious_freqs) > 0:
-                    ft_map.notch_frequencies(suspicious_freqs[:, 0])
+                    ft_map.notch_frequencies(suspicious_freqs)
 
         clusters = stage1_for_one_window(ifo_ftmaps, ifos[i], start, stop, p)
         
