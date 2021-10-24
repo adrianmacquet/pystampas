@@ -111,7 +111,7 @@ def dag_stage2(ifos):
                 while lag_stop < p['N_LAG'] -1:           
                     lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 1 \n')
+                    f.write('RETRY ' + str(jobId) + ' 0 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_stage2\" ')
                     f.write('ifos=\"--detectors ' + ' '.join(other_ifos) + '\" ')

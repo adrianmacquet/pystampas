@@ -268,12 +268,14 @@ def make_diagnostic_plots_bkg(triggers, save_dir):
         plot_vs(values, varY, var, nameY, filename, xlog=xlog)
     
 
-def plot_distribution_sns(variable, name, filename):
+def plot_distribution_sns(variable, name, filename, log=False):
     plt.figure(figsize=(16,9))
     ax = plt.gca()
     sns.histplot(variable, ax=ax)
     sns.rugplot(variable, ax=ax)
     ax.set_xlabel(name)
+    if log==True:
+        plt.xscale('log')
     plt.title('Distribution of ' + name)
     plt.savefig(filename)
     plt.close()
@@ -310,7 +312,6 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
                  'fmax',
                  'snrfrac1',
                  'npix',
-                 'tf_ratio',
                  'duration',
                  'frequency_range',
                  'fmean']
@@ -327,9 +328,12 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
             values = clusters[var]
         name = var
         filename = diagnostic_dir + '/distribution_' + var + '.png'
-        plot_distribution_sns(values, name, filename)
-    
-    # Quantities vs autpower
+        if var == 'energy':
+            plot_distribution_sns(values, name, filename, log=True)
+        else:
+            plot_distribution_sns(values, name, filename, log=False)
+
+    # Quantities vs autopower ('energy')
     varY = clusters['energy']
     nameY = 'Autopower'
     for var in variables:

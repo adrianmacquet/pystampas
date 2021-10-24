@@ -1,10 +1,12 @@
 # Configuration file for background and zero-lag analyses
 
+## :::::::: PRE-PROCESSING :::::::: ##
+
 ## ::: WINDOWS ::: ##
-MAP_DUR  : 512 # Windows duration
-OVERLAP  : 256 # Overlap between windows
-WINDOWS_FILE : dag/BKG/windows.txt
-SEGMENTS_FILE : none
+MAP_DUR       : 512 
+OVERLAP       : 256 
+WINDOWS_FILE  : dag/BKG/windows-H1L1.txt
+SEGMENTS_FILE : segments/segments-H1L1.txt
 
 ## ::: DAG ::: ##
 JOB_SIZE_PREPROC : 10
@@ -12,30 +14,29 @@ JOB_SIZE_STAGE1  : 10
 N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
 N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
 
-#- PRE-PROCESSING -#
-SAMPLE_RATE        : 4096.0 
-DO_MC              : true    # Monte-Carlo simulation / real data
-DO_HP              : true    # High-pass filter
-HP_FREQ            : 22      # HP filter cutoff frequency [Hz]
-DO_GATING          : false   # Gate short glitches
-GATING_THR         : 10        
-GATING_N           : 2      # Gating is applied N times (in case a smaller glitch is present close to a loud glitch)  
-DO_FREQUENCY_NOTCH : false
-FIND_LINES         : false  # Analyze ft-maps for spectral lines
+## ::: PRE-PROCESSING ::: ##
+SAMPLE_RATE          : 4096.0 
+DO_MC                : false    # Monte-Carlo simulation / real data
+DO_HP                : true    # High-pass filter
+HP_FREQ              : 22      # HP filter cutoff frequency [Hz]
+DO_GATING            : false   # Gate short glitches
+GATING_THR           : 10        
+DO_FREQUENCY_NOTCH   : false
+FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt
+FIND_LINES           : false  # Analyze ft-maps for spectral lines
 
-# Calibration to be used for real data analysis (see pystampas/config/run.yml to check/modify channels and frames)
+## ::: DATA ::: ##
 CALIBRATION:    
   H1 : C01
   L1 : C01
   V1 : V1Online
 
-# PSD files used to generate Gaussian noise
 PSD_FILES:
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
   V1 : psd/O2_V1.dat
 
-#- FT-MAPS -#
+## ::: FT-MAPS ::: ##
 FMAX    : 2000.0    # [Hz]
 FMIN    :   22.0    # [Hz]
 
@@ -44,39 +45,23 @@ DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
 
 TIME_BUFFER : 4  # Time bins loaded before and after each map   
 
-#- PSD ESTIMATION -#
 PSD_ESTIMATION:
   METHOD : mean # mmedian = frequency-median | mean = time-average
   WINDOW : 512 
 
-#- I/O -#
+## ::: I/O ::: ##
 SAVE_FTMAPS   : false    
 PREPROC_DIR   : onthefly # 'onthefly' or directory 
 
-## ::: STAGE 1 PARAMETERS ::: ##
+## :::::::: STAGE 1 :::::::: ##
 
 CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
-
-BURSTEGARD :
-  MIN_PIXEL      : 20
-  X_RADIUS       : 2
-  Y_RADIUS       : 2
-  THR            : 2
-
-SEEDLESS:
-  PARAMS : params/seedless.yml
-
-# Meta-clustering step: group clusters that are close to each others
-DO_MERGE_CLUSTERS : true
-MERGE_CLUSTERS:
-  MAX_DT        : 20
-  MAX_DF        : 20
-  FINAL_MIN_PIX : 20
+CLUSTER_PARAMS_FILE  : params/burstegard.yml
 
 SAVE_CLUSTERS : true    
 CLUSTERS_DIR  : stage1/clusters
 
-## ::: STAGE 2 ::: ##
+## :::::::: STAGE 2 :::::::: ##
 
 CLUSTER_LIST:
   H1 : stage1/results/clusters_H1_noCut.npy
@@ -87,9 +72,9 @@ SEARCH : allsky # allsky | targeted
 USE_POLARIZED_FILTER : true
 
 N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
-#EPSILON : 0.95
 
-# targeted search params
+
+## ::: TARGETED SEARCH PARAMS ::: ##
 RA        : random      # Right ascension [hrs]
 DEC       : random      # Declination [deg]
 FIXED_T0  : 1000000000  # GPS time of the event
@@ -97,6 +82,7 @@ FIXED_T0  : 1000000000  # GPS time of the event
 IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
+## ::: BKG / ZERO-LAG PARAMS ::: ##
 
 DO_ZEROLAG : false # True : do zero-lag (coincident) analysis
 
@@ -106,6 +92,8 @@ MINILAG_DT  : 16      # Time-shift between minilags
 START_LAG   : 2       # Initial time shift [windows]     
 N_LAG       : 10      # Number of big lags to perform
 
+## ::: I / O ::: ##
+DETECTION_STATISTIC: p_lambda
 SAVE_TRIGGERS : true
 SAVE_THR      : 2               # Only trigger with statistic greater than SAVE_THR are saved to save memory    
 TRIGGERS_DIR  : stage2/triggers

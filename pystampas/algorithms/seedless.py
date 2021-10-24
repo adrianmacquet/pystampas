@@ -331,17 +331,24 @@ class Seedless:
         return normalization
 
     def bezier_snr_mat(self, n_parallel, ft_map_0, non_nan_map):
+        
+        
+        # Generate 'n_parallel' Bezier curves
         B1, B2 = self.bezier_curve_mat(n_parallel)
         B1 = B1.astype(np.int)
         B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix = self.b2_cluster_indices_and_weights(B2)
 
-        b_clusters = ft_map_0[B1, B2_up]*B2_weight_up + ft_map_0[B1, B2_down]*B2_weight_down # List of pixels' value for each track
-
-        cluster_sums = np.sum(b_clusters, 0) # Sum of the pixels' value along the tracks
-
+        # List of pixels' value for each track
+        b_clusters = ft_map_0[B1, B2_up]*B2_weight_up + ft_map_0[B1, B2_down]*B2_weight_down 
+        
+        # Sum of the pixels' value along the tracks
+        cluster_sums = np.sum(b_clusters, 0) 
+        
+        # Normalize SNR by e.g sqrt(num_pix in cluster)
         normalization = self.bezier_normalization(non_nan_map, B1, B2_up, B2_down, B2_weight_up, B2_weight_down)
         cluster_snrs = cluster_sums/normalization
 
+        # Get index of loudest clusters (num cluster to save)
         loudest_snr_indices = self.select_loudest_clusters_indices(cluster_snrs)
 
         if len(loudest_snr_indices):
@@ -366,6 +373,7 @@ class Seedless:
         return self.loudest_snrs, self.loudest_B1, self.loudest_B2
 
     def prepare_ft_map(self, ft_map):
+        """Set pixels in ft-map with NaN value to 0."""
         #non_nan_map = np.where(np.isnan(ft_map), 0, 1)
         non_nan_map = np.invert(np.isnan(ft_map))
         #ft_map_0 = np.zeros(ft_map.shape)
@@ -379,8 +387,9 @@ class Seedless:
 
         self.set_seed()
         self.reset_cluster_params()
-        print("running clusters....")
+        print('Running clusters....')
         for num in range(self.numTrialSets):
+            print(num)
             loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
             if num + 1 % 100 == 0:
                 print(num)

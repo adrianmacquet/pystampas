@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """
 Merge clusters extracted from single-detector time-frequency maps (stage 1) into a list of clusters
-to be processed at stage 2.
+to be processed at stage 2 and generate html pages with several diagnostic plots and distributions.
 """
 
 import os
@@ -42,23 +42,35 @@ if not os.path.exists(args.path):
 save_dir = args.path + '/results'
 os.makedirs(save_dir, exist_ok=True)
 
-# Centralize all informations about the project into one file
+# Centralize all informations about the project into one single yaml file
 
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)
 
-analysis['DETECTORS'] = args.ifos
-analysis['USER'] = meta['USER']
-analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
-analysis['PROJECT DIRECTORY'] = os.getcwd()
+with open('dag/BKG/observing_time_' + ''.join(args.ifos) + '.txt', 'r') as f:
+    data = f.read().splitlines()
+    obs_time = float(data[0])
+    n_wins = int(data[1])
+
+        
+analysis['Detectors'] = ' '.join(args.ifos)
+analysis['User'] = meta['USER']
+analysis['Pipeline version'] = meta['PIPELINE VERSION']
+analysis['Project directory'] = os.getcwd()
+
+html_dir = analysis.pop('HTML_DIR', None)
 
 report_dir = 'report/stage1'
 os.makedirs(report_dir, exist_ok=True)
 
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
+
+# Copy parameter files into the report directory
+os.popen('cp -r params report/')
+
 
 # Read clusters from each detector
 for ifo in args.ifos:
@@ -78,7 +90,9 @@ for ifo in args.ifos:
         np.save(filename, clusters)
         print('Clusters saved in ' + filename )
     
-    results = {'Number of clusters' : len(clusters)}
+    results = {'Number of clusters' : len(clusters),
+               'Observing time (days)' : obs_time,
+               'Total number of windows' : n_wins}
     with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
         yaml.dump(results, f, sort_keys=False)
     
@@ -106,7 +120,6 @@ for ifo in args.ifos:
         plt.savefig(filename)
         plt.close()
     print('Generate html pages...')
-    html_dir = analysis['HTML_DIR']
     make_stage1_html(html_dir, report_dir, ''.join(args.ifos), ifo)
 print('Job done. Report pages in ' + html_dir + '.')        
 

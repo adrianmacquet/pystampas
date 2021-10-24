@@ -22,7 +22,6 @@ from pystampas.params import read_params, read_yaml
 from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
-from pystampas.algorithms.seedtrack import find_track
 
 def dag_stage1(ifos):
     """Set up Condor dag for clustering step (stage 1).
@@ -82,6 +81,9 @@ def dag_stage1(ifos):
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
+    with open('dag/BKG/observing_time_' + ''.join(ifos) + '.txt', 'w') as f:
+        f.write(str(total_time) + '\n')
+        f.write(str(len(wins)) + '\n')
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     print('Write dag file...')
     jobId = 1
@@ -95,7 +97,7 @@ def dag_stage1(ifos):
                 wstop = min(wstop + p['JOB_SIZE_STAGE1'], N_win - 1)
 
                 f.write('JOB '+ str(jobId) + ' dag/pystampas_stage1.sub \n')
-                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('RETRY ' + str(jobId) + ' 0 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
                 f.write('ifo=\"--detectors ' + ifo + '\" ')
@@ -205,21 +207,23 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     print('Clustering algorithm: ' + cluster_method)
 
+    # Read clustering parameters file
+    cluster_params = read_yaml(p['CLUSTER_PARAMS_FILE'])
     all_clusters = []
 
     #-- BURSTEGARD --#
     if cluster_method == 'burstegard':
-        thr = p['BURSTEGARD']['THR']
-        x_radius = p['BURSTEGARD']['X_RADIUS']
-        y_radius = p['BURSTEGARD']['Y_RADIUS']
-        min_pix = p['BURSTEGARD']['MIN_PIXEL']
+        thr = cluster_params['THR']
+        x_radius = cluster_params['X_RADIUS']
+        y_radius = cluster_params['Y_RADIUS']
+        min_pix = cluster_params['MIN_PIXEL']
         
         # If MERGE_CLUSTERS is required burstegard is run with a lower 'min_pix' parameter
         # so it extracts smaller clusters that may be merged together
-        if p.get('DO_MERGE_CLUSTERS', False) == True:
-            max_time = p['MERGE_CLUSTERS']['MAX_DT']
-            max_freq = p['MERGE_CLUSTERS']['MAX_DF']
-            final_min_pix = p['MERGE_CLUSTERS']['FINAL_MIN_PIX']
+        if cluster_params.get('DO_MERGE_CLUSTERS', False) == True:
+            max_time = cluster_params['MERGE_CLUSTERS']['MAX_DT']
+            max_freq = cluster_params['MERGE_CLUSTERS']['MAX_DF']
+            final_min_pix = cluster_params['MERGE_CLUSTERS']['FINAL_MIN_PIX']
             clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
             new_clusters = Cluster.merge_splitted_clusters(clusters, max_time, max_freq)            
             # Apply final 'min_pix' selection
@@ -241,7 +245,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     #-- SEEDLESS --#
     elif cluster_method == 'seedless':
         ftmap = FTmap.concatenate(ft_maps)
-        settings_file = p['SEEDLESS']['PARAMS']
+        settings_file = p['CLUSTER_PARAMS_FILE']
         settings = read_yaml(settings_file)
 
         seedless = Seedless(settings)

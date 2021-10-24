@@ -403,7 +403,7 @@ def dag_inj(ifos):
                 while istart < N_inj :
 
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 2 \n')
+                    f.write('RETRY ' + str(jobId) + ' 0 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
                     f.write('ifos=\"--detectors ' + ' '.join(ifos) + '\" ')
