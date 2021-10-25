@@ -155,8 +155,11 @@ def get_real_data(det, start, stop, p):
 
     # Get data
     print('Retrieve data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
-    tsd = TimeSeries.get(channel, start, stop, frametype=frames_type)
-        
+    try:
+        tsd = TimeSeries.get(channel, start, stop, verbose=True, allow_tape=True)
+    except:
+        print('Failed to read frames. Try reading open data instead...')
+        tsd = TimeSeries.fetch_open_data(det, start, stop)
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 

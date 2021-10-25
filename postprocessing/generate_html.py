@@ -30,12 +30,64 @@ import pandas as pd
         # ZEROLAG/ + vetos.html
         # report/ + all plots and data
 
-def set_html_dir(html_dir, ifos):
-    """Set-up html directory."""
+def set_html_dir(html_dir):
+    """Set-up html directory: create directory and copy report folder in it."""
     
-    os.makedirs(html_dir + '/' + ifos, exist_ok=True)
-    os.popen('cp templates/style.css ' + html_dir + '/' + ifos)
-    os.popen('cp -r report ' + html_dir + '/' + ifos)
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report ' + html_dir)
+
+
+
+def make_dq_html(html_dir, ifo):
+    """Make HTML pages to summarize DQ flags"""
+    set_html_dir(html_dir)
+    os.makedirs(html_dir + '/DQ_' + ifo, exist_ok=True)
+
+    app = flask.Flask('my app')
+
+    report_dir = 'report/DQ/' + ifo 
+    flags = os.listdir(report_dir)
+    flags_html = ['DQ_' + ifo + '_' + fl + '.html' for fl in flags]
+    # Generate report HTML page for each flag
+    for fl in flags:
+        flag_dir = report_dir + '/' + fl
+        flag_html = html_dir +  '/DQ_' + ifo + '_' + fl + '.html'
+        make_single_dq_html(fl, flag_dir, flag_html, ifo)
+        
+    # Generate summary HTML page
+    n_flags = len(flags)
+    with app.app_context():
+        rendered = render_template('DQ_index.html', \
+        det = ifo,
+        flags = flags,
+        links = flags_html,
+        n = n_flags)                               
+    html_page = html_dir + '/DQflags_' + ifo + '.html'
+    with open(html_page, 'w') as f:
+        f.write(rendered)
+
+def make_single_dq_html(flag, flag_dir, flag_html, ifo):
+    """Make HTML page that summarize one DQ flag."""
+    
+    app = flask.Flask('my app')
+    with open(flag_dir + '/summary_' + flag + '.yml', 'r') as f:
+        summary = yaml.load(f, Loader=yaml.FullLoader)
+    
+    plot = flag_dir + '/clusters_distribution_' + flag + '.png'
+    loudest = np.load(flag_dir + '/loudest_' + flag + '.npy')
+    with app.app_context():
+        rendered = render_template('DQ_individual.html', \
+            flag = flag,
+            summary = summary, \
+            plot = plot,\
+            clusters = loudest,\
+            det = ifo,
+            n_loudest = len(loudest))
+                                               
+        html_page = flag_html
+        with open(html_page, 'w') as f:
+            f.write(rendered)
 
 
 def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
