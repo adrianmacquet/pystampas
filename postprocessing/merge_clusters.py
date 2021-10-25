@@ -13,6 +13,7 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
+from gwpy.segments import SegmentList, Segment
 from pystampas.ftmap import FTmap
 
 from generate_html import make_stage1_html
@@ -26,12 +27,27 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str, help='Path to clusters directory')
-    parser.add_argument('ifos', nargs='+', type=str, help='List of detectors')
+    parser.add_argument('ifo', nargs='+', type=str, help='Detector name')
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
-
+    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
+    parser.add_argument('--DQvetos', type=str, help='Vetoed segments file')
     args=parser.parse_args()
 
     return args
+
+def remove_coincident_clusters(clusters, segments):
+    
+    
+    vetoed_segments = SegmentList(segments)
+    non_coincident_clusters = np.empty(0, dtype=clusters.dtype)
+    
+    for cl in clusters:
+        s = Segment(cl['t_start'], cl['t_end'])
+        if vetoed_segments.intersects_segment(s) == False:
+            non_coincident_clusters = np.append(non_coincident_clusters, cl)
+            
+    return non_coincident_clusters
+
 
 args = parse_input()
 
@@ -60,7 +76,7 @@ analysis['User'] = meta['USER']
 analysis['Pipeline version'] = meta['PIPELINE VERSION']
 analysis['Project directory'] = os.getcwd()
 
-html_dir = analysis.pop('HTML_DIR', None)
+html_dir = analysis['HTML_DIR']
 
 report_dir = 'report/stage1'
 os.makedirs(report_dir, exist_ok=True)
@@ -71,56 +87,71 @@ with open(report_dir + '/dag_infos.yml', 'w') as f:
 # Copy parameter files into the report directory
 os.popen('cp -r params report/')
 
+ifo = args.ifo
 
-# Read clusters from each detector
-for ifo in args.ifos:
-    
-    if args.skip_merge == True:
-        filename = save_dir + '/clusters_' + ifo + '_noCut.npy'
-        clusters = np.load(filename)
-    else:
-        print('Merge clusters from detector ' + ifo + '...')    
-        clusters = merge_stage1_clusters(args.path, ifo)
-        print(str(len(clusters)) + ' clusters extracted. \n') 
-        print('Remove double...')
-        clusters = remove_double_clusters(clusters)
-        print(str(len(clusters)) + ' clusters remaining. \n') 
+# Skip merge clusters if it has already been done
+if args.skip_merge == True:
+    filename = save_dir + '/clusters_' + ifo + '_noCut.npy'
+    clusters = np.load(filename)
+else:
+    print('Merge clusters from detector ' + ifo + '...')    
+    clusters = merge_stage1_clusters(args.path, ifo)
+    print(str(len(clusters)) + ' clusters extracted. \n') 
+    print('Remove double...')
+    clusters = remove_double_clusters(clusters)
+    print(str(len(clusters)) + ' clusters remaining. \n') 
 
-        filename = save_dir + '/clusters_' + ifo + '_noCut'
-        np.save(filename, clusters)
-        print('Clusters saved in ' + filename )
-    
-    results = {'Number of clusters' : len(clusters),
-               'Observing time (days)' : obs_time,
-               'Total number of windows' : n_wins}
-    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
-        yaml.dump(results, f, sort_keys=False)
-    
+    filename = save_dir + '/clusters_' + ifo + '_noCut'
+    np.save(filename, clusters)
+    print('Clusters saved in ' + filename )
 
-    print('Generate diagnostic plots...')
-    diag_dir = 'report/stage1/' + ifo + '/diagnostic'
-    os.makedirs(diag_dir, exist_ok=True)
-    make_stage1_diag_plots(clusters, diag_dir)
-    
-    print('Plot ft-map of loudest clusters...')
-    foldername = report_dir + '/' + ifo + '/loudest'
-    os.makedirs(foldername, exist_ok=True)
-    i_sort = np.argsort(clusters['energy'])
-    clusters_sorted = clusters[i_sort]
-    n_loudest = int(min(20, len(clusters)))
-    loudest_clusters = clusters_sorted[-n_loudest:]
-    loudest_clusters = np.flip(loudest_clusters)
-    np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)
-    for i in range(n_loudest):
-        print(str(i), end='\r')
-        f = loudest_clusters[i]['file']
-        ftmap = FTmap.load(f)
-        filename = foldername + '/cluster_' + str(i) + '.png'
-        fig, ax = ftmap.abs().plot()
-        plt.savefig(filename)
-        plt.close()
-    print('Generate html pages...')
-    make_stage1_html(html_dir, report_dir, ''.join(args.ifos), ifo)
+# Apply vetos if requested
+
+if args.SNRfrac is not None:
+    print('Apply SNRfrac veto')
+    thr = float(args.SNRfrac)
+    snrfrac = clusters['snrfrac1']
+    clusters = clusters[snrfrac <= thr]
+
+if args.DQvetos is not None:
+    print('Apply DQvetos')
+    segments = np.genfromtxt(args.DQvetos)
+    clusters = remove_coincident_clusters(clusters, segments)
+
+filename = save_dir + '/clusters_' + ifo + '_allCut'
+np.save(filename, clusters)
+
+results = {'Number of clusters' : len(clusters),
+           'Observing time (days)' : obs_time,
+           'Total number of windows' : n_wins}
+with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
+    yaml.dump(results, f, sort_keys=False)
+
+
+print('Generate diagnostic plots...')
+diag_dir = 'report/stage1/' + ifo + '/diagnostic'
+os.makedirs(diag_dir, exist_ok=True)
+make_stage1_diag_plots(clusters, diag_dir)
+
+print('Plot ft-map of loudest clusters...')
+foldername = report_dir + '/' + ifo + '/loudest'
+os.makedirs(foldername, exist_ok=True)
+i_sort = np.argsort(clusters['energy'])
+clusters_sorted = clusters[i_sort]
+n_loudest = int(min(20, len(clusters)))
+loudest_clusters = clusters_sorted[-n_loudest:]
+loudest_clusters = np.flip(loudest_clusters)
+np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)
+for i in range(n_loudest):
+    print(str(i), end='\r')
+    f = loudest_clusters[i]['file']
+    ftmap = FTmap.load(f)
+    filename = foldername + '/cluster_' + str(i) + '.png'
+    fig, ax = ftmap.abs().plot()
+    plt.savefig(filename)
+    plt.close()
+print('Generate html pages...')
+make_stage1_html(html_dir, report_dir, ''.join(args.ifos), ifo)
 print('Job done. Report pages in ' + html_dir + '.')        
 
         

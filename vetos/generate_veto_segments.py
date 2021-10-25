@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Generate segments from a list of DQ flags.
+"""
+
+import argparse
+import numpy as np
+from gwpy.segments import DataQualityDict, DataQualityFlag
+
+def parse_input():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('vetos', type=str, help='File containing vetos to use')
+    parser.add_argument('vetoDefFile', type=str, help='Path to veto definer file')
+    parser.add_argument('saveFile', type=str, help='Output file')
+    args=parser.parse_args()
+
+    return args
+args = parse_input()
+
+
+
+vetos_list = np.genfromtxt(args.vetos, dtype=str)
+veto_def_file = args.vetoDefFile
+filename = args.saveFile
+
+print('Read veto definer file...')
+vetos = DataQualityDict.read(veto_def_file)
+
+vetoed_segments = DataQualityFlag()
+for flag in vetos_list:
+    
+    veto = vetos[flag]
+    vetoed_segments = vetoed_segments | veto
+    
+print('Total deadtime: ' + str(vetoed_segments.livetime))
+
+segments = vetoed_segments.active
+segments.write(filename)
+print('Done. Segments written in ' + filename + '.')
