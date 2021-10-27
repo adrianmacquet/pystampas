@@ -94,8 +94,8 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
     """Generate html report pages for background analysis."""
 
     # Initiate html directory
-    set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/BKG', exist_ok=True)
+    set_html_dir(html_dir)
+    os.makedirs(html_dir + '/BKG', exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
@@ -129,7 +129,7 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
             ftmaps=ftmaps)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        html_page = html_dir + '/' + ifos + '/bkg.html'
+        html_page = html_dir + '/bkg.html'
         with open(html_page, 'w') as f:
             f.write(rendered)
 
@@ -178,12 +178,12 @@ def make_zerolag_html(html_dir, report_dir, ifos):
 
 ##-- STAGE 1 --##
 
-def make_stage1_html(html_dir, report_dir, ifos, ifo):
+def make_stage1_html(html_dir, report_dir, ifo):
     """Generate html report pages for STAGE 1 (single detector step)."""
 
     # Initiate html directory
-    set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/STAGE1/' + ifo, exist_ok=True)
+    set_html_dir(html_dir)
+    os.makedirs(html_dir + '/STAGE1/' + ifo, exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
@@ -210,7 +210,7 @@ def make_stage1_html(html_dir, report_dir, ifos, ifo):
             clusters = loudest_clusters)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/' + ifos + '/stage1_' + ifo + '.html', 'w') as f:
+        with open(html_dir + '/stage1_' + ifo + '.html', 'w') as f:
             f.write(rendered)
 
     print('html pages generated.')

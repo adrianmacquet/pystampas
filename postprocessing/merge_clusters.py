@@ -27,7 +27,7 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('path', type=str, help='Path to clusters directory')
-    parser.add_argument('ifo', nargs='+', type=str, help='Detector name')
+    parser.add_argument('ifo', type=str, help='Detector name')
     parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
     parser.add_argument('--DQvetos', type=str, help='Vetoed segments file')
@@ -37,10 +37,10 @@ def parse_input():
 
 def remove_coincident_clusters(clusters, segments):
     
-    
-    vetoed_segments = SegmentList(segments)
+    #segments = np.column_stack((segments[:,1], segments[:,2]))
+    vetoed_segments = segments
+    #print(vetoed_segments)
     non_coincident_clusters = np.empty(0, dtype=clusters.dtype)
-    
     for cl in clusters:
         s = Segment(cl['t_start'], cl['t_end'])
         if vetoed_segments.intersects_segment(s) == False:
@@ -65,13 +65,13 @@ with open('analysis.yml', 'r') as f:
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)
 
-with open('dag/BKG/observing_time_' + ''.join(args.ifos) + '.txt', 'r') as f:
+with open('dag/BKG/observing_time.txt', 'r') as f:
     data = f.read().splitlines()
     obs_time = float(data[0])
     n_wins = int(data[1])
 
         
-analysis['Detectors'] = ' '.join(args.ifos)
+analysis['Detector'] = args.ifo
 analysis['User'] = meta['USER']
 analysis['Pipeline version'] = meta['PIPELINE VERSION']
 analysis['Project directory'] = os.getcwd()
@@ -115,7 +115,7 @@ if args.SNRfrac is not None:
 
 if args.DQvetos is not None:
     print('Apply DQvetos')
-    segments = np.genfromtxt(args.DQvetos)
+    segments = SegmentList.read(args.DQvetos)
     clusters = remove_coincident_clusters(clusters, segments)
 
 filename = save_dir + '/clusters_' + ifo + '_allCut'
@@ -151,7 +151,7 @@ for i in range(n_loudest):
     plt.savefig(filename)
     plt.close()
 print('Generate html pages...')
-make_stage1_html(html_dir, report_dir, ''.join(args.ifos), ifo)
+make_stage1_html(html_dir, report_dir, ifo)
 print('Job done. Report pages in ' + html_dir + '.')        
 
         
