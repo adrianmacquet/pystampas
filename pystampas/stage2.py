@@ -213,18 +213,27 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             
             # SAVE TRIGGERS
             for trigger in triggers:
-
+                
+                if p['DETECTION_STATISTIC'] == 'p_lambda':
+                    statistic = trigger.p_lambda
+                elif p['DETECTION_STATISTIC'] == 'l_lambda':
+                    statistic = trigger.L_lambda
+                elif p['DETECTION_STATISTIC'] == 'snr_gamma':
+                    statistic = trigger.snr_gamma
+                # Implement lonetrack detection statistic here
+                
+                
                 # Keep trigger only if it is significant enough (for memory)
-                if trigger.p_lambda < p.get('SAVE_THR', np.NINF):
+                if statistic < p.get('SAVE_THR', np.NINF):
                     continue
 
                 # Save coherent ftmap of the trigger if requested
-                if p['COHERENT_FTMAPS']['SAVE'] == True and trigger.p_lambda >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
+                if p['COHERENT_FTMAPS']['SAVE'] == True and statistic >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
                     os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
                     filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
                     format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\
                     ''.join(trigger.ifos) + '_lag' + format(lag, '.0f') + \
-                    '_' + format(trigger.p_lambda, '.2f') + '.png'
+                    '_' + format(statistic, '.2f') + '.png'
                     trigger.coherent_ftmap = filename
             
                     fig, ax = np.real(trigger).plot()

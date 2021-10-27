@@ -1,9 +1,7 @@
 #!/usr/bin/env python3i
 # -*- coding: utf-8 -*-
 """
-Created on Fri Apr  2 18:34:34 2021
-
-@author: amacquet
+Trigger class represents a coherent trigger.
 """
 
 from itertools import combinations
@@ -13,13 +11,13 @@ import pandas as pd
 from pystampas.ftmap import FTmap
 
 # Custom dtypes for numpy structured arrays
-trigger_2det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1', float), \
+trigger_2det_type = np.dtype([('p_lambda', float),('L_lambda', float), ('snr_gamma', float), ('snr1', float), \
                               ('snr2', float), ('start1', float), ('start2', float), ('duration', float),\
                               ('fmin', float), ('fmax', float), ('ra', float), ('dec', float), \
                               ('snrfrac1', float), ('snrfrac2', float),('residual', float), \
                               ('ifo1', '<U10'), ('ifo2', '<U10'),('ftmap', '<U100')])
                               
-trigger_3det_type = np.dtype([('p_lambda', float), ('snr_gamma', float), ('snr1', float), \
+trigger_3det_type = np.dtype([('p_lambda', float),('L_lambda', float), ('snr_gamma', float), ('snr1', float), \
                               ('snr2', float),  ('snr3', float), ('start1', float),\
                               ('start2', float), ('start3', float),('fmin', float), \
                               ('fmax', float), ('ra', float), ('dec', float), \
@@ -49,13 +47,13 @@ class Trigger(FTmap):
             self.coherent_ftmap = 'unsaved'
         if n_det == 2:
         
-            trigger_characs = (self.p_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
+            trigger_characs = (self.p_lambda, self.L_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
                                self.starts[0], self.starts[1], self.duration, self.fmin, self.fmax, self.ra, \
                                self.dec, self.snrfracs[0], self.snrfracs[1], self.residual, self.ifos[0], self.ifos[1], self.coherent_ftmap)
         
         elif n_det == 3:
         
-            trigger_characs = (self.p_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
+            trigger_characs = (self.p_lambda, self.L_lambda, self.snr_gamma, self.snrs[0], self.snrs[1], \
                                 self.snrs[2], self.starts[0], self.starts[1],  self.starts[2], \
                                 self.fmin, self.fmax, self.ra, self.dec, self.snrfracs[0],\
                                 self.snrfracs[1],  self.snrfracs[2], self.residual,\
@@ -90,7 +88,15 @@ class Trigger(FTmap):
         p_lambda = -np.log10(np.abs(1-lambda_statistic))
         self.residual = np.sum(residual_energies)
         return p_lambda        
-                
+
+    def compute_llambda(self):
+        
+        snr_gamma = max(self.snr_gamma, 1)
+        
+        L_lambda = np.log10(snr_gamma) / self.residual
+        self.L_lambda = L_lambda
+        return L_lambda
+    
     @classmethod
     def build_targeted(cls, ftmaps, ifos, ra, dec, t0=None, shift=None):
         """Build a coherent Trigger from single-detector ft-maps, assuming known sky position.
@@ -164,7 +170,7 @@ class Trigger(FTmap):
         
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
-        
+        _ = coherent_trigger.compute_llambda()
         # Update trigger characteristics
         
         coherent_trigger.p_lambda = p_lambda
@@ -272,7 +278,8 @@ class Trigger(FTmap):
         
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
-        
+        _ = coherent_trigger.compute_llambda()
+
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
         coherent_trigger.snr_gamma = snr_max
@@ -365,7 +372,8 @@ class Trigger(FTmap):
         
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
-        
+        _ = coherent_trigger.compute_llambda()
+
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
         coherent_trigger.snr_gamma = np.sum(coherent_trigger).value
@@ -486,7 +494,8 @@ class Trigger(FTmap):
         
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
-        
+        _ = coherent_trigger.compute_llambda()
+
         # Update trigger characteristics
         coherent_trigger.p_lambda = p_lambda
         coherent_trigger.snr_gamma = snr_max
