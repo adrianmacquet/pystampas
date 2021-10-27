@@ -324,7 +324,7 @@ def compute_fap(triggers, far_of_plambda, lifetime):
     return false_alarms
 
 
-def get_loudest_triggers(triggers, n):
+def get_loudest_triggers(triggers, n, statistic):
     """Return the n loudest triggers from a list of triggers.
 
     Parameters
@@ -343,13 +343,13 @@ def get_loudest_triggers(triggers, n):
     # Select loudest triggers and sort them in decreasing order
     #triggers.reset_index(drop=True, inplace=True)
     if len(triggers) > n:
-        idx = (-triggers['p_lambda']).argsort()[:n]
+        idx = (-statistic).argsort()[:n]
         loudest_triggers = triggers[idx]
     else:
-        idx = (-triggers['p_lambda']).argsort()
+        idx = (-statistic).argsort()
         loudest_triggers = triggers
 
-    idx2 = np.argsort(-loudest_triggers['p_lambda'])
+    idx2 = np.argsort(-statistic)
     #loudest_triggers.reset_index(drop=True, inplace=True)
 #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers

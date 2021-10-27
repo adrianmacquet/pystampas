@@ -12,7 +12,6 @@ import sys
 import argparse
 
 import yaml
-import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
@@ -27,12 +26,15 @@ def parse_input():
     parser.add_argument('path', type=str, help='Path to triggers directory (e.g stage2/)')
     parser.add_argument('ifos', type=str, help='Detector pair (e.g H1L1)')
     parser.add_argument('--vetos', nargs='+', type=str, help='Post-processing vetos to use')
+    parser.add_argument('--statistic', type=str, help='Detection statistic used to rank triggers')
+
     args=parser.parse_args()
 
     return args
 
 args = parse_input()
 
+# Manage vetos : vetos = ['noCut', ...list of vetos used..., 'allCut']
 if args.vetos:
     args.vetos.append('noCut')
     args.vetos.append('allCut')
@@ -54,14 +56,6 @@ os.makedirs(report_dir + '/diagnostic', exist_ok=True)
 os.makedirs(report_dir + '/loudest', exist_ok=True)
 os.makedirs(report_dir + '/params', exist_ok=True)
 
-# Copy parameter files
-os.popen('cp analysis.yml '  + report_dir + '/params')
-os.popen('cp meta.yml '  + report_dir + '/params')
-os.popen('cp params/bkg.yml '  + report_dir + '/params')
-
-if os.path.exists('frequencies'):
-    os.popen('cp -r frequencies/ ' + report_dir + '/params')
-
 # Copy dag informatoins
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
@@ -74,13 +68,16 @@ html_dir = analysis.get('HTML_DIR', default_html)
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)
 
-analysis['DETECTORS'] = args.ifos
-analysis['USER'] = meta['USER']
-analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
-analysis['PROJECT DIRECTORY'] = os.getcwd()
+analysis['Detectors'] = ' '.join(args.ifos)
+analysis['User'] = meta['USER']
+analysis['Pipeline version'] = meta['PIPELINE VERSION']
+analysis['Project directory'] = os.getcwd()
 
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
+
+# Copy parameter files into the report directory
+os.popen('cp -r params report/')
 
 print('Analyze background...\n')
 
@@ -133,15 +130,22 @@ for veto in args.vetos:
     results['Loudest - ' + veto] = format(np.nanmax(triggers['p_lambda']), '.2f')
     
     # Compute and plot FAR       
-    p_lambda, far = compute_far(triggers['p_lambda'], lifetime)
+    
+    if args.statistic is not None:
+        statistic = triggers[args.statistic]
+        stat_name = args.statistic
+    else:
+        statistic = triggers['p_lambda']
+        stat_name = 'p_lambda'
+    stat, far = compute_far(statistic, lifetime)
 
-    ax.plot(p_lambda, far, lw=1, ls='-', label=veto)
-    ax.fill_between(p_lambda, far, alpha=0.5)
+    ax.plot(stat, far, lw=1, ls='-', label=veto)
+    ax.fill_between(stat, far, alpha=0.5)
 
     # Plot variable distributions
     if veto == 'allCut':
         
-        far_of_plambda = interp1d(p_lambda, far, fill_value=0, bounds_error=False)
+        far_of_plambda = interp1d(stat, far, fill_value=0, bounds_error=False)
         
         print('Make diagnostic plots...')
         make_diagnostic_plots_bkg(triggers, report_dir + '/diagnostic')    
@@ -150,7 +154,7 @@ for veto in args.vetos:
         print('Extract and plot loudest triggers...')
         
         n_loudest = 50
-        loudest_triggers = get_loudest_triggers(triggers, n_loudest)
+        loudest_triggers = get_loudest_triggers(triggers, n_loudest, statistic)
         plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
         loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
         np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
@@ -158,10 +162,12 @@ for veto in args.vetos:
         np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
         
 # Save FAR plot with every veto
+        
+        
 filename = report_dir + '/FARs/far_everyCut.png'
 ax.set_yscale('log')
 ax.legend(fontsize=12)
-ax.set_xlabel(r'$p_{\Lambda}$', fontsize=15)
+ax.set_xlabel(stat_name, fontsize=15)
 ax.set_ylabel(r'FAR [$s^{-1}$]', fontsize=15)
 ax.set_ylim(top=1e-6)
 ax.set_xlim(left=2.0)

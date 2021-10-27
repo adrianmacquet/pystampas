@@ -213,6 +213,7 @@ def make_diagnostic_plots_bkg(triggers, save_dir):
     fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
     df = triggers['fmax'] - triggers['fmin']
     variables = ['p_lambda',
+                 'L_lambda',
                  'snr_gamma',
                  'fmin',
                  'fmax',
