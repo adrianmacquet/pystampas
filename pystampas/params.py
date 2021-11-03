@@ -23,9 +23,6 @@ def read_params(analysis_type):
         A dictionary containing all the relevant parameters for the analysis.
     """
 
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.FullLoader)
 
     analysis_file = 'analysis.yml'
     if os.path.exists(analysis_file):
@@ -57,7 +54,7 @@ def read_params(analysis_type):
         p = read_yaml(params_file)
 
     p.update(analysis)
-    p.update(cfg)
+    
     full_params = p
     return full_params
 

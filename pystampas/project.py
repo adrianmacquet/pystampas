@@ -43,13 +43,13 @@ def new_project(folder, run, start, stop):
     
     print('Copy parameter files')
     src = os.environ['STAMPASDIR'] + '/params'
-    os.popen('cp -r' + src + ' ./')
+    os.popen('cp -r ' + src + ' ./')
 
 
     # Copy dag .sub files
     print('Copy HTCondor sub files')
     src = os.environ['STAMPASDIR'] + '/dag'
-    os.popen('cp -r' + src + ' ./')
+    os.popen('cp -r ' + src + ' ./')
 
     # Copy post-processing and scripts
     src = os.environ["STAMPASDIR"] + '/postprocessing'

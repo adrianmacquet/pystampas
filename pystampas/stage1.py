@@ -65,7 +65,7 @@ def dag_stage1(ifos):
     segments_file = p['SEGMENTS_FILE']
 
     try:
-        segments = np.loadtxt(segments_file, ndmin=2, usecols=(0,1))
+        segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
     except OSError:
         print('Error : segments file ' + segments_file + ' not found. Check preproc files.')
         segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
