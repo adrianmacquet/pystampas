@@ -77,7 +77,7 @@ class Trigger(FTmap):
         n_ifos = len(ftmaps)
         n_pairs = int(n_ifos * (n_ifos - 1) / 2)
         snr_gamma = self.sum().value
-
+        self.snr_gamma = snr_gamma
         residual_energies = np.zeros(n_ifos)
         for i in range(n_ifos):
             single_ifo_energy = np.sum(ftmaps[i].abs().value**2) # E_i
@@ -92,7 +92,7 @@ class Trigger(FTmap):
     def compute_llambda(self):
         
         snr_gamma = max(self.snr_gamma, 1)
-        
+        #snr_gamma = 10
         L_lambda = np.log10(snr_gamma) / self.residual
         self.L_lambda = L_lambda
         return L_lambda

@@ -74,10 +74,11 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
 
     # Get veto definer file
     print('Get CAT1 and CAT4 vetos...')
-    vetos_file = os.environ['STAMPASDIR'] + '/vetos/burst_' + run + '_' + \
-    calibration + '_populated.h5'
+    
+    veto_definer_file = os.environ['STAMPASDIR'] + '/' + calib_cfg['VETO_DEFINER_FILE']
+    print('Veto definer file: ' + veto_definer_file)
     try:
-        vetos = DataQualityDict.read(vetos_file)
+        vetos = DataQualityDict.read(veto_definer_file)
     except Exception as e:
         print('Error: impossible to read vetos file ' + vetos_file + '.')
         print('Please check that this file exists or generate it with stampas --get_vetos.')

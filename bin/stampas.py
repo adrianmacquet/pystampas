@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 import argparse
 import os
 import sys
@@ -14,6 +14,17 @@ except Exception as e:
         print('Astropy config file is corrupted and has been removed')
     except:
         print('already done')
+
+#print(sys.executable)
+#print(sys.path)
+
+try:
+    from gwpy.spectrogram import Spectrogram
+except Exception as e:
+    print(e)
+    print(sys.executable)
+    print(sys.path)
+    sys.exit(1)
 
 from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
