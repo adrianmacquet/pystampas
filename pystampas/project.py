@@ -29,37 +29,27 @@ def new_project(folder, run, start, stop):
         print('folder ({}) already exists.'.format(folder))
         sys.exit(1)
 
-    # Read config file
-    cfg = yaml.load(open(os.environ["STAMPASDIR"] + '/config/config.yml'), Loader=yaml.FullLoader)
-
-    # Set up project directory
     try:
         os.chdir(folder)
     except OSError:
         print("Can't move to folder.")
         sys.exit(1)
 
+    print('Create project directory')
     # Create subdirectories
-    for d in cfg['DIRECTORIES'].values() :
+    directories = ['segments', 'report']
+    for d in directories :
         os.mkdir(d)
-    os.mkdir('dag/logs')
-    print('Subdirectories created.')
+    
+    print('Copy parameter files')
+    src = os.environ['STAMPASDIR'] + '/params'
+    os.popen('cp -r' + src + ' ./')
 
-    # Copy default parameters files
-    for f in cfg['PARAMS_FILES'].values() :
-        src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = cfg['DIRECTORIES']['PARAMS_DIR'] + '/' + f
-        os.popen('cp ' + src + ' ' + dest)
-
-    print('Parameters files copied.')
 
     # Copy dag .sub files
-    for f in cfg['SUB_FILES'].values() :
-        src = os.environ["STAMPASDIR"] + '/params/' + f
-        dest = cfg['DIRECTORIES']['DAG_DIR'] + '/' + f
-        os.popen('cp ' + src + ' ' + dest)
-
-    print('Condor sub files copied.')
+    print('Copy HTCondor sub files')
+    src = os.environ['STAMPASDIR'] + '/dag'
+    os.popen('cp -r' + src + ' ./')
 
     # Copy post-processing and scripts
     src = os.environ["STAMPASDIR"] + '/postprocessing'
@@ -93,10 +83,8 @@ def new_project(folder, run, start, stop):
     except PermissionError as err:
         print(err)
     os.popen('ln -s ' + log_dir + ' logs')
-
         
     print ('ANALYSIS file created.')
-
 
     # Create META file
     with open('meta.yml', 'w') as f :
