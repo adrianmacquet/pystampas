@@ -80,52 +80,52 @@ def remove_double_clusters(clusters):
     
     clusters = clusters[u]
     return clusters
-def associate_injection(triggers, inj):
-    """Try to associate a trigger to an injection.
-    
-    Parameters
-    ----------
-    inj : [inj_type]
-        Custom array containing injections caracteristics.
-    triggers : [trigger_type]
-        Custom array containing triggers caracteristics.
-    duration : float
-        Duration of the waveform injected.
-    fmin : float
-        Minimal frequency of the waveform injected.
-    fmax : float
-        Maximal frequency of the waveform injected.
-
-    Returns
-    -------
-    good_trigger : [trigger_type] 
-        Trigger that matches the injection.
-        
-    Notes
-    -----
-    In case there are several triggers that match the injection, the function returns the most
-    significant one.
-    If there is no trigger matching the injection, it returns a 'null_trigger' which has statistic
-    0.    
-    """
-    inj_start = inj.start
-    inj_stop = inj.start + inj.duration
-    inj_fmin = inj.fmin
-    inj_fmax = inj.fmax
-
-    stops = triggers['start1'] + triggers['duration']
-    # Select triggers that overlap the injection in time and frequency range
-    overlap = (triggers['start1'] < inj_stop)&(stops > inj_start)&\
-    (triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
-
-    matching_triggers = triggers[overlap]
-    if len(matching_triggers) == 0:
-        return np.zeros(1, dtype=triggers.dtype)
-    elif len(matching_triggers) == 1:
-        return matching_triggers[0]
-    else:
-        i = np.nanargmax(matching_triggers['p_lambda'])
-        return matching_triggers[i]
+#def associate_injection(triggers, inj):
+#    """Try to associate a trigger to an injection.
+#    
+#    Parameters
+#    ----------
+#    inj : [inj_type]
+#        Custom array containing injections caracteristics.
+#    triggers : [trigger_type]
+#        Custom array containing triggers caracteristics.
+#    duration : float
+#        Duration of the waveform injected.
+#    fmin : float
+#        Minimal frequency of the waveform injected.
+#    fmax : float
+#        Maximal frequency of the waveform injected.
+#
+#    Returns
+#    -------
+#    good_trigger : [trigger_type] 
+#        Trigger that matches the injection.
+#        
+#    Notes
+#    -----
+#    In case there are several triggers that match the injection, the function returns the most
+#    significant one.
+#    If there is no trigger matching the injection, it returns a 'null_trigger' which has statistic
+#    0.    
+#    """
+#    inj_start = inj.start
+#    inj_stop = inj.start + inj.duration
+#    inj_fmin = inj.fmin
+#    inj_fmax = inj.fmax
+#
+#    stops = triggers['start1'] + triggers['duration']
+#    # Select triggers that overlap the injection in time and frequency range
+#    overlap = (triggers['start1'] < inj_stop)&(stops > inj_start)&\
+#    (triggers['fmin'] < inj_fmax)&(triggers['fmax'] > inj_fmin)
+#
+#    matching_triggers = triggers[overlap]
+#    if len(matching_triggers) == 0:
+#        return np.zeros(1, dtype=triggers.dtype)
+#    elif len(matching_triggers) == 1:
+#        return matching_triggers[0]
+#    else:
+#        i = np.nanargmax(matching_triggers['p_lambda'])
+#        return matching_triggers[i]
 
 def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
@@ -175,101 +175,101 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
         all_triggers = np.append(all_triggers, triggers)
     return all_triggers
 
-def compute_efficiency(triggers, injections, threshold=0.1):
-    """Compute detection efficiency for a given waveform.
-    
-    Parameters
-    ----------
-    triggers : [trigger_type]
-        Custom array containing triggers caracteristics.
-    injs : [inj_type]
-        Custom array containing injections caracteristics.
-    threshold : float
-        Detection threshold over which injections are considered recovered.
-        
-    Returns
-    -------
-    alphas : [float]
-        Amplitude factors
-    efficiency : [float]
-        Detection efficiency
-    errors : [float]
-        Error over detection efficiency
-    """
-    alphas = pd.unique(injections['alpha'])
-    efficiency = np.zeros(len(alphas))
-    errors = np.zeros(len(alphas))
+#def compute_efficiency(triggers, injections, threshold=0.1):
+#    """Compute detection efficiency for a given waveform.
+#    
+#    Parameters
+#    ----------
+#    triggers : [trigger_type]
+#        Custom array containing triggers caracteristics.
+#    injs : [inj_type]
+#        Custom array containing injections caracteristics.
+#    threshold : float
+#        Detection threshold over which injections are considered recovered.
+#        
+#    Returns
+#    -------
+#    alphas : [float]
+#        Amplitude factors
+#    efficiency : [float]
+#        Detection efficiency
+#    errors : [float]
+#        Error over detection efficiency
+#    """
+#    alphas = pd.unique(injections['alpha'])
+#    efficiency = np.zeros(len(alphas))
+#    errors = np.zeros(len(alphas))
+#
+#    # Loop over alpha factors
+#    for j, alpha in enumerate(alphas):
+#
+#        index = injections.index[injections.alpha==float(alpha)]
+#
+#        good_triggers = triggers[index]
+#        l_lambda = np.log10(good_triggers['snr_gamma']) / good_triggers['residual']
+#
+#        n_recovered = len(good_triggers[l_lambda >= threshold])
+#        efficiency[j] = n_recovered / len(good_triggers)
+#        errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))
+#
+#    order = np.argsort(alphas)
+#    alphas = np.sort(alphas)
+#    efficiency = efficiency[order]
+#    errors = errors[order]
+#
+#    return alphas, efficiency, errors
 
-    # Loop over alpha factors
-    for j, alpha in enumerate(alphas):
-
-        index = injections.index[injections.alpha==float(alpha)]
-
-        good_triggers = triggers[index]
-        l_lambda = np.log10(good_triggers['snr_gamma']) / good_triggers['residual']
-
-        n_recovered = len(good_triggers[l_lambda >= threshold])
-        efficiency[j] = n_recovered / len(good_triggers)
-        errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(good_triggers))
-
-    order = np.argsort(alphas)
-    alphas = np.sort(alphas)
-    efficiency = efficiency[order]
-    errors = errors[order]
-
-    return alphas, efficiency, errors
-
-def compute_hrss50(hrss, eff, err):
-    """Compute hrss@50%
-    
-    Parameters
-    ----------
-    hrss : [float]
-        Array containing hrss.
-    eff : [float]
-        Array containing efficiencies.
-    err : [float]
-        Array containing error over efficiencies.
-    
-    Returns
-    -------
-    hrss_50 : float
-        Estimated value of hrss for which detection efficiency is 0.5.
-        
-    Notes
-    -----
-    Two methods are used to modelize eff(hrss). The first one tries to fit a sigmoid to the
-    data while the second one uses an interpolation.
-    """
-    
-    def logistic_curve(x, k , x0):
-        return 1 / (1 + np.exp(-k * (x - x0)))
-    try:
-        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
-        hrss_50 = 10**popt[1]
-    except:
-        hrss_50 = -1
-        print('Warning : fit for efficiency curve did not converge. Using interpolate instead.')
-        
-    # Compute hrss@50% with interpolation
-    x = np.log10(hrss)
-    f = interp1d(x, eff)
-    xx = np.linspace(np.min(x), np.max(x), 1000)
-    yy = np.abs(f(xx) - 0.5)
-    i_min = np.argmin(yy)
-    
-    hrss_50_2 = 10**xx[i_min]
-        
-    if hrss_50 == -1:
-        return hrss_50_2
-    else:
-        if not np.isclose(np.log10(hrss_50), np.log10(hrss_50_2), atol=0.2):
-            print('Warning : curve fit and interpolation give different values for hrss50 :')
-            print('Curve fit : ' + format(hrss_50), '.2e')
-            print('Interpolation : ' + format(hrss_50_2), '.2e')
-            print('You should check efficiency plot.')
-            
-    return hrss_50
+#def compute_hrss50(hrss, eff, err):
+#    """Compute hrss@50%
+#    
+#    Parameters
+#    ----------
+#    hrss : [float]
+#        Array containing hrss.
+#    eff : [float]
+#        Array containing efficiencies.
+#    err : [float]
+#        Array containing error over efficiencies.
+#    
+#    Returns
+#    -------
+#    hrss_50 : float
+#        Estimated value of hrss for which detection efficiency is 0.5.
+#        
+#    Notes
+#    -----
+#    Two methods are used to modelize eff(hrss). The first one tries to fit a sigmoid to the
+#    data while the second one uses an interpolation.
+#    """
+#    
+#    def logistic_curve(x, k , x0):
+#        return 1 / (1 + np.exp(-k * (x - x0)))
+#    try:
+#        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+#        hrss_50 = 10**popt[1]
+#    except:
+#        hrss_50 = -1
+#        print('Warning : fit for efficiency curve did not converge. Using interpolate instead.')
+#        
+#    # Compute hrss@50% with interpolation
+#    x = np.log10(hrss)
+#    f = interp1d(x, eff)
+#    xx = np.linspace(np.min(x), np.max(x), 1000)
+#    yy = np.abs(f(xx) - 0.5)
+#    i_min = np.argmin(yy)
+#    
+#    hrss_50_2 = 10**xx[i_min]
+#        
+#    if hrss_50 == -1:
+#        return hrss_50_2
+#    else:
+#        if not np.isclose(np.log10(hrss_50), np.log10(hrss_50_2), atol=0.2):
+#            print('Warning : curve fit and interpolation give different values for hrss50 :')
+#            print('Curve fit : ' + format(hrss_50), '.2e')
+#            print('Interpolation : ' + format(hrss_50_2), '.2e')
+#            print('You should check efficiency plot.')
+#            
+#    return hrss_50
 
 def compute_far(statistic, lifetime=1):
     """Compute a false alarm rate histogram from a list of triggers and a lifetime.
@@ -298,7 +298,7 @@ def compute_far(statistic, lifetime=1):
 
     return sorted_stat, far
 
-def compute_fap(triggers, far_of_plambda, lifetime):
+def compute_fap(triggers, far_of_plambda, lifetime, statistic='p_lambda'):
     """Compute the false-alarm probability for each trigger (assuming Poissonian distribution).
     
     Parameters
@@ -316,7 +316,7 @@ def compute_fap(triggers, far_of_plambda, lifetime):
         Array containing false-alarm rate and false-alarm probability of triggers
     """
 
-    triggers_far = far_of_plambda(triggers['p_lambda'])
+    triggers_far = far_of_plambda(triggers[statistic])
     triggers_fap = 1 - np.exp(-triggers_far * lifetime)
 
     false_alarms = np.column_stack((triggers_far, triggers_fap))

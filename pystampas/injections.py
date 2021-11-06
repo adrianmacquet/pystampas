@@ -96,11 +96,7 @@ class Injection:
         Also add time delay and mean antenna response to attributes.
         """
 
-        # Read parameters
-        cfg_file = os.environ.get('STAMPASDIR') + '/config/config.yml'
-        with open(cfg_file, 'r') as fp:
-            cfg = yaml.load(fp, Loader=yaml.FullLoader)
-
+        
         inj_params = read_inj_params(self.waveform)
 
 
@@ -110,7 +106,7 @@ class Injection:
 
         # Get injection data : h_p, h_x
         if inj_params['TYPE'] == 'file':
-            data_file = os.environ.get('STAMPASDIR') + '/' + cfg['WVF_FOLDER'] + '/' + inj_params['DATA']
+            data_file = os.environ.get('STAMPASDIR') + '/waveforms/' + inj_params['DATA']
             try:
                 h = np.loadtxt(data_file)
                 if h.shape[1] == 3: # Some wvf files have a time column
@@ -305,6 +301,37 @@ def generate_injection_parameters(p):
 
     return inj_params
 
+
+def generate_injection_parameters_multiple(p):
+
+    N_inj = p['INJ']['N_INJ']
+    
+    # Right ascension : uniform between 0 and 24 hours
+    if p['INJ']['RA'] == 'random':
+        ra = np.random.random(N_inj) * 24
+    else:
+        ra = np.repeat(p['INJ']['RA'], N_inj)
+
+    if p['INJ']['DEC'] == 'random':
+        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_inj)) - np.pi/2)
+    else:
+        dec = np.repeat(p['INJ']['DEC'], N_inj)
+ 
+    # Source inclination : cos(iota) uniform in [-1,1] (iota in [0, pi])
+    if p['INJ']['IOTA'] == 'random':
+        iota = np.arccos(1 - 2 * np.random.random(N_inj))
+    else:
+        iota = np.repeat(p['INJ']['IOTA'], N_inj)
+
+    # Polarization angle : uniform in [0, 2 pi]
+    if p['INJ']['PSI'] == 'random':
+        psi = 2 * np.pi * np.random.random(N_inj)   # rad
+    else:
+        psi = np.repeat(p['INJ']['PSI'], N_inj)
+        
+    return ra, dec, iota, psi
+
+## -- MAIN PROCESSING --#
 def dag_inj(ifos):
     """Set up INJ Condor dag.
 
@@ -318,13 +345,13 @@ def dag_inj(ifos):
     Parameters
     ----------
     ifos : [str]
-        List of detectors
+        List of detectors (e.g ['H1', 'L1', 'V1'])
     Notes
     -----
     The order of detector does not matter, they are treated symmetrically.
     """
 
-    print('Set-up injections dag...')
+    print('Set up INJ dag...')
 
     # Read parameters and waveform dictionnary
     p = read_params('inj')
@@ -349,7 +376,7 @@ def dag_inj(ifos):
     segments_file = p['SEGMENTS_FILE']
     win_file = p['WINDOWS_FILE']
     try:
-        segments = np.loadtxt(segments_file, usecols=(0,1))
+        segments = np.loadtxt(segments_file, usecols=(1,2))
     except OSError:
         segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
         print('No segment file found. Will assume continuous data segment.')
@@ -363,19 +390,15 @@ def dag_inj(ifos):
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
-    # Generate or load injection times
-    if p['INJ']['TIMES'] == 'random':
-        print('\nGenerate random injection times uniformly distributed over segments...')
+    # Generate injection parameters and save them in a file
+    if p['INJ'].get('READ_PARAMS_FROM_FILE', False) == False:
+        print('Generate random injection times and parameters')
         times = generate_injection_times(wins, N_inj, max_duration)
-        inj_times_file = 'dag/INJ/injection_times.txt'
-        np.savetxt(inj_times_file, times, fmt = "%10.0f")
-    else:
-        try:
-            print('Read injection times from ' + p['INJ']['TIMES'] + '...\n')
-            times = np.loadtxt(p['INJ']['TIMES'])
-        except OSError:
-            print('Error : cannot read file ' + p['INJ']['TIMES'] + '...Aborting.')
-            sys.exit(1)
+        ra, dec ,iota, psi = generate_injection_parameters_multiple(p)
+        
+        all_params = np.column_stack((times, ra, dec, iota, psi))
+        filename = 'dag/INJ/injection_parameters.txt'
+        np.savetxt(filename, all_params)
 
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
@@ -403,7 +426,7 @@ def dag_inj(ifos):
                 while istart < N_inj :
 
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
-                    f.write('RETRY ' + str(jobId) + ' 0 \n')
+                    f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
                     f.write('ifos=\"--detectors ' + ' '.join(ifos) + '\" ')
@@ -448,12 +471,18 @@ def job_inj(ifos, wvf, alpha, istart):
     # Read parameter files
     p = read_params('inj')
     p_inj = read_inj_params(wvf)
-    inj_times_file = 'dag/INJ/injection_times.txt'
+    inj_params_file = 'dag/INJ/injection_parameters.txt'
 
     try:
-        times = np.loadtxt(inj_times_file, ndmin=1)
+        inj_params = np.loadtxt(inj_params_file, ndmin=2)
+        times = inj_params[:,0]
+        ra = inj_params[:,1]
+        dec = inj_params[:,2]
+        iota = inj_params[:,3]
+        psi = inj_params[:,4]
+
     except OSError as error:
-        print('Error : impossible to read injection times file ' + inj_times_file + '.')
+        print('Error : impossible to read injection parameters file ' + inj_params_file + '.')
         print(error)
         sys.exit(1)
 
@@ -474,7 +503,7 @@ def job_inj(ifos, wvf, alpha, istart):
     elif n_ifos ==3:
         trigger_dtype = trigger_3det_type
 
-    # Restrict frequency band to the boundaries of the injection to gain time
+    # Restrict frequency band to the boundaries of the injection to save time
     if p.get('RESTRICT_BAND', False) == True:
         fmin = p_inj['FMIN'] - 30
         fmax = p_inj['FMAX'] + 30 
@@ -484,17 +513,27 @@ def job_inj(ifos, wvf, alpha, istart):
         p['FMIN'] = max(fmin, p['FMIN'])
         p['FMAX'] = min(fmax, p['FMAX'])
         print(p["FMIN"], p['FMAX'])
-    # Loop over injections to perform
+        
+    # -- MAIN LOOP OVER INJECTIONS -- #
+    # One iteration = one injection
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
-        print('Performing injection number ' + str(i_inj) + ' ...')
+        print('Perform injection number ' + str(i_inj) + ' ...')
 
         all_triggers = np.empty(0, dtype=trigger_dtype)
 
         start = times[i_inj]
         p['INJ']['START'] = start
 
-        # Generate injection parameters (position and polarization)
-        inj_params = generate_injection_parameters(p)
+        # Set injection parameters
+        inj_params = {
+                'WVF': p['INJ']['WVF'],
+                'ALPHA': p['INJ']['ALPHA'],
+                'START': p['INJ']['START'],
+                'RA': ra[i_inj],
+                'DEC': dec[i_inj],
+                'IOTA': iota[i_inj],
+                'PSI': psi[i_inj]
+                }
 
         # Instanciate Injection object
         inj = Injection(inj_params)
@@ -521,9 +560,6 @@ def job_inj(ifos, wvf, alpha, istart):
             folder = 'inj/' + ''.join(ifos) + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
             os.makedirs(folder, exist_ok=True)
             fname_trig = folder + '/triggers_' + str(i_inj)
-            fname_inj = folder + '/inj_' + str(i_inj) + '.yml'
-
-            inj.save(fname_inj)
             np.save(fname_trig, all_triggers)
 
     t1 = time.time()

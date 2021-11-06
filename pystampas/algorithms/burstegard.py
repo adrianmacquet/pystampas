@@ -102,7 +102,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
     """
     n = 0
     max_pix = 0
-    total_time = time.clock()
+    total_time = time.time()
     cluster_time = 0
 
     clusters = np.empty(0)
@@ -155,7 +155,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
 
 
 
-    total_time = time.clock() - total_time
+    total_time = time.time() - total_time
     print(total_time, cluster_time, )
     print('cluster_time : ')
     print(cluster_time)
@@ -166,7 +166,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
 
 def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric):
 
-    t2 = time.clock()
+    t2 = time.time()
 
 
     # Get center of pixel
@@ -188,7 +188,7 @@ def cluster_around_seed(pixel, pixelmap,  x_metric,  y_metric):
 
 
     pixs_in_range = pixelmap[good_seeds]
-    t1 = time.clock()
+    t1 = time.time()
 
     return pixs_in_range, t1-t2
 

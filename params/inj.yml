@@ -11,8 +11,9 @@ JOB_SIZE : 10  # Number of injections per job
 ## ::: INJECTIONS ::: ##
 DO_INJ : true
 INJ:
+  READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
   TIMES  : random   
-  N_INJ  : 100       # Number of injections per alpha factor and waveform
+  N_INJ  : 50       # Number of injections per amplitude factor and waveform
   RA     : random    
   DEC    : random    
   IOTA   : random    
@@ -55,7 +56,7 @@ TIME_BUFFER : 4  # [bins]
 
 PSD_ESTIMATION:
   METHOD : mean
-  WINDOW : 512
+  WINDOW : 1024
 
 SAVE_FTMAPS : false
 PREPROC_DIR : inj/preproc
@@ -85,6 +86,7 @@ EVENT_T0  : 1000000000  # GPS time of the event
 IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : 0   # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
+DETECTION_STATISTIC : llambda
 SAVE_TRIGGERS : true    
 TRIGGERS_DIR  : inj
 

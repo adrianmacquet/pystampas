@@ -57,7 +57,6 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
 def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     """Make diagnositc plots for a given waveform."""
 
-
     recovered = triggers['p_lambda'] > 0
     all_triggers = triggers.copy()
     all_injs = injs.copy()
@@ -69,9 +68,11 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
         return
 
     plambda = triggers['p_lambda']
+    Llambda = triggers['L_lambda']
     log_alpha = np.log10(injs['alpha'])
 
-    # p_lambda of alpha
+    ## - Detection statistics vs amplitude factor - ##
+    
     name = fname + '/plambda_of_alpha.png'
     plt.figure()
     plt.scatter(injs['alpha'], plambda)
@@ -83,7 +84,17 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    # SNR of alpha
+    name = fname + '/Llambda_of_alpha.png'
+    plt.figure()
+    plt.scatter(injs['alpha'], Llambda)
+    plt.xscale('log')
+    plt.xlim((np.min(injs["alpha"]), np.max(injs["alpha"])))
+    plt.xlabel(r'Amplitude factor $\alpha$')
+    plt.ylabel(r'$p_{\Lambda}$')
+    plt.grid()
+    plt.savefig(name)
+    plt.close()
+
     name = fname + '/snr_of_alpha.png'
     plt.figure()
     plt.scatter(injs['alpha'], triggers['snr_gamma'])
@@ -97,33 +108,22 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    # SNR of plambda
-    name = fname + '/snr_of_plambda.png'
-    plt.scatter(plambda, triggers['snr_gamma'], c=log_alpha)
-    plt.colorbar(label='Amplitude factor')
-    #plt.yscale('log')
-    plt.xlabel(r'$p_{\Lambda}$')
-    plt.ylabel(r'$SNR_{\Gamma}$')
-    plt.ylim((np.min(triggers['snr_gamma']), np.max(triggers['snr_gamma'])))
-
-    plt.grid()
-    plt.savefig(name)
-    plt.close()
-
+    ## - MISSED/FOUND plots - ##
+    
     name = fname + '/missedfound3.png'
-    alphas = pd.unique(all_injs['alpha'])
+    alphas = np.unique(all_injs['alpha'])
     alphas = np.sort(alphas)
     plt.figure()
     ax = plt.gca()
     
     for i, alpha in enumerate(alphas):
-        index = all_injs.index[all_injs.alpha==float(alpha)]
-        good_injs = all_injs.iloc[index]
+        index = np.where(all_injs['alpha'] == alpha)
+        good_injs = all_injs[index]
         good_triggers = all_triggers[index]
         n_inj = len(good_injs)
-        n_recovered = len(good_injs[good_injs['found'] == True])
+        #n_recovered = len(good_injs[good_injs['found'] == True])
         n_missed = len(good_injs[good_injs['found'] == False])
-        n_missed_stage1 = np.count_nonzero(np.isnan(good_triggers['p_lambda']))
+        n_missed_stage1 = len(good_triggers[good_triggers['start1']==0])
 
         #green = n_recovered / n_inj
         orange = n_missed / n_inj
@@ -137,6 +137,31 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.legend([b1, b2, b3], ['Found', 'Below threshold', 'Missed'])
     plt.savefig(name)
     plt.close()
+
+    name = fname + '/missedfound2.png'
+    plt.figure()
+    ax = plt.gca()
+    
+    for i, alpha in enumerate(alphas):
+        index = np.where(all_injs['alpha'] == alpha)
+        good_injs = all_injs[index]
+        good_triggers = all_triggers[index]
+        n_inj = len(good_injs)
+
+        found = np.where(good_injs['found']==True)
+        missed = np.where(good_injs['found']==False)
+
+        a = np.repeat(alpha, n_inj)
+    
+        f = ax.scatter(a[found], good_triggers[found]['p_lambda'], marker='x', color='g')
+        m = ax.scatter(a[missed], good_triggers[missed]['p_lambda'], marker='x', color='r')
+    ax.set_xlabel('Amplitude factor')
+    ax.set_xscale('log')
+    ax.set_ylabel('p_lambda')
+    plt.legend([f, m, b3], ['Found', 'Missed'])
+    plt.savefig(name)
+    plt.close()
+
 
     #-- Wafevorm reconstruction --#
 
@@ -207,8 +232,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 # BKG plots
 
 def make_diagnostic_plots_bkg(triggers, save_dir):
-    
-    
+     
     dur = triggers['duration']
     fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
     df = triggers['fmax'] - triggers['fmin']

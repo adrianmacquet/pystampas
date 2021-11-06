@@ -219,8 +219,8 @@ def make_inj_html(html_dir, report_dir, ifos):
     '''Generates html report pages for injections analysis.'''
 
     print('Generate html pages for injection dag...')
-    set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + '/' + ifos + '/INJ', exist_ok=True)
+    set_html_dir(html_dir)
+    os.makedirs(html_dir + '/INJ', exist_ok=True)
     
     app = flask.Flask('my app')
 
@@ -238,7 +238,7 @@ def make_inj_html(html_dir, report_dir, ifos):
     with open(report_dir + '/dag_infos.yml', 'r') as f:
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
-    with open(report_dir + '/inj_infos.yml', 'r') as f:
+    with open(report_dir + '/vetos_used.yml', 'r') as f:
         inj_infos = yaml.load(f, Loader=yaml.FullLoader)
 
 
@@ -259,7 +259,7 @@ def make_inj_html(html_dir, report_dir, ifos):
     # Generate specific html page for each waveform
     for i in range(len(waveforms)):
         waveform_dir[i]  =  'INJ/' + waveforms[i] + '.html'
-        make_waveform_html(html_dir + '/' + ifos + '/INJ', report_dir, waveforms[i])
+        make_waveform_html(html_dir + '/INJ', report_dir, waveforms[i])
 
     with app.app_context():
 
@@ -280,7 +280,7 @@ def make_inj_html(html_dir, report_dir, ifos):
             dur = durations)
         os.makedirs(html_dir, exist_ok=True)
 
-        with open(html_dir + '/' + ifos + '/inj.html', 'w') as f:
+        with open(html_dir + '/inj.html', 'w') as f:
             f.write(rendered)
 
     print('html pages generated.')

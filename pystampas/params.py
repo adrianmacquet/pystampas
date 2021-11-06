@@ -71,11 +71,7 @@ def read_inj_params(waveform):
         Dictionary containing informations about the waveform.
     """
 
-    cfg_file = os.environ.get("STAMPASDIR") + '/config/config.yml'
-    with open(cfg_file, 'r') as fp:
-        cfg = yaml.load(fp, Loader=yaml.FullLoader)
-
-    inj_file = os.environ.get("STAMPASDIR") + '/' + cfg['WVF_FOLDER'] + '/' + waveform + '.yml'
+    inj_file = os.environ.get("STAMPASDIR") + '/waveforms/' + waveform + '.yml'
     with open(inj_file, 'r') as f:
         waveform_params = yaml.load(f, Loader=yaml.FullLoader)
 

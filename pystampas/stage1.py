@@ -97,7 +97,7 @@ def dag_stage1(ifos):
                 wstop = min(wstop + p['JOB_SIZE_STAGE1'], N_win - 1)
 
                 f.write('JOB '+ str(jobId) + ' dag/pystampas_stage1.sub \n')
-                f.write('RETRY ' + str(jobId) + ' 0 \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
                 f.write('ifo=\"--detectors ' + ifo + '\" ')

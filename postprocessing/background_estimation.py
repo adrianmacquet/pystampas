@@ -16,6 +16,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
+from pystampas.params import read_params
+
 from functions import compute_far, get_loudest_triggers,\
 plot_loudest_triggers, compute_fap
 from plots import make_diagnostic_plots_bkg
@@ -79,6 +81,10 @@ with open(report_dir + '/dag_infos.yml', 'w') as f:
 # Copy parameter files into the report directory
 os.popen('cp -r params report/')
 
+params_bkg = read_params('bkg')
+
+statistic = params_bkg.get('DETECTION_STATISTIC', 'p_lambda')
+
 print('Analyze background...\n')
 
 # Read lifetime
@@ -105,8 +111,12 @@ results = {'Background lifetime': lifetime,
            'FAR of loudest BKG trigger': format(1/lifetime, '.2e') + 's^-1'
           }
 
+
+
+
 big_far_plot =  plt.figure()
 ax = big_far_plot.gca()
+
 
 for veto in args.vetos:
     print('Veto : ' + veto)
@@ -122,22 +132,17 @@ for veto in args.vetos:
         print(e)
 
     if np.any(np.isnan(triggers['p_lambda'])) == True:
-        print('Warning : some triggers have NaN value. This hould not happen normally...')
+        print('Warning : some triggers have NaN value. This should not happen normally...')
     
     print('Number of triggers : ' + str(len(triggers)))
-    print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))
+    print('Loudest trigger after ' + veto + ' : ' + format(np.nanmax(triggers[statistic]), '.2f'))
     results['Remaining after ' + veto] = str(len(triggers))
-    results['Loudest - ' + veto] = format(np.nanmax(triggers['p_lambda']), '.2f')
-    
+    results['Loudest - ' + veto] = format(np.nanmax(triggers[statistic]), '.2f')
+
     # Compute and plot FAR       
     
-    if args.statistic is not None:
-        statistic = triggers[args.statistic]
-        stat_name = args.statistic
-    else:
-        statistic = triggers['p_lambda']
-        stat_name = 'p_lambda'
-    stat, far = compute_far(statistic, lifetime)
+
+    stat, far = compute_far(triggers[statistic], lifetime)
 
     ax.plot(stat, far, lw=1, ls='-', label=veto)
     ax.fill_between(stat, far, alpha=0.5)
@@ -154,15 +159,16 @@ for veto in args.vetos:
         print('Extract and plot loudest triggers...')
         
         n_loudest = 50
-        loudest_triggers = get_loudest_triggers(triggers, n_loudest, statistic)
+        loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
         plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
-        loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
+        loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time, statistic=statistic)
         np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
         np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
         
 # Save FAR plot with every veto
-        
+
+left_xlim = params_bkg.get('SAVE_THR', 0.5)       
         
 filename = report_dir + '/FARs/far_everyCut.png'
 ax.set_yscale('log')
@@ -170,7 +176,7 @@ ax.legend(fontsize=12)
 ax.set_xlabel(stat_name, fontsize=15)
 ax.set_ylabel(r'FAR [$s^{-1}$]', fontsize=15)
 ax.set_ylim(top=1e-6)
-ax.set_xlim(left=2.0)
+ax.set_xlim(left=left_xlim)
 ax.tick_params(labelsize=10)
 ax.set_ylim(auto=True)
 plt.savefig(filename)

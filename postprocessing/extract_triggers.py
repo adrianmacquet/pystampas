@@ -113,7 +113,6 @@ filename = save_dir + '/triggers_' + args.ifos + '_allCut'
 np.save(filename, triggers_allCut)
 
 print(str(len(triggers_allCut)) + ' triggers remaining after all post-processing vetos.')
-print('Loudest trigger : ' + format(np.max(triggers_allCut['p_lambda']), '.2f'))
 
 print('\nTriggers merged. Run background_estimation.py to compute FAR and generate html report \
 pages.') 
