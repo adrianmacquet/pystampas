@@ -1,4 +1,3 @@
-
 # PySTAMPAS - Long transient GW pipeline
 
 ## Installation
@@ -7,6 +6,25 @@ Clone the git repository
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
+
+# PySTAMPAS - Python Stochastic Transient Analysis Multi-detector Pipeline All-Sky
+
+PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform unmodelled searches for long-duration transient gravitational-wave signals in LIGO and Virgo data. These wiki pages provide information on how to configure and run the pipeline.
+
+## Method papers
+
+* Original STAMP method: 10.1103/PhysRevD.83.083004 <https://arxiv.org/abs/1012.2150>
+* Seedless clustering: 10.1103/PhysRevD.88.083010 <https://arxiv.org/abs/1308.5292>
+* Hierarchical method: 10.1103/PhysRevLett.115.181102 <https://arxiv.org/abs/1507.00537>
+* PySTAMPAS method paper: <https://arxiv.org/abs/2108.10588>
+
+## Contents
+
+* [Installation](Installation)
+* [Description of the repository](Project%20repository)
+* [How to run an analysis](How%20to%20run%20an%20analysis)
+* [Decription of the parameters](Parameters)
+* [Post-processing](Post-processing)
 
 ## Quick start
 To start using PySTAMPAS from CIT clusters run the initialization script :
