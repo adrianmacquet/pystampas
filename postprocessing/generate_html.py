@@ -90,12 +90,21 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
             f.write(rendered)
 
 
-def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
-    """Generate html report pages for background analysis."""
+def make_bkg_html(html_dir, report_dir, ifos, html_name=None, zerolag=False):
+    """Generate HTML report page for background analysis."""
+
+    if zerolag == True:
+        kind = 'zerolag'
+    else:
+        kind = 'bkg'
+
+    if html_name == None:
+        html_page = kind + '.html'
+    else:
+        html_page = kind + '_' + html_name + '.html'
 
     # Initiate html directory
     set_html_dir(html_dir)
-    os.makedirs(html_dir + '/BKG', exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
@@ -105,8 +114,12 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
         dag_infos = yaml.load(f, Loader=yaml.FullLoader)
 
     # Read stage 2 results 
-    with open(report_dir + '/results_bkg.yml', 'r') as f:
-        stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+    if zerolag == False:
+        with open(report_dir + '/results_bkg.yml', 'r') as f:
+            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+    else:
+        with open(report_dir + '/results_zl.yml', 'r') as f:
+            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
 
     far_plots = glob.glob(report_dir + '/FARs/*')
     diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
@@ -114,7 +127,7 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
-    ftmaps = glob.glob(report_dir + '/loudest/trigger*.png')
+    ftmaps = sorted(glob.glob(report_dir + '/loudest/trigger*.png'))
     # Generate html page from template
     with app.app_context():
         rendered = render_template('bkg.html', \
@@ -129,7 +142,7 @@ def make_bkg_html(html_dir, report_dir, ifos, zerolag=False):
             ftmaps=ftmaps)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        html_page = html_dir + '/bkg.html'
+        html_page = html_dir + '/' + html_page
         with open(html_page, 'w') as f:
             f.write(rendered)
 

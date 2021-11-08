@@ -54,7 +54,7 @@ def apply_DQveto(triggers, ifo, DQ_file):
 
         seg = Segment(start, start + tr['duration'])
         
-        if bad_segments.intersect_segments(seg):
+        if bad_segments.intersects_segment(seg):
             index_bad_triggers.append(i)
         else:
             index_good_triggers.append(i)
@@ -62,4 +62,9 @@ def apply_DQveto(triggers, ifo, DQ_file):
     surviving_triggers = triggers[index_good_triggers]
     return surviving_triggers
 
-
+def apply_CutLowFreq(triggers, fmin):
+    
+    mean_frequency = 0.5 * (triggers['fmin'] + triggers['fmax'])
+    pass_veto = mean_frequency > fmin
+    surviving_triggers = triggers[pass_veto]
+    return surviving_triggers

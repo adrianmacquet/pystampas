@@ -127,7 +127,7 @@ def update_injections(injections, triggers, statistic='p_lambda', threshold=0.1)
     
     found = np.where(triggers[statistic] >= threshold)
     injections[found]['found'] = True
-
+    return injections
 ## - MAIN SCRIPT - ##
 
 args = parse_input()
@@ -225,7 +225,7 @@ for wvf in waveforms:
     alphas = np.array(alphas).astype(float)
     alphas, efficiency, errors = compute_efficiency(alphas, path_to_triggers, statistic=statistic, \
                                                     threshold=threshold)
-    update_injections(injections, triggers_allCut, statistic=statistic, threshold=threshold)
+    injections = update_injections(injections, triggers_allCut, statistic=statistic, threshold=threshold)
     # Get physical quantities from amplitude factors
     
     # Conversions memo :

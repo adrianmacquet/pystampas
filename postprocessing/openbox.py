@@ -12,10 +12,11 @@ import sys
 import argparse
 
 import yaml
-import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
+
+from pystampas.params import read_params
 
 from functions import get_loudest_triggers, plot_loudest_triggers, compute_fap
 from plots import make_diagnostic_plots_bkg
@@ -27,13 +28,16 @@ def parse_input():
     parser.add_argument('ifos', type=str, help='Detector pair (e.g H1L1)')
     parser.add_argument('--vetos', nargs='+', type=str, help='Post-processing vetos to use')
     parser.add_argument('--use_FAR_file', type=str, help='specific FAR file to use')
+    parser.add_argument('--report', type=str, help='Path to non-standard report directory')
 
     args=parser.parse_args()
 
     return args
 
+
 args = parse_input()
 
+# Manage vetos : vetos = ['noCut', ...list of vetos used..., 'allCut']
 if args.vetos:
     args.vetos.append('noCut')
     args.vetos.append('allCut')
@@ -48,22 +52,18 @@ if not os.path.exists(args.path):
 print('Set-up report directory...')
 
 # Prepare report directory
-report_dir = 'report/zerolag'
+if args.report is None:
+    report_dir = 'report/zerolag'
+else:
+    report_dir = 'report/zerolag_' + args.report
+    
 os.makedirs(report_dir, exist_ok=True) 
 os.makedirs(report_dir + '/FARs', exist_ok=True)
 os.makedirs(report_dir + '/diagnostic', exist_ok=True)  
 os.makedirs(report_dir + '/loudest', exist_ok=True)
 os.makedirs(report_dir + '/params', exist_ok=True)
 
-# Copy parameter files
-os.popen('cp analysis.yml '  + report_dir + '/params')
-os.popen('cp meta.yml '  + report_dir + '/params')
-os.popen('cp params/bkg.yml '  + report_dir + '/params')
-
-if os.path.exists('frequencies'):
-    os.popen('cp -r frequencies/ ' + report_dir + '/params')
-
-# Copy dag informations
+# Copy dag informatoins
 with open('analysis.yml', 'r') as f:
     analysis = yaml.load(f, Loader=yaml.FullLoader)
 
@@ -71,21 +71,29 @@ default_html = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' +  \
 os.path.split(os.getcwd())[-1]
 html_dir = analysis.get('HTML_DIR', default_html)
 
-# Centralize all informations about the project into one file
+# Centralize information on the project into one file
 with open('meta.yml', 'r') as f:
     meta = yaml.load(f, Loader=yaml.FullLoader)
 
-analysis['DETECTORS'] = args.ifos
-analysis['USER'] = meta['USER']
-analysis['PIPELINE VERSION'] = meta['PIPELINE VERSION']
-analysis['PROJECT DIRECTORY'] = os.getcwd()
-
+analysis['Detectors'] = ''.join(args.ifos)
+analysis['User'] = meta['USER']
+analysis['Pipeline version'] = meta['PIPELINE VERSION']
+analysis['Project directory'] = os.getcwd()
+analysis['Type'] = 'Zero-lag'
 with open(report_dir + '/dag_infos.yml', 'w') as f:
     yaml.dump(analysis, f, sort_keys=False)
 
-print('Read background estimation results...\n')
+# Copy parameter files into the report directory
+os.popen('cp -r params report/')
 
-# Read background informations from BKG analysis
+# Get detection statistic to use for triggers significance
+params_bkg = read_params('bkg')
+statistic = params_bkg.get('DETECTION_STATISTIC', 'p_lambda')
+if statistic == 'l_lambda':
+    statistic = 'L_lambda'
+print('Analyze zero-lag...\n')
+
+# Read lifetime
 lifetime_file = 'dag/BKG/lifetime_' + args.ifos + '.txt'
 if os.path.exists(lifetime_file):
     with open(lifetime_file, 'r') as f:
@@ -93,13 +101,16 @@ if os.path.exists(lifetime_file):
         physical_time = float(data[0])
         lifetime = float(data[1])
         dur = physical_time / 86400
-    
+        
     print('Amount of data analyzed : ' + format(dur, '.2f') + ' day(s)')
+    print('Background lifetime : ' + format(lifetime/86400, '.2f') + ' day(s) (' \
+          + format(lifetime / 31536000, '.2f') + ' year(s)).\n')
     
 else : 
     print('Warning : lifetime file ' + lifetime_file + 'not found. Lifetime will be set to 1s.')
     physical_time = 1.0
     lifetime = 1.0
+
 
 if args.use_FAR_file:
     far_file =  args.use_FAR_file
@@ -115,13 +126,10 @@ try:
 except Exception as e:
     print('Warning : error when reading FAR file ' + far_file + ' : ')
     print(e)
-    print('FAR and p-value of zero-lag triggers will not be computed.')
-    
+    print('Please run post-processing for background dag before.')
+    sys.exit(1)
 results = {'Physical lifetime': physical_time,
           }
-
-big_far_plot =  plt.figure()
-ax = big_far_plot.gca()
 
 
 # Read triggers 
@@ -141,32 +149,25 @@ if np.any(np.isnan(triggers['p_lambda'])) == True:
 
 print('Number of triggers : ' + str(len(triggers)))
 results['Number of triggers'] = len(triggers)
-print('Loudest trigger : ' + format(np.nanmax(triggers['p_lambda']), '.2f'))
-results['Loudest trigger'] = format(np.nanmax(triggers['p_lambda']), '.2f')
+print('Loudest trigger : ' + format(np.nanmax(triggers[statistic]), '.2f'))
+results['Loudest trigger'] = format(np.nanmax(triggers[statistic]), '.2f')
 
-# Compute FAR and FAP for each trigger
-print('Compute false alarm...')
 far_of_plambda = interp1d(stat, far, bounds_error=False, fill_value=(np.min(far), np.max(far)))
-far_triggers = far_of_plambda(triggers['p_lambda'])
-fap_triggers = 1 - np.exp(-physical_time * far_triggers)
-triggers['far'] = far_triggers
-triggers['fap'] = fap_triggers
 
-triggers.to_pickle(triggers_file)
 
 # Plot loudest triggers on top of FAR curve
-p_lambda = np.sort(triggers['p_lambda'])
+significance = np.sort(triggers[statistic])
 fig = plt.figure()
 ax = plt.gca()
 ax.plot(stat, far, lw=1, ls='-', label='BKG')
 ax.fill_between(stat, far, alpha=0.5)
 
-n = int(min(len(p_lambda), 50))
-ax.scatter(p_lambda[-n:], far_of_plambda(p_lambda[-n:]), color='r', marker='x', label='Coincident triggers')
+n = int(min(len(significance), 50))
+ax.scatter(significance[-n:], far_of_plambda(significance[-n:]), color='r', marker='x', label='Coincident triggers')
 
 ax.set_yscale('log')
 ax.set_ylabel(r'FAR [$s^{-1}$]')
-ax.set_xlabel(r'$p_{\Lambda}$')
+ax.set_xlabel(statistic)
 
 plt.savefig(report_dir + '/FARs/far_zerolag.png')
 plt.close()
@@ -177,10 +178,10 @@ make_diagnostic_plots_bkg(triggers, report_dir + '/diagnostic')
 # Extract and plot loudest triggers
 print('Extract and plot loudest triggers...')
 
-n_loudest = 10
-loudest_triggers = get_loudest_triggers(triggers, n_loudest)
+n_loudest = 50
+loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
 plot_loudest_triggers(loudest_triggers, report_dir + '/loudest')
-loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time)
+loudest_falsealarm = compute_fap(loudest_triggers, far_of_plambda, physical_time, statistic=statistic)
 np.save(report_dir + '/loudest/falsealarm', loudest_falsealarm)
 
 np.save(report_dir + '/loudest/loudest_triggers_allCut', loudest_triggers)
@@ -193,7 +194,7 @@ with open(report_dir + '/results_zl.yml', 'w') as f:
 
 # Generate html pages
 print('Generate html pages...')
-make_bkg_html(html_dir, report_dir,args.ifos, zerolag=True)
+make_bkg_html(html_dir, report_dir,args.ifos, zerolag=True, html_name=args.report)
 print('Post-processing done.')
 exit(0)
 

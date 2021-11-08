@@ -34,6 +34,8 @@ def dag_stage2(ifos):
     # Read parameters
     p = read_params('bkg')
 
+    do_zerolag = p.get('DO_ZERO_LAG', False)
+
     # Create subdirectories
     os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
@@ -45,7 +47,8 @@ def dag_stage2(ifos):
         scratchPath = '.'
         os.makedirs(scratchPath, exist_ok=True)
 
-    os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
+    os.makedirs(scratchPath + '/log/stage2', exist_ok=True)
+    os.makedirs(scratchPath + '/log/stage2_zl', exist_ok=True)
 
     # Read windows file 
     win_file = p['WINDOWS_FILE']

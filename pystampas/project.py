@@ -6,7 +6,7 @@ Created on Fri Apr 19 14:11:11 2019
 @author: amacquet
 """
 
-import sys, os, yaml, datetime, pathlib
+import sys, os, datetime, pathlib
 
 def new_project(folder, run, start, stop):
     """Create a repository for a new project.
@@ -17,9 +17,9 @@ def new_project(folder, run, start, stop):
     run : str
         observation run
     start : float, optional
-        analysis start time
+        analysis start time (GPS)
     stop : float
-        analysis end time
+        analysis end time (GPS)
     """
 
     # Create project directory

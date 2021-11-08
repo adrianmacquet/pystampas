@@ -15,7 +15,7 @@ import numpy as np
 
 from pystampas.params import read_inj_params, read_params
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
-from vetos import remove_frequency, apply_Rveto, apply_SNRfrac, apply_DQveto
+from vetos import remove_frequency, apply_Rveto, apply_SNRfrac, apply_DQveto, apply_CutLowFreq
 from functions import merge_triggers
 
 inj_type = np.dtype([('alpha', float), ('start', float), ('ra', float), ('dec', float), \
@@ -30,6 +30,7 @@ def parse_input():
     parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto (Arg : threshold)')
     parser.add_argument('--Rveto', type=float, help='Apply Rveto (Arg: threshold)')
+    parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
     parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given\
 detectors (Arg: detector names')
 
@@ -135,6 +136,10 @@ for wvf in waveforms:
     
             vetos_used['DQflags'] = True 
 
+        if args.CutLowFreq is not None:
+            triggers_allCut = apply_CutLowFreq(triggers_allCut, args.CutLowFreq)
+            vetos_used['CutLowFreq'] = args.CutLowFreq
+            
         if args.SNRfrac is not None:
             triggers_allCut = apply_SNRfrac(triggers_allCut, args.SNRfrac)
             vetos_used['SNRfrac'] = args.SNRfrac

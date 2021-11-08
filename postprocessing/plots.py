@@ -54,10 +54,11 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
     plt.savefig(title)
     plt.close()
 
-def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
-    """Make diagnositc plots for a given waveform."""
+def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic='p_lambda'):
+    """Generate all kind of plots to visualize injections recovery."""
 
-    recovered = triggers['p_lambda'] > 0
+    # Exclude null triggers (not found at stage 1)
+    recovered = triggers['start1'] > 0
     all_triggers = triggers.copy()
     all_injs = injs.copy()
     triggers = triggers[recovered]
@@ -73,7 +74,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
 
     ## - Detection statistics vs amplitude factor - ##
     
-    name = fname + '/plambda_of_alpha.png'
+    name = fname + '/plambda_vs_alpha.png'
     plt.figure()
     plt.scatter(injs['alpha'], plambda)
     plt.xscale('log')
@@ -84,13 +85,14 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.savefig(name)
     plt.close()
 
-    name = fname + '/Llambda_of_alpha.png'
+    name = fname + '/Llambda_vs_alpha.png'
     plt.figure()
     plt.scatter(injs['alpha'], Llambda)
     plt.xscale('log')
     plt.xlim((np.min(injs["alpha"]), np.max(injs["alpha"])))
     plt.xlabel(r'Amplitude factor $\alpha$')
     plt.ylabel(r'$p_{\Lambda}$')
+    plt.yscale('log')
     plt.grid()
     plt.savefig(name)
     plt.close()
@@ -104,6 +106,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     plt.ylabel(r'$SNR_{\Gamma}$')
     plt.xlim((np.min(injs['alpha']), np.max(injs['alpha'])))
     plt.ylim((np.min(triggers['snr_gamma']), np.max(triggers['snr_gamma'])))
+    plt.xscale('log')
     plt.grid()
     plt.savefig(name)
     plt.close()
@@ -205,7 +208,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params):
     nbins = int(len(triggers)**(1/3))
     plt.figure()
     for alpha in alphas:
-        index = all_injs.index[all_injs.alpha==float(alpha)]
+        index = np.where(all_injs['alpha']==float(alpha))
         good_triggers = all_triggers[index]
         good_plambda = good_triggers['p_lambda']
         plt.hist(good_plambda, nbins, histtype='step', label=format(alpha, '.2e'))
@@ -269,28 +272,33 @@ def make_diagnostic_plots_bkg(triggers, save_dir):
         filename = save_dir + '/distribution_' + var + '.png'
         plot_distribution_sns(values, name, filename)
     
-    # Plot quantities vs plambda
-    varY = triggers['p_lambda']
-    nameY = r'$p_{\Lambda}$'
-    for var in variables:
-        if var == 'p_lambda':
-            continue
-        elif var == 'duration':
-            values = dur
-        elif var == 'frequency_range':
-            values = df
-        elif var == 'fmean':
-            values = fmean
-        else:
-            values = triggers[var]
-        
-        if var in ['snr1', 'snr2', 'e1_null', 'e2_null', 'npix']:
-            xlog = True
-        else:
-            xlog = False
+    # Plot quantities vs detection statistics
+    
+    stats = ['p_lambda', 'L_lambda']
+    
+    for stat in stats:
+    
+        varY = triggers[stat]
+        nameY = stat
+        for var in variables:
+            if var == stat:
+                continue
+            elif var == 'duration':
+                values = dur
+            elif var == 'frequency_range':
+                values = df
+            elif var == 'fmean':
+                values = fmean
+            else:
+                values = triggers[var]
             
-        filename = save_dir + '/vs_plambda_' + var + '.png'
-        plot_vs(values, varY, var, nameY, filename, xlog=xlog)
+            if var in ['snr1', 'snr2', 'e1_null', 'e2_null', 'npix']:
+                xlog = True
+            else:
+                xlog = False
+                
+            filename = save_dir + '/' + var + '_vs_' + stat + '.png'
+            plot_vs(values, varY, var, nameY, filename, xlog=xlog)
     
 
 def plot_distribution_sns(variable, name, filename, log=False):
@@ -309,7 +317,7 @@ def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
     
     plt.figure()
     ax = plt.gca()
-    ax.scatter(var1, var2, marker='x', s=0.1, color='orange')
+    ax.scatter(var1, var2, marker='x', s=1, color='orange')
     ax.set_ylabel(name2, fontsize=15)
     ax.set_xlabel(name1, fontsize=15)
     ax.tick_params(labelsize=12)

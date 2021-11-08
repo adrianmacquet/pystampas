@@ -15,7 +15,7 @@ except Exception as e:
     except:
         print('already done')
 
-#print(sys.executable)
+print(sys.executable)
 #print(sys.path)
 
 try:

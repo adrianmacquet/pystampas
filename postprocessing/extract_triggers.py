@@ -24,7 +24,7 @@ import sys
 import argparse
 import numpy as np
 
-from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto
+from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
 from functions import merge_triggers
 
 def parse_input():
@@ -39,6 +39,7 @@ def parse_input():
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
     parser.add_argument('--Rveto', type=float, help='Apply Rveto')
     parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
+    parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
 
     args=parser.parse_args()
 
@@ -55,7 +56,7 @@ os.makedirs(save_dir, exist_ok=True)
 filename = save_dir + '/triggers_' + args.ifos + '_noCut'
 
 if args.skip_merge == True:
-    triggers = np.read(filename + '.npy')
+    triggers = np.load(filename + '.npy')
 else:
     print('Merge background triggers from detectors ' + args.ifos + '...')    
     triggers = merge_triggers(args.path + '/triggers', thr=args.threshold)
@@ -75,6 +76,7 @@ if args.notch is not None:
         triggers = remove_frequency(triggers, f)
 
     print(str(len(triggers)) + ' triggers remaining.')
+    
 
 # Apply DQ flags
 if args.DQflags is not None:
@@ -101,6 +103,13 @@ if args.Rveto is not None:
     filename = save_dir + '/triggers_' + args.ifos + '_Rveto'
     np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
     
+if args.CutLowFreq is not None:
+    triggers_CutLowFreq = apply_CutLowFreq(triggers, args.CutLowFreq)
+    triggers_allCut = apply_CutLowFreq(triggers_allCut, args.CutLowFreq)
+
+    filename = save_dir + '/triggers_' + args.ifos + '_Rveto'
+    np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
+
 # Define other custom vetos here using the same pattern #
 
 
@@ -114,6 +123,6 @@ np.save(filename, triggers_allCut)
 
 print(str(len(triggers_allCut)) + ' triggers remaining after all post-processing vetos.')
 
-print('\nTriggers merged. Run background_estimation.py to compute FAR and generate html report \
+print('\nTriggers merged. Run background_estimation.py or openbox.py to compute FAR and generate html report \
 pages.') 
 exit(0)
