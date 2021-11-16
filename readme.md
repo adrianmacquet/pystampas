@@ -1,6 +1,6 @@
 # PySTAMPAS - Long transient GW pipeline
 
-PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform unmodelled searches for long-duration transient gravitational-wave signals in LIGO and Virgo data.
+PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform unmodelled searches for long-duration transient gravitational-wave signals in LIGO and Virgo data, and optimized for all-sky/all-time analyzes.
 
 ## Installation
 
