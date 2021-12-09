@@ -69,6 +69,8 @@ class FTmap(Spectrogram):
     
         return cropped_ftmap
 
+    def crop_zeros(self):
+        return self
     def compute_snrfrac(self, nbins=4):
         
         nbins = int(nbins)

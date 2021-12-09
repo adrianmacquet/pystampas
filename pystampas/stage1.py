@@ -81,7 +81,7 @@ def dag_stage1(ifos):
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
-    with open('dag/BKG/observing_time_' + ''.join(ifos) + '.txt', 'w') as f:
+    with open('dag/BKG/observing_time.txt', 'w') as f:
         f.write(str(total_time) + '\n')
         f.write(str(len(wins)) + '\n')
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
@@ -253,8 +253,9 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         _, clusters, _, _ = seedless.reconstruct_bezier_clusters(ftmap.value)
         n_clusters = clusters.shape[0]
         
-        for i in n_clusters:
+        for i in range(n_clusters):
             cluster = FTmap(clusters[i,:,:], t0=ftmap.t0, f0=ftmap.f0, dt=ftmap.dt, df=ftmap.df)
+            cluster = cluster.crop_zeros()
             all_clusters.append(cluster)
             
     return all_clusters
