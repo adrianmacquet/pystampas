@@ -35,7 +35,7 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 * Original STAMP method: 10.1103/PhysRevD.83.083004 <https://arxiv.org/abs/1012.2150>
 * Seedless clustering: 10.1103/PhysRevD.88.083010 <https://arxiv.org/abs/1308.5292>
 * Hierarchical method: 10.1103/PhysRevLett.115.181102 <https://arxiv.org/abs/1507.00537>
-* PySTAMPAS method paper: <https://arxiv.org/abs/2108.10588>
+* PySTAMPAS method paper: 10.1103/PhysRevD.104.102005 <https://arxiv.org/abs/2108.10588>
 
 The wiki pages explain in more detail how to configure the pipeline and run analyses.
 Wiki: https://git.ligo.org/adrian.macquet/pystampas/-/wikis/home
