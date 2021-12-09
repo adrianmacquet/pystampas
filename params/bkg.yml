@@ -25,6 +25,9 @@ DO_FREQUENCY_NOTCH   : false
 FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt
 FIND_LINES           : false  # Analyze ft-maps for spectral lines
 
+USE_MOCK_DATA : false
+MOCK_DATA_DIR : none
+
 ## ::: DATA ::: ##
 CALIBRATION:    
   H1 : C01

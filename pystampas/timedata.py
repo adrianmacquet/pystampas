@@ -9,7 +9,10 @@ Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
+import sys
 import yaml
+import glob
+import re
 
 import numpy as np
 from scipy.interpolate import interp1d
@@ -45,9 +48,9 @@ def get_tsd(det, start, stop, params, inj=None):
     if params.get('DO_MC', False) == True:
         tsd = get_simulated_data(det, start, stop, params)
 
-    elif ('FILE' in params) == True:
+    elif params.get('USE_MOCK_DATA', False) == True:
         print('Read data from file')
-        tsd = read_data_from_file(params['FILE'][det], params, start, stop)
+        tsd = read_mock_data(det, start, stop, params)
     else:
         tsd = get_real_data(det, start, stop, params)
 
@@ -240,6 +243,37 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     f = np.linspace(0,2048,len(psd_s))
 
     return data
+
+
+def read_mock_data(ifo, start, stop, params):
+    """Read data from specified gwf frame files.
+    It is expected that the files are named following the convention
+    'L-L1_STRAIN-12820480-20480.gwf'.
+    """
+
+    path_to_data = params.get('MOCK_DATA_DIR', 'None')
+    if not os.path.exists(path_to_data):
+        print('Error: mock data directory does not exist.')
+        sys.exit(1)
+
+    ifo_site = ifo[0]
+    frame_files = glob.glob(path_to_data + '/' + ifo_site + '*')
+    good_files = np.empty(0)
+
+    for f in frame_files:
+        _, t0, T = re.findall('[0-9]+', f)
+        gps_start = float(t0)
+        gps_end = float(t0) + float(T)
+        if gps_start < stop and float(t_2) > gps_end:
+            good_files = np.append(good_files,f)
+
+    if len(good_files) == 0:
+        print('No data found')
+    else:
+        tsd = TimeSeries.read(good_files[0])
+        tsd = tsd.crop(start, stop)
+
+    return tsd  
 
 
 ######################################
