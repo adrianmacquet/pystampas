@@ -17,28 +17,14 @@ from pystampas.supermap.concatenate import merge_ftmaps
 from pystampas.filters import compute_unpolarized_filter, compute_polarized_filter
 from gwpy.time import tconvert
 
-#from pystampas.supermap.concatenate import merge_ftmaps
 from pystampas.psd import median_over_freqs, average_over_times
 
 
 class FTmap(Spectrogram):
     """Represent a time-frequency map.
     
-    FTmap inherits from gwpy.spectrogram.Spectrogram and redefine some of its methods in a way
-    more adapted to PySTAMPAS.
-    
-    Methods
-    -------
-    crop(t_start, t_end)
-        Cut ftmap to the times specified.
-    crop_frequencies(t_start, t_end)
-        Cut ftmap to the times specified.
-    plot(**kwargs)
-        Plot the ftmap.
-    notch_frequencies(freqs, fill_value=0)
-        Notch the specified frequency bins.
-    psd(method, window)
-        Return the PSD estimated with the method specified.
+    FTmap inherits from gwpy.spectrogram.Spectrogram and redefine some of its
+    methods in a way more adapted to PySTAMPAS.
     """
     def __init__(self, data=None, **kwargs):
         super().__init__()
@@ -69,9 +55,19 @@ class FTmap(Spectrogram):
     
         return cropped_ftmap
 
-    def crop_zeros(self):
-        return self
     def compute_snrfrac(self, nbins=4):
+        """Compute the statistic SNRfrac that is the maximal fraction of
+        power contained in a single time bin. Used to identify glitches.
+
+        Parameters
+        ----------
+        nbins : int, optional
+            Number of adjacent time bins to coarse grain. The default is 4.
+
+        Returns
+        -------
+        snrfrac : float
+        """
         
         nbins = int(nbins)
         frac = np.sum(self.abs().value, axis=1) / np.sum(self.abs().value)
@@ -80,7 +76,22 @@ class FTmap(Spectrogram):
         return snrfrac
     
     def crop_frequencies(self, low=None, high=None):
-                    
+        """Crop frequencies outside the band defined by 'low' and 'high'.
+        Redefine GWpy Spectrogram function.
+
+        Parameters
+        ----------
+        low : float
+            Minimal frequency [Hz].
+        high : float
+            Maximal frequency [Hz].
+
+        Returns
+        -------
+        TYPE
+            DESCRIPTION.
+
+        """
         if high < low or low < self.f0.value or high > self.yspan[1]:
             print('Crop : frequencies given outside the ftmap. No effect.')
             return self
@@ -118,11 +129,7 @@ class FTmap(Spectrogram):
 
 
     def notch_frequencies(self, freqs, fill_value=0):
-        """Mask the given frequency bins.
-        
-        """
-        fmin = self.yspan[0]
-        fmax = self.yspan[1]
+        """Mask the given frequency bins."""
         #good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
         bins = np.floor(self.frequencies.value)
         mask = np.in1d(bins, freqs)
