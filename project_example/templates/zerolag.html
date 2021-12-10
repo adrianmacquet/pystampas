@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <link rel="stylesheet" href="style.css" />
+        <title>PySTAMPAS report - ZL</title>
+    </head>
+
+    <body>
+        <h1> PySTAMPAS report page for zero-lag analysis </h1>
+        <hr>
+
+            <div class = box>
+            <h2> DAG information </h2>
+
+                <h3> General information </h3>
+                <table>
+                {% for key, value in dag_infos.items() %}
+                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+                {% endfor %} 
+                    <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
+                </table>
+
+            </div>
+                
+ 
+
+            <div class = box>
+            <h2> Main results </h2>
+            <h3>Informations</h3>
+            <table class=tablestage1>
+            {% for key, value in stage2_infos.items() %}
+            <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+            {% endfor %}
+            </table>
+                               
+
+            <h3>FAR curve</h3>
+
+            <a target="_blank" href="{{file}}">
+            <img src="{{far_plot}}"
+                 width = 500
+                 height = 350>
+            </a>
+            {% endfor %}
+            </div>
+            
+            <div class = box>
+            <h2> Properties of remaining triggers </h2>
+            
+            <h3>Diagnostic plots</h3>
+            {% for file in diagnostic_plots %}
+            <a target="_blank" href="{{file}}">
+            <img src="{{file}}"
+                 width = 500
+                 height = 350>
+            </a>
+            {% endfor %}
+
+
+
+            <h3>Loudest triggers</h3>
+
+            <table style="font-size: 10px;">
+                <tr>
+                {% for key in clusters.dtype.fields %}
+                    <th>{{key}}</th>
+                {% endfor %}
+                    <th>{{FAR}}</th>
+                    <th>{{FAP}}</th>
+                </tr>
+                {% for i in range(0, n_loudest) %}
+                <tr>
+                     {% for key in clusters.dtype.fields %}
+                        {% if key == 'ftmap' %}
+                            <td><a href={{cluster[key][i]}}>ftmap</td>
+                        {% else %}
+                            <td>{{cluster[key][i]}}</td>
+                        {% endif %}
+                        <td>{{far[i]}}</td>
+                        <td>{{fap[i]}}</td>
+                     {% endfor %}
+                
+                {% endfor %}
+            </table>
+
+
+            </div>        
+    </body>
+</html>

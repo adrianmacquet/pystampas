@@ -1,0 +1,101 @@
+## ::: WINDOWS ::: ##
+MAP_DUR  : 512.0 # Window duration
+OVERLAP  : 256.0 # Overlap between windows
+SEGMENTS_FILE : none
+WINDOWS_FILE : dag/INJ/windows.txt
+
+## ::: DAG ::: ##
+JOB_SIZE : 10  # Number of injections per job
+
+
+## ::: INJECTIONS ::: ##
+DO_INJ : true
+INJ:
+  READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
+  TIMES  : random   
+  N_INJ  : 50       # Number of injections per amplitude factor and waveform
+  RA     : random    
+  DEC    : random    
+  IOTA   : random    
+  PSI    : random  
+  MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
+#  FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
+INJ_DIR : inj
+
+## ::: TIME-SERIES DATA ::: ##
+SAMPLE_RATE        : 4096.0 
+DO_MC              : true    # Monte-Carlo simulation / real data
+DO_HP              : true    # High-pass filter
+HP_FREQ            : 22      # HP filter cutoff frequency [Hz]
+DO_GATING          : false   # Gate short glitches
+GATING_THR         : 10        
+DO_FREQUENCY_NOTCH : false
+FREQUENCY_NOTCH_FILE: params/frequencies_notched.txt
+FIND_LINES         : false  # Analyze ft-maps for spectral lines
+
+# Calibration to be used for real data analysis (see pystampas/config/run.yml to check/modify channels and frames)
+CALIBRATION:    
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+
+# PSD files used to generate Gaussian noise
+PSD_FILES:
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
+## ::: FT-MAPS ::: ##
+FMAX    :   2000.0
+FMIN    :   22.0 
+
+DELTA_F : [0.25, 0.5, 1.0, 2.0]   # [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # [s]
+
+TIME_BUFFER : 4  # [bins]
+
+PSD_ESTIMATION:
+  METHOD : mean
+  WINDOW : 1024
+
+SAVE_FTMAPS : false
+PREPROC_DIR : inj/preproc
+
+## ::: STAGE 1 ::: ##
+
+CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
+CLUSTER_PARAMS_FILE : params/burstegard.yml
+
+SAVE_CLUSTERS : false    
+CLUSTERS_DIR  : inj/clusters
+
+## ::: STAGE 2 ::: ##
+
+
+SEARCH : allsky # allsky | targeted
+USE_POLARIZED_FILTER : true
+
+N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+#EPSILON : 0.95
+
+# targeted search parameters
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+EVENT_T0  : 1000000000  # GPS time of the event
+
+IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : 0   # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+
+DETECTION_STATISTIC : llambda
+SAVE_TRIGGERS : true    
+TRIGGERS_DIR  : inj
+
+# Save coherent ftmaps 
+COHERENT_FTMAPS:
+  SAVE : false
+  PLAMBDA_THR : 2.2
+  SAVE_DIR : inj/ftmaps
+
+
+
+

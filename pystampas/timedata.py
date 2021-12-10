@@ -60,7 +60,7 @@ def get_tsd(det, start, stop, params, inj=None):
 
     # Do Gating (remove peaks in timeseries)
     if params.get('DO_GATING', False) == True:
-        for _ in range(params['GATING_N']):
+        for _ in range(params.get('GATING_N', 1)):
             tsd = tsd.gate(threshold=params['GATING_THR'], tzero=4)
 
     # Do injection
@@ -261,16 +261,18 @@ def read_mock_data(ifo, start, stop, params):
     good_files = np.empty(0)
 
     for f in frame_files:
-        _, t0, T = re.findall('[0-9]+', f)
-        gps_start = float(t0)
-        gps_end = float(t0) + float(T)
-        if gps_start < stop and float(t_2) > gps_end:
+    
+        numbers = re.findall('[0-9]+', f)
+        gps_start = float(numbers[2])
+        gps_end = gps_start + float(numbers[3])
+        if gps_start < stop and gps_end > start:
             good_files = np.append(good_files,f)
 
     if len(good_files) == 0:
         print('No data found')
     else:
-        tsd = TimeSeries.read(good_files[0])
+        channel = ifo + ':STRAIN'
+        tsd = TimeSeries.read(good_files[0], channel)
         tsd = tsd.crop(start, stop)
 
     return tsd  

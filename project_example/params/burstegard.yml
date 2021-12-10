@@ -1,0 +1,13 @@
+# Parameters for burstegard algorithm
+
+MIN_PIXEL      : 20
+X_RADIUS       : 2
+Y_RADIUS       : 2
+THR            : 2
+
+# Meta-clustering step: group clusters that are close to each others
+DO_MERGE_CLUSTERS : true
+MERGE_CLUSTERS:
+  MAX_DT        : 20
+  MAX_DF        : 20
+  FINAL_MIN_PIX : 20
