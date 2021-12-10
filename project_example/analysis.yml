@@ -1,0 +1,8 @@
+# Analysis config file
+# syntax : yaml
+
+PROJECT_NAME : project_example
+RUN : O3
+START : 1248652818
+STOP : 1248739218
+HTML_DIR : /home/adrian.macquet/public_html/PySTAMPAS/project_example
