@@ -34,8 +34,6 @@ def dag_stage2(ifos):
     # Read parameters
     p = read_params('bkg')
 
-    do_zerolag = p.get('DO_ZERO_LAG', False)
-
     # Create subdirectories
     os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
@@ -137,7 +135,26 @@ def dag_stage2(ifos):
 
 
 def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
-
+    """Function called by Condor jobs for stage 2.
+    
+    A STAGE2 Condor job processes a given number of clusters over a given number
+    of big lags.
+    
+    Parameters
+    ----------
+    ifos : Array of str
+        List of detectors.
+    cl_start : int
+        Id of the first cluster to process.
+    cl_stop : int
+        Id of the last cluster to process.
+    lag_start : int
+        Id of the first big lag to perform.
+    lag_stop : int
+        Id of the last big lag to perform.
+    jobId : int
+        Id of the job.
+    """
     # SET-UP JOB
     
     n_ifos = len(ifos)

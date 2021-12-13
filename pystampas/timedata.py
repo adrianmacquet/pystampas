@@ -70,7 +70,6 @@ def get_tsd(det, start, stop, params, inj=None):
     return tsd
 
 def read_data_from_file(fname, params, start, stop):
-
     tsd = TimeSeries.read(fname)
     tsd = tsd.resample(params['SAMPLE_RATE'])
     tsd = tsd.crop(start,stop)

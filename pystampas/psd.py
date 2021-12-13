@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Thu Mar 18 09:25:49 2021
-
-@author: amacquet
+Functions used to estimate PSD.
 """
 
 import numpy as np

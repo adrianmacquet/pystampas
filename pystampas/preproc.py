@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-Pre-processing functions
+Functions related to pre-processing, i.e read data, pre-process them and build
+ft-maps.
 """
 import os
 import glob

@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Fri Apr 19 14:11:11 2019
-
-@author: amacquet
+Functions used to create and manage projects.
 """
 
 import sys, os, datetime, pathlib

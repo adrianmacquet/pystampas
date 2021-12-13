@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Small utilitaries for data visualization, unit conversions, etc
+Small utilitaries for data visualization, unit conversions, etc.
 """
 
 import os

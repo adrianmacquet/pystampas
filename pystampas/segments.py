@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Tue Oct 12 18:16:54 2021
-
-@author: amacquet
+Functions to generate and manage analysis segments.
 """
 import os
 import numpy as np
@@ -80,7 +78,7 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     try:
         vetos = DataQualityDict.read(veto_definer_file)
     except Exception as e:
-        print('Error: impossible to read vetos file ' + vetos_file + '.')
+        print('Error: impossible to read vetos file ' + veto_definer_file + '.')
         print('Please check that this file exists or generate it with stampas --get_vetos.')
         print(e)
         sys.exit(1)

@@ -11,11 +11,9 @@ Functions related to injections :
 import os
 import sys
 import time 
-import gc
 
 import yaml
 import numpy as np
-import pandas as pd
 
 from pystampas.detectors import Detector
 from pystampas.params import read_inj_params, read_yaml
@@ -25,7 +23,7 @@ from pystampas.preproc import preproc_for_one_window
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_cluster
 from pystampas.ftmap import FTmap
-from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
+from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 class Injection:
     """Represents an injection.
@@ -233,7 +231,7 @@ def generate_injection_times(windows, N_inj, duration):
     return times
 
 def valid_time(t, windows, duration):
-
+    """Check if a time is valid, i.e it falls within an analyzed segment of time."""
     start_ok = False
     stop_ok = False
     # Loop over segments
@@ -303,7 +301,24 @@ def generate_injection_parameters(p):
 
 
 def generate_injection_parameters_multiple(p):
+    """Generate a unique set of parameters for the whole injection campaign
 
+    Parameters
+    ----------
+    p : Dict
+        Parameters dictionary.
+
+    Returns
+    -------
+    ra : array of float
+        List of right ascensions [Hrs].
+    dec : array of float
+        List of declinations [deg].
+    iota : array of float
+        List of inclination angles [rad].
+    psi : array of float
+        List of polarization angles [rad].
+    """
     N_inj = p['INJ']['N_INJ']
     
     # Right ascension : uniform between 0 and 24 hours
@@ -566,7 +581,26 @@ def job_inj(ifos, wvf, alpha, istart):
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
 
 def inject_in_one_window(ifos, start, stop, p, inj):
-    
+    """Perform an injection in a single window and try to recover it.
+
+    Parameters
+    ----------
+    ifos : array of str
+        List of detectors, e.g ['H1', 'L1'].
+    start : float
+        GPS start time of the window.
+    stop : float
+        GPS end time of the window.
+    p : Dict
+        Parameters dictionary.
+    inj : Injection
+        Injection object.
+
+    Returns
+    -------
+    all_triggers : Numpy structured array of triggers.
+        List of triggers extracted from this window.
+    """
     n_ifos = len(ifos)
     
     if n_ifos == 2:

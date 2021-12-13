@@ -30,6 +30,21 @@ class FTmap(Spectrogram):
         super().__init__()
         
     def crop(self, t_start=None, t_end=None):
+        """
+        Crop FTmap to the given 't_start' and 't_end'.
+
+        Parameters
+        ----------
+        t_start : float, optional
+            GPS start time. The default is None.
+        t_end : float, optional
+            GPS end time. The default is None.
+
+        Returns
+        -------
+        cropped_ftmap : FTmap
+            FTmap cropped to the given start and end times.
+        """
         
         if t_end < t_start or t_start < self.t0.value or t_end > self.xspan[1]:
             print('Crop : times given outside the ftmap. No effect.')
@@ -55,6 +70,45 @@ class FTmap(Spectrogram):
     
         return cropped_ftmap
 
+    def crop_frequencies(self, low=None, high=None):
+        """Crop frequencies outside the band defined by 'low' and 'high'.
+        Redefine GWpy Spectrogram function.
+
+        Parameters
+        ----------
+        low : float
+            Minimal frequency [Hz].
+        high : float
+            Maximal frequency [Hz].
+
+        Returns
+        -------
+        cropped_ftmap : FTmap
+            FTmap cropped to the given low and high frequencies.
+        """
+        
+        if high < low or low < self.f0.value or high > self.yspan[1]:
+            print('Crop : frequencies given outside the ftmap. No effect.')
+            return self
+        
+        if low != None:
+            f_before = low - self.f0.value
+            i_start = int(f_before/self.df.value)
+
+        else:
+            i_start = 0
+         
+        if high != None:
+            f_after = high - self.f0.value
+            i_end = int(f_after/self.df.value)
+        else:
+            i_end = -1
+    
+        cropped_ftmap = self[:, i_start:i_end]
+    
+        return cropped_ftmap
+
+
     def compute_snrfrac(self, nbins=4):
         """Compute the statistic SNRfrac that is the maximal fraction of
         power contained in a single time bin. Used to identify glitches.
@@ -75,47 +129,10 @@ class FTmap(Spectrogram):
         snrfrac = np.sum(frac[-nbins:])
         return snrfrac
     
-    def crop_frequencies(self, low=None, high=None):
-        """Crop frequencies outside the band defined by 'low' and 'high'.
-        Redefine GWpy Spectrogram function.
-
-        Parameters
-        ----------
-        low : float
-            Minimal frequency [Hz].
-        high : float
-            Maximal frequency [Hz].
-
-        Returns
-        -------
-        TYPE
-            DESCRIPTION.
-
-        """
-        if high < low or low < self.f0.value or high > self.yspan[1]:
-            print('Crop : frequencies given outside the ftmap. No effect.')
-            return self
-        
-        
-        if low != None:
-            f_before = low - self.f0.value
-            i_start = int(f_before/self.df.value)
-
-        else:
-            i_start = 0
-         
-        if high != None:
-            f_after = high - self.f0.value
-            i_end = int(f_after/self.df.value)
-        else:
-            i_end = -1
     
-        cropped_ftmap = self[:, i_start:i_end]
-    
-        return cropped_ftmap
-    
- 
     def plot(self, figsize=(12,6), **kwargs):
+        """Plot the FTmap. Redefine GWpy Spectrogram.plot()."""
+        
         fig = plt.figure(figsize=figsize)
         t0 = tconvert(self.t0.value)
         ax = fig.gca()
@@ -129,7 +146,17 @@ class FTmap(Spectrogram):
 
 
     def notch_frequencies(self, freqs, fill_value=0):
-        """Mask the given frequency bins."""
+        """Mask the given frequency bins.
+        
+        Frequency notch works with 1Hz bins, e.g [60] will mask all freq bins
+        between 60 and 61 Hz, no matter the frequency resolution of the FTmap.
+        
+        Parameters
+        ----------
+        freqs : array of float
+            1-D array containing frequency bins to be notched
+        """
+        
         #good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
         bins = np.floor(self.frequencies.value)
         mask = np.in1d(bins, freqs)
@@ -137,7 +164,20 @@ class FTmap(Spectrogram):
         self[:, mask] = fill_value
 
     def psd(self, method='mmedian', window=20):
-    
+        """Estimate the PSD for each pixel of the FTmap.
+        
+        Parameters
+        ----------
+        method : str, optional
+            PSD estimation method to use. The default is 'mmedian'.
+        window : int, optional
+            Size of the window over which the average / median is computed. 
+        
+        Returns
+        -------
+        psd : 2-D array of float
+            2-D array containing the value of the PSD for each pixel.
+        """
         if method == 'null' :
             return self
         
@@ -148,7 +188,8 @@ class FTmap(Spectrogram):
             return average_over_times(self.value, window)
 
     def save(self, filename):
-    
+        """Save the FTmap to a  .npz file."""
+        
         data = self[:].value
         times = self.times.value
         freqs = self.frequencies.value
@@ -159,7 +200,27 @@ class FTmap(Spectrogram):
             print(error)
 
     def cross_correlate(self, ftmap2, ifo1, ifo2, filter_function=None, filter_params=None):
-        
+        """Compute cross-correlation between this FTmap and another one.
+        A filter function can be passed to account for the detectors' response.
+
+        Parameters
+        ----------
+        ftmap2 : FTmap
+            Second FTmap to cross-correlate.
+        ifo1 : str
+            Detector corresponding to this FTmap.
+        ifo2 : str
+            Detector corresponding to 'ftmap2'.
+        filter_function : str, optional
+            Type of filter function to use ['polarized'/'unpolarized'].
+        filter_params : Dict, optional
+            Dictionary containing parameters of the filter function.
+
+        Returns
+        -------
+        snr : FTmap
+            FTmap containing the real part of the cross-correlated pixels.
+        """
         times = self.times.value
         frequencies = self.frequencies.value
         
@@ -192,7 +253,8 @@ class FTmap(Spectrogram):
 
     @classmethod
     def load(cls, filename):
-    
+        """Load a FTmap from a hdf5 or npz file."""
+        
         if filename[-2:]=='h5':
             ftmap = Spectrogram.read(filename)
             return ftmap
@@ -226,14 +288,17 @@ class FTmap(Spectrogram):
         p : dict
             Dictionary of parameters.
     
+        Return
+        ------
+        ftmap : FTmap
+            FTmap build from this time series and parameters.
+    
         Notes
         -----
         'dt' is the length of the time segments over which the FFT is computed. Because of the 50 %
         overlap, 'ftmap' has in fact a time resolution of dt/2.
         """
-        
-        print('Build ft-map with resolution dt = ' + str(dt) + ' s and df = ' + str(df) + ' Hz...')
-        
+                
         # Compute spectrogram (FFT) with hann windowing and 50% overlap
         ftmap = FTmap(tsd.fftgram(dt, overlap=dt/2)[:])
     
