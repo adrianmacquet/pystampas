@@ -110,7 +110,7 @@ condor_submit_dag dag/BKG/pystampas_stage1_H1L1.dag
 
 The progression dag can be monitored via the file `dag/BKG/pystampas_stage1_H1L1.dag.dagman.out`. 
 
-The output of this part is a set of clusters that are stored in the *stage1* directory.
+The output of this part is a set of clusters that are stored in the *stage1/clusters* directory.
 
 Once it is completed, a first post-processing step is needed to create the lists of clusters that will be used at the second stage of the analysis:
 ```
@@ -134,6 +134,8 @@ and run it with
 condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
 ```
 
+The output of each job is a file containing the description of all the triggers built, e.g *stage2/triggers/triggers_job1.npy*. In addition, it is possible to tell the program to save ft-maps of triggers that have a detection statistic above a given threshold. In that case these will be saved in *stage2/ftmaps*.
+
 **Caution:** 
 * ensure that the stage 1 dag has finished and that the postprocessing step has been done before setting up the dag for stage 2, as it uses the results of stage 1.
 * Stage 2 for background and zero-lag use the same parameter file. When doing the zero-lag analysis, nnsure that the *DO_ZERO_LAG* parameter is set to true and that output directory for triggers is different than the one used for background estimation.
@@ -142,14 +144,31 @@ condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
 
 The injection campaign is a separate part of the analysis that aims to estimate the detection efficiency of the search. The relevant parameter files are *params/inj.yml*, which describes the parameters of the analysis, and *params/waveforms.yml*, which contains the list of waveforms and amplitude factors to inject.
 
+As usual, set up the dag with
 ```
 stampas --dag_inj H1 L1
 ```
+In *dag/INJ*, you will find the *.dag* file as well as a file *injection_parameters.txt* which contains the parameters (time, localization and polarization) of each injection to be done.
 
-and submit it to condor :
+Submit the dag to condor :
 
 ```
 condor_submit_dag dag/INJ/pystampas_inj_H1L1.dag
 ```
 
+The output of the dag is a list of files that contain the characteristic of the triggers found for each injection performed, e.g *inj/adiA/alpha=0.1/triggers_inj_1.npy*.
+
 **Note:** During an injection campaign, stage 1 and stage 2 are performed in a row so there is only one dag, but the data are analyzed the same way than in background and zero-lag.
+
+## Running post-processing
+
+Post-processing consists in merging the output of each job to produce the final results of the search: FAR curves, detection efficiencies, list of triggers with their significance, etc. In this tutorial we will describe the basics steps of post-processing for each type of analysis (BKG, ZL, INJ). More advanced features such as vetoes or data quality flags will be described in another tutorial.
+
+### Post-processing for background estimation
+
+### Post-processing for zero-lag
+
+### Post-processing for Injections
+
+### Final output: report directory and HTML pages
+
