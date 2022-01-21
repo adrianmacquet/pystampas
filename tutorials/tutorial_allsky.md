@@ -112,7 +112,7 @@ The progression dag can be monitored via the file `dag/BKG/pystampas_stage1_H1L1
 
 The output of this part is a set of clusters that are stored in the *stage1* directory.
 
-Once it is completed, a first post-processing step is needed create the lists of clusters that will be used at the second stage of the analysis:
+Once it is completed, a first post-processing step is needed to create the lists of clusters that will be used at the second stage of the analysis:
 ```
 python3 postprocessing/merge_clusters.py stage1 H1
 
@@ -122,5 +122,34 @@ These lists are stored in *stage1/results*. Besides, a bunch of plots are also c
 
 #### Stage 2
 
-Stage 2 consists in matching clusters extracted during stage 1 with data from the other detectors of the network to build coherent "triggers". Time shifts can be performed performed to simulate background noise and remove any coherent signal from the data. The number of time shifts to perform
+Stage 2 consists in matching clusters extracted during stage 1 with data from the other detectors of the network to build coherent "triggers". Time shifts can be performed performed to simulate background noise and remove any coherent signal from the data. 
+The number of time shifts to perform can be tuned in the parameter file.
 
+As done for stage 1, set up the dag with
+```
+stampas --dag_stage2 H1 L1
+```
+and run it with
+```
+condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
+```
+
+**Caution:** 
+* ensure that the stage 1 dag has finished and that the postprocessing step has been done before setting up the dag for stage 2, as it uses the results of stage 1.
+* Stage 2 for background and zero-lag use the same parameter file. When doing the zero-lag analysis, nnsure that the *DO_ZERO_LAG* parameter is set to true and that output directory for triggers is different than the one used for background estimation.
+
+#### Injections
+
+The injection campaign is a separate part of the analysis that aims to estimate the detection efficiency of the search. The relevant parameter files are *params/inj.yml*, which describes the parameters of the analysis, and *params/waveforms.yml*, which contains the list of waveforms and amplitude factors to inject.
+
+```
+stampas --dag_inj H1 L1
+```
+
+and submit it to condor :
+
+```
+condor_submit_dag dag/INJ/pystampas_inj_H1L1.dag
+```
+
+**Note:** During an injection campaign, stage 1 and stage 2 are performed in a row so there is only one dag, but the data are analyzed the same way than in background and zero-lag.
