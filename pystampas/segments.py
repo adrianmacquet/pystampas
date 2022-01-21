@@ -33,7 +33,7 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     print('RUN: ' + run)
     print('CALIBRATION: ' + calibration)
     
-    # Open config file
+    # Open config file run.yml
     with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
         runs_cfg = yaml.load(f, Loader=yaml.FullLoader) 
 
@@ -56,7 +56,7 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     if t_end == None:
         t_end = run_cfg['STOP']
         
-    # Get science segments for each detector and intersect them
+    # Get science segments corresponding to the flag defined in run.yml for the given ifo, run and calibration
     i_det = run_cfg['DET'].index(ifo)
     science_flag = calib_cfg['IFOS_SCIENCE_FLAG'][i_det]
     try:
