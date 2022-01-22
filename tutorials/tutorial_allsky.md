@@ -84,14 +84,16 @@ The veto definer file, science flags, frame types and channels to use are specif
 
 At the creation of the project, standard parameter files are copied into the _params_ subdirectory. These parameter should be customized by the user.
 
-* `params/bkg.yml` contains parameters for background (BKG) and zero-lag (ZL) analyzes 
-* `params/inj.yml` contains parameters for an injection campaign  (INJ)
-* `params/waveforms.yml `contains the list of waveforms and amplitude to inject during an injection campaign.
-* `params/burstegard.yml` and `params/seedless.yml` contain parameters for clustering algorithms.
+* `params/bkg.yml` contains parameters for background (BKG) and zero-lag (ZL) analyzes;
+* `params/inj.yml` contains parameters for an injection campaign  (INJ);
+* `params/waveforms.yml `contains the list of waveforms and amplitude to inject during an injection campaign;
+* `params/burstegard.yml` and `params/seedless.yml` contain parameters for clustering algorithms;
 * `params/frequencies_notched.txt `contains the list of frequency bins to mask.
 
 To be able to analyze the data, the user should provide the path to the segments file in the corresponding field of each parameter file (bkg or inj). If no segment file is found, the search will assume a continuous segment of data.
 The different parameters are explained in the wiki pages of the PySTAMPAS git repository.
+
+You can find ![here](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/Tutorial_allsky/params/) a repository containing parameter files pre-configured for this tutorial.
 
 ## Running the analysis with Condor
 ### Principle of Condor
@@ -132,9 +134,9 @@ The output of this part is a set of clusters that are stored in the *stage1/clus
 
 Once it is completed, a first post-processing step is needed to create the lists of clusters that will be used at the second stage of the analysis:
 ```
-python3 postprocessing/merge_clusters.py stage1 H1
+python postprocessing/merge_clusters.py stage1 H1
 
-python3 postprocessing/merge_clusters.py stage1 L1
+python postprocessing/merge_clusters.py stage1 L1
 ```
 These lists are stored in *stage1/results*. Besides, a bunch of plots are also created to visualize the distribution of clusters. They are summarized in HTML pages in the *report* directory, and copied in your *public_html* directory.
 
