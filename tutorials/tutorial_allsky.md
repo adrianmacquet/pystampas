@@ -204,7 +204,7 @@ The output of post-processing are summarized into HTML pages that are automatica
 ### Post-processing for background estimation
 The first thing to do is to merge the output of each job into a single file. To do this, run
 ```
-python postprocessing/merge_triggers.py stage2 H1L1
+python postprocessing/extract_triggers.py stage2 H1L1
 ```
 The first argument is the path to the output of the stage 2 dag, and the second one is the abbreviation of the detectors network used.
 
@@ -216,9 +216,9 @@ python postprocessing/background_estimation.py stage2 H1L1
 ```
 
 ### Post-processing for zero-lag
-Similarly, run *merge_triggers.py* on the output of the zero-lag dag:
+Similarly, run *extract_triggers.py* on the output of the zero-lag dag:
 ```
-python postprocessing/merge_triggers.py zerolag H1L1
+python postprocessing/extract_triggers.py zerolag H1L1
 ```
 Remind that the path to the output of the stage 2 dag for zerolag should be different than for background.
 
