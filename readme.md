@@ -41,6 +41,11 @@ The wiki pages explain in more detail how to configure the pipeline and run anal
 Wiki: https://git.ligo.org/adrian.macquet/pystampas/-/wikis/home
 
 
+## Getting help
+
+* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
+* Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
+* Send an email to the developpers.
 
 
 
