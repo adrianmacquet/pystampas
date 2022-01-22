@@ -1,7 +1,14 @@
 # All-sky search tutorial
 
 ## Introduction
-This tutorial is meant to guide new users into running an all-sky/all-time search for unmodelled GW transients with PySTAMPAS in CIT cluster.
+This tutorial is meant to guide new users into running an all-sky/all-time search for unmodelled GW transients with PySTAMPAS at CIT.
+
+### Getting help
+
+* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
+* Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
+* Send an email to the developpers.
+
 ### Installing PySTAMPAS
 To install PySTAMPAS, just clone the git repository into your home at CIT:
 ```
