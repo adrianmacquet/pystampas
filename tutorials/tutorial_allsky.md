@@ -2,7 +2,6 @@
 
 ## Introduction
 This tutorial is meant to guide new users into running an all-sky/all-time search for unmodelled GW transients with PySTAMPAS in CIT cluster.
-
 ### Installing PySTAMPAS
 To install PySTAMPAS, just clone the git repository into your home at CIT:
 ```
@@ -93,7 +92,7 @@ At the creation of the project, standard parameter files are copied into the _pa
 To be able to analyze the data, the user should provide the path to the segments file in the corresponding field of each parameter file (bkg or inj). If no segment file is found, the search will assume a continuous segment of data.
 The different parameters are explained in the wiki pages of the PySTAMPAS git repository.
 
-You can find ![here](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/Tutorial_allsky/params/) a repository containing parameter files pre-configured for this tutorial.
+You can find ![here](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/Tutorial_allsky/params/) a repository containing parameter files pre-configured for this tutorial. 
 
 ## Running the analysis with Condor
 ### Principle of Condor
