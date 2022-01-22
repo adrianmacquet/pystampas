@@ -155,6 +155,15 @@ condor_submit_dag dag/BKG/pystampas_stage2_H1L1.dag
 
 The output of each job is a file containing the description of all the triggers built, e.g *stage2/triggers/triggers_job1.npy*. In addition, it is possible to tell the program to save ft-maps of triggers that have a detection statistic above a given threshold. In that case these will be saved in *stage2/ftmaps*.
 
+Once the stage 2 dag for background has finished, you can run the stage 2 dag for zerolag. In the parameter file *bkg.yml*, set the field DO_ZERO_LAG to true and change the name of output directory TRIGGERS_DIR for e.g *zerolag*, then re-run 
+```
+stampas --dag_stage2 H1 L1
+```
+the dag file is now named *pystampas_stage2_ZL_H1L1.dag*. You can then submit it to condor:
+```
+condor_submit_dag dag/BKG/pystampas_stage2_ZL_H1L1.dag
+```
+
 **Caution:** 
 * ensure that the stage 1 dag has finished and that the postprocessing step has been done before setting up the dag for stage 2, as it uses the results of stage 1.
 * Stage 2 for background and zero-lag use the same parameter file. When doing the zero-lag analysis, nnsure that the *DO_ZERO_LAG* parameter is set to true and that output directory for triggers is different than the one used for background estimation.
