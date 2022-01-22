@@ -192,11 +192,53 @@ The output of the dag is a list of files that contain the characteristic of the 
 
 Post-processing consists in merging the output of each job to produce the final results of the search: FAR curves, detection efficiencies, list of triggers with their significance, etc. In this tutorial we will describe the basics steps of post-processing for each type of analysis (BKG, ZL, INJ). More advanced features such as vetoes or data quality flags will be described in another tutorial.
 
+The output of post-processing are summarized into HTML pages that are automatically copied into the user's *public_html* directory. That directory is defined in the HTML_DIR field of the *analysis.yml* file, so it can be modified.
+
 ### Post-processing for background estimation
+The first thing to do is to merge the output of each job into a single file. To do this, run
+```
+python postprocessing/merge_triggers.py stage2 H1L1
+```
+The first argument is the path to the output of the stage 2 dag, and the second one is the abbreviation of the detectors network used.
+
+**Note:** post-processing vetos can be applied at this step by adding optional flags to the command.
+
+Once this is done, you can run the main script that analyzes the triggers' distribution, compute FAR and generate all kind of diagnostic plots:
+```
+python postprocessing/background_estimation.py stage2 H1L1
+```
 
 ### Post-processing for zero-lag
+Similarly, run *merge_triggers.py* on the output of the zero-lag dag:
+```
+python postprocessing/merge_triggers.py zerolag H1L1
+```
+Remind that the path to the output of the stage 2 dag for zerolag should be different than for background.
+
+Finally, use the script *openbox.py* to analyze the results of zero-lag:
+```
+python postprocessing/openbox.py zerolag H1L1
+```
+
+**Caution:** it is important to run postprocessing for background estimation before than for zero-lag, as the script *openbox.py* uses the output of *background_estimation.py* to compute the FAR of coincident triggers.
+
 
 ### Post-processing for Injections
+First, we need to associate each injection performed with a trigger:
+```
+python postprocessing/associate_injections.py inj H1L1
+```
+For each injection, this script will look for triggers that overlap the boundaries of the signal in time and frequency. If there are more than one trigger, the one with the highest detection statistic is kept. If there are none, a "null" trigger with 0 significance is created and associated so each injection is associated with one and only one trigger at the end.
+
+**Note:** as for background and zero-lag, post-processing vetoes can also be applied at this step.
+
+Then, we count the number of detected injections for each waveform and each amplitude factor:
+```
+python postprocessing/efficiency_estimation.py inj H1L1 --threshold 2.5
+```
+an injection is considered to be detected if the trigger associated to it has a detection statistic above the given threshold. The user should choose the threshold according to the results of background estimation so it corresponds to a given FAR.
 
 ### Final output: report directory and HTML pages
+
+The output of each post-processing script are stored in the *report* subdirectory and summarized in HTML pages accessible in your *public_html* directory. You can see here the HTML directory that is obtained after running all the steps of this tutorial. 
 
