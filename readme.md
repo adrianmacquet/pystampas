@@ -36,7 +36,7 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 * Seedless clustering: 10.1103/PhysRevD.88.083010 <https://arxiv.org/abs/1308.5292>
 * Hierarchical method: 10.1103/PhysRevLett.115.181102 <https://arxiv.org/abs/1507.00537>
 * PySTAMPAS method paper: 10.1103/PhysRevD.104.102005 <https://arxiv.org/abs/2108.10588>
-
+* Chapter 3 of Adrian Macquet's thesis <https://tel.archives-ouvertes.fr/tel-03416102>
 The wiki pages explain in more detail how to configure the pipeline and run analyses.
 Wiki: https://git.ligo.org/adrian.macquet/pystampas/-/wikis/home
 
