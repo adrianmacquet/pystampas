@@ -247,5 +247,11 @@ an injection is considered to be detected if the trigger associated to it has a 
 
 ### Final output: report directory and HTML pages
 
-The output of each post-processing script are stored in the *report* subdirectory and summarized in HTML pages accessible in your *public_html* directory. You can see ![here](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/Test/) the HTML directory that is obtained after running all the steps of this tutorial. 
+The output of each post-processing script are stored in the *report* subdirectory and summarized in HTML pages accessible in your *public_html* directory. You can see ![here](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/Tutorial_allsky_results/) the HTML directory that is obtained after running all the steps of this tutorial. 
+The different files are
+* stage1_H1.html and stage1_L1.html - results of stage1: distribution of clusters extracted...
+* bkg.html - background estimation: FAR curves, distribution of noise triggers, ft-maps of loudest noise triggers...
+* zerolag.html - zero-lag results: loudest triggers with their properties and FAR;
+* inj.html - results of injections campaign: distance/hrss/energy at 50% detection efficiency for each waveform, efficiency curves, informations on signal reconstruction...
+
 
