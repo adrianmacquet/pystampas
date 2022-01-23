@@ -37,16 +37,13 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 * Hierarchical method: 10.1103/PhysRevLett.115.181102 <https://arxiv.org/abs/1507.00537>
 * PySTAMPAS method paper: 10.1103/PhysRevD.104.102005 <https://arxiv.org/abs/2108.10588>
 * Chapter 3 of Adrian Macquet's thesis <https://tel.archives-ouvertes.fr/tel-03416102>
-The wiki pages explain in more detail how to configure the pipeline and run analyses.
-Wiki: https://git.ligo.org/adrian.macquet/pystampas/-/wikis/home
-
 
 ## Getting help
 
 * To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
 * Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
 * Send an email to the developpers.
-* The *tutorial* directory contains various tutorials and documentation to understand how the pipeline workd.
+* The *tutorial* directory contains various tutorials and documentation to understand how the pipeline works.
 
 
 
