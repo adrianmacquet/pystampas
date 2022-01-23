@@ -73,6 +73,7 @@ O2:
     CHANNELS: ['H1:GDS-CALIB_STRAIN','L1:GDS-CALIB_STRAIN']
   C02:
     CAT: []
+    VETO_DEFINER_FILE: vetos/H1L1-HOFT_C02_O2_BURST.xml_populated.h5
     VETO_DEFINER_REPO: https://git.ligo.org/detchar/veto-definitions.git
     VETO_DEFINER: burst/O2/H1L1-HOFT_C02_O2_BURST.xml
     IFOS_SCIENCE_FLAG: ['H1:DCH-CLEAN_SCIENCE_C02:1','L1:DCH-CLEAN_SCIENCE_C02:1']
