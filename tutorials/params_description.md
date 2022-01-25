@@ -1,6 +1,9 @@
 # Description of parameters
 ## Introduction 
-To perform an analysis with PySTAMPAS requires to set up many parameters
+To perform an analysis with PySTAMPAS, several parameters must be defined. To manage paramters, the pipeline uses the YAML format that allows to parse a set of key and values to a python dictionary.
+
+Here is a guide to the different parameter files that can be found in PySTAMPAS.
+
 ## Configuration files
 Configuration files are stored in the main PySTAMPAS repository, in the *config* subfolder. These files contain pieces of information that are not supposed to change from one project to another, and therefore there should not be modified often.
 
