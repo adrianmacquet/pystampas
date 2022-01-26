@@ -31,7 +31,7 @@ def parse_input():
     return args
 
 
-def compute_errorbar(efficiency, N_inj_recovered, N_inj_total, verbose=True):
+def compute_errorbar(efficiency, N_inj_recovered, N_inj_total, verbose=False):
     """Compute standard deviation of the estimator for detection efficiency
     using the Bayesian approach defined in 10.2172/15017262.
     """
