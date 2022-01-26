@@ -8,7 +8,6 @@ Created on Wed Aug  5 14:33:21 2020
 
 
 import numpy as np
-import pandas as pd
 import matplotlib.pyplot as plt
 import seaborn as sns
 from scipy.optimize import curve_fit
@@ -57,7 +56,7 @@ def plot_efficiency(x, eff, errors, xlabel, x50, title):
 def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic='p_lambda'):
     """Generate all kind of plots to visualize injections recovery."""
 
-    # Exclude null triggers (not found at stage 1)
+    # Exclude null triggers (dummy entries used in the case where no trigger is associated to an injection)
     recovered = triggers['start1'] > 0
     all_triggers = triggers.copy()
     all_injs = injs.copy()

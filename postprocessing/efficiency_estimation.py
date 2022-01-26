@@ -13,7 +13,7 @@ from scipy.optimize import curve_fit
 from scipy.interpolate import interp1d
 from scipy.special import gamma
 
-from pystampas.params import read_inj_params, read_params
+from pystampas.params import read_inj_params, read_params, read_yaml
 from pystampas.utils import compute_waveform_energy
 
 from plots import plot_efficiency, make_diagnostic_plots_bkg, make_diagnostic_plots_inj
@@ -156,12 +156,15 @@ def compute_hrss50(hrss, eff, err):
     return hrss_50
 
 def update_injections(injections, triggers, statistic='p_lambda', threshold=0.1):
-    
-    found = np.where(triggers[statistic] >= threshold)
-    injections[found]['found'] = True
+    """Update the 'found' field of the injections array according to whether they have been
+    recovered or not (useful for missed/found plots). 
+    """
+    found = triggers[statistic] >= threshold
+    injections['found'][found] = True
     return injections
-## - MAIN SCRIPT - ##
 
+
+## - MAIN SCRIPT - ##
 args = parse_input()
 
 print('Set up report directory for INJ dag...\n')
@@ -172,16 +175,14 @@ waveforms = os.listdir(inj_dir + '/' + ifos)
 
 report_dir = 'report/inj'
 
-# Copy dag informations
-with open('analysis.yml', 'r') as f:
-    analysis = yaml.load(f, Loader=yaml.FullLoader)
+# Copy project informations
+
+analysis = read_yaml('analysis.yml')
+meta = read_yaml('meta.yml')
 
 default_html = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' +  \
 os.path.split(os.getcwd())[-1]
 html_dir = analysis.get('HTML_DIR', default_html)
-
-with open('meta.yml', 'r') as f:
-    meta = yaml.load(f, Loader=yaml.FullLoader)
 
 analysis['Detectors'] = args.ifos
 analysis['User'] = meta['USER']
@@ -189,7 +190,7 @@ analysis['Pipeline version'] = meta['PIPELINE VERSION']
 analysis['Project directory'] = os.getcwd()
 
 with open(report_dir + '/dag_infos.yml', 'w') as f:
-    yaml.dump(analysis, f, sort_keys=False)
+    yaml.safe_dump(analysis, f, sort_keys=False)
 
 # Copy parameter files into the report directory
 os.popen('cp -r params report/')
@@ -206,23 +207,17 @@ if args.distance:
 else:
     distance_adhoc = 1
 
-with open('analysis.yml', 'r') as f:
-    analysis = yaml.load(f, Loader=yaml.FullLoader)
 
-default_html = '/home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' +  \
-os.path.split(os.getcwd())[-1]
-html_dir = analysis.get('HTML_DIR', default_html)
-
-
-with open(report_dir + '/vetos_used.yml', 'r') as f:
-    vetos = yaml.load(f, Loader=yaml.FullLoader)
+# Update list of vetos used with detection threshold
+vetos = read_yaml(report_dir + '/vetos_used.yml')
 vetos['Detection threshold'] = threshold
 with open(report_dir + '/vetos_used.yml', 'w') as f:
-    yaml.dump(vetos, f)
+    yaml.safe_dump(vetos, f)
 
 p = read_params('inj')
 statistic = p.get('DETECTION_STATISTIC', 'p_lambda')
-print('Detection statistic to compute efficiency: ' + statistic)
+print('Detection statistic used: ' + statistic)
+
 # Summary arrays
 hrss_50 = []
 dist_50 = []
@@ -234,7 +229,6 @@ mean_freqs = []
 durations = []
 
 # LOOP OVER WAVEFORMS
-
 for wvf in waveforms:
 
     print('Waveform ' + wvf)
@@ -250,23 +244,24 @@ for wvf in waveforms:
     triggers_allCut = np.load(inj_dir + '/results/triggers_' + wvf + '_allCut.npy')
     injections = np.load(inj_dir + '/results/injections_' + wvf + '.npy')
     
-    # Compute efficiency
+    # Compute efficiency for each amplitude factor
     path_to_triggers = inj_dir + '/results/' + wvf 
     wvf_dir = inj_dir + '/' + ifos + '/' + wvf
     alphas = os.listdir(wvf_dir)
     alphas = np.array(alphas).astype(float)
     alphas, efficiency, errors = compute_efficiency(alphas, path_to_triggers, statistic=statistic, \
                                                     threshold=threshold)
+    # Bug here ?
     injections = update_injections(injections, triggers_allCut, statistic=statistic, threshold=threshold)
     # Get physical quantities from amplitude factors
     
     # Conversions memo :
-    # injected time serie : sqrt(alpha) *  (see pystampas.injections.Injection l 132)
+    # injected time serie : sqrt(alpha) * h (see pystampas.injections.Injection l 132)
     # hrss ~ h              -> scales like sqrt(alpha)
     # energy ~ (dh / dt)**2 -> scales like alpha
     # distance ~ 1 / h      -> scales like 1 / sqrt(alpha)
 
-    hrss0 = inj_params['HRSS'] # hrss corresponding to alpha = 1
+    hrss0 = inj_params['HRSS'] # hrss corresponding to alpha = 1, written in the waveform description file
     hrss = hrss0 * np.sqrt(alphas)
     hrss50 = compute_hrss50(hrss, efficiency, errors)
     alpha50 = (hrss50 / inj_params['HRSS'])**2 
@@ -275,7 +270,7 @@ for wvf in waveforms:
     if distance_adhoc != 0 and inj_params['DISTANCE'] == 'adhoc':
         distance0 = distance_adhoc
     else:
-        distance0 = inj_params['DISTANCE']
+        distance0 = inj_params['DISTANCE'] # Distance corresponding to alpha = 1
     distances = distance0 / np.sqrt(alphas)
     distance50  = distance0 / np.sqrt(alpha50)
 
@@ -284,6 +279,8 @@ for wvf in waveforms:
     energy0 = compute_waveform_energy(wvf, distance0)
     energy50 = energy0 * alpha50
     energies = energy0 * alphas
+    
+    # Safety check
     if not np.isclose(energy_dic, energy0, rtol=1e-2) and inj_params['DISTANCE'] != 'adhoc':
         print('Warning : signal energy computed from strain data differs from the value \
 given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
@@ -324,7 +321,6 @@ given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
     print('Make diagnostic plots...')
     save_dir = report_dir + '/' + wvf + '/diagnostic'
     os.makedirs(save_dir, exist_ok=True)
-    make_diagnostic_plots_bkg(triggers_allCut, save_dir)
 
     make_diagnostic_plots_inj(triggers_allCut, injections, save_dir, inj_params)
 
