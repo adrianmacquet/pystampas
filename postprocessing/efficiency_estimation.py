@@ -11,6 +11,7 @@ import yaml
 import numpy as np
 from scipy.optimize import curve_fit
 from scipy.interpolate import interp1d
+from scipy.special import gamma
 
 from pystampas.params import read_inj_params, read_params
 from pystampas.utils import compute_waveform_energy
@@ -28,6 +29,34 @@ def parse_input():
     args=parser.parse_args()
 
     return args
+
+
+def compute_errorbar(efficiency, N_inj_recovered, N_inj_total, verbose=True):
+    """Compute standard deviation of the estimator for detection efficiency
+    using the Bayesian approach defined in 10.2172/15017262.
+    """
+    eff = np.linspace(0, 1, 1000)
+    
+    def p(eff, n_rec, n_inj):
+        result = gamma(n_inj+2) / (gamma(n_rec + 1) * gamma(n_inj - n_rec + 1))*eff**n_rec * (1-eff)**(n_inj-n_rec)
+        return result
+
+    p_of_eff = p(eff, N_inj_recovered, N_inj_total)
+    
+    s_peff = np.sort(p_of_eff)
+    res = np.cumsum(s_peff) / np.sum(p_of_eff)
+    
+    result = len(res[res>1-0.685]) / len(res) # 0.685 if for 1 sigma error bar
+    error = result / 2
+    
+    if verbose==True:
+        print('Compute Bayesian error bar for efficiency estimation:')
+        print('Total injections: ' + str(N_inj_total))
+        print('Recovered: ' + str(N_inj_recovered))
+        print('Estimator for efficiency: ' + str(efficiency))
+        print('Standard deviation of estimator: ' + str(error))
+        
+    return error
 
 def compute_efficiency(alphas, path, statistic='p_lambda', threshold=0.1):
     """Compute detection efficiency for a given waveform.
@@ -48,7 +77,7 @@ def compute_efficiency(alphas, path, statistic='p_lambda', threshold=0.1):
     efficiency : [float]
         Detection efficiency
     errors : [float]
-        Error over detection efficiency
+        Error bars over detection efficiency
     """
 
     efficiency = np.zeros(len(alphas))
@@ -62,7 +91,10 @@ def compute_efficiency(alphas, path, statistic='p_lambda', threshold=0.1):
         stat = triggers[statistic]
         n_recovered = len(triggers[stat >= threshold])
         efficiency[j] = n_recovered / len(triggers)
-        errors[j] = np.sqrt(efficiency[j] * (1 - efficiency[j]) / len(triggers))
+        
+        # Compute 1 sigma error bar
+        error = compute_errorbar(efficiency[j], n_recovered, len(triggers))
+        errors[j] = error
 
     order = np.argsort(alphas)
     alphas = np.sort(alphas)
