@@ -92,7 +92,7 @@ def read_yaml(fname):
     """
 
     with open(fname, 'r') as f:
-        dic = yaml.load(f, Loader=yaml.FullLoader)
+        dic = yaml.safe_load(f)
 
     return dic
 
