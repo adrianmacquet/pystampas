@@ -297,7 +297,7 @@ class Seedless:
         loudest_snr_indices = loudest_snr_indices[cluster_snrs[loudest_snr_indices] > self.min_saved_snr]
         return loudest_snr_indices
 
-    def b2_cluster_indices_and_weights(self, B2):
+    def b2_cluster_indices_and_weights(self, B2, no_weight=False):
         B2_isnan = np.isnan(B2)
         B2_real = np.real(B2)
         B2_up = np.ceil(B2_real)
@@ -306,6 +306,11 @@ class Seedless:
         B2_down = B2_down.astype(np.int)
         B2_weight_up = np.mod(B2_real, 1)
         B2_weight_down = 1 - B2_weight_up
+
+        if no_weight == True:
+            B2_weight_up = B2_weight_up * 0 + 1
+            B2_weight_down = B2_weight_down * 0 + 1
+            
         B2_up[B2_isnan] = 0
         B2_down[B2_isnan] = 0
         B2_weight_up[B2_isnan] = 0
@@ -331,7 +336,8 @@ class Seedless:
         return normalization
 
     def bezier_snr_mat(self, n_parallel, ft_map_0, non_nan_map):
-        
+        """Tries 'n_parallel' tracks over an ft-map and return the loudest ones.
+        """
         
         # Generate 'n_parallel' Bezier curves
         B1, B2 = self.bezier_curve_mat(n_parallel)
@@ -389,7 +395,6 @@ class Seedless:
         self.reset_cluster_params()
         print('Running clusters....')
         for num in range(self.numTrialSets):
-            print(num)
             loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
             if num + 1 % 100 == 0:
                 print(num)
@@ -404,7 +409,7 @@ class Seedless:
         ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
 
         B1 = self.loudest_B1
-        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pixels = self.b2_cluster_indices_and_weights(self.loudest_B2)
+        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pixels = self.b2_cluster_indices_and_weights(self.loudest_B2, no_weight=True)
 
         b_clusters[(0, 1), B1, B2_up] = B2_weight_up
         b_clusters[(0, 1), B1, B2_down] = B2_weight_down
@@ -415,6 +420,27 @@ class Seedless:
         b_clusters = b_clusters*ft_map_0
 
         return normalization, un_normed_b_clusters, b_clusters, non_nan_map
+
+    def reconstruct_clusters_no_weights(self, reference_ft_map = None):
+        if reference_ft_map is None:
+            reference_ft_map = np.ones([self.n_time, self.n_freq])
+        b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
+
+
+        B1 = self.loudest_B1
+        B2 = self.loudest_B2
+        B2_up = np.ceil(np.real(B2))
+        B2_down = np.floor(np.real(B2))
+
+        print(B2_up)
+
+        b_clusters[(0, 1), B1, B2_up] = 1
+        b_clusters[(0, 1), B1, B2_down] = 1
+
+        clusters = b_clusters * reference_ft_map
+
+        return clusters
+
 
     def calculate_snr(self, n_pixels, cluster, ft_map):
         if self.normalization == "npix":

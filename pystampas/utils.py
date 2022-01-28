@@ -156,7 +156,7 @@ def plot_ftmap(ftmap, vmax=5, save=None):
     if save != None:
         fig.savefig(save)
 
-def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
+def do_injection(wvf, alpha, params=None):
     """Visualize quickly an injection in a standard parameters ft-map.
     Parameters
     ----------
@@ -176,27 +176,15 @@ def do_injection(wvf, alpha, plot=False, do_cluster=False, params=None):
     t_start = 1185580818
     t_end = 1185581318
     ifo='H1'
-    
     if params == None:
         params_file=default_params
         params = read_yaml(params_file)
-    params['PSD_ESTIMATION']['METHOD'] = 'mmedian'
-    params['WINDOW'] = 20
-    params['DO_INJ'] = True
-    params['FMIN'] = 20
     params['INJ']['WVF'] = wvf
     params['INJ']['ALPHA'] = alpha
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
-    if do_cluster == True:
-        cl = burstegard(ftmaps, 2, 2,2, 80)
-        ftmap = cl[0].reconstruct_ftmap().abs()
-    else:
-        ftmap = FTmap.concatenate(ftmaps)
-
-    if plot==True:
-        ftmap.abs().plot()
+    ftmap = FTmap.concatenate(ftmaps)
 
     return ftmap
 
