@@ -108,6 +108,26 @@ class FTmap(Spectrogram):
     
         return cropped_ftmap
 
+    def crop_zeros(self):
+        
+        # Find real starting time
+        big_map = self.value
+        r, c = np.where(big_map != 0)
+        
+        i_start = np.min(r)
+        i_stop = np.max(r)
+        i_fmin = np.min(c)
+        i_fmax = np.max(c)
+        
+        start = self.t0.value + self.dt.value * i_start
+        stop = self.t0.value + self.dt.value * i_stop
+        fmin = self.f0.value + self.df.value * i_fmin
+        fmax = self.f0.value + self.df.value * i_fmax
+        
+        cropped_ftmap = self.crop(start, stop)
+        cropped_ftmap = cropped_ftmap.crop_frequencies(fmin, fmax)
+        
+        return cropped_ftmap
 
     def compute_snrfrac(self, nbins=4):
         """Compute the statistic SNRfrac that is the maximal fraction of
