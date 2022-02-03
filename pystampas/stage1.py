@@ -16,7 +16,7 @@ import gc
 import numpy as np
 
 from pystampas.algorithms import burstegard
-from pystampas.algorithms.seedless import Seedless
+from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.params import read_params, read_yaml
 from pystampas.windows import generate_windows_from_segments, compute_total_time
@@ -248,7 +248,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         settings_file = p['CLUSTER_PARAMS_FILE']
         settings = read_yaml(settings_file)
 
-        seedless = Seedless(settings)
+        seedless = SeedlessMultires(settings)
         loudest_snrs, loudest_B1, loudest_B2 = seedless.bezier_clusters(ftmap.abs().value)
         _, clusters, _, _ = seedless.reconstruct_bezier_clusters(ftmap.value)
         n_clusters = clusters.shape[0]
