@@ -274,6 +274,7 @@ class Trigger(FTmap):
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
                             filter_function='unpolarized', filter_params=filter_params)
+            snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
         
         # Compute detection statistic
