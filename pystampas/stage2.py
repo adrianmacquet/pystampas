@@ -1,0 +1,392 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Functions related to stage2 (Cross-correlation step).
+"""
+
+import os
+import sys
+import re
+import gc
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
+from functools import partial
+import numpy as np
+import matplotlib.pyplot as plt
+from pystampas.params import read_params
+from pystampas.windows import compute_total_time
+from pystampas.preproc import load_preproc
+from pystampas.ftmap import FTmap
+from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
+
+def dag_stage2(ifos):
+    """Set-up STAGE2 Condor dag for multi-detector analysis.
+    
+    Parameters
+    ----------
+    ifos : [str]
+        List of detectors
+    """
+    print('Set-up STAGE2 dag for ' + ' '.join(ifos) + '...\n')
+    
+    n_ifos = len(ifos)
+
+    # Read parameters
+    p = read_params('bkg')
+
+    # Create subdirectories
+    os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    try:
+        os.makedirs(scratchPath, exist_ok=True)
+    except PermissionError as err:
+        print(err)
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        scratchPath = '.'
+        os.makedirs(scratchPath, exist_ok=True)
+
+    os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
+    os.makedirs(scratchPath + '/logs/stage2_zl', exist_ok=True)
+
+    # Read windows file 
+    win_file = p['WINDOWS_FILE']
+    print('Read windows file ' + win_file + '...\n')
+    try:
+        wins = np.loadtxt(win_file)
+    except OSError:
+        print('Error : cannot read windows file ' + str(win_file) + '.')
+        sys.exit(1)
+
+    N_win_tot = len(wins)
+    if p['N_LAG'] + n_ifos > N_win_tot / 2:
+        print('Not enough windows to make all the lags. Maximum number of lags is '\
+              + format(N_win_tot / 2, '.0f') + '.')
+        sys.exit(1)
+
+    os.makedirs('dag/BKG', exist_ok=True)
+    
+    # Differenciate background from zero-lag analysis
+    if p.get('DO_ZEROLAG', False) == True:
+        dag_file = 'dag/BKG/pystampas_stage2_ZL' + ''.join(ifos) + '.dag'
+        p['N_LAG'] = 1
+        p['START_LAG'] = 0
+        p['DO_MINILAGS'] = False
+    else:
+        dag_file = 'dag/BKG/pystampas_stage2_' + ''.join(ifos) + '.dag'
+        real_lifetime = compute_total_time(wins)
+        if p['DO_MINILAGS'] == True:
+            n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
+        else:
+            n_minilag = 1
+        bkg_lifetime = real_lifetime * p['N_LAG'] * n_minilag
+    
+        with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
+            f.write(str(real_lifetime) + '\n')
+            f.write(str(bkg_lifetime))
+        print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
+        print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+
+
+    with open(dag_file,'w') as f:
+        jobId = 1
+        # Loop over reference ifo (from which clusters are extracted)
+        for i in range(n_ifos):
+            ifo_ref = ifos[i]
+            other_ifos = ifos[:i] + ifos[i+1:]
+            other_ifos.insert(0, ifo_ref)
+            clusters = np.load(p['CLUSTER_LIST'][ifo_ref])    
+    
+            # Create and write the dag file : 1 job = N1 clusters * N2 big lags
+            print('Write dag file for detectors order ' + ' '.join(other_ifos))
+            #jobId = 1
+                            
+            cl_start = 0
+            cl_stop = -1
+            while cl_stop < len(clusters) -1:
+                cl_stop = min(cl_stop + p['N_CLUSTER_JOB'], len(clusters) -1)
+    
+                lag_start = 0
+                lag_stop = -1
+    
+    
+                while lag_stop < p['N_LAG'] -1:           
+                    lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
+                    f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
+                    f.write('RETRY ' + str(jobId) + ' 1 \n')
+                    f.write('VARS '+ str(jobId) + ' ')
+                    f.write('CMD=\"--job_stage2\" ')
+                    f.write('ifos=\"--detectors ' + ' '.join(other_ifos) + '\" ')
+                    f.write('CL_START=\"' + str(cl_start) + '\" ')
+                    f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
+                    f.write('LAG_START=\"' + str(lag_start) + '\" ')
+                    f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
+                    f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                    f.write('scratchPath=\"' + scratchPath + '\" ')
+    
+                    f.write('\n \n')
+                    jobId = jobId + 1
+                    lag_start = lag_stop + 1
+    
+                cl_start = cl_stop + 1
+
+
+    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
+
+
+def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
+    """Function called by Condor jobs for stage 2.
+    
+    A STAGE2 Condor job processes a given number of clusters over a given number
+    of big lags.
+    
+    Parameters
+    ----------
+    ifos : Array of str
+        List of detectors.
+    cl_start : int
+        Id of the first cluster to process.
+    cl_stop : int
+        Id of the last cluster to process.
+    lag_start : int
+        Id of the first big lag to perform.
+    lag_stop : int
+        Id of the last big lag to perform.
+    jobId : int
+        Id of the job.
+    """
+    # SET-UP JOB
+    
+    n_ifos = len(ifos)
+    if n_ifos == 2:
+        trigger_dtype = trigger_2det_type
+    elif n_ifos ==3:
+        trigger_dtype = trigger_3det_type
+        
+    all_triggers = []
+    
+    # Read parameters and windows files
+    p = read_params('bkg')
+    win_file = p['WINDOWS_FILE']
+    wins = np.loadtxt(win_file)
+
+    clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifos[0]])        
+    
+    # Manage zero-lag case
+    if p.get('DO_ZEROLAG', False) == True:
+        p['N_LAG'] = 1
+        p['START_LAG'] = 0
+        p['DO_MINILAGS'] = False
+
+    
+    # LOOP OVER CLUSTERS
+    for i in range(cl_start, cl_stop + 1):
+
+        print('Stage 2 for ' + ifos[0] + ' cluster number ' + str(i) + '...\n')
+
+        # Get cluster file and window index        
+        cluster_file = clusters_ifo0[i]['file']
+        window_index = re.findall('[0-9]{5}', cluster_file)[0]
+        
+        print('DEBUG : cluster ' + cluster_file + ' has been matched with window number ' \
++ window_index + '.')
+        
+        window_index = int(window_index)
+        
+        # Get cluster ft-map 
+        ftmap0 = FTmap.load(cluster_file)
+
+        # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
+        for lag in range(2*lag_start, 2*lag_stop + 2, 2):
+
+            # Get and prepare ftmaps from other detectors
+            ftmaps = np.zeros(len(ifos), dtype=FTmap)
+            ftmaps[0] = ftmap0
+
+            print('DEBUG : Cluster from' + ifos[0] + ' window ' + str(window_index) + \
+' matched with...')
+            
+            lag_indexes = [0]
+                    
+            # Load and prepare corresponding tf-maps from other detectors
+            for i, ifo in enumerate(ifos[1:]):
+                
+                if p.get('DO_ZEROLAG', False) == True:
+                    lag_index = (window_index)
+                    lag_indexes.append(lag_index)
+                    lag_window = wins[lag_index]
+
+                else:
+                    lag_index = (window_index + lag + p['START_LAG'] + i) % len(wins)
+                    lag_indexes.append(lag_index)
+                    lag_window = wins[lag_index]
+                print(ifo + ' window ' + str(lag_index))
+                
+                maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
+                ftmaps[i+1] = FTmap.concatenate(maps)
+                #ftmaps[i+1].t0 = win0[0]
+                ftmaps[i+1] = ftmaps[i+1].crop_frequencies(ftmap0.yspan[0], ftmap0.yspan[1])
+                #ftmaps[i+1] = ftmaps[i+1].crop(ftmap0.xspan[0], ftmap0.xspan[1])
+
+            # BUILD TRIGGERS
+            triggers = stage2_for_one_cluster(ftmaps, ifos, p)
+            
+            # SAVE TRIGGERS
+            for trigger in triggers:
+                
+                if p['DETECTION_STATISTIC'] == 'p_lambda':
+                    statistic = trigger.p_lambda
+                elif p['DETECTION_STATISTIC'] == 'l_lambda':
+                    statistic = trigger.L_lambda
+                elif p['DETECTION_STATISTIC'] == 'snr_gamma':
+                    statistic = trigger.snr_gamma
+                # Implement lonetrack detection statistic here
+                
+                
+                # Keep trigger only if it is significant enough (for memory)
+                if statistic < p.get('SAVE_THR', np.NINF):
+                    continue
+
+                # Save coherent ftmap of the trigger if requested
+                if p['COHERENT_FTMAPS']['SAVE'] == True and statistic >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
+                    os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
+                    filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
+                    format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\
+                    ''.join(trigger.ifos) + '_lag' + format(lag, '.0f') + \
+                    '_' + format(statistic, '.2f') + '.png'
+                    trigger.coherent_ftmap = filename
+            
+                    fig, ax = np.real(trigger).plot()
+                    fig.savefig(filename)
+                    plt.close()
+                else:
+                    trigger.coherent_ftmap = 'unsaved'
+                
+                trigger_characs = trigger.to_tuple(n_ifos)                 
+                all_triggers.append(trigger_characs)
+                       
+            # Free memory
+            triggers = None
+            del triggers
+
+            ftmaps = None
+            del ftmaps
+            gc.collect() 
+        
+    # Save triggers
+    if p['SAVE_TRIGGERS'] == True:
+        save_dir = p['TRIGGERS_DIR'] 
+        os.makedirs(save_dir, exist_ok=True)
+        saved_triggers = np.array(all_triggers, dtype=trigger_dtype)
+        filename = save_dir + '/triggers_job' + str(jobId)
+        np.save(filename, saved_triggers)
+        
+    print('Job done. Triggers saved in ' + filename + '.')
+
+
+def stage2_for_one_cluster(ftmaps, ifos, p):
+    """Run stage 2 (coherent analysis) for one cluster..
+    
+    Cluster's pixels are cross-correlated with counterparts in other detectors to produce a
+    coherent statistic p_lambda.
+    
+    Minilags consist in shifting the time axis of ftmaps to simulate more background.
+    
+    Parameters
+    ----------
+    ftmaps : [Ftmap]
+        Array of FTmaps
+    ifos : [str]
+        List of detectors
+    p : dict
+        Parameters dictionary
+
+    Return
+    ------
+    trigger : [Trigger]
+        List of coherent Triggers (one per minilag).
+    """
+
+    print('Run stage 2 for one cluster...')
+
+    # Get type of search (allsky or targeted, with or without polarization)
+    search = p['SEARCH']
+    if search == 'allsky':
+        if 'N_SKY_POSITIONS' in p:
+            n_sky_positions = p['N_SKY_POSITIONS']
+
+        # Determine number of sky position from max loss of SNR authorized
+        elif 'EPSILON' in p:
+            fmin = ftmaps[0].yspan[0]
+            fmax = ftmaps[0].yspan[1]
+            n_sky_positions = int(max(100, 2 * np.pi * fmax / (fmin * np.arccos(p['EPSILON']))))
+
+
+        if p.get('USE_POLARIZED_FILTER', False) == True:
+            print('Use polarized filter (try random values of iota and psi)')
+            search = 'allsky+polarized'
+            
+    elif search == 'targeted':
+        ra = p['RA']
+        dec = p['DEC']
+        t0 = p.get('FIXED_T0', None)
+        if p.get('USE_POLARIZED_FILTER', False) == True:
+            iota = p['IOTA']
+            psi = p['PSI']
+            search = 'targeted+polarized'
+            
+    else:
+        print('Unrecognized type of search.')
+        sys.exit(1)
+        
+    # Manage minilags
+    # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
+    if p.get('DO_MINILAGS', False) == True:
+        print('Do minilags:')
+        print('Time interval between mini-lags: ' + str(p['MINILAG_DT']) + 's...')
+        n_pix = int(p['MINILAG_DT'] / ftmaps[0].dt.value)    # Number of pixels to shift for one minilag
+        n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
+        print('... corresponding to ' + str(n_pix) + ' pixels.')
+        print(str(n_minilags) + ' mini-lags done per big lag.')
+        
+        # Prepare storage of output triggers
+        triggers = [Trigger]*n_minilags
+    
+        pix_shift = np.arange(0, n_minilags, 1) *  n_pix
+        # 'pix_shift' is the number of pixels by which the time axis is shifted for each mini-lag
+        # e.g : 512s map / 16 s minilag / 0.25s delta t
+        # -> lag = 64 pixels, n_minilags = 32, shift = [0, 64, 128, ..., (64*31)]
+    
+        # Use parallel processing to perform mini-lags more efficiently
+        with ProcessPoolExecutor() as executor:
+            if search == 'allsky':
+                trigger = executor.map(partial(Trigger.build_allsky, ftmaps, ifos, n_sky_positions), pix_shift)
+            elif search == 'allsky+polarized':
+                trigger = executor.map(partial(Trigger.build_allsky_polarized, ftmaps, ifos, n_sky_positions), pix_shift)
+
+            elif search == 'targeted':
+                trigger = executor.map(Trigger.build_targeted, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), pix_shift)
+            elif search == 'targeted+polarized':
+                trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
+
+            # Get triggers from all mini-lags
+        for i, tr in enumerate(trigger):
+            triggers[i] = tr
+
+    # No minilags case
+    else:
+
+        if search == 'allsky':
+            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
+            
+        elif search == 'allsky+polarized':
+                trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
+
+        elif search == 'targeted':
+            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
+            
+        elif search == 'targeted+polarized':
+            trigger = Trigger.build_targeted_polarized(ftmaps, ifos, ra, dec, iota, psi, t0=t0, shift=None)
+        triggers = [trigger]
+            
+    return triggers
