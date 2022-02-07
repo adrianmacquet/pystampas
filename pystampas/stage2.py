@@ -309,7 +309,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
 
     print('Run stage 2 for one cluster...')
 
-    # Get type of search (allsky or targeted)
+    # Get type of search (allsky or targeted, with or without polarization)
     search = p['SEARCH']
     if search == 'allsky':
         if 'N_SKY_POSITIONS' in p:
@@ -321,6 +321,11 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             fmax = ftmaps[0].yspan[1]
             n_sky_positions = int(max(100, 2 * np.pi * fmax / (fmin * np.arccos(p['EPSILON']))))
 
+
+        if p.get('USE_POLARIZED_FILTER', False) == True:
+            print('Use polarized filter (try random values of iota and psi)')
+            search = 'allsky+polarized'
+            
     elif search == 'targeted':
         ra = p['RA']
         dec = p['DEC']
@@ -337,9 +342,14 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     # Manage minilags
     # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
     if p.get('DO_MINILAGS', False) == True:
-        print('Do minilags')
+        print('Do minilags:')
+        print('Time interval between mini-lags: ' + str(p['MINILAG_DT']) + 's...')
         n_pix = int(p['MINILAG_DT'] / ftmaps[0].dt.value)    # Number of pixels to shift for one minilag
         n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
+        print('... corresponding to ' + str(n_pix) + ' pixels.')
+        print(str(n_minilags) + ' mini-lags done per big lag.')
+        
+        # Prepare storage of output triggers
         triggers = [Trigger]*n_minilags
     
         pix_shift = np.arange(0, n_minilags, 1) *  n_pix
@@ -351,7 +361,9 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         with ProcessPoolExecutor() as executor:
             if search == 'allsky':
                 trigger = executor.map(partial(Trigger.build_allsky, ftmaps, ifos, n_sky_positions), pix_shift)
-                #DEBUG            
+            elif search == 'allsky+polarized':
+                trigger = executor.map(partial(Trigger.build_allsky_polarized, ftmaps, ifos, n_sky_positions), pix_shift)
+
             elif search == 'targeted':
                 trigger = executor.map(Trigger.build_targeted, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), pix_shift)
             elif search == 'targeted+polarized':
@@ -366,7 +378,10 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
 
         if search == 'allsky':
             trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
-    
+            
+        elif search == 'allsky+polarized':
+                trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
+
         elif search == 'targeted':
             trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
             
