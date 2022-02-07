@@ -103,9 +103,11 @@ class FTmap(Spectrogram):
             i_end = int(f_after/self.df.value)
         else:
             i_end = -1
-    
-        cropped_ftmap = self[:, i_start:i_end]
-    
+        try:
+            cropped_ftmap = self[:, i_start:i_end]
+        except IndexError:
+            print(i_start, i_end)
+            cropped_ftmap = self
         return cropped_ftmap
 
     def crop_zeros(self):
@@ -124,6 +126,15 @@ class FTmap(Spectrogram):
         fmin = self.f0.value + self.df.value * i_fmin
         fmax = self.f0.value + self.df.value * i_fmax
         
+        start = start - 2
+        stop = stop + 2
+        fmin = fmin - 2
+        fmax = fmax + 2
+
+        if fmax <= fmin:
+            print(fmin, fmax)
+            fmax = fmin +1 
+
         cropped_ftmap = self.crop(start, stop)
         cropped_ftmap = cropped_ftmap.crop_frequencies(fmin, fmax)
         
