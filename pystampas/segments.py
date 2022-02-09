@@ -10,7 +10,7 @@ import sys
 from gwpy.segments import DataQualityFlag, DataQualityDict
 
 
-def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
+def generate_segments(ifo, run, calibration, min_duration, t_start=None, t_end=None):
     """Generate segments for a (single) given detector, run and calibration.
     Save segments in segments/segments-$ifo.txt
     
@@ -26,12 +26,15 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
         GPS start time
     t_end : float, optional
         GPS end time
+    min_duration : float, optional
+        minimal duration for each segment
     """
 
     print('Generate segments for')
     print('IFO: ' + ifo)
     print('RUN: ' + run)
-    print('CALIBRATION: ' + calibration)
+    print('CALIBRATION: ' + calibration + '\n')
+    
     
     # Open config file run.yml
     with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
@@ -91,7 +94,16 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     print('Livetime after CAT1 and CAT4 removal: ' + format(float(segments.livetime)/86400, '.2f') + \
         ' days.')
     
+    if min_duration is not None:
+        i_short_segments = []
+        for i in range(len(segments)):
+            dur = segments[i, 1] - segments[i, 0]
+            if dur < min_duration:
+                i_short_segments.append(i)
 
+        print('Delete ' + str(len(i_short_segments)) + ' which have duration \
+less than ' + str(min_duration) + ' s.')
+        segments = np.delete(segments, i_short_segments)
     return segments
 
 def generate_intersected_segments(ifos, run, calibration, t_start=None, t_end=None, save=True):

@@ -5,7 +5,7 @@ import sys
 
 sys.path.append(os.environ['STAMPASDIR'] + '/pystampas/supermap')
 
-print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
+#print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
 
 try:
     import astropy
@@ -17,7 +17,7 @@ except Exception as e:
     except:
         print('already done')
 
-print(sys.executable)
+#print(sys.executable)
 #print(sys.path)
 
 try:
@@ -105,7 +105,7 @@ def parse_command_line():
     group4 = segment_cmd.add_mutually_exclusive_group()
 
     
-    group4.add_argument('--generate_segments', nargs=2, metavar=('<Run>', '<Calib>'), help=\
+    group4.add_argument('--generate_segments', nargs=3, metavar=('<Run>', '<Calib>', '<Min duration>'), help=\
                         'Generate segments for a given ifo network, run and calibration (CAT1 and CAT4).')
 
     args = parser.parse_args()
@@ -219,7 +219,8 @@ if args.generate_segments:
     ifos = args.detectors
     run = args.generate_segments[0]
     calib = args.generate_segments[1]
-    generate_intersected_segments(ifos, run, calib)
+    min_dur = args.generate_segments[2]
+    generate_intersected_segments(ifos, run, calib, min_dur)
 
 
 
