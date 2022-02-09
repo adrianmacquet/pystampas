@@ -96,7 +96,7 @@ def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     
     return segments
 
-def generate_intersected_segments(ifos, run, calibration, min_duration, t_start=None, t_end=None, save=True):
+def generate_intersected_segments(ifos, run, calibration, t_start=None, t_end=None, save=True):
     """Generate segments for a given detector network, run and calibration.
     Save segments in segments/segments-$ifos.txt
     
@@ -150,16 +150,6 @@ def generate_intersected_segments(ifos, run, calibration, min_duration, t_start=
     filename = 'segments/segments-' + ''.join(ifos) + '.txt'
     os.makedirs('segments', exist_ok=True)
     
-    i_short_segments = []
-    for i in range(len(final_segments)):
-        dur = final_segments[i, 1] - final_segments[i, 0]
-        if dur < min_duration:
-            i_short_segments.append(i)
-
-    print('Delete ' + str(len(i_short_segments)) + ' which have duration \
-less than ' + str(min_duration) + ' s.')
-    final_segments = np.delete(final_segments, i_short_segments)
-
     print('\n Total livetime: ' + format(float(final_segments.livetime)/86400, '.2f') +\
           ' days.')
 
