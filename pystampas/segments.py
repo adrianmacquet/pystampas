@@ -106,7 +106,7 @@ less than ' + str(min_duration) + ' s.')
         segments = np.delete(segments, i_short_segments)
     return segments
 
-def generate_intersected_segments(ifos, run, calibration, t_start=None, t_end=None, save=True):
+def generate_intersected_segments(ifos, run, calibration, min_duration, t_start=None, t_end=None, save=True):
     """Generate segments for a given detector network, run and calibration.
     Save segments in segments/segments-$ifos.txt
     
@@ -151,7 +151,7 @@ def generate_intersected_segments(ifos, run, calibration, t_start=None, t_end=No
     intersected_segments = DataQualityFlag(known=[(t_start, t_end)], active=[(t_start, t_end)])
 
     for ifo in ifos:
-        segments = generate_segments(ifo, run, calibration, t_start, t_end)
+        segments = generate_segments(ifo, run, calibration, min_duration, t_start, t_end)
         
         intersected_segments = intersected_segments & segments
 
