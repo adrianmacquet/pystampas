@@ -10,7 +10,7 @@ import sys
 from gwpy.segments import DataQualityFlag, DataQualityDict
 
 
-def generate_segments(ifo, run, calibration, min_duration, t_start=None, t_end=None):
+def generate_segments(ifo, run, calibration, t_start=None, t_end=None):
     """Generate segments for a (single) given detector, run and calibration.
     Save segments in segments/segments-$ifo.txt
     
@@ -94,16 +94,6 @@ def generate_segments(ifo, run, calibration, min_duration, t_start=None, t_end=N
     print('Livetime after CAT1 and CAT4 removal: ' + format(float(segments.livetime)/86400, '.2f') + \
         ' days.')
     
-    if min_duration is not None:
-        i_short_segments = []
-        for i in range(len(segments)):
-            dur = segments[i, 1] - segments[i, 0]
-            if dur < min_duration:
-                i_short_segments.append(i)
-
-        print('Delete ' + str(len(i_short_segments)) + ' which have duration \
-less than ' + str(min_duration) + ' s.')
-        segments = np.delete(segments, i_short_segments)
     return segments
 
 def generate_intersected_segments(ifos, run, calibration, min_duration, t_start=None, t_end=None, save=True):
@@ -151,16 +141,28 @@ def generate_intersected_segments(ifos, run, calibration, min_duration, t_start=
     intersected_segments = DataQualityFlag(known=[(t_start, t_end)], active=[(t_start, t_end)])
 
     for ifo in ifos:
-        segments = generate_segments(ifo, run, calibration, min_duration, t_start, t_end)
+        segments = generate_segments(ifo, run, calibration, t_start, t_end)
         
         intersected_segments = intersected_segments & segments
 
-    print('\n Total livetime: ' + format(float(intersected_segments.livetime)/86400, '.2f') +\
-          ' days.')
+    final_segments = intersected_segments.active
 
     filename = 'segments/segments-' + ''.join(ifos) + '.txt'
     os.makedirs('segments', exist_ok=True)
     
+    i_short_segments = []
+    for i in range(len(final_segments)):
+        dur = final_segments[i, 1] - final_segments[i, 0]
+        if dur < min_duration:
+            i_short_segments.append(i)
+
+    print('Delete ' + str(len(i_short_segments)) + ' which have duration \
+less than ' + str(min_duration) + ' s.')
+    final_segments = np.delete(final_segments, i_short_segments)
+
+    print('\n Total livetime: ' + format(float(final_segments.livetime)/86400, '.2f') +\
+          ' days.')
+
     if save==True:
         intersected_segments.active.write(filename)
         print('Segments saved in ' + filename + '.')
