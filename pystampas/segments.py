@@ -145,12 +145,10 @@ def generate_intersected_segments(ifos, run, calibration, t_start=None, t_end=No
         
         intersected_segments = intersected_segments & segments
 
-    final_segments = intersected_segments.active
-
     filename = 'segments/segments-' + ''.join(ifos) + '.txt'
     os.makedirs('segments', exist_ok=True)
     
-    print('\n Total livetime: ' + format(float(final_segments.livetime)/86400, '.2f') +\
+    print('\n Total livetime: ' + format(float(intersected_segments.livetime)/86400, '.2f') +\
           ' days.')
 
     if save==True:
