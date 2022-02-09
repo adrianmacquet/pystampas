@@ -122,7 +122,8 @@ class Trigger(FTmap):
             Coherent trigger
         """
         n_ifos = len(ifos)
-        print('Minilag shift' + str(shift))
+        print('Trigger build function: targeted)')
+        print('Minilag shift: ' + str(shift))
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
         starts = np.zeros(len(ifos))
         snrfracs = np.zeros(len(ifos))
@@ -132,8 +133,7 @@ class Trigger(FTmap):
         # Do mini-lag if requested
         if shift != None:
             print('Run minilag with shift ' + str(shift))
-            print(ftmaps[0].xspan)
-            print(ftmaps1.xspan)
+            
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy()
             for i in range(1, n_ifos):
@@ -210,7 +210,9 @@ class Trigger(FTmap):
         trigger : Trigger
             Coherent trigger
         """
-        
+
+        print('Trigger build function: allsky')
+        print('Minilag shift: ' + str(shift))
         n_ifos = len(ifos)
         
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
@@ -421,7 +423,9 @@ class Trigger(FTmap):
         trigger : Trigger
             Coherent trigger
         """
-        
+
+        print('Trigger build function: allsky + polarized')
+        print('Minilag shift: ' + str(shift))
         n_ifos = len(ifos)
         
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)

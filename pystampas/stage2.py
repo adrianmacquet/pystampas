@@ -333,12 +333,14 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         if p.get('USE_POLARIZED_FILTER', False) == True:
             iota = p['IOTA']
             psi = p['PSI']
+            t0 = p.get('FIXED_T0', None)
             search = 'targeted+polarized'
             
     else:
         print('Unrecognized type of search.')
         sys.exit(1)
         
+    print('Type of search: ' + search)
     # Manage minilags
     # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
     if p.get('DO_MINILAGS', False) == True:
@@ -365,7 +367,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
                 trigger = executor.map(partial(Trigger.build_allsky_polarized, ftmaps, ifos, n_sky_positions), pix_shift)
 
             elif search == 'targeted':
-                trigger = executor.map(Trigger.build_targeted, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), pix_shift)
+                trigger = executor.map(partial(Trigger.build_targeted, ftmaps, ifos, ra, dec, t0), pix_shift)
             elif search == 'targeted+polarized':
                 trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
 
