@@ -64,7 +64,29 @@ else:
 
 print(str(len(triggers)) + ' triggers extracted.')
 
+
+# Check coincidence between triggers
+
+start1 = triggers['start1']
+start2 = triggers['start2']
+lag = start2 - start1
+
+
+print('Background/Zero-lag checks \n')
+if np.all(lag==0):
+    print('All triggers have the same starting time in both detectors.\
+          This is the expected behaviour for zero-lag.')
+
+min_lag = np.min(np.abs(lag))
+print('Minimal time shift between detectors: ' + format(min_lag, '.0f') + 's.')
+
+
+
 np.save(filename, triggers)
+
+
+
+
 
 ## -- VETOS --##
 print('\nApply post-processing vetos...')
