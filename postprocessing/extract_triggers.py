@@ -23,7 +23,6 @@ import os
 import sys
 import argparse
 import numpy as np
-
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
 from functions import merge_triggers
 
@@ -47,9 +46,11 @@ def parse_input():
 
 args = parse_input()
 
+# Check the output of Condor dag
 if not os.path.exists(args.path):
     print('Path does not exist ' + args.path + '.')
     sys.exit(1)
+
 
 save_dir = args.path + '/results'
 os.makedirs(save_dir, exist_ok=True)
