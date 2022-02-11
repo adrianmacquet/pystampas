@@ -80,7 +80,14 @@ if np.all(lag==0):
 min_lag = np.min(np.abs(lag))
 print('Minimal time shift between detectors: ' + format(min_lag, '.0f') + 's.')
 
+times = np.column_stack((start1, start2))
+_, c = np.unique(times, axis=0, return_counts=True)
 
+if np.all(c==1):
+    print('All triggers have a different starting time: no double counting')
+else:
+    print('Warning: some triggers have the same starting time. There might be\
+some double counting')
 
 np.save(filename, triggers)
 
