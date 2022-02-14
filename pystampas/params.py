@@ -482,7 +482,11 @@ Set to default value: random.')
 
     if 'SAVE_TRIGGERS' not in p:
         p['SAVE_TRIGGERS'] = True
+    
+    if 'TRIGGERS_DIR' not in p:
         p['TRIGGERS_DIR'] = analysis_type + '/triggers'
+
+
 
     # Jobs
     if analysis_type == 'inj':

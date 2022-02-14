@@ -165,6 +165,9 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
         
     all_triggers = []
     
+    n_cluster_processed = 0
+    n_trigger_extracted = 0
+    
     # Read parameters and windows files
     p = read_params('bkg')
     win_file = p['WINDOWS_FILE']
@@ -181,8 +184,9 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     
     # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
-
+        
         print('Stage 2 for ' + ifos[0] + ' cluster number ' + str(i) + '...\n')
+        n_cluster_processed = n_cluster_processed + 1
 
         # Get cluster file and window index        
         cluster_file = clusters_ifo0[i]['file']
@@ -198,7 +202,6 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
 
         # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
         for lag in range(2*lag_start, 2*lag_stop + 2, 2):
-
             # Get and prepare ftmaps from other detectors
             ftmaps = np.zeros(len(ifos), dtype=FTmap)
             ftmaps[0] = ftmap0
@@ -207,7 +210,6 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
 ' matched with...')
             
             lag_indexes = [0]
-                    
             # Load and prepare corresponding tf-maps from other detectors
             for i, ifo in enumerate(ifos[1:]):
                 
@@ -233,10 +235,10 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
             
             # SAVE TRIGGERS
             for trigger in triggers:
-                
+                n_trigger_extracted = n_trigger_extracted + 1
                 if p['DETECTION_STATISTIC'] == 'p_lambda':
                     statistic = trigger.p_lambda
-                elif p['DETECTION_STATISTIC'] == 'l_lambda':
+                elif p['DETECTION_STATISTIC'] in ['l_lambda', 'L_lambda', 'llambda']:
                     statistic = trigger.L_lambda
                 elif p['DETECTION_STATISTIC'] == 'snr_gamma':
                     statistic = trigger.snr_gamma
@@ -280,6 +282,14 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
         saved_triggers = np.array(all_triggers, dtype=trigger_dtype)
         filename = save_dir + '/triggers_job' + str(jobId)
         np.save(filename, saved_triggers)
+        
+        # Save job statistics: 
+        filename = save_dir + '/stats_job' + str(jobId) + '.txt'
+        with open(filename, 'w') as f:
+            f.write('# Number of clusters processed\n')
+            f.write(str(n_cluster_processed) + '\n')
+            f.write('# Number of triggers extracted\n')
+            f.write(str(n_trigger_extracted))
         
     print('Job done. Triggers saved in ' + filename + '.')
 
