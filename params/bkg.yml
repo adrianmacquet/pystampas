@@ -17,6 +17,9 @@ SEGMENTS_FILE : segments/segments-H1L1.txt
 HTML_DIR: /home/adrian.macquet/public_html/PySTAMPAS/project
 DAG_DIR: dag/BKG
 DAG_FILE_STAGE1 : pystampas_stage1.dag
+DAG_FILE_STAGE2_BKG : pystampas_stage2.dag
+DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag
+
 JOB_SIZE_PREPROC : 10
 JOB_SIZE_STAGE1  : 10
 N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
@@ -25,6 +28,8 @@ N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
 CLUSTERS_DIR        : stage1/clusters
 MERGED_CLUSTERS_DIR : stage1/results
 STAGE1_REPORT_DIR   : report/stage1
+
+TRIGGERS_DIR : stage2/triggers
 
 ## ::: PRE-PROCESSING ::: ##
 SAMPLE_RATE          : 4096.0 
@@ -110,8 +115,7 @@ N_LAG       : 10      # Number of big lags to perform
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda
 SAVE_TRIGGERS : true
-SAVE_THR      : 2               # Only trigger with statistic greater than SAVE_THR are saved to save memory    
-TRIGGERS_DIR  : stage2/triggers
+SAVE_THR      : 2               # Only trigger with statistic greater than SAVE_THR are saved to save memory     
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:

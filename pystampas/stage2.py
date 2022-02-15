@@ -19,7 +19,7 @@ from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
 from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
 
-def dag_stage2(ifos):
+def dag_stage2(params_file='params/bkg.yml'):
     """Set-up STAGE2 Condor dag for multi-detector analysis.
     
     Parameters
@@ -27,26 +27,30 @@ def dag_stage2(ifos):
     ifos : [str]
         List of detectors
     """
-    print('Set-up STAGE2 dag for ' + ' '.join(ifos) + '...\n')
+    print('Set-up STAGE2 dag...\n')
     
-    n_ifos = len(ifos)
-
     # Read parameters
-    p = read_params('bkg')
+    p = read_params(params_file, analysis_type='bkg')
+    ifos = p['IFOS']
 
     # Create subdirectories
-    os.makedirs(p['TRIGGERS_DIR'], exist_ok=True)
-    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    dag_dir = p.get('DAG_DIR', 'dag/BKG')
+    os.makedirs(dag_dir, exist_ok=True)
+    
+    output_dir = p.get('CLUSTERS_DIR', 'stage1/clusters')
+    
+    os.makedirs(output_dir, exist_ok=True)
+    project_dir = os.path.split(os.getcwd())[-1]
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
+    
     try:
-        os.makedirs(scratchPath, exist_ok=True)
-    except PermissionError as err:
-        print(err)
-        print('Cannot access /scratch directory. Logs will be written in the current directory.')
-        scratchPath = '.'
-        os.makedirs(scratchPath, exist_ok=True)
+        os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
+        os.makedirs(scratchPath + '/logs/stage2_zl', exist_ok=True)
 
-    os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
-    os.makedirs(scratchPath + '/logs/stage2_zl', exist_ok=True)
+    except PermissionError:
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        os.makedirs('log/stage2', exist_ok=True)
+        os.makedirs('log/stage2_zl', exist_ok=True)
 
     # Read windows file 
     win_file = p['WINDOWS_FILE']
@@ -57,8 +61,11 @@ def dag_stage2(ifos):
         print('Error : cannot read windows file ' + str(win_file) + '.')
         sys.exit(1)
 
+    # Check that there are enough windows to perform all the lags
     N_win_tot = len(wins)
-    if p['N_LAG'] + n_ifos > N_win_tot / 2:
+    n_ifos = len(ifos)
+    
+    if p['N_LAG'] + n_ifos + p['START_LAG' ]> N_win_tot / 2:
         print('Not enough windows to make all the lags. Maximum number of lags is '\
               + format(N_win_tot / 2, '.0f') + '.')
         sys.exit(1)
@@ -67,12 +74,15 @@ def dag_stage2(ifos):
     
     # Differenciate background from zero-lag analysis
     if p.get('DO_ZEROLAG', False) == True:
-        dag_file = 'dag/BKG/pystampas_stage2_ZL' + ''.join(ifos) + '.dag'
+        dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_ZEROLAG', \
+                                         'pystampas_stage2_zl.dag')
+
         p['N_LAG'] = 1
         p['START_LAG'] = 0
         p['DO_MINILAGS'] = False
     else:
-        dag_file = 'dag/BKG/pystampas_stage2_' + ''.join(ifos) + '.dag'
+        dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_BKG', \
+                                         'pystampas_stage2.dag')
         real_lifetime = compute_total_time(wins)
         if p['DO_MINILAGS'] == True:
             n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
@@ -86,7 +96,7 @@ def dag_stage2(ifos):
         print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
         print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
 
-
+    # Write dag file
     with open(dag_file,'w') as f:
         jobId = 1
         # Loop over reference ifo (from which clusters are extracted)
@@ -94,6 +104,7 @@ def dag_stage2(ifos):
             ifo_ref = ifos[i]
             other_ifos = ifos[:i] + ifos[i+1:]
             other_ifos.insert(0, ifo_ref)
+            
             clusters = np.load(p['CLUSTER_LIST'][ifo_ref])    
     
             # Create and write the dag file : 1 job = N1 clusters * N2 big lags
@@ -115,12 +126,14 @@ def dag_stage2(ifos):
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_stage2\" ')
-                    f.write('ifos=\"--detectors ' + ' '.join(other_ifos) + '\" ')
+                    f.write('IFO1= \"' + str(ifo_ref) + '\" ')
                     f.write('CL_START=\"' + str(cl_start) + '\" ')
                     f.write('CL_STOP=\"' + str(cl_stop) + '\" ')
                     f.write('LAG_START=\"' + str(lag_start) + '\" ')
                     f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
                     f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                    f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+
                     f.write('scratchPath=\"' + scratchPath + '\" ')
     
                     f.write('\n \n')
@@ -134,7 +147,7 @@ def dag_stage2(ifos):
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
-def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
+def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file):
     """Function called by Condor jobs for stage 2.
     
     A STAGE2 Condor job processes a given number of clusters over a given number
@@ -155,8 +168,21 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     jobId : int
         Id of the job.
     """
-    # SET-UP JOB
     
+    print('\nRun STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
+          + str(cl_stop) + ' from ifo ' + ifo1 + ' and do big lags number '\
+              + str(lag_start) + ' to ' + str(lag_stop) + '...')
+    
+    # Read parameters file - place ifo1 at beginning of ifos array
+    p = read_params(params_file, analysis_type='bkg')
+
+    non_ordered_ifos = p['IFOS']
+    ifos = [ifo1]
+    
+    for ifo in non_ordered_ifos:
+        if ifo != ifo1:
+            ifos.append(ifo)
+    print('Ordered ifos list: ' + ' '.join(ifos))
     n_ifos = len(ifos)
     if n_ifos == 2:
         trigger_dtype = trigger_2det_type
@@ -168,14 +194,14 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     n_cluster_processed = 0
     n_trigger_extracted = 0
     
-    # Read parameters and windows files
-    p = read_params('bkg')
+    # Read windows files
     win_file = p['WINDOWS_FILE']
     wins = np.loadtxt(win_file)
 
-    clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifos[0]])        
+    # Read clusters list from ifo1 (reference ifo)
+    clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifo1])        
     
-    # Manage zero-lag case
+    # Manage zero-lag case (double check)
     if p.get('DO_ZEROLAG', False) == True:
         p['N_LAG'] = 1
         p['START_LAG'] = 0
@@ -185,7 +211,7 @@ def job_stage2(ifos, cl_start, cl_stop, lag_start, lag_stop, jobId):
     # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
         
-        print('Stage 2 for ' + ifos[0] + ' cluster number ' + str(i) + '...\n')
+        print('\nProcess' + ifo1 + ' cluster number ' + str(i) + '...\n')
         n_cluster_processed = n_cluster_processed + 1
 
         # Get cluster file and window index        

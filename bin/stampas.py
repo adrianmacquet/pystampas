@@ -75,11 +75,12 @@ def parse_command_line():
     group2.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
     group2.add_argument("--dag_stage1", action='store_true', \
                         help="generates dag for stage 1")
-    group2.add_argument("--dag_stage2", nargs='+', metavar=('Detectors'), help="generates stage 2 BKG dag")
+    group2.add_argument("--dag_stage2", action='store_true', \
+                        help="generates dag for stage 2")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group2.add_argument("--dag_inj", nargs='+', metavar=('Detectors'), help="generates INJ dag")
 
-    dag_cmd.add_argument('--paramsFile', metavar='ifo', type=str, nargs=1,
+    dag_cmd.add_argument('--paramsFile', metavar='params file', type=str, nargs=1,
                      help='Path to parameters file', default=None)
 
 
@@ -97,8 +98,9 @@ def parse_command_line():
     group3.add_argument("--job_inj", nargs=3, metavar=('<waveform>',\
                         '<alpha>','<istart>'), help="injection job")
 
-    group3.add_argument("--job_stage2", nargs=5, metavar=('<cl_start>', \
-                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
+    group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>''<cl_start>', \
+                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
+                            '<paramsFile>'), help="Run stage 2 job")
     
 
 
@@ -176,12 +178,16 @@ if args.dag_preproc:
 if args.dag_stage1:
     
     if args.paramsFile is not None:
-        dag_stage1(params_file=args.paramsFile)
+        dag_stage1(params_file=args.paramsFile[0])
     else:
         dag_stage1()
 
 if args.dag_stage2:
-    dag_stage2(args.dag_stage2)
+    
+    if args.paramsFile is not None:
+        dag_stage2(params_file=args.paramsFile[0])
+    else:
+        dag_stage2()
 
 if args.dag_inj:
     dag_inj(args.dag_inj)
@@ -201,14 +207,15 @@ if args.job_preproc:
 
 if args.job_stage2:
 
-    ifos = args.detectors
+    ifo1 = args.job_stage2[0]
     
-    wstart1 = int(args.job_stage2[0])
-    wstop1 = int(args.job_stage2[1])
-    wstart2 = int(args.job_stage2[2])
-    wstop2 = int(args.job_stage2[3])
-    jobId = int(args.job_stage2[4])
-    job_stage2(ifos, wstart1, wstop1, wstart2, wstop2, jobId)
+    wstart1 = int(args.job_stage2[1])
+    wstop1 = int(args.job_stage2[2])
+    wstart2 = int(args.job_stage2[3])
+    wstop2 = int(args.job_stage2[4])
+    jobId = int(args.job_stage2[5])
+    params_file = args.job_stage2[6]
+    job_stage2(ifo1, wstart1, wstop1, wstart2, wstop2, jobId, params_file)
 
 if args.job_stage1:
     
