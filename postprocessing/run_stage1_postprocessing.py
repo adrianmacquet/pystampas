@@ -23,7 +23,7 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('paramsFile', type=str, help='Path to parameters file\
+    parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by stage 1 jobs')
     parser.add_argument('--skip_plots', action='store_true', \
                         help='Skip making diagnostic plots')
@@ -70,7 +70,7 @@ print('Report directory: ' + report_dir)
 # Check DAG completion
 print('\n Check DAG output files...')
 dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
-metrics = check_dag_metrics(dag_file) # Not implemented yet
+#metrics = check_dag_metrics(dag_file) # Not implemented yet
 
 # Copy parameter files into the report directory
 os.popen('cp -r params ' + report_dir)

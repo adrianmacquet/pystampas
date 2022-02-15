@@ -46,13 +46,13 @@ def read_params(params_file, analysis_type):
     """
 
 
-    analysis_file = 'analysis.yml'
-    if os.path.exists(analysis_file):
-        with open(analysis_file, 'r') as f :
-            analysis = yaml.load(f, Loader=yaml.FullLoader)
-    else:
-        print('Warning : analysis.yml not found')
-        analysis = {}
+    #analysis_file = 'analysis.yml'
+    #if os.path.exists(analysis_file):
+    #    with open(analysis_file, 'r') as f :
+    #        analysis = yaml.load(f, Loader=yaml.FullLoader)
+    #else:
+    #    print('Warning : analysis.yml not found')
+    #    analysis = {}
         
     if analysis_type == 'preproc':
         p = read_yaml(params_file)
@@ -67,7 +67,7 @@ def read_params(params_file, analysis_type):
         p = read_yaml(params_file)
         check_common_parameters(p, 'inj')
     
-    p.update(analysis)
+    #p.update(analysis)
     
     full_params = p
     return full_params

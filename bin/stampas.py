@@ -105,7 +105,7 @@ def parse_command_line():
     # Segment commands
     segment_cmd = parser.add_argument_group('Segment commands')
     
-    
+    segment_cmd.add_argument('--detectors', nargs='+')
     group4 = segment_cmd.add_mutually_exclusive_group()
 
     

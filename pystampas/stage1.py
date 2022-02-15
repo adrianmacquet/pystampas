@@ -59,7 +59,7 @@ def dag_stage1(params_file='params/bkg.yml'):
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
     
     try:
-        os.makedirs(scratchPath, exist_ok=True)
+        os.makedirs(scratchPath + '/logs/stage1', exist_ok=True)
     except PermissionError:
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('log/stage1', exist_ok=True)
@@ -117,7 +117,7 @@ def dag_stage1(params_file='params/bkg.yml'):
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
-                f.write('PARAMS_file=\"' + str(params_file) + '\" ')
+                f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
 
                 f.write('scratchPath=\"' + scratchPath + '\" ')
 

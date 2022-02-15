@@ -64,15 +64,15 @@ def new_project(folder, run=None, start=None, stop=None):
 
 
     # Create ANALYSIS file
-    with open('analysis.yml','w') as f :
-        f.write("# Analysis config file\n")
-        f.write("# syntax : yaml\n\n")
-        f.write("PROJECT_NAME : {}\n".format(folder))
+    #with open('analysis.yml','w') as f :
+    #    f.write("# Analysis config file\n")
+    #    f.write("# syntax : yaml\n\n")
+    #    f.write("PROJECT_NAME : {}\n".format(folder))
 
-        f.write("RUN : {}\n".format(run))
-        f.write("START : {}\n".format(start))
-        f.write("STOP : {}\n".format(stop))
-        f.write('HTML_DIR : /home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + folder)
+    #    f.write("RUN : {}\n".format(run))
+    #    f.write("START : {}\n".format(start))
+    #    f.write("STOP : {}\n".format(stop))
+    #    f.write('HTML_DIR : /home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + folder)
         
     # Create symbolic link to log directory
     log_dir = '/scratch/' + os.environ['USER'] + '/' + folder + '/logs'
@@ -82,7 +82,7 @@ def new_project(folder, run=None, start=None, stop=None):
         print(err)
     os.popen('ln -s ' + log_dir + ' logs')
         
-    print ('ANALYSIS file created.')
+    #print ('ANALYSIS file created.')
 
     # Create META file
     with open('meta.yml', 'w') as f :
