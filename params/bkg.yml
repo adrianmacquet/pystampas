@@ -15,10 +15,15 @@ SEGMENTS_FILE : segments/segments-H1L1.txt
 
 ## ::: DAG ::: ##
 DAG_DIR: dag/BKG
+DAG_FILE_STAGE1 : pystampas_stage1.dag
 JOB_SIZE_PREPROC : 10
 JOB_SIZE_STAGE1  : 10
 N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
 N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
+
+CLUSTERS_DIR        : stage1/clusters
+MERGED_CLUSTERS_DIR : stage1/results
+STAGE1_REPORT_DIR   : report/stage1
 
 ## ::: PRE-PROCESSING ::: ##
 SAMPLE_RATE          : 4096.0 

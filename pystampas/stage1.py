@@ -100,7 +100,7 @@ def dag_stage1(params_file='params/bkg.yml'):
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
     print('\nWrite dag file...')
     jobId = 1
-    dag_file = dag_dir + '/pystampas_stage1.dag'
+    dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
     with open(dag_file,'w') as f:
 
         for ifo in ifos:

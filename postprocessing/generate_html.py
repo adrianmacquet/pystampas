@@ -11,7 +11,7 @@ import os
 import glob
 
 from flask import render_template
-
+from pystampas.params import read_yaml
 import flask
 import yaml
 import numpy as np
@@ -192,7 +192,23 @@ def make_zerolag_html(html_dir, report_dir, ifos):
 ##-- STAGE 1 --##
 
 def make_stage1_html(html_dir, report_dir, ifo):
-    """Generate html report pages for STAGE 1 (single detector step)."""
+    """
+    Generate HTML report page for STAGE 1 and a given detector. 
+
+    Parameters
+    ----------
+    html_dir : str
+        Path to output html directory.
+    report_dir : str
+        Path to input report directory.
+    ifo : str
+        Detector name.
+
+    Returns
+    -------
+    None.
+
+    """
 
     # Initiate html directory
     set_html_dir(html_dir)
@@ -201,9 +217,7 @@ def make_stage1_html(html_dir, report_dir, ifo):
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    # Load dag informations file
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Get basic info about the project
 
     # Read stage 1 results 
     with open(report_dir + '/results_stage1_' + ifo + '.yml', 'r') as f:
