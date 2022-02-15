@@ -72,7 +72,7 @@ print('Report directory: ' + report_dir)
 print('\n Check DAG output files...')
 dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
 
-metrics = check_dag_metrics(dag_file) # Not implemented yet
+metrics = check_dag_metrics(dag_file) 
 
 with open(report_dir + '/dag_metric.yml', 'w') as f:
     yaml.dump(metrics, f)

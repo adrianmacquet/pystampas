@@ -25,11 +25,14 @@ JOB_SIZE_STAGE1  : 10
 N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2
 N_LAG_JOB     : 2       # Number of lags performed per job for stage 2
 
+## ::: OUTPUT DIRECTORIES ::: ##
 CLUSTERS_DIR        : stage1/clusters
 MERGED_CLUSTERS_DIR : stage1/results
 STAGE1_REPORT_DIR   : report/stage1
 
 TRIGGERS_DIR : stage2/triggers
+MERGED_TRIGGERS_DIR : stage2/results
+STAGE2_REPORT_DIR : report/background
 
 ## ::: PRE-PROCESSING ::: ##
 SAMPLE_RATE          : 4096.0 
