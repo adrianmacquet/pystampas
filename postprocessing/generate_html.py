@@ -198,7 +198,7 @@ def make_stage1_html(html_dir, report_dir, ifo):
     Parameters
     ----------
     html_dir : str
-        Path to output html directory.
+        Path to output html directory (e.g ../public_html/MyProject).
     report_dir : str
         Path to input report directory.
     ifo : str
@@ -211,21 +211,24 @@ def make_stage1_html(html_dir, report_dir, ifo):
     """
 
     # Initiate html directory
-    set_html_dir(html_dir)
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report/ ' + html_dir)
     os.makedirs(html_dir + '/STAGE1/' + ifo, exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
     # Get basic info about the project
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
 
-    # Read stage 1 results 
-    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'r') as f:
-        stage1_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Read stage 1 results and plots
+    stage1_infos = read_yaml(report_dir + '/results_stage1_' + ifo + '.yml')
 
     diagnostic_plots = glob.glob(report_dir + '/' + ifo + '/diagnostic/*.png')
     loudest_clusters = np.load(report_dir + '/' + ifo + '/loudest/loudest_clusters_allCut.npy')
 
+    params_dir = report_dir + '/params' #e.g report/stage1/params
     # Generate html page from template
     with app.app_context():
         rendered = render_template('stage1.html', \
@@ -234,7 +237,8 @@ def make_stage1_html(html_dir, report_dir, ifo):
             stage1_infos = stage1_infos,
             diagnostic_plots = diagnostic_plots,
             n_loudest = len(loudest_clusters),
-            clusters = loudest_clusters)
+            clusters = loudest_clusters,
+            params_dir = params_dir)
                                    
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/stage1_' + ifo + '.html', 'w') as f:

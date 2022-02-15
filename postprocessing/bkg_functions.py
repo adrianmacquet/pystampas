@@ -21,6 +21,7 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
                          ('halfduration', np.float64), ('file', 'U60')])
 
+    
 def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
     

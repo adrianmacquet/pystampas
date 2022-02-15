@@ -16,6 +16,7 @@ from pystampas.params import read_params
 from generate_html import make_stage1_html
 from plots import make_stage1_diag_plots
 from bkg_functions import remove_double_clusters, merge_stage1_clusters
+from utils import check_dag_metrics, get_analysis_params
 
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
@@ -70,7 +71,11 @@ print('Report directory: ' + report_dir)
 # Check DAG completion
 print('\n Check DAG output files...')
 dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
-#metrics = check_dag_metrics(dag_file) # Not implemented yet
+
+metrics = check_dag_metrics(dag_file) # Not implemented yet
+
+with open(report_dir + '/dag_metric.yml', 'w') as f:
+    yaml.dump(metrics, f)
 
 # Copy parameter files into the report directory
 os.popen('cp -r params ' + report_dir)
@@ -81,6 +86,12 @@ with open('dag/BKG/observing_time.txt', 'r') as f:
     obs_time = float(data[0])
     n_wins = int(data[1])
 
+
+# Create and save a summary of the analysis
+analysis_params = get_analysis_params(p)
+
+with open(report_dir + '/analysis_params.yml', 'w') as f:
+    yaml.dump(analysis_params, f)
 
 # Merge clusters and plot distributions for each detector
 for ifo in ifos:
@@ -127,7 +138,7 @@ for ifo in ifos:
     # Save summary of results
     results = {'Number of clusters extracted' : n_clusters_noCut,
                'Number of clusters remaining after vetos' : len(clusters),
-               'Observing time (days)' : obs_time,
+               'Observing time (s)' : obs_time,
                'Total number of windows' : n_wins,
                'VETOS': vetos}
     
@@ -159,7 +170,7 @@ for ifo in ifos:
             plt.savefig(filename)
             plt.close()
         print('Generate html pages...')
-        html_dir = p['HTML_DIR'] 
+        html_dir = p['HTML_DIR'] + 'stage1'
         make_stage1_html(html_dir, report_dir, ifo)
         print('HTML pages in ' + html_dir + '.')        
         

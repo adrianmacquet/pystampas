@@ -14,6 +14,7 @@ WINDOWS_FILE  : dag/BKG/windows-H1L1.txt
 SEGMENTS_FILE : segments/segments-H1L1.txt
 
 ## ::: DAG ::: ##
+HTML_DIR: /home/adrian.macquet/public_html/PySTAMPAS/project
 DAG_DIR: dag/BKG
 DAG_FILE_STAGE1 : pystampas_stage1.dag
 JOB_SIZE_PREPROC : 10
