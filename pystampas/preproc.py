@@ -250,7 +250,7 @@ def load_preproc(det, start, stop, params, idx):
         filename = 'preproc/' + det + '/RES-1.0s-1.0Hz/PREPROC-' + format(start, '.0f') + '-' + format(stop, '.0f') + '.h5'
         ft_maps[0] = Spectrogram.read(filename)
     if params['PREPROC_DIR'] == 'onthefly':
-        preproc_params = read_params('preproc')
+        preproc_params = params
         ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
     elif params['PREPROC_DIR'] != 'custom':
         for i in range(n_res):

@@ -1,3 +1,9 @@
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+START : 1185580818
+STOP  : 1186790418
+RUN   : O3
+IFOS  : [H1, L1]
+
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows

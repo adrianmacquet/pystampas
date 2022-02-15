@@ -1,5 +1,10 @@
 # Configuration file for background and zero-lag analyses
 
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+START : 1185580818
+STOP  : 1186790418
+RUN   : O3
+IFOS  : [H1, L1]
 ## :::::::: PRE-PROCESSING :::::::: ##
 
 ## ::: WINDOWS ::: ##
@@ -9,6 +14,7 @@ WINDOWS_FILE  : dag/BKG/windows-H1L1.txt
 SEGMENTS_FILE : segments/segments-H1L1.txt
 
 ## ::: DAG ::: ##
+DAG_DIR: dag/BKG
 JOB_SIZE_PREPROC : 10
 JOB_SIZE_STAGE1  : 10
 N_CLUSTER_JOB : 5       # Number of clusters processed per job for stage 2

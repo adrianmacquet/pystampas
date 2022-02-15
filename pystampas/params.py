@@ -31,7 +31,7 @@ def read_yaml(fname):
     return dic
 
 
-def read_params(analysis_type):
+def read_params(params_file, analysis_type):
     """Read parameter file for a given type of analysis.
 
     Parameters
@@ -55,18 +55,15 @@ def read_params(analysis_type):
         analysis = {}
         
     if analysis_type == 'preproc':
-        params_file = 'params/bkg.yml'
         p = read_yaml(params_file)
         check_common_parameters(p, 'bkg')
 
     elif analysis_type == 'bkg':
-        params_file = 'params/bkg.yml'
         p = read_yaml(params_file)
         check_common_parameters(p, 'bkg')
         check_bkg_params(p)
 
     elif analysis_type == 'inj':
-        params_file = 'params/inj.yml'
         p = read_yaml(params_file)
         check_common_parameters(p, 'inj')
     
@@ -220,7 +217,7 @@ def check_common_parameters(p, analysis_type):
             
         p['SAMPLE_RATE'] = default
 
-    assert type(p['SAMPLE_RATE']) == int  
+    assert type(p['SAMPLE_RATE']) in [int, float]
     assert p['SAMPLE_RATE'] > 0
 
     if 'DO_MC' not in p:
@@ -524,13 +521,13 @@ Set to default value: random.')
         assert p['N_LAG_JOB'] > 0
 
 
-    print('Done checking parameters. List of parameters: ')
-    pprint.pprint(p)
+    print('Done checking parameters.')
     
     if p != p_init:
         print('WARNING: some fields have been filled with default values.\
 Please carefully check the list of parameters to verify that all is OK.')
-    
+        pprint.pprint(p)
+
 
 
 
