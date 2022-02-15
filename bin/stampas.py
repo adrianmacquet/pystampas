@@ -47,6 +47,9 @@ def parse_command_line():
     group1 = utilities.add_mutually_exclusive_group()
 
     group1.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
+    group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
+                        help="Create a new project directory.")
+
     group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                         help="Generate a psd (Welch's method)")
@@ -120,6 +123,13 @@ if args.project:
     print("Create project : " + args.project[0] + '\n')
     project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
     print('Project created.')
+
+if args.new_project:
+
+    print("Create project : " + args.new_project[0] + '\n')
+    project.new_project(args.new_project[0])
+    print('Project created.')
+
 
 if args.build_ftmap:
     print('Build ft-map...')

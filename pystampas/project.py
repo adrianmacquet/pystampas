@@ -6,7 +6,7 @@ Functions used to create and manage projects.
 
 import sys, os, datetime, pathlib
 
-def new_project(folder, run, start, stop):
+def new_project(folder, run=None, start=None, stop=None):
     """Create a repository for a new project.
     Parameters
     ----------
@@ -97,7 +97,7 @@ def new_project(folder, run, start, stop):
 
     print ('META file created.\n')
 
-    print ("Please check all created files and customize the segment file if need be (cat definer file)")
+    print ("Please check all created files.")
 
 
 
