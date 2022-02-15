@@ -170,7 +170,7 @@ for ifo in ifos:
             plt.savefig(filename)
             plt.close()
         print('Generate html pages...')
-        html_dir = p['HTML_DIR'] + 'stage1'
+        html_dir = p['HTML_DIR'] + '/stage1'
         make_stage1_html(html_dir, report_dir, ifo)
         print('HTML pages in ' + html_dir + '.')        
         
