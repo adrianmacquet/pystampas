@@ -524,13 +524,15 @@ Set to default value: random.')
         assert p['N_LAG_JOB'] > 0
 
 
-    print('Done checking parameters. List of parameters: ')
-    pprint.pprint(p)
+    print('Done checking parameters.')
     
     if p != p_init:
         print('WARNING: some fields have been filled with default values.\
 Please carefully check the list of parameters to verify that all is OK.')
+        pprint.pprint(p)
     
+    else:
+        print('All parameters seem correct.')
 
 
 

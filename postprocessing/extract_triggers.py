@@ -22,6 +22,7 @@ vetos: [str], optional
 import os
 import sys
 import argparse
+import glob
 import numpy as np
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
 from functions import merge_triggers
@@ -46,7 +47,7 @@ def parse_input():
 
 args = parse_input()
 
-# Check the output of Condor dag
+# Check that output directory exists
 if not os.path.exists(args.path):
     print('Path does not exist ' + args.path + '.')
     sys.exit(1)
@@ -56,6 +57,9 @@ save_dir = args.path + '/results'
 os.makedirs(save_dir, exist_ok=True)
 filename = save_dir + '/triggers_' + args.ifos + '_noCut'
 
+print('Run extract triggers on the following directory: ' + args.path + '\n')
+
+# Merge triggers from every Condor job output
 if args.skip_merge == True:
     triggers = np.load(filename + '.npy')
 else:
@@ -64,6 +68,33 @@ else:
 
 print(str(len(triggers)) + ' triggers extracted.')
 
+# Check that all time-slides have been performed correctly
+print('Check that all results are present')
+n_clusters_total = 0
+n_triggers_total = 0
+
+stat_files = glob.glob(args.path + 'triggers/stats*.txt')
+for filename in stat_files:
+    with open(filename, 'r') as f:
+        comment1 = f.readline()
+        n_cluster = int(f.readline())
+        comment2 = f.readline()
+        n_trigger = int(f.readline())
+    
+    n_clusters_total += n_cluster
+    n_triggers_total += n_trigger
+    
+print('Number of clusters processed: ' + str(n_clusters_total))
+print('Number of triggers built: ' + str(n_triggers_total))
+
+n_timeslides = n_triggers_total / n_clusters_total
+check = n_triggers_total % n_clusters_total
+
+print('Number of time-slides infered from these output: ' + str(n_timeslides))
+
+if check != 0:
+    print('Warning: some triggers are missing of some clusters have not been\
+processed correctly')
 
 # Check coincidence between triggers
 
