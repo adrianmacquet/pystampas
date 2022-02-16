@@ -78,7 +78,7 @@ def parse_command_line():
     group2.add_argument("--dag_stage2", action='store_true', \
                         help="generates dag for stage 2")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
-    group2.add_argument("--dag_inj", nargs='+', metavar=('Detectors'), help="generates INJ dag")
+    group2.add_argument("--dag_inj", action='store_true', help="generates INJ dag")
 
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str, nargs=1,
                      help='Path to parameters file', default=None)
@@ -95,8 +95,8 @@ def parse_command_line():
                         '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
                        help="stage 1 job")
 
-    group3.add_argument("--job_inj", nargs=3, metavar=('<waveform>',\
-                        '<alpha>','<istart>'), help="injection job")
+    group3.add_argument("--job_inj", nargs=4, metavar=('<waveform>',\
+                        '<alpha>','<istart>', '<paramsFile>'), help="injection job")
 
     group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>''<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
@@ -190,7 +190,11 @@ if args.dag_stage2:
         dag_stage2()
 
 if args.dag_inj:
-    dag_inj(args.dag_inj)
+    
+    if args.paramsFile is not None:
+        dag_inj(params_file=args.paramsFile[0])
+    else:
+        dag_inj()
 
 
 
@@ -228,12 +232,12 @@ if args.job_stage1:
 
 if args.job_inj:
     
-    ifos = args.detectors
-    
     wvf = args.job_inj[0]
     alpha = float(args.job_inj[1])
     istart = int(args.job_inj[2])
-    job_inj(ifos, wvf, alpha, istart)
+    params_file = args.job_inj[3]
+
+    job_inj(wvf, alpha, istart, params_file)
 
 #-- SEGMENTS --#
 

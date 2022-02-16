@@ -29,7 +29,7 @@ class Injection:
     """Represents an injection.
 
     An Injection consists in a waveform and its localization and orientation parameters.
-
+    
     Attributes
     ----------
     waveform : str
@@ -55,9 +55,27 @@ class Injection:
     save(str)
         Save the injection attributes into a yaml file.
     """
+    
     def __init__(self, params):
-
-        print('Create new injection from parameters...')
+        """
+        To instanciate an Injection object, one needs to pass a dictionary
+        containing the description of the injection, i.e the following fields:
+        
+        WVF: str, waveform name
+        ALPHA: float, amplitude factor
+        RA: right ascension of source (in hours)
+        DEC: declination of source (in degrees)
+        IOTA: inclination of source plane (in radians)
+        PSI: orientation of source plane (in radians)
+        
+        Notes
+        -----
+        - The name must correspond to a waveform present in the pystampas/waveforms
+        directory.
+        - Time-series are rescaled by the square root of the amplitude factor
+        """
+        
+        print('Instanciate Injection object from parameters dictionary.')
         
         self.waveform = params['WVF']
         self.start = params['START']
@@ -347,58 +365,72 @@ def generate_injection_parameters_multiple(p):
     return ra, dec, iota, psi
 
 ## -- MAIN PROCESSING --#
-def dag_inj(ifos):
-    """Set up INJ Condor dag.
+def dag_inj(params_file='params/inj.yml'):
+    """Set up Condor dag for injections campaign (INJ)
 
-    Read waveforms file.
-    Read segments file.
-    Split segments into windows.
-    Generate random injection times.
-    Group injections into jobs.
-    Write .dag file
 
     Parameters
     ----------
-    ifos : [str]
-        List of detectors (e.g ['H1', 'L1', 'V1'])
-    Notes
-    -----
-    The order of detector does not matter, they are treated symmetrically.
-    """
+    params_file : str, optional
+        Path to parameters file to be used. The default is 'params/inj.yml'.
 
-    print('Set up INJ dag...')
+    Returns
+    -------
+    None.
+
+    """
+    print('\nSet up INJ dag...\n')
 
     # Read parameters and waveform dictionnary
-    p = read_params('inj')
+    p = read_params(params_file, analysis_type='inj')
+    ifos = p['IFOS']
+    
     wvf_dic = read_yaml('params/waveforms.yml')
-
-    # Create subdirectories
-    os.makedirs('dag/INJ', exist_ok=True)
-    os.makedirs('inj', exist_ok=True)
-    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-    try:
-        os.makedirs(scratchPath, exist_ok=True)
-        os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
-    except:
-        pass
     waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']
 
+    # Create subdirectories
+    dag_dir = p.get('DAG_DIR', 'dag/INJ')
+    os.makedirs(dag_dir, exist_ok=True)
+    
+    output_dir = p.get('INJ_DIR', 'inj/')
+    
+    os.makedirs(output_dir, exist_ok=True)
+    project_dir = os.path.split(os.getcwd())[-1]
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
+    
+    try:
+        os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
+    except PermissionError:
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        os.makedirs('log/inj', exist_ok=True)
+
     # Create windows file from segments
     print('Generate windows from segments...')
-    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
-    segments_file = p['SEGMENTS_FILE']
     win_file = p['WINDOWS_FILE']
+    segments_file = p.get('SEGMENTS_FILE', None)
+
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
-    except OSError:
-        segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
-        print('No segment file found. Will assume continuous data segment.')
+        segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
+    except Exception:
+        print('Error : segments file ' + str(segments_file) + ' not found.')
+        
+        if p['DO_MC'] == True:
+            print('A continuous data segment will be taken for Monte Carlo analysis.')
+            segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
+        else:
+            print('A segments file is mandatory to analyze real data.')
+            sys.exit(1)
+            
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+    
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
-
+        
     np.savetxt(win_file, wins, fmt='%.0f')
+
+
 
     total_time = compute_total_time(wins)
 
@@ -412,14 +444,14 @@ def dag_inj(ifos):
         ra, dec ,iota, psi = generate_injection_parameters_multiple(p)
         
         all_params = np.column_stack((times, ra, dec, iota, psi))
-        filename = 'dag/INJ/injection_parameters.txt'
+        filename = dag_dir + '/injection_parameters.txt'
         np.savetxt(filename, all_params)
 
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     print('Write dag file...')
     jobId = 1
-    dag_file = 'dag/INJ/pystampas_inj_' + ''.join(ifos) + '.dag'
+    dag_file = dag_dir + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             
@@ -444,12 +476,14 @@ def dag_inj(ifos):
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_inj\" ')
-                    f.write('ifos=\"--detectors ' + ' '.join(ifos) + '\" ')
                     f.write('WVF=\"' + wvf + '\" ')
                     f.write('ALPHA=\"' + str(alpha) + '\" ')
                     f.write('ISTART=\"' + str(istart) + '\" ')
-                    f.write('scratchPath=\"' + scratchPath + '\" ')
                     f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                    f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+
+                    f.write('scratchPath=\"' + scratchPath + '\" ')
+
                     f.write('\n \n')
 
                     jobId = jobId + 1
@@ -459,7 +493,7 @@ def dag_inj(ifos):
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
-def job_inj(ifos, wvf, alpha, istart):
+def job_inj(wvf, alpha, istart, params_file):
     """Function called by INJ HTCondor jobs.
 
     One job performs a given number of injections for a given waveform and amplitude factor.
@@ -484,10 +518,10 @@ def job_inj(ifos, wvf, alpha, istart):
     print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
 
     # Read parameter files
-    p = read_params('inj')
+    p = read_params(params_file, analysis_type='inj')
     p_inj = read_inj_params(wvf)
-    inj_params_file = 'dag/INJ/injection_parameters.txt'
-
+    inj_params_file = p['DAG_DIR'] + '/injection_parameters.txt'
+    ifos = p['IFOS']
     try:
         inj_params = np.loadtxt(inj_params_file, ndmin=2)
         times = inj_params[:,0]
@@ -519,15 +553,15 @@ def job_inj(ifos, wvf, alpha, istart):
         trigger_dtype = trigger_3det_type
 
     # Restrict frequency band to the boundaries of the injection to save time
-    if p.get('RESTRICT_BAND', False) == True:
-        fmin = p_inj['FMIN'] - 30
-        fmax = p_inj['FMAX'] + 30 
+    # if p.get('RESTRICT_BAND', False) == True:
+    #     fmin = p_inj['FMIN'] - 30
+    #     fmax = p_inj['FMAX'] + 30 
 
-        fmin = (fmin // 100) * 100# + 100
-        fmax = (fmax //100) * 100 + 100
-        p['FMIN'] = max(fmin, p['FMIN'])
-        p['FMAX'] = min(fmax, p['FMAX'])
-        print(p["FMIN"], p['FMAX'])
+    #     fmin = (fmin // 100) * 100# + 100
+    #     fmax = (fmax //100) * 100 + 100
+    #     p['FMIN'] = max(fmin, p['FMIN'])
+    #     p['FMAX'] = min(fmax, p['FMAX'])
+    #     print(p["FMIN"], p['FMAX'])
         
     # -- MAIN LOOP OVER INJECTIONS -- #
     # One iteration = one injection
@@ -571,11 +605,10 @@ def job_inj(ifos, wvf, alpha, istart):
 
             all_triggers = np.append(all_triggers, triggers)
         # Save triggers and injection parameters
-        if p['SAVE_TRIGGERS'] == True:
-            folder = 'inj/' + ''.join(ifos) + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
-            os.makedirs(folder, exist_ok=True)
-            fname_trig = folder + '/triggers_' + str(i_inj)
-            np.save(fname_trig, all_triggers)
+        output_dir = p['INJ_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+        os.makedirs(output_dir, exist_ok=True)
+        fname_trig = output_dir + '/triggers_' + str(i_inj)
+        np.save(fname_trig, all_triggers)
 
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
