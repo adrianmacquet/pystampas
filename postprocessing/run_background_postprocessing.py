@@ -11,12 +11,14 @@ import sys
 import argparse
 import glob
 import numpy as np
+import matplotlib.pyplot as plt
 import pprint
 import yaml
 from pystampas.params import read_params
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
-from bkg_functions import merge_triggers
+from bkg_functions import merge_triggers, compute_far
+from bkg_plots import make_distribution_plots
 from utils import check_dag_metrics, get_analysis_params, check_stage2_output
 from pystampas.params import read_yaml
 
@@ -95,33 +97,33 @@ triggers_file = save_dir + '/triggers_noCut'
 ifos = p['IFOS']
 n_ifos = len(ifos)
 if args.skip_merge == True:
-    print('\n Read merged triggers file ' + triggers_file)
+    print('\nRead merged triggers file ' + triggers_file)
     triggers = np.load(triggers_file + '.npy')
+    print(str(len(triggers)) + ' read.')
 else:
-    print('\n Merge background triggers from ' + p['OUTPUT_DIR_STAGE2'] + \
-          '/triggers')    
-    triggers = merge_triggers(args.path + '/triggers', n_dets=n_ifos,\
+    print('\nMerge background triggers from ' + p['TRIGGERS_DIR'])    
+    triggers = merge_triggers(p['TRIGGERS_DIR'], n_dets=n_ifos,\
                               thr=args.threshold)
-
+    print(str(len(triggers)) + ' merged.')
 np.save(triggers_file, triggers)
 
 # Summarize basic results
 fap = 1 - np.exp(-t_obs / t_bkg)
-results = {'Observing time': t_obs,
-           'Time-slides': n_slides,
-           'Background lifetime': t_bkg,
-           'FAR r': 1 / t_bkg}
+results = {'Observing time': float(t_obs),
+           'Timeslides': int(n_slides),
+           'Background lifetime': float(t_bkg),
+           'FAR': float(1 / t_bkg)}
 
 statistic = p['DETECTION_STATISTIC']
 loudest = np.max(triggers[statistic])
-results['Detection statistic'] = statistic
-results['Statistic of loudest trigger before cuts'] = loudest
+results['Main detection statistic'] = statistic
+results['Statistic of loudest trigger before cuts'] = float(loudest)
 
 ## -- VETOS --##
 print('\nApply post-processing vetos...')
 
 triggers_allCut = triggers.copy()
-vetos = {'NoCut': 'default'}
+vetos = {'noCut': 'default'}
 
 # Notch triggers at specific frequency
 # (Not recommended to use, prefer re-run analysis with freq notch)
@@ -136,7 +138,7 @@ if args.notch is not None:
     print(str(len(triggers)) + ' triggers remaining.')
     filename = save_dir + '/triggers_notch'
     np.save(filename, triggers_notch)
-    vetos['Frequency notch'] = args.notch
+    vetos['notch'] = args.notch
 
 # Apply DQ flags
 if args.DQflags is not None:
@@ -166,7 +168,7 @@ if args.Rveto is not None:
 
     filename = save_dir + '/triggers_Rveto'
     np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
-    vetos['RVeto'] = args.RVeto
+    vetos['Rveto'] = args.Rveto
     
 if args.CutLowFreq is not None:
     triggers_CutLowFreq = apply_CutLowFreq(triggers, args.CutLowFreq)
@@ -174,30 +176,112 @@ if args.CutLowFreq is not None:
 
     filename = save_dir + '/triggers_Rveto'
     np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
-    vetos['CutLowFrequencies'] = args.CutLowFreq
+    vetos['CutLowFreq'] = args.CutLowFreq
     
 # Define other custom vetos here using the same pattern #
 
 
 
 loudest = np.max(triggers_allCut[statistic])
-results['Statistic of loudest trigger after all cuts'] = loudest
+results['Statistic of loudest trigger after all cuts'] = float(loudest)
 
 filename = report_dir + '/results_stage2.yml'
 with open(filename, 'w') as f:
     yaml.dump(results, f)
 
 # Save triggers that pass all vetos in triggers_allCut.npy
+print(str(len(triggers_allCut)) + ' triggers remaining after all vetos.')
 filename = save_dir + '/triggers_allCut'
 np.save(filename, triggers_allCut)
-
+vetos['allCut'] = 'default'
 # Save list of vetos used
-with open(report_dir + '/vetos.yml', 'r') as f:
+with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f)
 
 # End of "extract triggers" part #
 # Start analysis of triggers #
     #########################################################
+
+print('Done extracting triggers and applying vetos. Start plotting FAR curves...\n')
+
+# FAR plots
+
+os.makedirs(report_dir + '/FAR', exist_ok=True)
+
+# Make FAR plot with different vetos superposed
+if len(vetos.keys()) > 2:
+    print('Make superimposed FAR plot for detection statistic ' + statistic)
+    far_plot_superimposed = plt.figure(figsize=(10, 6))
+    ax = far_plot_superimposed.gca()
+    
+    for veto in vetos.keys():
+        triggers_file = p['MERGED_TRIGGERS_DIR'] + '/triggers_' + veto + '.npy'
+        triggers = np.load(triggers_file)
+        stat, far = compute_far(triggers[statistic], lifetime=t_bkg)
+        ax.plot(stat, far, lw=1, ls='-', label='passed ' + veto)
+        
+    ax.set_yscale('log')
+    ax.set_ylabel(r'False-alarm rate ($\rm{s}^{-1}$)')
+    ax.set_xlabel('Main detection statistic')
+    ax.set_title('FAR curve for detection statistic ' + statistic)
+    ax.legend()
+    filename = report_dir + '/FAR/far_superimposed_' + statistic + '.png'
+    plt.savefig(filename)
+    
+# Make far plot for all remaining triggers with different detection statistics
+
+triggers = np.load(save_dir + '/triggers_allCut.npy')
+
+print('Make FAR plots for various detection statistics')
+stats = ['snr_gamma', 'p_lambda', 'L_lambda']
+for stat in stats:
+    s, far = compute_far(triggers[stat], t_bkg)
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.plot(s, far, lw=1)
+    ax.set_yscale('log')
+    ax.set_ylabel(r'False-alarm rate ($\rm{s}^{-1}$)')
+    
+    if stat == 'snr_gamma':
+        ax.set_xlabel(r'$\rm{SNR}_{\Gamma}$')
+    if stat == 'p_lambda':
+            ax.set_xlabel(r'$p_{\Lambda}$')
+    if stat == 'L_lambda':
+        ax.set_xlabel(r'$L_{\Lambda}$')
+
+    ax.set_title('FAR curve for detection statistic ' + stat)
+    filename = report_dir + '/FAR/far_allCut_' + stat + '.png'
+    plt.savefig(filename)
+    
+print('Done plotting FAR curves. Start making diagnostic plots...\n')
+
+
+# Comparative plots for each veto
+
+triggers_noCut = np.load(save_dir + '/triggers_noCut.npy')
+for veto in vetos.keys():
+    if veto == 'noCut':
+        continue
+    veto_dir = report_dir + '/' + veto
+    os.makedirs(veto_dir, exist_ok=True)
+    # make_comparative_plots
+        
+# Diagnostic plots for final triggers (allCut)
+
+triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
+diagnostic_dir = report_dir + '/diagnostic'
+os.makedirs(diagnostic_dir, exist_ok=True)
+
+print('Make distribution plots')
+make_distribution_plots(triggers_allCut, diagnostic_dir)
+
+
+
+
+
+
+
+
 
 
 

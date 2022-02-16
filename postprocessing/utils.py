@@ -39,7 +39,7 @@ def get_analysis_params(p):
     result = {}
     
     result['GPS time start'] = p['START']
-    result['GPS time end'] = p['END']
+    result['GPS time end'] = p['STOP']
     result['Detectors'] = p['IFOS']
     result['Run'] = p['RUN']
 

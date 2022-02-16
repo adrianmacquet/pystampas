@@ -121,3 +121,30 @@ def remove_double_clusters(clusters):
     
     clusters = clusters[u]
     return clusters
+
+def compute_far(statistic, lifetime=1):
+    """Compute a false alarm rate histogram from a list of triggers and a lifetime.
+
+    Parameters
+    ----------
+    statistic : [float]
+        Array containing the detection statistic of triggers from which to compute FAR.
+    lifetime : float, optional
+        Duration of simulated background [s].
+    
+    Returns
+    -------
+    bins : [float]
+        bins of p_lambda
+    far : [float]
+        False-alarm rate corresponding to each bin
+    """
+    statistic[np.where(np.isnan(statistic))] = 0.0
+    n = len(statistic)
+    sorted_stat = np.sort(statistic)
+    cumulative_dist = np.array(range(n))
+    inverse_cumulative_dist = np.max(cumulative_dist) - cumulative_dist + 1
+
+    far = inverse_cumulative_dist / lifetime
+
+    return sorted_stat, far
