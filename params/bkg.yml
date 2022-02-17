@@ -82,7 +82,7 @@ CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
 CLUSTER_PARAMS_FILE  : params/burstegard.yml
 
 SAVE_CLUSTERS : true    
-CLUSTERS_DIR  : stage1/clusters
+
 
 ## :::::::: STAGE 2 :::::::: ##
 
