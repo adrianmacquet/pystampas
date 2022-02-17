@@ -124,7 +124,21 @@ def dag_stage1(params_file='params/bkg.yml'):
                 f.write('\n \n')
                 jobId = jobId + 1
                 wstart = wstop + 1
+        # Add postprocessing job (merge clusters)
+        f.write('JOB '+ str(jobId) + ' dag/run_stage1_postprocessing.sub \n')
+        f.write('RETRY ' + str(jobId) + ' 1 \n')
+        f.write('VARS '+ str(jobId) + ' ')
+        f.write('JOB_ID=\"' + str(jobId) + '\" ')
+        f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+        f.write('scratchPath=\"' + scratchPath + '\" ')
+        f.write('\n \n')
 
+        parents = np.arange(1, jobId, 1)
+        f.write('PARENT ')
+        for iD in parents:
+            f.write(str(int(iD)) + ' ')
+        f.write('CHILD ' + str(int(jobId)))
+        
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
