@@ -4,6 +4,15 @@ STOP  : 1186790418
 RUN   : O3
 IFOS  : [H1, L1]
 
+## ::: DAG AND OUTPUT ::: ##
+JOB_SIZE            : 10  		# Number of injections per job
+DAG_DIR             : dag/INJ		# Directory of dag-related files
+DAG_FILE_INJ        : pystampas_inj.dag
+INJ_DIR             : inj		# Output directory for Condor jobs
+MERGED_TRIGGERS_DIR : inj/results	# Output directory for merged results
+INJ_REPORT_DIR      : report/inj	# Report directory for efficiency estimations and diagnostic plots
+HTML_DIR            : /home/adrian.macquet/public_html/PySTAMPAS/project	# Path to HTML report pages
+
 ## :::::::: PRE-PROCESSING :::::::: ##
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512.0 # Window duration
@@ -11,17 +20,10 @@ OVERLAP  : 256.0 # Overlap between windows
 SEGMENTS_FILE : none
 WINDOWS_FILE : dag/INJ/windows.txt
 
-## ::: DAG ::: ##
-HTML_DIR: /home/adrian.macquet/public_html/PySTAMPAS/project
-DAG_DIR: dag/INJ
-DAG_FILE_INJ : pystampas_inj.dag
 
-JOB_SIZE : 10  # Number of injections per job
-
-## ::: OUTPUT DIRECTORIES ::: ##
-INJ_DIR : inj
 ## ::: INJECTIONS ::: ##
 DO_INJ : true
+WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file
 INJ:
   READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
   TIMES  : random   

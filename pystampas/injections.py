@@ -385,7 +385,7 @@ def dag_inj(params_file='params/inj.yml'):
     p = read_params(params_file, analysis_type='inj')
     ifos = p['IFOS']
     
-    wvf_dic = read_yaml('params/waveforms.yml')
+    wvf_dic = read_yaml(p.get('WAVEFORM_LIST', 'params/waveforms.yml'))
     waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']

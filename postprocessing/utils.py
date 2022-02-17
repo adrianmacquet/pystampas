@@ -6,6 +6,7 @@ Created on Tue Feb 15 12:59:00 2022
 @author: amacquet
 """
 
+import os
 import glob
 import pprint
 import numpy as np
@@ -124,5 +125,56 @@ accidental zero-lag.')
         some double counting')
 
 
+def check_inj_output(p):
+    
+    all_ok = 1
+    
+    waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
+    waveforms = waveforms_dic.keys()
+    
+    for wvf in waveforms:
+        output_path = p['INJ_DIR'] + '/' + wvf
+        if not os.path.exists(output_path):
+            print('WARNING: results for waveform ' + wvf + 'not found!')
+            all_ok = 0
+            continue
+        
+        alphas = waveforms_dic[wvf]
+        for alpha in alphas:
+            output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + str(alpha)
+            if not os.path.exists(output_path):
+                print('WARNING: results for waveform ' + wvf + ' and alpha \
+= ' + str(alpha) + ' not found!')
+            all_ok = 0
 
+            continue
 
+            trigger_files = glob.glob(output_path + '/triggers*')
+            if len(trigger_files) != p['INJ']['N_INJ']:
+                print('WARNING: in folder ' + output_path + \
+', it seems not all injecions have been performed!')
+                print(str(len(trigger_files)) + ' output files found while '\
++ str(p['INJ']['N_INJ']) + ' injections should have been done.')
+                all_ok = 0
+    
+    if all_ok == 1:
+        print('All output files are present.')
+    
+    return
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
