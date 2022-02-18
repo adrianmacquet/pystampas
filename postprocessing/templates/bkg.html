@@ -11,55 +11,89 @@
         <hr>
 
             <div class = box>
-            <h2> DAG information </h2>
+            <h2> Project summary </h2>
 
-                <h3> General information </h3>
                 <table>
                 {% for key, value in dag_infos.items() %}
                     <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
                 {% endfor %} 
-                    <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
+                    <tr><td><strong>Parameters:</strong> </td><td><a href="{{params_dir}}">link</a></td></tr>
+                    <tr><td><strong>Analysis:</strong> </td><td>BKG</td></tr>
+                    <tr><td><strong>DAG metrics:</strong> </td><td><a href="{{metrics_file}}">link</a></td></tr>
                 </table>
 
             </div>
-                
- 
 
+           
             <div class = box>
-            <h2> Main results </h2>
-            <h3>Informations</h3>
+            <h2> STAGE2 results </h2>
+            
             <table class=tablestage1>
             {% for key, value in stage2_infos.items() %}
             <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
             {% endfor %}
             </table>
-                               
-
-            <h3>FAR curves</h3>
-            {% for file in far_plots %}
-            <a target="_blank" href="{{file}}">
-            <img src="{{file}}"
-                 width = 500
-                 height = 350>
-            </a>
-            {% endfor %}
-            </div>
             
+
+            </div>             
             <div class = box>
-            <h2> Properties of remaining triggers </h2>
-            
-            <h3>Diagnostic plots</h3>
-            {% for file in diagnostic_plots %}
-            <a target="_blank" href="{{file}}">
-            <img src="{{file}}"
-                 width = 500
-                 height = 350>
-            </a>
+            <h2> Vetos used </h2>
+            <table class=tablestage1>
+            {% for key, value in vetos.items() %}
+            <tr><td><strong>{{key}}:</strong> </td><td><a href="{{value}}">plots</a></td></tr>
             {% endfor %}
+            </table>
+            </div>
+            <div class = box>
+            <h2> Plots </h2>
+                   <div class = box>
+		    <h3>FAR curves</h3>
+		    {% for file in far_plots %}
+		    <a target="_blank" href="{{file}}">
+		    <img src="{{file}}"
+		         width = 500
+		         height = 350>
+		    </a>
+            	    {% endfor %}
+            	    </div>
+                   
+                   <div class = box>
+		    <h3>Histograms</h3>
 
+		    {% for file in histograms %}
+		    <a target="_blank" href="{{file}}">
+		    <img src="{{file}}"
+		         width = 500
+		         height = 350>
+		    </a>
+		    {% endfor %}
+            	    </div>
 
+                   <div class = box>
+		   <h3>Scatter plots</h3>
+		   {% for file in scatter_plots %}
+		    <a target="_blank" href="{{file}}">
+		    <img src="{{file}}"
+		         width = 500
+		         height = 350>
+		    </a>
+		    {% endfor %}
+            	    </div>
 
-            <h3>Loudest triggers</h3>
+                  <div class = box>
+		   <h3>Density plots</h3>
+		   {% for file in density_plots %}
+		    <a target="_blank" href="{{file}}">
+		    <img src="{{file}}"
+		         width = 500
+		         height = 350>
+		    </a>
+		    {% endfor %}
+            	    </div>		   
+	     </div>		      
+		  
+	    <div class = box>
+            <h2>Loudest triggers</h2>
 
             <table style="font-size: 10px;">
                 <tr>

@@ -90,59 +90,80 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
             f.write(rendered)
 
 
-def make_bkg_html(html_dir, report_dir, ifos, html_name=None, zerolag=False):
-    """Generate HTML report page for background analysis."""
+def make_background_html(html_dir, report_dir):
+    """Build HTML pages to show background estimation results.
+    
 
-    if zerolag == True:
-        kind = 'zerolag'
-    else:
-        kind = 'bkg'
+    Parameters
+    ----------
+    html_dir : str
+        path to output directory for HTML pages.
+    report_dir : str
+        Path to report directory that contains the results.
 
-    if html_name == None:
-        html_page = kind + '.html'
-    else:
-        html_page = kind + '_' + html_name + '.html'
+    Returns
+    -------
+    None.
+
+    """
+    
+    # Read YAML files containing general information
+    
 
     # Initiate html directory
-    set_html_dir(html_dir)
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report/ ' + html_dir)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    # Load dag informations file
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Get results to feed the HTML page
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
+    stage2_infos = read_yaml(report_dir + '/results_stage2.yml')
+    vetos = read_yaml(report_dir + '/vetos.yml')
+    
+    far_plots = glob.glob(report_dir + '/FAR/*.png')
+    histograms = glob.glob(report_dir + '/main_plots/histograms/*.png')
+    scatter_plots = glob.glob(report_dir + '/main_plots/scatterplots/*.png')
+    density_plots = glob.glob(report_dir + '/main_plots/density/*.png')
 
-    # Read stage 2 results 
-    if zerolag == False:
-        with open(report_dir + '/results_bkg.yml', 'r') as f:
-            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
-    else:
-        with open(report_dir + '/results_zl.yml', 'r') as f:
-            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+    params_dir = report_dir + '/params' #e.g report/stage1/params
+    dag_metrics_file = report_dir + '/dag_metric.yml'
 
-    far_plots = glob.glob(report_dir + '/FARs/*')
-    diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
     loudest_triggers = np.load(report_dir + '/loudest/loudest_triggers_allCut.npy')
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
     ftmaps = sorted(glob.glob(report_dir + '/loudest/trigger*.png'))
+    
+    # Manage vetos
+    vetos_plots = {}
+    for veto in vetos.keys():
+        if veto == 'noCut':
+            continue
+        veto_plots_dir = report_dir + '/' + veto
+        vetos_plots[veto] = veto_plots_dir
     # Generate html page from template
     with app.app_context():
         rendered = render_template('bkg.html', \
             dag_infos = dag_infos, \
             stage2_infos = stage2_infos,
             far_plots = far_plots,
-            diagnostic_plots = diagnostic_plots,
+            histograms = histograms,
+            scatter_plots = scatter_plots,
+            density_plots = density_plots,
+            params_dir = params_dir,
+            metrics_file = dag_metrics_file,
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
             fap = fap,
-            ftmaps=ftmaps)
+            ftmaps = ftmaps,
+            vetos = vetos_plots)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        html_page = html_dir + '/' + html_page
+        html_page = html_dir + '/background.html'
         with open(html_page, 'w') as f:
             f.write(rendered)
 

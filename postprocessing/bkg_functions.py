@@ -148,3 +148,60 @@ def compute_far(statistic, lifetime=1):
     far = inverse_cumulative_dist / lifetime
 
     return sorted_stat, far
+
+def compute_fap(triggers, far_of_plambda, lifetime, statistic='p_lambda'):
+    """Compute the false-alarm probability for each trigger (assuming Poissonian distribution).
+    
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    far_of_plambda : function
+        Function returning the false-alarm rate for a given p_lambda
+    lifetime : float
+        Physical duration of the analysis
+
+    Returns
+    -------
+    false_alarms : numpy array
+        Array containing false-alarm rate and false-alarm probability of triggers
+    """
+
+    triggers_far = far_of_plambda(triggers[statistic])
+    triggers_fap = 1 - np.exp(-triggers_far * lifetime)
+
+    false_alarms = np.column_stack((triggers_far, triggers_fap))
+
+    return false_alarms
+
+
+def get_loudest_triggers(triggers, n, statistic):
+    """Return the n loudest triggers from a list of triggers.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    n : int
+        Number of loudest triggers to return
+
+    Returns
+    -------
+    loudest_triggers : numpy structured arrray
+        Array containing the 'n' loudest triggers
+    """
+
+    # Select loudest triggers and sort them in decreasing order
+    #triggers.reset_index(drop=True, inplace=True)
+    if len(triggers) > n:
+        idx = (-statistic).argsort()[:n]
+        loudest_triggers = triggers[idx]
+    else:
+        idx = (-statistic).argsort()
+        loudest_triggers = triggers
+
+    idx2 = np.argsort(-statistic)
+    #loudest_triggers.reset_index(drop=True, inplace=True)
+#    loudest_triggers = loudest_triggers.loc[idx2]
+    return loudest_triggers
+

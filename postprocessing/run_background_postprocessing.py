@@ -14,14 +14,18 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pprint
 import yaml
+from scipy.interpolate import interp1d
+
 from pystampas.params import read_params
 
-from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
-from bkg_functions import merge_triggers, compute_far
-from bkg_plots import make_distribution_plots
+from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
+    apply_CutLowFreq
+from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_triggers
+from bkg_plots import make_scatter_plots, make_histograms, make_density_plots,\
+    make_comparative_plots, plot_loudest_triggers
 from utils import check_dag_metrics, get_analysis_params, check_stage2_output
 from pystampas.params import read_yaml
-
+from generate_html import make_background_html
 def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
@@ -115,7 +119,7 @@ results = {'Observing time': float(t_obs),
            'FAR': float(1 / t_bkg)}
 
 statistic = p['DETECTION_STATISTIC']
-loudest = np.max(triggers[statistic])
+loudest = np.nanmax(triggers[statistic])
 results['Main detection statistic'] = statistic
 results['Statistic of loudest trigger before cuts'] = float(loudest)
 
@@ -182,12 +186,9 @@ if args.CutLowFreq is not None:
 
 
 
-loudest = np.max(triggers_allCut[statistic])
+loudest = np.nanmax(triggers_allCut[statistic])
 results['Statistic of loudest trigger after all cuts'] = float(loudest)
 
-filename = report_dir + '/results_stage2.yml'
-with open(filename, 'w') as f:
-    yaml.dump(results, f)
 
 # Save triggers that pass all vetos in triggers_allCut.npy
 print(str(len(triggers_allCut)) + ' triggers remaining after all vetos.')
@@ -197,6 +198,11 @@ vetos['allCut'] = 'default'
 # Save list of vetos used
 with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f)
+
+results['vetos'] = vetos
+filename = report_dir + '/results_stage2.yml'
+with open(filename, 'w') as f:
+    yaml.dump(results, f)
 
 # End of "extract triggers" part #
 # Start analysis of triggers #
@@ -253,32 +259,77 @@ for stat in stats:
     filename = report_dir + '/FAR/far_allCut_' + stat + '.png'
     plt.savefig(filename)
     
+    # Save values of FAR
+    data = np.column_stack((s, far))
+    filename = report_dir + '/FAR_allCut_' + stat 
+    np.save(filename, data)
+
+    
 print('Done plotting FAR curves. Start making diagnostic plots...\n')
 
-
-# Comparative plots for each veto
-
+# Make comparative plots for each veto vs noCut
 triggers_noCut = np.load(save_dir + '/triggers_noCut.npy')
 for veto in vetos.keys():
     if veto == 'noCut':
         continue
+    print('Make comparative plots for veto ' + veto)
     veto_dir = report_dir + '/' + veto
     os.makedirs(veto_dir, exist_ok=True)
+    triggers_veto = np.load(save_dir + '/triggers_' + veto + '.npy')
     # make_comparative_plots
+    make_comparative_plots(triggers_noCut, triggers_veto, 'noCut', \
+                           'pass ' + veto, veto_dir, p)
         
-# Diagnostic plots for final triggers (allCut)
-
+# Main plots for remaining triggers (allCut)
+# 3 categories: scatter plots, histograms, and density plots
+print('\nMake plots for final triggers (allCut)...')
 triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
-diagnostic_dir = report_dir + '/diagnostic'
-os.makedirs(diagnostic_dir, exist_ok=True)
+plots_dir = report_dir + '/main_plots'
+os.makedirs(plots_dir, exist_ok=True)
 
-print('Make distribution plots')
-make_distribution_plots(triggers_allCut, diagnostic_dir)
+print('Make scatter plots')
+scatterplots_dir = plots_dir + '/scatterplots'
+os.makedirs(scatterplots_dir, exist_ok=True)
+make_scatter_plots(triggers_allCut, scatterplots_dir, p)
+
+print('Make histograms')
+histograms_dir = plots_dir + '/histograms'
+os.makedirs(histograms_dir, exist_ok=True)
+make_histograms(triggers_allCut, histograms_dir, p)
+
+print('Make density plots')
+densityplots_dir = plots_dir + '/density'
+os.makedirs(densityplots_dir, exist_ok=True)
+make_density_plots(triggers_allCut, densityplots_dir, p)
+
+# Plot loudest triggers
+print('\nSave loudest triggers...')
+
+loudest_dir = report_dir + '/loudest'
+os.makedirs(loudest_dir, exist_ok=True)
+
+far_file = report_dir + '/FAR_allCut_' + p['DETECTION_STATISTIC'] + '.npy'
+data = np.load(far_file)
+s = data[:, 0]
+far = data[:, 1]
+
+far_of_stat = interp1d(s, far, fill_value=0, bounds_error=False)
+
+n_loudest = 50
+loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
+plot_loudest_triggers(loudest_triggers, loudest_dir)
+loudest_falsealarm = compute_fap(loudest_triggers, far_of_stat, t_obs, \
+                                 statistic=statistic)
+np.save(loudest_dir + '/falsealarm', loudest_falsealarm)
+np.save(loudest_dir + '/loudest_triggers_allCut', loudest_triggers)
 
 
+# Make HTML pages
+print('\nGenerate HTML report pages...')
+html_dir = p['HTML_DIR'] + '/background'
+make_background_html(html_dir, report_dir)
 
-
-
+print('Post-processing done. See HTML report pages in ' + p['HTML_DIR'] + '.')
 
 
 
