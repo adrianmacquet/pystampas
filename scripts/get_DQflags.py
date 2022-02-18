@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Get Data Quality flags that are active for a given GPS time and detector.
+"""Get list of active DQ flags at a given time.
 
 Arguments
 ---------
-
+ifo : str
+    Detector name.
+time : float
+    GPS time
+file : str
+    Path to file containing the list of active segments for each flag.
 """
 
 import argparse
@@ -16,7 +20,8 @@ def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('ifo', type=str, help='Detector name')
     parser.add_argument('time', type=float, help='GPS time')
-    parser.add_argument('file', type=str, help='Path to veto definer file')
+    parser.add_argument('file', type=str, help='Path to file containing the \
+                        list of active segments for each flag.')
 
     args=parser.parse_args()
 
