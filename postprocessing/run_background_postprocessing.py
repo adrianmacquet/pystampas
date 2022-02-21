@@ -7,12 +7,9 @@ Created on Mon Feb 14 16:19:12 2022
 """
 
 import os
-import sys
 import argparse
-import glob
 import numpy as np
 import matplotlib.pyplot as plt
-import pprint
 import yaml
 from scipy.interpolate import interp1d
 
@@ -24,7 +21,6 @@ from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_
 from bkg_plots import make_scatter_plots, make_histograms, make_density_plots,\
     make_comparative_plots, plot_loudest_triggers
 from utils import check_dag_metrics, get_analysis_params, check_stage2_output
-from pystampas.params import read_yaml
 from generate_html import make_background_html
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -72,7 +68,7 @@ else:
 displayed.')
 
 # Check DAG completion
-print('\n Check DAG output files...')
+print('\nCheck DAG output files...')
 dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
 
 metrics = check_dag_metrics(dag_file) 
@@ -124,7 +120,7 @@ results['Main detection statistic'] = statistic
 results['Statistic of loudest trigger before cuts'] = float(loudest)
 
 ## -- VETOS --##
-print('\nApply post-processing vetos...')
+print('\nApply post-processing vetos if requested...')
 
 triggers_allCut = triggers.copy()
 vetos = {'noCut': 'default'}
@@ -139,7 +135,7 @@ if args.notch is not None:
         triggers_notch = remove_frequency(triggers_notch, f)
         triggers_allCut = remove_frequency(triggers_allCut, f)
 
-    print(str(len(triggers)) + ' triggers remaining.')
+    print(str(len(triggers_notch)) + ' triggers remaining.')
     filename = save_dir + '/triggers_notch'
     np.save(filename, triggers_notch)
     vetos['notch'] = args.notch
@@ -183,8 +179,6 @@ if args.CutLowFreq is not None:
     vetos['CutLowFreq'] = args.CutLowFreq
     
 # Define other custom vetos here using the same pattern #
-
-
 
 loudest = np.nanmax(triggers_allCut[statistic])
 results['Statistic of loudest trigger after all cuts'] = float(loudest)
@@ -239,9 +233,14 @@ if len(vetos.keys()) > 2:
 triggers = np.load(save_dir + '/triggers_allCut.npy')
 
 print('Make FAR plots for various detection statistics')
-stats = ['snr_gamma', 'p_lambda', 'L_lambda']
+stats = ['snr_gamma', 'p_lambda', 'L_lambda', 'Lambda']
 for stat in stats:
-    s, far = compute_far(triggers[stat], t_bkg)
+    try:
+        s, far = compute_far(triggers[stat], t_bkg)
+    except Exception as e:
+        print(e)
+        continue
+    
     plt.figure(figsize=(8,6))
     ax = plt.gca()
     ax.plot(s, far, lw=1)
@@ -254,6 +253,8 @@ for stat in stats:
             ax.set_xlabel(r'$p_{\Lambda}$')
     if stat == 'L_lambda':
         ax.set_xlabel(r'$L_{\Lambda}$')
+    if stat == 'Lambda':
+        ax.set_xlabel(r'$\Lambda$')
 
     ax.set_title('FAR curve for detection statistic ' + stat)
     filename = report_dir + '/FAR/far_allCut_' + stat + '.png'

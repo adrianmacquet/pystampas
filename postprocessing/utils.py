@@ -29,7 +29,7 @@ def check_dag_metrics(dag_file):
         pp.pprint(metrics)
         if metrics['jobs_failed'] > 0 or metrics['jobs'] != metrics['jobs_succeeded']:
             print('Some jobs failed. The output of the dag is incomplete. You should \
-        consult the logs and re-run the rescue dag before going further.')
+consult the logs and re-run the rescue dag before going further.')
         else:
             print('DAG finished correctly.')
 
@@ -86,13 +86,13 @@ def check_stage2_output(p):
     print('Number of time-slides effectively performed: ' + str(n_timeslides))
 
     if n_timeslides_requested == n_timeslides:
-        print('Each job has been completed. The number of triggers is compatible\
-    with the number of clusters extracted in stage 1 and the number of time-slides\
-    performed.')
+        print('Each job has been completed. The number of triggers is compatible \
+with the number of clusters extracted in stage 1 and the number of time-slides \
+performed.')
 
     else:
-        print('WARNING: the total number of triggers extracted is incompatible\
-    with the number of clusters and time-slides requested.')
+        print('WARNING: the total number of triggers extracted is incompatible \
+with the number of clusters and time-slides requested.')
 
 
     windows = np.loadtxt(p['WINDOWS_FILE'])

@@ -73,7 +73,7 @@ def analyze_DQ(clusters, DQflag, report_dir):
     rate = n_coincident / deadtime
     print('Number of coincident clusters: ' + str(n_coincident))
     print('Deadtime of DQ flag: ' + str(deadtime))
-    print('Rate: ' + format(rate, '.1f') + 'cluster / s')
+    print('Rate: ' + format(rate * 3600, '.1f') + ' cluster / hr')
     
     flag_dir = report_dir + '/' + flag
     os.makedirs(flag_dir, exist_ok=True)
@@ -137,7 +137,7 @@ def analyze_DQ(clusters, DQflag, report_dir):
 
 for ifo in ifos:
     print('Detector ' + ifo)
-    clusters = np.load(p['CLUSTER_LIST']['IFO'])
+    clusters = np.load(p['CLUSTER_LIST'][ifo])
 # Create report directory to save informations
     report_dir = args.reportDir + '/' + ifo
     html_dir = p['HTML_DIR'] + '/DQflags'

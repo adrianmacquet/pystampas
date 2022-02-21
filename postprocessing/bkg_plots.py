@@ -93,6 +93,32 @@ def make_scatter_plots(triggers1, save_dir, p):
     plt.savefig(filename)
     plt.close()
     
+    # SNRfrac vs plambda
+    plt.figure(figsize=(10,6))
+    ax = plt.gca()
+    ax.scatter(triggers1['snrfrac1'], stat1, marker='.', s=0.5, c='b')
+    ax.set_xlabel('SNRfrac of cluster')
+    ax.set_ylabel('Detection statistic ' + stat)
+    ax.set_title('SNRfrac energy vs ' + stat)
+    filename = save_dir + '/snrfrac1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close() 
+    
+    
+    # SNR1 / SNR2
+    ratio = triggers1['snr1'] / triggers1['snr2']
+    plt.figure(figsize=(10,6))
+    ax = plt.gca()
+    ax.scatter(ratio, stat1, marker='.', s=0.5, c='b')
+    ax.set_xlabel('SNR1 / SNR 2')
+    ax.set_ylabel('Detection statistic ' + stat)
+    ax.set_xscale('log')
+    ax.set_title('Ratio of energy between detectors vs ' + stat)
+    filename = save_dir + '/ratio1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close() 
+
+    
 def make_histograms(triggers, save_dir, p):
     
     # Distributions to show:
@@ -118,13 +144,12 @@ def make_histograms(triggers, save_dir, p):
     plt.savefig(filename)
     plt.close()
 
-    # Flat distributions
+    # RA and DEC
     plt.figure(figsize=(16,9))
     ax = plt.gca()
     bins = ax.hist(triggers['ra'], range=(0,24))    
     mean = np.mean(bins[0])
     std = np.std(bins[0])
-    
     ax.axhline(mean, 0, 1, label='Mean')
     ax.axhline(mean + std, 0, 1, label='Sigma', ls=':', color='black')
     ax.axhline(mean - std, 0, 1, label='Sigma', ls=':', color='black')
@@ -141,11 +166,9 @@ def make_histograms(triggers, save_dir, p):
     bins = ax.hist(np.cos(decs_rad), range=(-1,1))    
     mean = np.mean(bins[0])
     std = np.std(bins[0])
-    
     ax.axhline(mean, 0, 1, label='Mean')
     ax.axhline(mean + std, 0, 1, label='Sigma', lw=1, ls=':', color='black')
     ax.axhline(mean - std, 0, 1, label='Sigma', lw=1, ls=':', color='black')
-
     ax.legend()
     ax.set_xlabel('cos(dec+pi/2)')
     ax.set_title('Distribution of cosinus of declination')
@@ -196,6 +219,17 @@ def make_histograms(triggers, save_dir, p):
     plt.savefig(filename)
     plt.close()
 
+    # SNRfrac
+    plt.figure(figsize=(16,9))
+    ax = plt.gca()
+    sns.histplot(triggers['snrfrac1'], ax=ax)
+    sns.rugplot(triggers['snrfrac1'], ax=ax)
+    ax.set_xlabel('SNRfrac of cluster')
+    plt.title(r'Distribution of SNRfrac')
+    filename = save_dir + '/snrfrac.png'
+    plt.savefig(filename)
+    plt.close()
+
 
 def make_density_plots(triggers, save_dir, p):
     
@@ -210,7 +244,8 @@ def make_density_plots(triggers, save_dir, p):
         t = start + triggers['duration'] / 2
         
         plt.figure(figsize=(16,9))
-        plt.hist2d(t, mf, range=[[t_start, t_end], [p['FMIN'], p['FMAX']]])
+        plt.hist2d(t, mf, range=[[t_start, t_end], [p['FMIN'], p['FMAX']]], \
+                   bins=[100,200])
         plt.xlabel('Mean GPS time in ' + ifo)
         plt.ylabel('Mean frequency')
         plt.colorbar(label='Number of triggers')
