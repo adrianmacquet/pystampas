@@ -269,7 +269,8 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                 elif p['DETECTION_STATISTIC'] == 'snr_gamma':
                     statistic = trigger.snr_gamma
                 # Implement lonetrack detection statistic here
-                
+                elif p['DETECTION_STATISTIC'] == 'Lambda':
+                    statistic = trigger.Lambda
                 
                 # Keep trigger only if it is significant enough (for memory)
                 if statistic < p.get('SAVE_THR', np.NINF):
