@@ -381,7 +381,7 @@ def check_params(p, analysis_type):
         assert p['DEC'] <= 90
 
     assert 'DETECTION_STATISTIC' in p
-    assert p['DETECTION_STATISTIC'] in ['snr_gamma', 'p_lambda', 'l_lambda']
+    assert p['DETECTION_STATISTIC'] in ['snr_gamma', 'p_lambda', 'l_lambda', 'Lambda']
 
     # Time-slides
     if analysis_type == 'bkg':
