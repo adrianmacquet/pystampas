@@ -18,8 +18,10 @@ from pystampas.params import read_params
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
     apply_CutLowFreq
 from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_triggers
-from bkg_plots import make_scatter_plots, make_histograms, make_density_plots,\
-    make_comparative_plots, plot_loudest_triggers
+
+from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
+    make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
+    
 from utils import check_dag_metrics, get_analysis_params, check_stage2_output
 from generate_html import make_background_html
 def parse_input():
@@ -282,26 +284,27 @@ for veto in vetos.keys():
                            'pass ' + veto, veto_dir, p)
         
 # Main plots for remaining triggers (allCut)
-# 3 categories: scatter plots, histograms, and density plots
+# 4 categories: detection statistics, morphology, time-frequency, and sky pos
 print('\nMake plots for final triggers (allCut)...')
 triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
 plots_dir = report_dir + '/main_plots'
 os.makedirs(plots_dir, exist_ok=True)
 
-print('Make scatter plots')
-scatterplots_dir = plots_dir + '/scatterplots'
-os.makedirs(scatterplots_dir, exist_ok=True)
-make_scatter_plots(triggers_allCut, scatterplots_dir, p)
+stats_dir = plots_dir + '/statistics'
+os.makedirs(stats_dir, exist_ok=True)
+make_detection_statistic_plots(triggers_allCut, stats_dir, p)
 
-print('Make histograms')
-histograms_dir = plots_dir + '/histograms'
-os.makedirs(histograms_dir, exist_ok=True)
-make_histograms(triggers_allCut, histograms_dir, p)
+morphology_dir = plots_dir + '/morphology'
+os.makedirs(morphology_dir, exist_ok=True)
+make_morphology_plots(triggers_allCut, morphology_dir, p)
 
-print('Make density plots')
-densityplots_dir = plots_dir + '/density'
-os.makedirs(densityplots_dir, exist_ok=True)
-make_density_plots(triggers_allCut, densityplots_dir, p)
+sky_dir = plots_dir + '/sky'
+os.makedirs(sky_dir, exist_ok=True)
+make_sky_plots(triggers_allCut, sky_dir, p)
+
+tf_dir = plots_dir + '/timefrequency'
+os.makedirs(tf_dir, exist_ok=True)
+make_tf_plots(triggers_allCut, tf_dir, p)
 
 # Plot loudest triggers
 print('\nSave loudest triggers...')

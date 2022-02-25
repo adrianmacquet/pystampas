@@ -36,7 +36,7 @@ MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
 STAGE2_REPORT_DIR   : report/bkg # Report directory for STAGE2
 
 ## ::: PRE-PROCESSING ::: ##
-SAMPLE_RATE          : 4096.0   # Resample time series to this frequency 
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
 DO_MC                : false    # Monte-Carlo simulation / real data
 DO_HP                : true     # Do high-pass filter
 HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
@@ -70,7 +70,7 @@ PSD_ESTIMATION:
 ## ::: I/O ::: ##
 SAVE_FTMAPS   : false    
 PREPROC_DIR   : onthefly # 'onthefly' or directory 
-
+SAVE_FTMAPS_PNG : true # Save png image of ft-maps
 ## :::::::: STAGE 1 :::::::: ##
 
 CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
