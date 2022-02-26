@@ -10,142 +10,211 @@ import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
+def make_detection_statistic_plots(triggers, save_dir, p):
     
-    
-def make_scatter_plots(triggers1, save_dir, p):
-
-    stat = p['DETECTION_STATISTIC']
-    stat1 = triggers1[stat]
-    
-    mf1 = 0.5 * (triggers1['fmin'] + triggers1['fmax'])
-
-    plt.figure(figsize=(10,6))
+    # SNR_gamma
+    plt.figure(figsize=(8,6))
     ax = plt.gca()
-    ax.scatter(triggers1['start1'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('GPS start time of trigger')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Starting time vs ' + stat)
-    filename = save_dir + '/GPSstart_vs_' + stat + '.png'
+    sns.histplot(triggers['snr_gamma'], ax=ax)
+    sns.rugplot(triggers['snr_gamma'], ax=ax)
+    ax.set_xlabel(r'$\rm{SNR}_{\Gamma}$', fontsize=20)
+    plt.title(r'Distribution of $\rm{SNR}_{\Gamma}$', fontsize=20)
+    filename = save_dir + '/snr_gamma.png'
+    ax.tick_params(axis='both', labelsize=15)
     plt.savefig(filename)
     plt.close()
 
-    plt.figure(figsize=(10,6))
+    # Lambda
+    plt.figure(figsize=(8,6))
     ax = plt.gca()
-    ax.scatter(triggers1['start2'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('GPS start time in second detector')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Shifted starting time vs ' + stat)
-    filename = save_dir + '/GPSstart2_vs_' + stat + '.png'
+    sns.histplot(triggers['Lambda'], ax=ax)
+    sns.rugplot(triggers['Lambda'], ax=ax)
+    ax.set_xlabel(r'${\Lambda}$', fontsize=20)
+    plt.title(r'Distribution of $\Lambda$', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/Lambda.png'
     plt.savefig(filename)
     plt.close()
 
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(mf1, stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('Mean frequency [Hz]')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Mean frequency vs ' + stat)
-    filename = save_dir + '/mfvs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close()
-
-
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(triggers1['duration'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('Duration [s]')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Duration vs ' + stat)
-    filename = save_dir + '/dur_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close()
-
-    # Incoherent energies in single detectors
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(triggers1['snr1'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel(r'$E_1$')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Energy in detector 1 vs ' + stat)
-    filename = save_dir + '/snr1_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close()
-
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(triggers1['snr2'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel(r'$E_2$')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Energy in detector 2 vs ' + stat)
-    filename = save_dir + '/snr2_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close()
-
-    # Residual energy
-    
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(triggers1['residual'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('Normalized residual energy')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('Residual energy vs ' + stat)
-    filename = save_dir + '/residual_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close()
-    
-    # SNRfrac vs plambda
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(triggers1['snrfrac1'], stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('SNRfrac of cluster')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_title('SNRfrac energy vs ' + stat)
-    filename = save_dir + '/snrfrac1_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close() 
-    
-    
-    # SNR1 / SNR2
-    ratio = triggers1['snr1'] / triggers1['snr2']
-    plt.figure(figsize=(10,6))
-    ax = plt.gca()
-    ax.scatter(ratio, stat1, marker='.', s=0.5, c='b')
-    ax.set_xlabel('SNR1 / SNR 2')
-    ax.set_ylabel('Detection statistic ' + stat)
-    ax.set_xscale('log')
-    ax.set_title('Ratio of energy between detectors vs ' + stat)
-    filename = save_dir + '/ratio1_vs_' + stat + '.png'
-    plt.savefig(filename)
-    plt.close() 
-
-    
-def make_histograms(triggers, save_dir, p):
-    
-    # Distributions to show:
-    # Detection statistics, start1, start2-start1, mf, df, ra, dec, residual
-    
-    plt.figure(figsize=(16,9))
+    # p_lambda
+    plt.figure(figsize=(8,6))
     ax = plt.gca()
     sns.histplot(triggers['p_lambda'], ax=ax)
     sns.rugplot(triggers['p_lambda'], ax=ax)
-    ax.set_xlabel(r'$p_{\Lambda}$')
-    plt.title(r'Distribution of $p_{\Lambda}$')
+    ax.set_xlabel(r'$p_{\Lambda}$', fontsize=20)
+    plt.title(r'Distribution of $p_{\Lambda}$', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
     filename = save_dir + '/plambda.png'
     plt.savefig(filename)
     plt.close()
 
-    plt.figure(figsize=(16,9))
+    # L_lambda
+    plt.figure(figsize=(8,6))
     ax = plt.gca()
-    sns.histplot(triggers['snr_gamma'], ax=ax)
-    sns.rugplot(triggers['snr_gamma'], ax=ax)
-    ax.set_xlabel(r'$\rm{SNR}_{\Gamma}$')
-    plt.title(r'Distribution of $\rm{SNR}_{\Gamma}$')
-    filename = save_dir + '/snrgamma.png'
+    sns.histplot(triggers['L_lambda'], ax=ax)
+    sns.rugplot(triggers['L_lambda'], ax=ax)
+    ax.set_xlabel(r'$L_{\Lambda}$', fontsize=20)
+    plt.title(r'Distribution of $L_{\Lambda}$', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/L_lambda.png'
+    plt.savefig(filename)
+    plt.close()
+    
+    # residual
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    sns.histplot(triggers['residual'], ax=ax)
+    sns.rugplot(triggers['residual'], ax=ax)
+    ax.set_xlabel(r'$\Sigma_{res}$', fontsize=20)
+    plt.title(r'Distribution of normalized summed residual energies', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/residual.png'
     plt.savefig(filename)
     plt.close()
 
-    # RA and DEC
-    plt.figure(figsize=(16,9))
+    
+def make_morphology_plots(triggers, save_dir, p):
+
+    stat = triggers[p['DETECTION_STATISTIC']]
+    t0 = p['START']
+    tend = p['STOP']
+    # HISTOGRAMS
+    # fmean
+    fmean = (triggers['fmin'] + triggers['fmax']) / 2
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    sns.histplot(fmean, ax=ax)
+    sns.rugplot(fmean, ax=ax)
+    ax.set_xlabel(r'$f_{mean}$ [Hz]', fontsize=20)
+    plt.title('Distribution of mean frequency of triggers', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/fmean.png'
+    plt.savefig(filename)
+    plt.close()
+
+    # duration
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    sns.histplot(triggers['duration'], ax=ax)
+    sns.rugplot(triggers['duration'], ax=ax)
+    ax.set_xlabel('Duration [s]', fontsize=20)
+    plt.title(r'Distribution of duration of triggers', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/duration.png'
+    plt.savefig(filename)
+    plt.close()
+
+    # snrfrac
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    sns.histplot(triggers['snrfrac1'], ax=ax)
+    sns.rugplot(triggers['snrfrac1'], ax=ax)
+    ax.set_xlabel('SNRfrac', fontsize=20)
+    plt.title(r'Distribution of SNRfrac of triggers', fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/snrfrac1.png'
+    plt.savefig(filename)
+    plt.close()
+
+    # Vs detection statistic
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['start1'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlim(t0, tend)
+    ax.set_xlabel('GPS start time of trigger', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Starting time vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/GPSstart_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['start2'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlim(t0, tend)
+    ax.set_xlabel('GPS start time in second detector', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Shifted starting time vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/GPSstart2_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(fmean, stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel('Mean frequency [Hz]', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Mean frequency vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/mf_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+
+
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['duration'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel('Duration [s]', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Duration vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/dur_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['snrfrac1'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel('SNRfrac', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('SNRfrac vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/snrfrac1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['snr1'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel(r'$E_1$', fontsize=20)
+    ax.set_xscale('log')
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Incoherent energy in ifo1 vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/snr1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+    
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(triggers['snr2'], stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel(r'$E_2$', fontsize=20)
+    ax.set_xscale('log')
+    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
+    ax.set_title('Incoherent energy in ifo2 vs ' + stat, fontsize=20)
+    ax.tick_params(axis='both', labelsize=15)
+    filename = save_dir + '/snr1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close()
+    
+    # SNR1 / SNR2
+    ratio = triggers['snr1'] / triggers['snr2']
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.scatter(ratio, stat, marker='.', s=0.5, c='b')
+    ax.set_xlabel(r'$E_1 / E/2$', fontsize=20)
+    ax.set_ylabel('Detection statistic ' + stat)
+    ax.set_xscale('log')
+    ax.set_title('Ratio of incoherent energy between detectors vs ' + stat)
+    filename = save_dir + '/ratio1_vs_' + stat + '.png'
+    plt.savefig(filename)
+    plt.close() 
+   
+def make_sky_plots(triggers, save_dir, p):
+    
+    plt.figure(figsize=(10,6))
     ax = plt.gca()
     bins = ax.hist(triggers['ra'], range=(0,24))    
     mean = np.mean(bins[0])
@@ -153,14 +222,14 @@ def make_histograms(triggers, save_dir, p):
     ax.axhline(mean, 0, 1, label='Mean')
     ax.axhline(mean + std, 0, 1, label='Sigma', ls=':', color='black')
     ax.axhline(mean - std, 0, 1, label='Sigma', ls=':', color='black')
-    ax.legend()
-    ax.set_xlabel('Right ascension [hrs]')
-    ax.set_title('Distribution of right ascension')
+    ax.legend(fontsize=20)
+    ax.set_xlabel('Right ascension [hrs]', fontsize=20)
+    ax.set_title('Distribution of right ascension', fontsize=20)
     filename = save_dir + '/ra.png'
     plt.savefig(filename)
     plt.close()
 
-    plt.figure(figsize=(16,9))
+    plt.figure(figsize=(10,6))
     ax = plt.gca()
     decs_rad = (np.pi / 180) * triggers['dec'] + np.pi / 2
     bins = ax.hist(np.cos(decs_rad), range=(-1,1))    
@@ -169,69 +238,14 @@ def make_histograms(triggers, save_dir, p):
     ax.axhline(mean, 0, 1, label='Mean')
     ax.axhline(mean + std, 0, 1, label='Sigma', lw=1, ls=':', color='black')
     ax.axhline(mean - std, 0, 1, label='Sigma', lw=1, ls=':', color='black')
-    ax.legend()
-    ax.set_xlabel('cos(dec+pi/2)')
-    ax.set_title('Distribution of cosinus of declination')
+    ax.legend(fontsize=20)
+    ax.set_xlabel('cos(dec+pi/2)', fontsize=20)
+    ax.set_title('Distribution of cosinus of declination', fontsize=20)
     filename = save_dir + '/dec.png'
     plt.savefig(filename)
     plt.close()
 
-    # Fmin, Fmax, duration, 
-    
-    plt.figure(figsize=(16,9))
-    ax = plt.gca()
-    sns.histplot(triggers['fmin'], ax=ax)
-    sns.rugplot(triggers['fmin'], ax=ax)
-    ax.set_xlabel('Minimal frequency [Hz]')
-    plt.title(r'Distribution of minimal frequency')
-    filename = save_dir + '/fmin.png'
-    plt.savefig(filename)
-    plt.close()
-
-    plt.figure(figsize=(16,9))
-    ax = plt.gca()
-    sns.histplot(triggers['fmax'], ax=ax)
-    sns.rugplot(triggers['fmax'], ax=ax)
-    ax.set_xlabel('Maximal frequency [Hz]')
-    plt.title(r'Distribution of maximal frequency')
-    filename = save_dir + '/fmax.png'
-    plt.savefig(filename)
-    plt.close()
-
-    plt.figure(figsize=(16,9))
-    ax = plt.gca()
-    sns.histplot(triggers['fmin'], ax=ax)
-    sns.rugplot(triggers['fmin'], ax=ax)
-    ax.set_xlabel('Minimal frequency [Hz]')
-    plt.title(r'Distribution of minimal frequency')
-    filename = save_dir + '/fmin.png'
-    plt.savefig(filename)
-    plt.close()
-
-
-    plt.figure(figsize=(16,9))
-    ax = plt.gca()
-    sns.histplot(triggers['duration'], ax=ax)
-    sns.rugplot(triggers['duration'], ax=ax)
-    ax.set_xlabel('Duration [s]')
-    plt.title(r'Distribution of duration')
-    filename = save_dir + '/duration.png'
-    plt.savefig(filename)
-    plt.close()
-
-    # SNRfrac
-    plt.figure(figsize=(16,9))
-    ax = plt.gca()
-    sns.histplot(triggers['snrfrac1'], ax=ax)
-    sns.rugplot(triggers['snrfrac1'], ax=ax)
-    ax.set_xlabel('SNRfrac of cluster')
-    plt.title(r'Distribution of SNRfrac')
-    filename = save_dir + '/snrfrac.png'
-    plt.savefig(filename)
-    plt.close()
-
-
-def make_density_plots(triggers, save_dir, p):
+def make_tf_plots(triggers, save_dir, p):
     
     ifos = p['IFOS']
     t_start = p['START']

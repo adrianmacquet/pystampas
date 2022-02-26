@@ -178,8 +178,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
         res = executor.map(FTmap.build, repeat(tsd), repeat(start), repeat(stop), dt, df, \
                            repeat(fmin), repeat(fmax), repeat('SNR'), repeat(method), repeat(window))
     
-    
-    if params['SAVE_FTMAPS'] == True:
+    # Manage output
+    if params.get('SAVE_FTMAPS', True) == True:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
             save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
@@ -194,11 +194,24 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
                     print('Error occured when trying to save FTmap on the disk :')
                     print(e)
                     print('FTmap not saved.')
-                    
+            
     else:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
+
             
+
+    if params.get('SAVE_FTMAPS_PNG', False) == True:
+        for i, ftmap in enumerate(ft_maps):
+            save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
+            str(df[i]) + 'Hz'
+            os.makedirs(save_dir, exist_ok=True)
+            filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
+            '{:10.0f}'.format(stop) + '.png'
+
+            fig, _ = ftmap.plot()
+            fig.savefig(filename)
+           
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get('FIND_LINES', False) == True:

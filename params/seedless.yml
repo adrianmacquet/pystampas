@@ -12,3 +12,4 @@ numParallelClusterTrials: 3
 numTrialSets: 3
 seed: 5
 seedless_type: bezier
+save_threshold: 5

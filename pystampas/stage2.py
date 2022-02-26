@@ -264,7 +264,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                 n_trigger_extracted = n_trigger_extracted + 1
                 if p['DETECTION_STATISTIC'] == 'p_lambda':
                     statistic = trigger.p_lambda
-                elif p['DETECTION_STATISTIC'] in ['l_lambda', 'L_lambda', 'llambda']:
+                elif p['DETECTION_STATISTIC'] == 'L_lambda':
                     statistic = trigger.L_lambda
                 elif p['DETECTION_STATISTIC'] == 'snr_gamma':
                     statistic = trigger.snr_gamma
@@ -277,7 +277,8 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                     continue
 
                 # Save coherent ftmap of the trigger if requested
-                if p['COHERENT_FTMAPS']['SAVE'] == True and statistic >= p['COHERENT_FTMAPS']['PLAMBDA_THR']:
+                if p['COHERENT_FTMAPS']['SAVE'] == True and \
+                    statistic >= p['COHERENT_FTMAPS']['STAT_THR']:
                     os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
                     filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
                     format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\

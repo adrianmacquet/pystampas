@@ -48,6 +48,9 @@
             <h2> Plots </h2>
                    <div class = box>
 		    <h3>FAR curves</h3>
+		    <p>Rate of background noise triggers as a function of their detection statistic. Different detection statistics are implemented in the pipeline and plotted here. Check
+		    <a href="{{metrics_file}}">this file</a> for the definition of each of them.</p>
+		    <p>If some cuts have been applied in post-processing, the effect of each of them is shown for the main detection statistic (which is defined in the parameters file in the field 				DETECTION_STATISTIC) </p>
 		    {% for file in far_plots %}
 		    <a target="_blank" href="{{file}}">
 		    <img src="{{file}}"
@@ -58,9 +61,9 @@
             	    </div>
                    
                    <div class = box>
-		    <h3>Histograms</h3>
+		    <h3>Detection statistics</h3>
 
-		    {% for file in histograms %}
+		    {% for file in stat_plots %}
 		    <a target="_blank" href="{{file}}">
 		    <img src="{{file}}"
 		         width = 500
@@ -70,8 +73,8 @@
             	    </div>
 
                    <div class = box>
-		   <h3>Scatter plots</h3>
-		   {% for file in scatter_plots %}
+		   <h3>Morphology</h3>
+		   {% for file in morphology_plots %}
 		    <a target="_blank" href="{{file}}">
 		    <img src="{{file}}"
 		         width = 500
@@ -81,8 +84,18 @@
             	    </div>
 
                   <div class = box>
-		   <h3>Density plots</h3>
-		   {% for file in density_plots %}
+		   <h3>Time-frequency distributions</h3>
+		   {% for file in tf_plots %}
+		    <a target="_blank" href="{{file}}">
+		    <img src="{{file}}"
+		         width = 500
+		         height = 350>
+		    </a>
+		    {% endfor %}
+            	    </div>	
+            	   <div class = box>
+		   <h3>Sky position reconstruction</h3>
+		   {% for file in sky_plots %}
 		    <a target="_blank" href="{{file}}">
 		    <img src="{{file}}"
 		         width = 500

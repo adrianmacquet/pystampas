@@ -21,7 +21,7 @@ DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag fil
 
 # User advice: customize these value according to the amount of data to process
 JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
-JOB_SIZE_STAGE1  : 10  # Number of windows processde by a single STAGE1 job
+JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
 N_CLUSTER_JOB    : 5       # Number of clusters processed per STAGE2 job
 N_LAG_JOB        : 2       # Number of lags performed per STAGE2 job
 
@@ -36,7 +36,7 @@ MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
 STAGE2_REPORT_DIR   : report/bkg # Report directory for STAGE2
 
 ## ::: PRE-PROCESSING ::: ##
-SAMPLE_RATE          : 4096.0   # Resample time series to this frequency 
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
 DO_MC                : false    # Monte-Carlo simulation / real data
 DO_HP                : true     # Do high-pass filter
 HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
@@ -70,13 +70,13 @@ PSD_ESTIMATION:
 ## ::: I/O ::: ##
 SAVE_FTMAPS   : false    
 PREPROC_DIR   : onthefly # 'onthefly' or directory 
-
+SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
 ## :::::::: STAGE 1 :::::::: ##
 
 CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
 CLUSTER_PARAMS_FILE  : params/burstegard.yml # Path to parameter file specific to the clustering algorithm used
 
-SAVE_CLUSTERS : true # Keep true or the pipeline will not save clusters
+SAVE_CLUSTERS : true # Keep true or the pipeline will not save clusters (set to false only for INJ dag)
 
 
 ## :::::::: STAGE 2 :::::::: ##
@@ -110,15 +110,15 @@ START_LAG   : 2       # Initial time shift [windows]
 N_LAG       : 10      # Number of big lags to perform
 
 ## ::: I / O ::: ##
-DETECTION_STATISTIC: p_lambda
-SAVE_TRIGGERS : true
-SAVE_THR      : 2               # Only trigger with statistic greater than SAVE_THR are saved to save memory     
+DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
+SAVE_THR      : 2             # Dismiss triggers with detection statistic lower than this threshold    
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:
   SAVE : true
-  PLAMBDA_THR : 2
-  SAVE_DIR : stage2/ftmaps
+  STAT_THR : 2             # Save ft-maps of triggers whose detection statistic is above this threshold
+  SAVE_DIR : stage2/ftmaps # Path to output directory for ft-maps
 
 
 

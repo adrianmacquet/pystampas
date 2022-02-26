@@ -4,7 +4,7 @@
 Functions used to create and manage projects.
 """
 
-import sys, os, datetime, pathlib
+import sys, os, datetime, pathlib, glob
 
 def new_project(folder, run=None, start=None, stop=None):
     """Create a repository for a new project.
@@ -53,6 +53,10 @@ def new_project(folder, run=None, start=None, stop=None):
     src = os.environ["STAMPASDIR"] + '/postprocessing'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
+
+    scripts = glob.glob('postprocessing/*.py')
+    for script in scripts:
+        os.popen('chmod +x ' + script)
 
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'

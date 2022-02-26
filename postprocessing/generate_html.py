@@ -93,7 +93,6 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
 def make_background_html(html_dir, report_dir):
     """Build HTML pages to show background estimation results.
     
-
     Parameters
     ----------
     html_dir : str
@@ -107,9 +106,6 @@ def make_background_html(html_dir, report_dir):
 
     """
     
-    # Read YAML files containing general information
-    
-
     # Initiate html directory
     os.makedirs(html_dir, exist_ok=True)
     os.popen('cp templates/style.css ' + html_dir)
@@ -124,9 +120,10 @@ def make_background_html(html_dir, report_dir):
     vetos = read_yaml(report_dir + '/vetos.yml')
     
     far_plots = glob.glob(report_dir + '/FAR/*.png')
-    histograms = glob.glob(report_dir + '/main_plots/histograms/*.png')
-    scatter_plots = glob.glob(report_dir + '/main_plots/scatterplots/*.png')
-    density_plots = glob.glob(report_dir + '/main_plots/density/*.png')
+    plots_stats = glob.glob(report_dir + '/main_plots/statistics/*.png')
+    plots_morpho = glob.glob(report_dir + '/main_plots/morphology/*.png')
+    plots_tf = glob.glob(report_dir + '/main_plots/timefrequency/*.png')
+    plots_sky = glob.glob(report_dir + '/main_plots/sky/*.png')
 
     params_dir = report_dir + '/params' #e.g report/stage1/params
     dag_metrics_file = report_dir + '/dag_metric.yml'
@@ -150,9 +147,10 @@ def make_background_html(html_dir, report_dir):
             dag_infos = dag_infos, \
             stage2_infos = stage2_infos,
             far_plots = far_plots,
-            histograms = histograms,
-            scatter_plots = scatter_plots,
-            density_plots = density_plots,
+            stat_plots = plots_stats,
+            morphology_plots = plots_morpho,
+            tf_plots = plots_tf,
+            sky_plots = plots_sky,
             params_dir = params_dir,
             metrics_file = dag_metrics_file,
             n_loudest = len(loudest_triggers),
