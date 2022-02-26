@@ -411,11 +411,11 @@ def check_params(p, analysis_type):
     # Injections
     if analysis_type == 'inj':
         assert 'DO_INJ' in p
-        assert type('DO_INJ') is bool
+        assert type(p['DO_INJ']) is bool
         
         if p['DO_INJ'] == True:
             assert 'WAVEFORM_LIST' in p
-            assert os.path.exists('WAVEFORM_LIST')
+            assert os.path.exists(p['WAVEFORM_LIST'])
             assert 'INJ' in p
             assert 'TIMES' in p['INJ']
             assert 'RA' in p['INJ']
