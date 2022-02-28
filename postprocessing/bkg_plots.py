@@ -76,6 +76,7 @@ def make_detection_statistic_plots(triggers, save_dir, p):
 def make_morphology_plots(triggers, save_dir, p):
 
     stat = triggers[p['DETECTION_STATISTIC']]
+    s = p['DETECTION_STATISTIC']
     t0 = p['START']
     tend = p['STOP']
     # HISTOGRAMS
@@ -122,10 +123,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax.scatter(triggers['start1'], stat, marker='.', s=0.5, c='b')
     ax.set_xlim(t0, tend)
     ax.set_xlabel('GPS start time of trigger', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Starting time vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Starting time vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/GPSstart_vs_' + stat + '.png'
+    filename = save_dir + '/GPSstart_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
 
@@ -134,10 +135,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax.scatter(triggers['start2'], stat, marker='.', s=0.5, c='b')
     ax.set_xlim(t0, tend)
     ax.set_xlabel('GPS start time in second detector', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Shifted starting time vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Shifted starting time vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/GPSstart2_vs_' + stat + '.png'
+    filename = save_dir + '/GPSstart2_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
 
@@ -145,10 +146,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax = plt.gca()
     ax.scatter(fmean, stat, marker='.', s=0.5, c='b')
     ax.set_xlabel('Mean frequency [Hz]', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Mean frequency vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Mean frequency vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/mf_vs_' + stat + '.png'
+    filename = save_dir + '/mf_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
 
@@ -157,10 +158,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax = plt.gca()
     ax.scatter(triggers['duration'], stat, marker='.', s=0.5, c='b')
     ax.set_xlabel('Duration [s]', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Duration vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Duration vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/dur_vs_' + stat + '.png'
+    filename = save_dir + '/dur_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
 
@@ -168,10 +169,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax = plt.gca()
     ax.scatter(triggers['snrfrac1'], stat, marker='.', s=0.5, c='b')
     ax.set_xlabel('SNRfrac', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('SNRfrac vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('SNRfrac vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/snrfrac1_vs_' + stat + '.png'
+    filename = save_dir + '/snrfrac1_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
 
@@ -180,10 +181,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax.scatter(triggers['snr1'], stat, marker='.', s=0.5, c='b')
     ax.set_xlabel(r'$E_1$', fontsize=20)
     ax.set_xscale('log')
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Incoherent energy in ifo1 vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Incoherent energy in ifo1 vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/snr1_vs_' + stat + '.png'
+    filename = save_dir + '/snr1_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
     
@@ -192,10 +193,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax.scatter(triggers['snr2'], stat, marker='.', s=0.5, c='b')
     ax.set_xlabel(r'$E_2$', fontsize=20)
     ax.set_xscale('log')
-    ax.set_ylabel('Detection statistic ' + stat, fontsize=20)
-    ax.set_title('Incoherent energy in ifo2 vs ' + stat, fontsize=20)
+    ax.set_ylabel('Detection statistic ' + s, fontsize=20)
+    ax.set_title('Incoherent energy in ifo2 vs ' + s, fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/snr1_vs_' + stat + '.png'
+    filename = save_dir + '/snr1_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
     
@@ -205,10 +206,10 @@ def make_morphology_plots(triggers, save_dir, p):
     ax = plt.gca()
     ax.scatter(ratio, stat, marker='.', s=0.5, c='b')
     ax.set_xlabel(r'$E_1 / E/2$', fontsize=20)
-    ax.set_ylabel('Detection statistic ' + stat)
+    ax.set_ylabel('Detection statistic ' + s)
     ax.set_xscale('log')
-    ax.set_title('Ratio of incoherent energy between detectors vs ' + stat)
-    filename = save_dir + '/ratio1_vs_' + stat + '.png'
+    ax.set_title('Ratio of incoherent energy between detectors vs ' + s)
+    filename = save_dir + '/ratio1_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close() 
    

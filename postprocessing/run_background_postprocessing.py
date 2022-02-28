@@ -71,7 +71,7 @@ displayed.')
 
 # Check DAG completion
 print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
+dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_BKG']
 
 metrics = check_dag_metrics(dag_file) 
 
