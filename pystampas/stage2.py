@@ -50,7 +50,7 @@ def dag_stage2(params_file='params/bkg.yml'):
     except PermissionError:
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('log/stage2', exist_ok=True)
-        os.makedirs('log/stage2_zl', exist_ok=True)
+        os.makedirs('log/stage2_zerolag', exist_ok=True)
 
     # Read windows file 
     win_file = p['WINDOWS_FILE']
@@ -76,13 +76,15 @@ def dag_stage2(params_file='params/bkg.yml'):
     if p.get('DO_ZEROLAG', False) == True:
         dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_ZEROLAG', \
                                          'pystampas_stage2_zl.dag')
-
+        sub_file = 'dag/pystampas_stage2_zerolag.sub'
         p['N_LAG'] = 1
         p['START_LAG'] = 0
         p['DO_MINILAGS'] = False
     else:
         dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_BKG', \
                                          'pystampas_stage2.dag')
+        sub_file = 'dag/pystampas_stage2.sub'
+
         real_lifetime = compute_total_time(wins)
         if p['DO_MINILAGS'] == True:
             n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
@@ -122,7 +124,7 @@ def dag_stage2(params_file='params/bkg.yml'):
     
                 while lag_stop < p['N_LAG'] -1:           
                     lag_stop = min(lag_stop + p['N_LAG_JOB'], p['N_LAG'] - 1)
-                    f.write('JOB '+ str(jobId) + ' dag/pystampas_stage2.sub \n')
+                    f.write('JOB '+ str(jobId) + ' ' + sub_file + '\n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
                     f.write('CMD=\"--job_stage2\" ')

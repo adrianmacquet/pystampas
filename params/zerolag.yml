@@ -1,0 +1,128 @@
+# Configuration file for background and zero-lag analyses
+# This file is pre-configured for a zero-lag DAG
+
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+# User advice: customize these values according to the data you want to analyze
+START : 1261872018   # GPS start time of analysis
+STOP  : 1262476818   # GPS end time of analysis
+RUN   : O3           # Run corresponding to these times
+IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
+
+MAP_DUR       : 512  # Duration of a window [s]
+OVERLAP       : 256  # Overlap between consecutive windows [s]
+WINDOWS_FILE  : dag/BKG/windows-H1L1.txt    # Path to file containing the list of windows (output file)
+SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
+
+## ::: DAG ::: ##
+# User advice: customize HTML_DIR, leave other fields unchanged
+HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/review/demonstration_1day_allsky_burstegard # Path to HTML report pages
+DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
+DAG_FILE_STAGE1         : pystampas_stage1.dag          # Name of STAGE1 dag file
+DAG_FILE_STAGE2_BKG     : pystampas_stage2.dag          # Name of STAGE2 dag file for background
+DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag file for zero-lag
+
+# User advice: customize these value according to the amount of data to process
+JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
+JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
+N_CLUSTER_JOB    : 5       # Number of clusters processed per STAGE2 job
+N_LAG_JOB        : 2       # Number of lags performed per STAGE2 job
+
+# User advice: you can leave these fields unchanged
+CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
+MERGED_CLUSTERS_DIR : stage1/results  # Output directory of merged results for STAGE1 
+STAGE1_REPORT_DIR   : report/stage1   # Report directory for STAGE1
+
+TRIGGERS_DIR        : zerolag/triggers # Output directory of STAGE2 jobs
+MERGED_TRIGGERS_DIR : zerolag/results  # Output directory of merged triggers
+STAGE2_REPORT_DIR   : report/zerolag # Report directory for STAGE2
+
+## ::: PRE-PROCESSING ::: ##
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
+DO_MC                : false    # Monte-Carlo simulation / real data
+DO_HP                : true     # Do high-pass filter
+HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
+DO_GATING            : true     # Gate short glitches
+GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
+DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
+FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
+
+CALIBRATION: # Set calibration to use for each detector (for real data analysis only)
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+
+PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
+FMAX    : 2000.0    # [Hz]
+FMIN    :   22.0    # [Hz]
+
+DELTA_F : [0.25, 0.5, 1.0, 2.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
+
+TIME_BUFFER : 4  # Time bins loaded before and after each map   
+
+PSD_ESTIMATION:
+  METHOD : mean # mmedian = frequency-median | mean = time-average
+  WINDOW : 512 
+
+## ::: I/O ::: ##
+SAVE_FTMAPS   : false    
+PREPROC_DIR   : onthefly # 'onthefly' or directory 
+SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
+## :::::::: STAGE 1 :::::::: ##
+
+CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
+CLUSTER_PARAMS_FILE  : params/burstegard.yml # Path to parameter file specific to the clustering algorithm used
+
+SAVE_CLUSTERS : true # Keep true or the pipeline will not save clusters (set to false only for INJ dag)
+
+
+## :::::::: STAGE 2 :::::::: ##
+
+CLUSTER_LIST: # Path to files containing list of clusters for each detector (output of STAGE1 postprocessing)
+  H1 : stage1/results/clusters_H1_noCut.npy
+  L1 : stage1/results/clusters_L1_noCut.npy
+  V1 : stage1/results/clusters_V1_noCut.npy
+
+SEARCH : allsky # Type of search: allsky | targeted
+USE_POLARIZED_FILTER : true # Assume that the signal is polarized or not (recommended: true)
+
+N_SKY_POSITIONS : 100   # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+
+## ::: TARGETED SEARCH PARAMS ::: ##
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+FIXED_T0  : 1000000000  # GPS time of the event
+
+IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+
+## ::: BKG / ZERO-LAG PARAMS ::: ##
+
+DO_ZEROLAG : true # True : do zero-lag (coincident) analysis
+
+# Manage time-slides (unrelevant for zero-lag)
+#DO_MINILAGS : true   
+#MINILAG_DT  : 16      # Time-shift between minilags
+#START_LAG   : 2       # Initial time shift [windows]     
+#N_LAG       : 10      # Number of big lags to perform
+
+## ::: I / O ::: ##
+DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
+SAVE_THR      : 2             # Dismiss triggers with detection statistic lower than this threshold    
+
+# Save coherent ftmaps 
+COHERENT_FTMAPS:
+  SAVE : true
+  STAT_THR : 2              # Save ft-maps of triggers whose detection statistic is above this threshold
+  SAVE_DIR : zerolag/ftmaps # Path to output directory for ft-maps
+
+
+
+
+
+
