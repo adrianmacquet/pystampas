@@ -58,6 +58,7 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
     Q = np.exp(-2  * np.pi * phase * 1j)
+    
     return Q 
 
 def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None, verbose=False):

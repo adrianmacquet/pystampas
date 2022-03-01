@@ -209,7 +209,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
             filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
             '{:10.0f}'.format(stop) + '.png'
 
-            fig, _ = ftmap.plot()
+            fig, _ = ftmap.abs().plot()
             fig.savefig(filename)
            
     # Search for instrumental lines
