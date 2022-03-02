@@ -603,8 +603,7 @@ def job_inj(wvf, alpha, istart, params_file):
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)
 
-        print('Max p_lambda: ' + \
-              format(np.nanmax(all_triggers['p_lambda']), '.2f'))
+        
 
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
