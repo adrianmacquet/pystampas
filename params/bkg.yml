@@ -87,7 +87,7 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH : allsky # Type of search: allsky | targeted
-USE_POLARIZED_FILTER : true # Assume that the signal is polarized or not (recommended: true)
+USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: true)
 
 N_SKY_POSITIONS : 100   # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
 
@@ -112,7 +112,7 @@ N_LAG       : 10      # Number of big lags to perform
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
 SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
-SAVE_THR      : 2             # Dismiss triggers with detection statistic lower than this threshold    
+SAVE_THR      : 0             # Dismiss triggers with detection statistic lower than this threshold    
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:
