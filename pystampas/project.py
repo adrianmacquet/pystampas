@@ -56,6 +56,7 @@ def new_project(folder, run=None, start=None, stop=None):
 
     scripts = glob.glob('postprocessing/*.py')
     for script in scripts:
+        print(script)
         os.popen('chmod +x ' + script)
 
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
