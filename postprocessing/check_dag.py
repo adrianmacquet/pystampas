@@ -41,3 +41,4 @@ pp.pprint(metrics)
 if metrics['jobs_failed'] > 0 or metrics['jobs'] != metrics['jobs_succeeded']:
     print('Some jobs failed. The output of the dag is incomplete. You should \
 consult the logs and re-run the rescue dag before going further.')
+
