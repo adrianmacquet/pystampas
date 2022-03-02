@@ -73,7 +73,7 @@ displayed.')
 
 # Check DAG completion
 print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_ZL']
+dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_ZEROLAG']
 
 metrics = check_dag_metrics(dag_file) 
 
@@ -207,7 +207,7 @@ print('Done extracting triggers and applying vetos. Start analyzing zero-lag cur
 # FAR plots(ZL triggers on top of FAR)
 os.makedirs(report_dir + '/FAR', exist_ok=True)
 
-far_file = args.bkg_report_dir + '/FAR_allcut_' + statistic + '.npy'
+far_file = args.bkg_report_dir + '/FAR_allCut_' + statistic + '.npy'
 if not os.path.exists(far_file):
     print('ERROR - Cannot find FAR file ' + far_file + '. Please check that\
 background post-processing has been run correctly.')

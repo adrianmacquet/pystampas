@@ -45,7 +45,7 @@ def dag_stage2(params_file='params/bkg.yml'):
     
     try:
         os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
-        os.makedirs(scratchPath + '/logs/stage2_zl', exist_ok=True)
+        os.makedirs(scratchPath + '/logs/stage2_zerolag', exist_ok=True)
 
     except PermissionError:
         print('Cannot access /scratch directory. Logs will be written in the current directory.')

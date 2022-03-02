@@ -105,10 +105,10 @@ PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is
 DO_ZEROLAG : true # True : do zero-lag (coincident) analysis
 
 # Manage time-slides (unrelevant for zero-lag)
-#DO_MINILAGS : true   
-#MINILAG_DT  : 16      # Time-shift between minilags
-#START_LAG   : 2       # Initial time shift [windows]     
-#N_LAG       : 10      # Number of big lags to perform
+DO_MINILAGS : true   
+MINILAG_DT  : 16      # Time-shift between minilags
+START_LAG   : 2       # Initial time shift [windows]     
+N_LAG       : 10      # Number of big lags to perform
 
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
