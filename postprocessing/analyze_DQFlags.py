@@ -11,6 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from gwpy.segments import DataQualityDict, Segment
 from pystampas.ftmap import FTmap
+from pystampas.params import read_yaml
 from generate_html import make_dq_html
 # Args: ifo - clusters - veto file
 
@@ -18,22 +19,24 @@ from generate_html import make_dq_html
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('ifo', type=str, help='Detector')
-    parser.add_argument('clusterFile', type=str, help='Path to clusters file')
+    parser.add_argument('paramsFile', type=str, help='Path to parameter file \
+used to generate clusters')
     parser.add_argument('vetoDefinerFile', type=str, help='Path to veto definer file')
+    parser.add_argument('--reportDir', type=str, default='report/DQ/',\
+                        help='Path to report directory (optional)')
+
     args=parser.parse_args()
 
     return args
 args = parse_input()
-
+p = read_yaml(args.paramsFile)
+ifos = p['IFOS']
 DQ = DataQualityDict.read(args.vetoDefinerFile)
-ifo = args.ifo
-clusters = np.load(args.clusterFile)
 
-print('Analyze the effect of Data Quality Flags on clusters for detector ' + ifo + '...')
-t_obs = 106*86400
-rate = len(clusters)/t_obs
+print('Analyze coincidence between Data Quality Flags and clusters...\n')
+
 def get_coincident_clusters(clusters, DQflag):
+    """Return the list of clusters that overlap this DQflag"""
     
     segments = DQflag.active
     coincident_clusters = np.empty(0, dtype=clusters.dtype)
@@ -45,19 +48,33 @@ def get_coincident_clusters(clusters, DQflag):
             
     return coincident_clusters
 
-def analyze_DQ(DQflag, report_dir):
+def analyze_DQ(clusters, DQflag, report_dir):
+    """Analyze coincidence between a specific DQflag and a list of clusters.
+    
+    Parameters
+    ----------
+    clusters : numpy structured array
+        Array of clusters.
+    DQflag : gwpy DataQualityFlag
+        DQflag to analyze.
+    report_dir : str
+        Path to output directory for results and plots.
 
+    Returns
+    -------
+    None.
+
+    """
     print('DQ flag:' + DQflag.name)
     coincident_clusters = get_coincident_clusters(clusters, DQflag)
     n_coincident = len(coincident_clusters)
-    print('Number of coincident clusters: ' + str(n_coincident))
-    print('Expected accidental coincidences: ' +  str(rate * float(DQflag.livetime)))
-    print('Deadtime: ' + str(float(DQflag.livetime)))
-    if n_coincident == 0:
-        print('No cluster coincident to this flag. \n')
-        return 
     
-    all_flags.append(DQflag.name)
+    deadtime = float(DQflag.livetime)
+    rate = n_coincident / deadtime
+    print('Number of coincident clusters: ' + str(n_coincident))
+    print('Deadtime of DQ flag: ' + str(deadtime))
+    print('Rate: ' + format(rate * 3600, '.1f') + ' cluster / hr')
+    
     flag_dir = report_dir + '/' + flag
     os.makedirs(flag_dir, exist_ok=True)
 
@@ -83,7 +100,7 @@ def analyze_DQ(DQflag, report_dir):
     results = {'Name': DQflag.name,
                'Coincident clusters': n_coincident,
                'Deadtime': float(DQflag.livetime),
-               'Expected accidental coincidences': rate * float(DQflag.livetime),
+               'Rate of clusters': rate
                }
 
     filename2 = flag_dir + '/summary_' + DQflag.name + '.yml'
@@ -117,27 +134,26 @@ def analyze_DQ(DQflag, report_dir):
     print('\n')
     
 # MAIN SCRIPT
-    
+
+for ifo in ifos:
+    print('Detector ' + ifo)
+    clusters = np.load(p['CLUSTER_LIST'][ifo])
 # Create report directory to save informations
-report_dir = 'report/DQ/' + ifo
-os.makedirs(report_dir, exist_ok=True)
-    
-all_flags = []
-    
-for flag in DQ:
-    DQflag = DQ[flag]
-    
-    if DQflag.ifo == ifo and DQflag.category == 2:
-        #print('weee')
-       analyze_DQ(DQflag, report_dir)
-       
-# Generate html pages
-      
-with open('analysis.yml', 'r') as f:
-    analysis = yaml.load(f, Loader=yaml.FullLoader)
-    
-html_dir = analysis['HTML_DIR'] 
-make_dq_html(html_dir, ifo)
+    report_dir = args.reportDir + '/' + ifo
+    html_dir = p['HTML_DIR'] + '/DQflags'
+    os.makedirs(report_dir, exist_ok=True)
+    os.makedirs(html_dir, exist_ok=True)
+    all_flags = []
+        
+    for flag in DQ:
+        DQflag = DQ[flag]
+        
+        if DQflag.ifo == ifo and DQflag.category == 2:
+           analyze_DQ(clusters, DQflag, report_dir)
+           
+    # Generate html pages
+          
+    make_dq_html(html_dir, ifo)
     
        
        

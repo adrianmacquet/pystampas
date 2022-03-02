@@ -47,6 +47,9 @@ def parse_command_line():
     group1 = utilities.add_mutually_exclusive_group()
 
     group1.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
+    group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
+                        help="Create a new project directory.")
+
     group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                         help="Generate a psd (Welch's method)")
@@ -70,38 +73,41 @@ def parse_command_line():
     group2 = dag_cmd.add_mutually_exclusive_group()
     
     group2.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
-    group2.add_argument("--dag_stage1", nargs='+', metavar=('Detectors'), help="generates stage 1 dag")
-    group2.add_argument("--dag_stage2", nargs='+', metavar=('Detectors'), help="generates stage 2 BKG dag")
+    group2.add_argument("--dag_stage1", action='store_true', \
+                        help="generates dag for stage 1")
+    group2.add_argument("--dag_stage2", action='store_true', \
+                        help="generates dag for stage 2")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
-    group2.add_argument("--dag_inj", nargs='+', metavar=('Detectors'), help="generates INJ dag")
+    group2.add_argument("--dag_inj", action='store_true', help="generates INJ dag")
+
+    dag_cmd.add_argument('--paramsFile', metavar='params file', type=str, nargs=1,
+                     help='Path to parameters file', default=None)
 
 
     # Job commands 
     job_cmd = parser.add_argument_group('Condor job commands')
-    
-    job_cmd.add_argument('--detectors', metavar='ifo', type=str, nargs='+',
-                     help='List of detectors')
-
-    
+        
     group3 = job_cmd.add_mutually_exclusive_group()
     group3.add_argument("--job_preproc", nargs=2, metavar=('<wstart>','<wstop>'), \
                         help="preproc job")
 
-    group3.add_argument("--job_stage1", nargs=3, metavar=('<start_win>', '<stop_sin>' , '<jobId>'), \
+    group3.add_argument("--job_stage1", nargs=5, metavar=('<ifo>', \
+                        '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
                        help="stage 1 job")
 
-    group3.add_argument("--job_inj", nargs=3, metavar=('<waveform>',\
-                        '<alpha>','<istart>'), help="injection job")
+    group3.add_argument("--job_inj", nargs=4, metavar=('<waveform>',\
+                        '<alpha>','<istart>', '<paramsFile>'), help="injection job")
 
-    group3.add_argument("--job_stage2", nargs=5, metavar=('<cl_start>', \
-                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>'), help="stage 2 job")
+    group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>''<cl_start>', \
+                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
+                            '<paramsFile>'), help="Run stage 2 job")
     
 
 
     # Segment commands
     segment_cmd = parser.add_argument_group('Segment commands')
     
-    
+    segment_cmd.add_argument('--detectors', nargs='+')
     group4 = segment_cmd.add_mutually_exclusive_group()
 
     
@@ -120,6 +126,13 @@ if args.project:
     print("Create project : " + args.project[0] + '\n')
     project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
     print('Project created.')
+
+if args.new_project:
+
+    print("Create project : " + args.new_project[0] + '\n')
+    project.new_project(args.new_project[0])
+    print('Project created.')
+
 
 if args.build_ftmap:
     print('Build ft-map...')
@@ -163,13 +176,25 @@ if args.dag_preproc:
     dag_preproc(args.dag_preproc[0])
 
 if args.dag_stage1:
-    dag_stage1(args.dag_stage1)
+    
+    if args.paramsFile is not None:
+        dag_stage1(params_file=args.paramsFile[0])
+    else:
+        dag_stage1()
 
 if args.dag_stage2:
-    dag_stage2(args.dag_stage2)
+    
+    if args.paramsFile is not None:
+        dag_stage2(params_file=args.paramsFile[0])
+    else:
+        dag_stage2()
 
 if args.dag_inj:
-    dag_inj(args.dag_inj)
+    
+    if args.paramsFile is not None:
+        dag_inj(params_file=args.paramsFile[0])
+    else:
+        dag_inj()
 
 
 
@@ -186,31 +211,33 @@ if args.job_preproc:
 
 if args.job_stage2:
 
-    ifos = args.detectors
+    ifo1 = args.job_stage2[0]
     
-    wstart1 = int(args.job_stage2[0])
-    wstop1 = int(args.job_stage2[1])
-    wstart2 = int(args.job_stage2[2])
-    wstop2 = int(args.job_stage2[3])
-    jobId = int(args.job_stage2[4])
-    job_stage2(ifos, wstart1, wstop1, wstart2, wstop2, jobId)
+    wstart1 = int(args.job_stage2[1])
+    wstop1 = int(args.job_stage2[2])
+    wstart2 = int(args.job_stage2[3])
+    wstop2 = int(args.job_stage2[4])
+    jobId = int(args.job_stage2[5])
+    params_file = args.job_stage2[6]
+    job_stage2(ifo1, wstart1, wstop1, wstart2, wstop2, jobId, params_file)
 
 if args.job_stage1:
-
-    ifo = args.detectors[0]
-    start = int(args.job_stage1[0])
-    stop = int(args.job_stage1[1])
-    ids = int(args.job_stage1[2])
-    job_stage1(ifo, start, stop, ids)
+    
+    ifo = args.job_stage1[0]
+    start = int(args.job_stage1[1])
+    stop = int(args.job_stage1[2])
+    ids = int(args.job_stage1[3])
+    params_file = args.job_stage1[4]
+    job_stage1(ifo, start, stop, ids, params_file)
 
 if args.job_inj:
-    
-    ifos = args.detectors
     
     wvf = args.job_inj[0]
     alpha = float(args.job_inj[1])
     istart = int(args.job_inj[2])
-    job_inj(ifos, wvf, alpha, istart)
+    params_file = args.job_inj[3]
+
+    job_inj(wvf, alpha, istart, params_file)
 
 #-- SEGMENTS --#
 

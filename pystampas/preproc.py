@@ -136,7 +136,7 @@ def job_preproc(ifo, wstart, wstop):
     print('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
 
 
-def preproc_for_one_window(ifo, start, stop, params, inj=None):
+def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
     """Build and save ft-maps for one window and multiple resolutions.
 
     Parameters
@@ -159,7 +159,11 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
 
     """
 
-    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '+ str(int(stop)) + ']...\n')
+    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
+          + str(int(stop)) + ']...\n')
+    if offset !=0:
+        print('Offset required: will use data from ' + str(start + offset) +\
+              ' to ' + str(stop + offset))
 
     dt = params['DELTA_T']
     df = params['DELTA_F']
@@ -169,7 +173,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     n_res = len(dt)
     params['ifo'] = ifo
     # Get time series
-    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
+    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset)
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     method = params['PSD_ESTIMATION']['METHOD']
@@ -178,8 +182,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
         res = executor.map(FTmap.build, repeat(tsd), repeat(start), repeat(stop), dt, df, \
                            repeat(fmin), repeat(fmax), repeat('SNR'), repeat(method), repeat(window))
     
-    
-    if params['SAVE_FTMAPS'] == True:
+    # Manage output
+    if params.get('SAVE_FTMAPS', True) == True:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
             save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
@@ -194,11 +198,24 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
                     print('Error occured when trying to save FTmap on the disk :')
                     print(e)
                     print('FTmap not saved.')
-                    
+            
     else:
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
+
             
+
+    if params.get('SAVE_FTMAPS_PNG', False) == True:
+        for i, ftmap in enumerate(ft_maps):
+            save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
+            str(df[i]) + 'Hz'
+            os.makedirs(save_dir, exist_ok=True)
+            filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
+            '{:10.0f}'.format(stop) + '.png'
+
+            fig, _ = ftmap.abs().plot()
+            fig.savefig(filename)
+           
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get('FIND_LINES', False) == True:
@@ -250,7 +267,7 @@ def load_preproc(det, start, stop, params, idx):
         filename = 'preproc/' + det + '/RES-1.0s-1.0Hz/PREPROC-' + format(start, '.0f') + '-' + format(stop, '.0f') + '.h5'
         ft_maps[0] = Spectrogram.read(filename)
     if params['PREPROC_DIR'] == 'onthefly':
-        preproc_params = read_params('preproc')
+        preproc_params = params
         ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
     elif params['PREPROC_DIR'] != 'custom':
         for i in range(n_res):

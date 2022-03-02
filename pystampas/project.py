@@ -4,9 +4,9 @@
 Functions used to create and manage projects.
 """
 
-import sys, os, datetime, pathlib
+import sys, os, datetime, pathlib, glob
 
-def new_project(folder, run, start, stop):
+def new_project(folder, run=None, start=None, stop=None):
     """Create a repository for a new project.
     Parameters
     ----------
@@ -54,6 +54,10 @@ def new_project(folder, run, start, stop):
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
+    scripts = glob.glob('postprocessing/*.py')
+    for script in scripts:
+        os.popen('chmod +x ' + script)
+
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
@@ -64,15 +68,15 @@ def new_project(folder, run, start, stop):
 
 
     # Create ANALYSIS file
-    with open('analysis.yml','w') as f :
-        f.write("# Analysis config file\n")
-        f.write("# syntax : yaml\n\n")
-        f.write("PROJECT_NAME : {}\n".format(folder))
+    #with open('analysis.yml','w') as f :
+    #    f.write("# Analysis config file\n")
+    #    f.write("# syntax : yaml\n\n")
+    #    f.write("PROJECT_NAME : {}\n".format(folder))
 
-        f.write("RUN : {}\n".format(run))
-        f.write("START : {}\n".format(start))
-        f.write("STOP : {}\n".format(stop))
-        f.write('HTML_DIR : /home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + folder)
+    #    f.write("RUN : {}\n".format(run))
+    #    f.write("START : {}\n".format(start))
+    #    f.write("STOP : {}\n".format(stop))
+    #    f.write('HTML_DIR : /home/' + os.environ['USER'] + '/public_html/PySTAMPAS/' + folder)
         
     # Create symbolic link to log directory
     log_dir = '/scratch/' + os.environ['USER'] + '/' + folder + '/logs'
@@ -82,7 +86,7 @@ def new_project(folder, run, start, stop):
         print(err)
     os.popen('ln -s ' + log_dir + ' logs')
         
-    print ('ANALYSIS file created.')
+    #print ('ANALYSIS file created.')
 
     # Create META file
     with open('meta.yml', 'w') as f :
@@ -97,7 +101,7 @@ def new_project(folder, run, start, stop):
 
     print ('META file created.\n')
 
-    print ("Please check all created files and customize the segment file if need be (cat definer file)")
+    print ("Please check all created files.")
 
 
 

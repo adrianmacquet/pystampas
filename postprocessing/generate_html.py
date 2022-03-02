@@ -11,11 +11,10 @@ import os
 import glob
 
 from flask import render_template
-
+from pystampas.params import read_yaml
 import flask
 import yaml
 import numpy as np
-import pandas as pd
 
 # Structure of html directory :
 # Project/
@@ -90,59 +89,78 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
             f.write(rendered)
 
 
-def make_bkg_html(html_dir, report_dir, ifos, html_name=None, zerolag=False):
-    """Generate HTML report page for background analysis."""
+def make_background_html(html_dir, report_dir):
+    """Build HTML pages to show background estimation results.
+    
+    Parameters
+    ----------
+    html_dir : str
+        path to output directory for HTML pages.
+    report_dir : str
+        Path to report directory that contains the results.
 
-    if zerolag == True:
-        kind = 'zerolag'
-    else:
-        kind = 'bkg'
+    Returns
+    -------
+    None.
 
-    if html_name == None:
-        html_page = kind + '.html'
-    else:
-        html_page = kind + '_' + html_name + '.html'
-
+    """
+    
     # Initiate html directory
-    set_html_dir(html_dir)
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report/ ' + html_dir)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    # Load dag informations file
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Get results to feed the HTML page
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
+    stage2_infos = read_yaml(report_dir + '/results_stage2.yml')
+    vetos = read_yaml(report_dir + '/vetos.yml')
+    
+    far_plots = glob.glob(report_dir + '/FAR/*.png')
+    plots_stats = glob.glob(report_dir + '/main_plots/statistics/*.png')
+    plots_morpho = glob.glob(report_dir + '/main_plots/morphology/*.png')
+    plots_tf = glob.glob(report_dir + '/main_plots/timefrequency/*.png')
+    plots_sky = glob.glob(report_dir + '/main_plots/sky/*.png')
 
-    # Read stage 2 results 
-    if zerolag == False:
-        with open(report_dir + '/results_bkg.yml', 'r') as f:
-            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
-    else:
-        with open(report_dir + '/results_zl.yml', 'r') as f:
-            stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+    params_dir = report_dir + '/params' #e.g report/stage1/params
+    dag_metrics_file = report_dir + '/dag_metric.yml'
 
-    far_plots = glob.glob(report_dir + '/FARs/*')
-    diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
     loudest_triggers = np.load(report_dir + '/loudest/loudest_triggers_allCut.npy')
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
     ftmaps = sorted(glob.glob(report_dir + '/loudest/trigger*.png'))
+    
+    # Manage vetos
+    vetos_plots = {}
+    for veto in vetos.keys():
+        if veto == 'noCut':
+            continue
+        veto_plots_dir = report_dir + '/' + veto
+        vetos_plots[veto] = veto_plots_dir
     # Generate html page from template
     with app.app_context():
         rendered = render_template('bkg.html', \
             dag_infos = dag_infos, \
             stage2_infos = stage2_infos,
             far_plots = far_plots,
-            diagnostic_plots = diagnostic_plots,
+            stat_plots = plots_stats,
+            morphology_plots = plots_morpho,
+            tf_plots = plots_tf,
+            sky_plots = plots_sky,
+            params_dir = params_dir,
+            metrics_file = dag_metrics_file,
             n_loudest = len(loudest_triggers),
             clusters = loudest_triggers,
             far = far,
             fap = fap,
-            ftmaps=ftmaps)
+            ftmaps = ftmaps,
+            vetos = vetos_plots)
                                    
         os.makedirs(html_dir, exist_ok=True)
-        html_page = html_dir + '/' + html_page
+        html_page = html_dir + '/background.html'
         with open(html_page, 'w') as f:
             f.write(rendered)
 
@@ -192,26 +210,43 @@ def make_zerolag_html(html_dir, report_dir, ifos):
 ##-- STAGE 1 --##
 
 def make_stage1_html(html_dir, report_dir, ifo):
-    """Generate html report pages for STAGE 1 (single detector step)."""
+    """
+    Generate HTML report page for STAGE 1 and a given detector. 
+
+    Parameters
+    ----------
+    html_dir : str
+        Path to output html directory (e.g ../public_html/MyProject).
+    report_dir : str
+        Path to input report directory.
+    ifo : str
+        Detector name.
+
+    Returns
+    -------
+    None.
+
+    """
 
     # Initiate html directory
-    set_html_dir(html_dir)
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report/ ' + html_dir)
     os.makedirs(html_dir + '/STAGE1/' + ifo, exist_ok=True)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
 
-    # Load dag informations file
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Get basic info about the project
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
 
-    # Read stage 1 results 
-    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'r') as f:
-        stage1_infos = yaml.load(f, Loader=yaml.FullLoader)
+    # Read stage 1 results and plots
+    stage1_infos = read_yaml(report_dir + '/results_stage1_' + ifo + '.yml')
 
     diagnostic_plots = glob.glob(report_dir + '/' + ifo + '/diagnostic/*.png')
     loudest_clusters = np.load(report_dir + '/' + ifo + '/loudest/loudest_clusters_allCut.npy')
 
+    params_dir = report_dir + '/params' #e.g report/stage1/params
     # Generate html page from template
     with app.app_context():
         rendered = render_template('stage1.html', \
@@ -220,7 +255,8 @@ def make_stage1_html(html_dir, report_dir, ifo):
             stage1_infos = stage1_infos,
             diagnostic_plots = diagnostic_plots,
             n_loudest = len(loudest_clusters),
-            clusters = loudest_clusters)
+            clusters = loudest_clusters,
+            params_dir = params_dir)
                                    
         os.makedirs(html_dir, exist_ok=True)
         with open(html_dir + '/stage1_' + ifo + '.html', 'w') as f:
@@ -228,45 +264,39 @@ def make_stage1_html(html_dir, report_dir, ifo):
 
     print('html pages generated.')
 
-def make_inj_html(html_dir, report_dir, ifos):
-    '''Generates html report pages for injections analysis.'''
+def make_inj_html(html_dir, report_dir):
 
-    print('Generate html pages for injection dag...')
-    set_html_dir(html_dir)
-    os.makedirs(html_dir + '/INJ', exist_ok=True)
-    
+    # Initiate html directory
+    os.makedirs(html_dir, exist_ok=True)
+    os.popen('cp templates/style.css ' + html_dir)
+    os.popen('cp -r report/ ' + html_dir)
+
+    # Initiate Flask instance to generate html page from a template
     app = flask.Flask('my app')
+
+    # Get results to feed the HTML page
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
+    vetos = read_yaml(report_dir + '/vetos.yml')
+    params_dir = report_dir + '/params' #e.g report/stage1/params
+    dag_metrics_file = report_dir + '/dag_metric.yml'
 
     hrss0 = []
     dist0 = []
-    energy0 = []
     hrss50 = []
     dist50 = []
-    energy50 = []
     waveform_dir = []
     mean_freqs = []
     durations = []
     
-    # Open info files
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
-
-    with open(report_dir + '/vetos_used.yml', 'r') as f:
-        inj_infos = yaml.load(f, Loader=yaml.FullLoader)
-
-
-    results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
+    results = np.genfromtxt(report_dir + '/results.txt', dtype=str, encoding='utf-8')
     results = np.atleast_2d(results) # in case there is only one waveform
-    print(results)
     waveforms = results[:,0]
     hrss0 =(results[:,1])
     dist0 =(results[:,2])
-    energy0 =(results[:,3])
-    hrss50 =(results[:,4])
-    dist50 =(results[:,5])
-    energy50 =(results[:,6])
-    mean_freqs =(results[:,7])
-    durations =results[:,8]
+    hrss50 =(results[:,3])
+    dist50 =(results[:,4])
+    mean_freqs =(results[:,5])
+    durations =results[:,6]
     waveform_dir =(np.zeros(len(waveforms), dtype='U50'))
     
     # Generate specific html page for each waveform
@@ -282,13 +312,12 @@ def make_inj_html(html_dir, report_dir, ifos):
             waveforms = waveforms,
             hrss0 = hrss0,
             dist0 = dist0,
-            energy0 = energy0,
             hrss50 = hrss50,
             dist50 = dist50,
-            energy50 = energy50,
-            energy50_ergs = [e50.astype(float) * 1.7871e54 for e50 in energy50],
+            params_dir = params_dir,
+            metrics_file = dag_metrics_file,
             waveform_dir = waveform_dir,
-            inj_infos = inj_infos,
+            vetos = vetos,
             mf = mean_freqs,
             dur = durations)
         os.makedirs(html_dir, exist_ok=True)
@@ -302,31 +331,25 @@ def make_waveform_html(html_dir, report_dir, waveform):
     '''Generates html report page for a specific waveform.'''
 
     app = flask.Flask('my app')
-
-    # Open info files
-    with open(report_dir + '/dag_infos.yml', 'r') as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
+    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
 
 
-    results = np.genfromtxt('report/inj/results.txt', dtype=str, encoding='utf-8')
+    results = np.genfromtxt(report_dir + '/results.txt', dtype=str, encoding='utf-8')
     results = np.atleast_2d(results) # in case there is only one waveform
     waveforms = results[:,0]
     hrss0 = (results[:,1])
     dist0 = (results[:,2])
-    energy0 = (results[:,3])
-    hrss50 = (results[:,4])
-    dist50 = (results[:,5])
-    energy50 = (results[:,6])
+    hrss50 = (results[:,3])
+    dist50 = (results[:,4])
     i = np.where(waveforms==waveform)[0][0]
 
     efficiency = {'Nominal hrss' : hrss0[i],
                   'Nominal Distance (Mpc)' : dist0[i],
-                  'Nominal energy (Msun)' : energy0[i],
                   'hrss @50%' : hrss50[i],
                   'Distance @50% (Mpc)' : dist50[i],
-                  'Energy @50%' : energy50[i]}
-    diagnostic_plots = glob.glob('report/inj/' + waveform + '/diagnostic/*')
-    efficiency_plots = glob.glob('report/inj/' + waveform + '/efficiencies/*')
+                  }
+    diagnostic_plots = glob.glob(report_dir + '/' + waveform + '/diagnostic/*')
+    efficiency_plots = glob.glob(report_dir + '/'  + waveform + '/efficiency/*')
     diagnostic_plots = ['../' + path for path in diagnostic_plots]
     efficiency_plots = ['../' + path for path in efficiency_plots]
     with app.app_context():

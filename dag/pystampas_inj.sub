@@ -1,8 +1,8 @@
 executable = $ENV(STAMPASDIR)/bin/stampas
 output = $(scratchPath)/logs/inj/out.$(JOB_ID)
 error = $(scratchPath)/logs/inj/err.$(JOB_ID)
-arguments = $(CMD) $(WVF) $(ALPHA) $(ISTART) $(ifos)
-requirements = OpSys == "LINUX"
+arguments = $(CMD) $(WVF) $(ALPHA) $(ISTART) $(PARAMS_FILE)
+requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpu_model_name))
 request_memory = 4086
 accounting_group = ligo.dev.o3.burst.allsky.stamp
 notification = never

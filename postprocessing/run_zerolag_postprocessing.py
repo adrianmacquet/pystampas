@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Post-processing script for ZEROLAG dag.
+"""
+
+import os
+import sys
+import argparse
+import numpy as np
+import matplotlib.pyplot as plt
+import yaml
+from scipy.interpolate import interp1d
+
+from pystampas.params import read_params
+
+from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
+    apply_CutLowFreq
+from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_triggers
+
+from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
+    make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
+    
+from utils import check_dag_metrics, get_analysis_params, check_stage2_output
+from generate_html import make_background_html
+def parse_input():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('params_file', type=str, help='Path to parameters file\
+                        used by stage 1 jobs')
+    parser.add_argument('--bkg_report_dir', type=str, \
+                        help='Path to background report directory', \
+                        default='report/bkg')
+
+    parser.add_argument('--threshold', type=float, metavar='<thr>', \
+                        help='Extract only triggers above this threshold')
+    parser.add_argument('--skip_merge', action='store_true', help='Skip merging triggers')
+    # Define vetos here
+    parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
+    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
+    parser.add_argument('--Rveto', type=float, help='Apply Rveto')
+    parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
+    parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
+
+    args=parser.parse_args()
+
+    return args
+
+args = parse_input()
+
+print('\nRun postprocessing for ZL dag\n')
+
+# Read parameters and prepare output directories
+print('Read parameter file ' + args.params_file)
+p = read_params(args.params_file, analysis_type='bkg')
+
+save_dir = p.get('MERGED_TRIGGERS_DIR', 'zerolag/results')
+report_dir = p.get('STAGE2_REPORT_DIR', 'report/zerolag')
+
+os.makedirs(save_dir, exist_ok=True)
+os.makedirs(report_dir, exist_ok=True)
+
+print('Output of STAGE2 (ZL) jobs: ' + p['TRIGGERS_DIR'])
+print('Path to merged clusters: ' + save_dir)
+print('Report directory: ' + report_dir)
+
+if 'COHERENT_FTMAPS' in p:
+    ftmaps_dir = p['COHERENT_FTMAPS']['SAVE_DIR']
+    print('FT-maps of loudest triggers in ' + ftmaps_dir)
+
+else:
+    print('Could not find ft-maps of loudest triggers. They will not be \
+displayed.')
+
+# Check DAG completion
+print('\nCheck DAG output files...')
+dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_ZEROLAG']
+
+metrics = check_dag_metrics(dag_file) 
+
+with open(report_dir + '/dag_metric.yml', 'w') as f:
+    yaml.dump(metrics, f)
+
+# Create and save a summary of the analysis
+analysis_params = get_analysis_params(p)
+
+with open(report_dir + '/analysis_params.yml', 'w') as f:
+    yaml.dump(analysis_params, f)
+
+# Copy parameter files into the report directory
+os.popen('cp -r params ' + report_dir)
+
+# Check output of background DAG and get lifetime
+print('\nCheck output of STAGE2 (ZL) dag..')
+
+t_obs, t_bkg, n_slides = check_stage2_output(p)
+
+
+# Merge all triggers extracted and save them in a single file
+triggers_file = save_dir + '/triggers_noCut'
+ifos = p['IFOS']
+n_ifos = len(ifos)
+if args.skip_merge == True:
+    print('\nRead merged triggers file ' + triggers_file)
+    triggers = np.load(triggers_file + '.npy')
+    print(str(len(triggers)) + ' read.')
+else:
+    print('\nMerge background triggers from ' + p['TRIGGERS_DIR'])    
+    triggers = merge_triggers(p['TRIGGERS_DIR'], n_dets=n_ifos,\
+                              thr=args.threshold)
+    print(str(len(triggers)) + ' merged.')
+np.save(triggers_file, triggers)
+
+# Summarize basic results
+fap = 1 - np.exp(-t_obs / t_bkg)
+results = {'Observing time': float(t_obs)}
+
+statistic = p['DETECTION_STATISTIC']
+loudest = np.nanmax(triggers[statistic])
+results['Main detection statistic'] = statistic
+results['Statistic of loudest trigger before cuts'] = float(loudest)
+
+## -- VETOS --##
+print('\nApply post-processing vetos if requested...')
+
+triggers_allCut = triggers.copy()
+vetos = {'noCut': 'default'}
+
+# Notch triggers at specific frequency
+# (Not recommended to use, prefer re-run analysis with freq notch)
+if args.notch is not None:
+    print('Remove triggers located at the following frequencies')
+    triggers_notch = triggers.copy()
+    for f in args.notch:
+        print(str(f) + ' Hz')
+        triggers_notch = remove_frequency(triggers_notch, f)
+        triggers_allCut = remove_frequency(triggers_allCut, f)
+
+    print(str(len(triggers_notch)) + ' triggers remaining.')
+    filename = save_dir + '/triggers_notch'
+    np.save(filename, triggers_notch)
+    vetos['notch'] = args.notch
+
+# Apply DQ flags
+if args.DQflags is not None:
+    print('Remove triggers that correspond to DQ flags')
+    triggers_DQ = triggers.copy()
+
+    for ifo in args.DQflags:
+        filename = 'DQflags/vetoed_segments_' + ifo + '.txt'
+        triggers_DG = apply_DQveto(triggers_DQ, ifo, filename)
+        triggers_allCut= apply_DQveto(triggers_allCut, ifo, filename)
+
+    np.save(save_dir + '/triggers_DQveto', triggers)
+    vetos['DQflags'] = args.DQflags
+
+# SNRfrac
+if args.SNRfrac is not None:
+    triggers_SNRfrac = apply_SNRfrac(triggers, args.SNRfrac)
+    triggers_allCut = apply_SNRfrac(triggers_allCut, args.SNRfrac)
+    
+    filename = save_dir + '/triggers_SNRfrac'
+    np.save(filename, triggers_SNRfrac)
+    vetos['SNRfrac'] = args.SNRfrac
+    
+if args.Rveto is not None:
+    triggers_Rveto = apply_Rveto(triggers, args.Rveto)
+    triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
+
+    filename = save_dir + '/triggers_Rveto'
+    np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
+    vetos['Rveto'] = args.Rveto
+    
+if args.CutLowFreq is not None:
+    triggers_CutLowFreq = apply_CutLowFreq(triggers, args.CutLowFreq)
+    triggers_allCut = apply_CutLowFreq(triggers_allCut, args.CutLowFreq)
+
+    filename = save_dir + '/triggers_Rveto'
+    np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
+    vetos['CutLowFreq'] = args.CutLowFreq
+    
+# Define other custom vetos here using the same pattern #
+
+loudest = np.nanmax(triggers_allCut[statistic])
+results['Statistic of loudest trigger after all cuts'] = float(loudest)
+
+
+# Save triggers that pass all vetos in triggers_allCut.npy
+print(str(len(triggers_allCut)) + ' triggers remaining after all vetos.')
+filename = save_dir + '/triggers_allCut'
+np.save(filename, triggers_allCut)
+vetos['allCut'] = 'default'
+# Save list of vetos used
+with open(report_dir + '/vetos.yml', 'w') as f:
+    yaml.dump(vetos, f)
+
+results['vetos'] = vetos
+filename = report_dir + '/results_stage2.yml'
+with open(filename, 'w') as f:
+    yaml.dump(results, f)
+
+# End of "extract triggers" part #
+# Start analysis of triggers #
+    #########################################################
+
+print('Done extracting triggers and applying vetos. Start analyzing zero-lag curves...\n')
+
+# FAR plots(ZL triggers on top of FAR)
+os.makedirs(report_dir + '/FAR', exist_ok=True)
+
+far_file = args.bkg_report_dir + '/FAR_allCut_' + statistic + '.npy'
+if not os.path.exists(far_file):
+    print('ERROR - Cannot find FAR file ' + far_file + '. Please check that\
+background post-processing has been run correctly.')
+    sys.exit(1)
+else:
+    data = np.load(far_file)
+    stat = data[:,0]
+    far = data[:,1]
+far_of_stat = interp1d(stat, far, bounds_error=False, fill_value=(np.min(far), np.max(far)))
+
+significance = np.sort(triggers[statistic])
+fig = plt.figure(figsize=(10,6))
+ax = plt.gca()
+ax.plot(stat, far, lw=1, ls='-', label='BKG')
+ax.fill_between(stat, far, alpha=0.5)
+
+n = int(min(len(significance), 50))
+ax.scatter(significance[-n:], far_of_stat(significance[-n:]), color='r', \
+           marker='x', label='Coincident triggers')
+
+ax.set_yscale('log')
+ax.set_ylabel(r'FAR [$s^{-1}$]', fontsize=20)
+ax.set_xlabel(statistic, fontsize=20)
+ax.legend(fontsize=20)
+plt.savefig(report_dir + '/FAR/far_zerolag.png')
+plt.close()
+
+
+    
+print('Done plotting FAR. Start making diagnostic plots...\n')
+
+# Make comparative plots for each veto vs noCut
+triggers_noCut = np.load(save_dir + '/triggers_noCut.npy')
+for veto in vetos.keys():
+    if veto == 'noCut':
+        continue
+    print('Make comparative plots for veto ' + veto)
+    veto_dir = report_dir + '/' + veto
+    os.makedirs(veto_dir, exist_ok=True)
+    triggers_veto = np.load(save_dir + '/triggers_' + veto + '.npy')
+    # make_comparative_plots
+    make_comparative_plots(triggers_noCut, triggers_veto, 'noCut', \
+                           'pass ' + veto, veto_dir, p)
+        
+# Main plots for remaining triggers (allCut)
+# 4 categories: detection statistics, morphology, time-frequency, and sky pos
+print('\nMake plots for final triggers (allCut)...')
+triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
+plots_dir = report_dir + '/main_plots'
+os.makedirs(plots_dir, exist_ok=True)
+
+stats_dir = plots_dir + '/statistics'
+os.makedirs(stats_dir, exist_ok=True)
+make_detection_statistic_plots(triggers_allCut, stats_dir, p)
+
+morphology_dir = plots_dir + '/morphology'
+os.makedirs(morphology_dir, exist_ok=True)
+make_morphology_plots(triggers_allCut, morphology_dir, p)
+
+sky_dir = plots_dir + '/sky'
+os.makedirs(sky_dir, exist_ok=True)
+make_sky_plots(triggers_allCut, sky_dir, p)
+
+tf_dir = plots_dir + '/timefrequency'
+os.makedirs(tf_dir, exist_ok=True)
+make_tf_plots(triggers_allCut, tf_dir, p)
+
+# Plot loudest triggers
+print('\nSave loudest triggers...')
+
+loudest_dir = report_dir + '/loudest'
+os.makedirs(loudest_dir, exist_ok=True)
+
+
+n_loudest = 50
+loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
+plot_loudest_triggers(loudest_triggers, loudest_dir)
+loudest_falsealarm = compute_fap(loudest_triggers, far_of_stat, t_obs, \
+                                 statistic=statistic)
+np.save(loudest_dir + '/falsealarm', loudest_falsealarm)
+np.save(loudest_dir + '/loudest_triggers_allCut', loudest_triggers)
+
+
+# Make HTML pages
+print('\nGenerate HTML report pages...')
+html_dir = p['HTML_DIR'] + '/zerolag'
+make_background_html(html_dir, report_dir)
+
+print('Post-processing done. See HTML report pages in ' + p['HTML_DIR'] + '.')
+
+
+
+
+
+
+
+    
+

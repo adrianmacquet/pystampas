@@ -23,9 +23,10 @@ from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
 
-def dag_stage1(ifos):
+def dag_stage1(params_file='params/bkg.yml'):
     """Set up Condor dag for clustering step (stage 1).
 
+    Read parameters file
     Read coincident segments file.
     Split segments into windows (with overlap).
     Group windows into jobs.
@@ -33,42 +34,53 @@ def dag_stage1(ifos):
     
     Parameters
     ----------
-    ifos : [str]
-        List of detectors to be used.
+    params_file : str
+        Path to parameters file.
         
     Notes
     -----
     The windows list generated at this stage will be used for stage 2 for background and zero-lag.
     """
 
-    print('Set-up STAGE1 dag...\n')
+    print('Set up STAGE1 dag...\n')
 
     # Read parameters
-    p = read_params('bkg')
-
+    p = read_params(params_file, analysis_type='bkg')
+    ifos = p['IFOS']
+    
     # Create subdirectories
-    os.makedirs('dag/BKG', exist_ok=True)
-    os.makedirs('stage1', exist_ok=True)
-    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
+    dag_dir = p.get('DAG_DIR', 'dag/BKG')
+    os.makedirs(dag_dir, exist_ok=True)
+    
+    output_dir = p.get('CLUSTERS_DIR', 'stage1/clusters')
+    
+    os.makedirs(output_dir, exist_ok=True)
+    project_dir = os.path.split(os.getcwd())[-1]
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
     
     try:
-        os.makedirs(scratchPath, exist_ok=True)
+        os.makedirs(scratchPath + '/logs/stage1', exist_ok=True)
     except PermissionError:
-        scratchPath = '.'
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
-
-    os.makedirs(scratchPath  + '/logs/stage1', exist_ok=True)
+        os.makedirs('log/stage1', exist_ok=True)
 
     # Create windows file from segments
     print('Generate windows from segments...')
     win_file = p['WINDOWS_FILE']
-    segments_file = p['SEGMENTS_FILE']
+    segments_file = p.get('SEGMENTS_FILE', None)
 
     try:
         segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
-    except OSError:
-        print('Error : segments file ' + segments_file + ' not found. Check preproc files.')
-        segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
+    except Exception:
+        print('Error : segments file ' + str(segments_file) + ' not found.')
+        
+        if p['DO_MC'] == True:
+            print('A continuous data segment will be taken for Monte Carlo analysis.')
+            segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
+        else:
+            print('A segments file is mandatory to analyze real data.')
+            sys.exit(1)
+            
     buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
@@ -81,13 +93,14 @@ def dag_stage1(ifos):
     print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
-    with open('dag/BKG/observing_time.txt', 'w') as f:
+    with open(dag_dir + '/observing_time.txt', 'w') as f:
         f.write(str(total_time) + '\n')
         f.write(str(len(wins)) + '\n')
+        
     # Create and write the dag file : 1 job = JOB_SIZE windows to process.
-    print('Write dag file...')
+    print('\nWrite dag file...')
     jobId = 1
-    dag_file = 'dag/BKG/pystampas_stage1_' + ''.join(ifos) + '.dag'
+    dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
     with open(dag_file,'w') as f:
 
         for ifo in ifos:
@@ -100,20 +113,36 @@ def dag_stage1(ifos):
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
                 f.write('CMD=\"--job_stage1\" ')
-                f.write('ifo=\"--detectors ' + ifo + '\" ')
+                f.write('IFO= \"' + str(ifo) + '\" ')
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+
                 f.write('scratchPath=\"' + scratchPath + '\" ')
 
                 f.write('\n \n')
                 jobId = jobId + 1
                 wstart = wstop + 1
+        # Add postprocessing job (merge clusters)
+        f.write('JOB '+ str(jobId) + ' dag/run_stage1_postprocessing.sub \n')
+        f.write('RETRY ' + str(jobId) + ' 1 \n')
+        f.write('VARS '+ str(jobId) + ' ')
+        f.write('JOB_ID=\"' + str(jobId) + '\" ')
+        f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+        f.write('scratchPath=\"' + scratchPath + '\" ')
+        f.write('\n \n')
 
+        parents = np.arange(1, jobId, 1)
+        f.write('PARENT ')
+        for iD in parents:
+            f.write(str(int(iD)) + ' ')
+        f.write('CHILD ' + str(int(jobId)))
+        
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
-def job_stage1(ifo, start_win, stop_win, jobId):
+def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     """Function called by STAGE1 Condor jobs.
 
     One job runs a clustering algorithm on a given number of windows from a given detector.
@@ -128,13 +157,16 @@ def job_stage1(ifo, start_win, stop_win, jobId):
         Index of the last window to process.
     jobId : int
         Index of the job in the dag.
+    params_file : str
+        Path to parameters file to use.
     """
 
     t0 = time.time()
-    print('Start STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
-          str(stop_win) + '...')
+    print('\nRun STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
+          str(stop_win) + '...\n')
 
-    p = read_params('bkg')
+    print('Parameters file: ' + params_file)
+    p = read_params(params_file, analysis_type='bkg')
     folder = p['CLUSTERS_DIR'] + '/' + ifo
     os.makedirs(folder, exist_ok=True) 
 

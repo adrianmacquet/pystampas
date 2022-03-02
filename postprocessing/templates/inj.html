@@ -1,4 +1,4 @@
-B1;5202;0c<!DOCTYPE html>
+<!DOCTYPE html>
 <html>
     <head>
         <meta charset="utf-8" />
@@ -11,27 +11,28 @@ B1;5202;0c<!DOCTYPE html>
         <hr>
 
             <div class = box>
-            <h2> Informations </h2>
+            <h2> Project summary </h2>
 
-                <h3> General information </h3>
                 <table>
                 {% for key, value in dag_infos.items() %}
                     <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
-                {% endfor %}   
-                   <tr><td><strong>Parameters:</strong> </td><td><a href="report/params">link</a></td></tr>
-                   
+                {% endfor %} 
+                    <tr><td><strong>Parameters:</strong> </td><td><a href="{{params_dir}}">link</a></td></tr>
+                    <tr><td><strong>Analysis:</strong> </td><td>BKG</td></tr>
+                    <tr><td><strong>DAG metrics:</strong> </td><td><a href="{{metrics_file}}">link</a></td></tr>
                 </table>
-                <h3> Post-processing cuts </h3>
-                <table>
-                {% for key, value in inj_infos.items() %}
-                    <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
-                {% endfor %}   
-                   
-                </table>
-                </div>
-                
-               <div class = box>
-            <h2>Dectection efficiency</h2>
+
+            </div>
+            <div class = box>
+            <h2> Vetos used </h2>
+            <table class=tablestage1>
+            {% for key, value in vetos.items() %}
+            <tr><td><strong>{{key}}:</strong> </td><td>{{value}}</td></tr>
+            {% endfor %}
+            </table>
+            </div>     
+             <div class = box>
+            <h2>Dectection efficiencies</h2>
                 <table class=tablestage1>
                     <tr>
                     <th>Waveform</th>
@@ -39,10 +40,9 @@ B1;5202;0c<!DOCTYPE html>
                     <th>Duration [s]</th>
                     <th>Nominal hrss</th>
                     <th>Nominal distance [Mpc]</th>
-                    <th>Nominal energy</th><th>hrss@50%</th>
+                    <th>hrss@50%</th>
                     <th>Distance@50%</th>
-                    <th>Energy@50% [Msun]</th>
-                    <th>Energy@50% [erg]</th>
+
                     </tr>
                     {% for i in range(0, n_waveforms) %}
                     <tr>
@@ -51,11 +51,9 @@ B1;5202;0c<!DOCTYPE html>
                     <td>{{dur[i]}}</td>
                     <td>{{hrss0[i]}}</td>
                     <td>{{dist0[i]}}</td>
-                    <td>{{energy0[i]}}</td>
                     <td>{{hrss50[i]}}</td>
                     <td>{{dist50[i]}}</td>
-                    <td>{{energy50[i]}}</td>
-                    <td>{{energy50_ergs[i]}}</td>
+
                     </tr>
                     {% endfor %}
                 </table>

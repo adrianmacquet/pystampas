@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Tue Feb 15 12:59:00 2022
+
+@author: amacquet
+"""
+
+import os
+import glob
+import pprint
+import numpy as np
+from pystampas.params import read_yaml
+from pystampas.windows import compute_total_time
+
+def check_dag_metrics(dag_file):
+    
+    dag_metrics = dag_file + '.metrics'
+    
+    try:
+        metrics = read_yaml(dag_metrics)
+    except Exception as e:
+        print(e)
+        print('Could not read DAG metrics file. Continue to next step.')
+        return {}
+    else:
+        print('Dag metrics:\n')
+        pp = pprint.PrettyPrinter(depth=4)
+        pp.pprint(metrics)
+        if metrics['jobs_failed'] > 0 or metrics['jobs'] != metrics['jobs_succeeded']:
+            print('Some jobs failed. The output of the dag is incomplete. You should \
+consult the logs and re-run the rescue dag before going further.')
+        else:
+            print('DAG finished correctly.')
+
+        return metrics
+
+def get_analysis_params(p):
+    
+    result = {}
+    
+    result['GPS time start'] = p['START']
+    result['GPS time end'] = p['STOP']
+    result['Detectors'] = p['IFOS']
+    result['Run'] = p['RUN']
+
+    return result
+
+def check_stage2_output(p):
+    
+    
+    n_triggers_total = 0
+
+    stat_files = glob.glob(p['TRIGGERS_DIR'] + '/stats*.txt')
+    for filename in stat_files:
+        with open(filename, 'r') as f:
+            _ = f.readline()
+            _ = int(f.readline())
+            _ = f.readline()
+            n_trigger = int(f.readline())
+        
+        n_triggers_total += n_trigger
+        
+
+    # Check that clusters processed by stage 2 correspond to clusters from stage 1
+    
+    n_clusters_stage1 = 0
+    for ifo in p['IFOS']:
+        clusters = np.load(p['CLUSTER_LIST'][ifo])
+        n_cl = len(clusters)
+        print('Clusters from ifo ' + ifo + ': ' + str(n_cl))
+        n_clusters_stage1 += n_cl
+        
+    print('Number of clusters extracted from single-detector clustering \
+(STAGE1): ' + str(n_clusters_stage1))
+           
+    n_timeslides = n_triggers_total / n_clusters_stage1
+    n_timeslides_requested = p['N_LAG']
+
+    if p['DO_MINILAGS'] == True:
+        n_minilags = p['MAP_DUR'] / p['MINILAG_DT']
+        n_timeslides_requested *= n_minilags
+        
+    print('Number of time-slides requested in the parameter file: ' \
+          + str(n_timeslides_requested))
+    print('Number of time-slides effectively performed: ' + str(n_timeslides))
+
+    if n_timeslides_requested == n_timeslides:
+        print('Each job has been completed. The number of triggers is compatible \
+with the number of clusters extracted in stage 1 and the number of time-slides \
+performed.')
+
+    else:
+        print('WARNING: the total number of triggers extracted is incompatible \
+with the number of clusters and time-slides requested.')
+
+
+    windows = np.loadtxt(p['WINDOWS_FILE'])
+    t_obs = compute_total_time(windows)
+    t_bkg = t_obs * n_timeslides
+
+    return t_obs, t_bkg, n_timeslides
+
+def check_background_triggers(triggers, n_dets=2):
+    
+    if n_dets == 2:
+        start1 = triggers['start1']
+        start2 = triggers['start2']
+        lag = start2 - start1
+        
+        min_lag = np.min(np.abs(lag))
+        print('Minimal time shift between detectors: ' + format(min_lag, '.0f') + 's.')
+    
+        if min_lag <= 16: # The threshold of 16s is arbitrary
+            print('WARNING - This minimal time shift is very low: risk of \
+accidental zero-lag.')
+        
+        times = np.column_stack((start1, start2, triggers['duration']))
+        _, c = np.unique(times, axis=0, return_counts=True)
+    
+        if np.all(c==1):
+            print('All triggers have a different starting time: no double counting')
+        else:
+            print('Warning: some triggers have the same starting time and duration. There might be\
+        some double counting')
+
+
+def check_inj_output(p):
+    
+    all_ok = 1
+    
+    waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
+    waveforms = waveforms_dic.keys()
+    
+    for wvf in waveforms:
+        output_path = p['INJ_DIR'] + '/' + wvf
+        if not os.path.exists(output_path):
+            print('WARNING: results for waveform ' + wvf + 'not found!')
+            all_ok = 0
+            continue
+        
+        alphas = waveforms_dic[wvf]
+        for alpha in alphas:
+            output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + str(alpha)
+            if not os.path.exists(output_path):
+                print('WARNING: results for waveform ' + wvf + ' and alpha \
+= ' + str(alpha) + ' not found!')
+            all_ok = 0
+
+            continue
+
+            trigger_files = glob.glob(output_path + '/triggers*')
+            if len(trigger_files) != p['INJ']['N_INJ']:
+                print('WARNING: in folder ' + output_path + \
+', it seems not all injecions have been performed!')
+                print(str(len(trigger_files)) + ' output files found while '\
++ str(p['INJ']['N_INJ']) + ' injections should have been done.')
+                all_ok = 0
+    
+    if all_ok == 1:
+        print('All output files are present.')
+    
+    return
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    

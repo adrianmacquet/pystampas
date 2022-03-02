@@ -1,15 +1,32 @@
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+START : 1185580818
+STOP  : 1186790418
+RUN   : O3
+IFOS  : [H1, L1]
+
+## ::: DAG AND OUTPUT ::: ##
+JOB_SIZE : 10 # Number of injections per job
+DAG_DIR             : dag/INJ           # Directory of Condor dag files
+DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
+INJ_DIR             : inj               # Output directory for Condor jobs
+MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
+INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
+
+# User advice: modify this field so HTML pages are exported in your public_html directory
+HTML_DIR : /home/adrian.macquet/public_html/PySTAMPAS/project # Path to HTML report pages
+
+## :::::::: PRE-PROCESSING :::::::: ##
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
 SEGMENTS_FILE : none
 WINDOWS_FILE : dag/INJ/windows.txt
 
-## ::: DAG ::: ##
-JOB_SIZE : 10  # Number of injections per job
-
 
 ## ::: INJECTIONS ::: ##
-DO_INJ : true
+DO_INJ    : true # Keep true to actually do injections
+DO_OFFSET : true # Inject in time shifted data or not
+WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file
 INJ:
   READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
   TIMES  : random   
@@ -20,7 +37,7 @@ INJ:
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
 #  FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
-INJ_DIR : inj
+
 
 ## ::: TIME-SERIES DATA ::: ##
 SAMPLE_RATE        : 4096.0 
@@ -86,16 +103,5 @@ EVENT_T0  : 1000000000  # GPS time of the event
 IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : 0   # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
-DETECTION_STATISTIC : llambda
-SAVE_TRIGGERS : true    
-TRIGGERS_DIR  : inj
-
-# Save coherent ftmaps 
-COHERENT_FTMAPS:
-  SAVE : false
-  PLAMBDA_THR : 2.2
-  SAVE_DIR : inj/ftmaps
-
-
-
+DETECTION_STATISTIC : p_lambda 
 
