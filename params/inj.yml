@@ -5,13 +5,15 @@ RUN   : O3
 IFOS  : [H1, L1]
 
 ## ::: DAG AND OUTPUT ::: ##
-JOB_SIZE            : 10  		# Number of injections per job
-DAG_DIR             : dag/INJ		# Directory of dag-related files
-DAG_FILE_INJ        : pystampas_inj.dag
-INJ_DIR             : inj		# Output directory for Condor jobs
-MERGED_TRIGGERS_DIR : inj/results	# Output directory for merged results
-INJ_REPORT_DIR      : report/inj	# Report directory for efficiency estimations and diagnostic plots
-HTML_DIR            : /home/adrian.macquet/public_html/PySTAMPAS/project	# Path to HTML report pages
+JOB_SIZE : 10 # Number of injections per job
+DAG_DIR             : dag/INJ           # Directory of Condor dag files
+DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
+INJ_DIR             : inj               # Output directory for Condor jobs
+MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
+INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
+
+# User advice: modify this field so HTML pages are exported in your public_html directory
+HTML_DIR : /home/adrian.macquet/public_html/PySTAMPAS/project # Path to HTML report pages
 
 ## :::::::: PRE-PROCESSING :::::::: ##
 ## ::: WINDOWS ::: ##
@@ -22,7 +24,8 @@ WINDOWS_FILE : dag/INJ/windows.txt
 
 
 ## ::: INJECTIONS ::: ##
-DO_INJ : true
+DO_INJ    : true # Keep true to actually do injections
+DO_OFFSET : true # Inject in time shifted data or not
 WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file
 INJ:
   READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)

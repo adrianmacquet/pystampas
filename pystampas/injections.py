@@ -566,12 +566,12 @@ def job_inj(wvf, alpha, istart, params_file):
     # -- MAIN LOOP OVER INJECTIONS -- #
     # One iteration = one injection
     for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
-        print('Perform injection number ' + str(i_inj) + ' ...')
-
+        print('Perform injection number ' + str(i_inj) + ' ...\n')
         all_triggers = np.empty(0, dtype=trigger_dtype)
 
         start = times[i_inj]
         p['INJ']['START'] = start
+        print('Start time: ' + str(start))
 
         # Set injection parameters
         inj_params = {
@@ -587,20 +587,13 @@ def job_inj(wvf, alpha, istart, params_file):
         # Instanciate Injection object
         inj = Injection(inj_params)
         # Select window(s) that overlap the injection (between 2 and 3)
-        i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])
-        good_wins = wins[i_good_wins]
-
-        if len(good_wins) == 0:
-            print('Warning : no window has been found for an injection at time ' + str(start) + '.')
-        else:
-            print(str(len(good_wins)) + ' window(s) overlap the injection.')
+        i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])[0]
+        print('Indexes of windows that overlap the injection: ')
+        print(i_good_wins)
 
         # Perform analysis on these windows only
-        for i, current_win in enumerate(good_wins):
-            start = current_win[0]
-            stop = current_win[1]
-
-            triggers = inject_in_one_window(ifos, start, stop, p, inj)
+        for i in (i_good_wins):
+            triggers = inject_in_one_window(ifos, wins, i, p, inj)
             # Numpy structred array containing triggers characteristics
 
             all_triggers = np.append(all_triggers, triggers)
@@ -610,20 +603,23 @@ def job_inj(wvf, alpha, istart, params_file):
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)
 
+        print('Max p_lambda: ' + \
+              format(np.nanmax(all_triggers['p_lambda']), '.2f'))
+
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
 
-def inject_in_one_window(ifos, start, stop, p, inj):
+def inject_in_one_window(ifos, windows_list, window_index, p, inj):
     """Perform an injection in a single window and try to recover it.
 
     Parameters
     ----------
     ifos : array of str
         List of detectors, e.g ['H1', 'L1'].
-    start : float
-        GPS start time of the window.
-    stop : float
-        GPS end time of the window.
+    windows_list : 2d array of float
+        List of windows
+    windows_index: int
+        Index of window to process in the list.
     p : Dict
         Parameters dictionary.
     inj : Injection
@@ -635,7 +631,13 @@ def inject_in_one_window(ifos, start, stop, p, inj):
         List of triggers extracted from this window.
     """
     n_ifos = len(ifos)
-    
+
+    start = windows_list[window_index, 0]
+    stop= windows_list [window_index, 1]
+    print(start)
+    print('Process window number ' + str(window_index) + 'that corresponds \
+to times ' + format(start, '.0f') + ' to ' + format(stop, '.0f'))
+
     if n_ifos == 2:
         trigger_dtype = trigger_2det_type
     elif n_ifos ==3:
@@ -647,9 +649,22 @@ def inject_in_one_window(ifos, start, stop, p, inj):
     ftmaps = np.zeros(n_ifos, dtype=FTmap)
     all_clusters = []
     
+    # Manage windows
     # STAGE 1 - Injection and clustering in each detector
     for i in range(n_ifos):
-        ifo_ftmaps = preproc_for_one_window(ifos[i], start, stop, p, inj)
+        
+        print('Run stage 1 for ifo ' + ifos[i] + ' (index ' + str(i) + ')')
+        
+        if p.get('DO_OFFSET', True) == False:
+            j = window_index
+        else:
+            j = window_index + i
+            print('Offset: will take data from window ' + str(j) + ' instead of \
+window ' + str(window_index))
+
+        start_offset = windows_list[j, 0]
+        offset = start_offset - start
+        ifo_ftmaps = preproc_for_one_window(ifos[i], start, stop, p, inj, offset)
     
         # Apply frequency notch
         if p['DO_FREQUENCY_NOTCH'] == True:

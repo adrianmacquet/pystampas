@@ -136,7 +136,7 @@ def job_preproc(ifo, wstart, wstop):
     print('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
 
 
-def preproc_for_one_window(ifo, start, stop, params, inj=None):
+def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
     """Build and save ft-maps for one window and multiple resolutions.
 
     Parameters
@@ -159,7 +159,11 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
 
     """
 
-    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '+ str(int(stop)) + ']...\n')
+    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
+          + str(int(stop)) + ']...\n')
+    if offset !=0:
+        print('Offset required: will use data from ' + str(start + offset) +\
+              ' to ' + str(stop + offset))
 
     dt = params['DELTA_T']
     df = params['DELTA_F']
@@ -169,7 +173,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None):
     n_res = len(dt)
     params['ifo'] = ifo
     # Get time series
-    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj)
+    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset)
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     method = params['PSD_ESTIMATION']['METHOD']

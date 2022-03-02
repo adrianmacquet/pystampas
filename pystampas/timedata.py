@@ -22,7 +22,7 @@ from pycbc.filter import matched_filter as mf
 
 # Comment ok
 
-def get_tsd(det, start, stop, params, inj=None):
+def get_tsd(det, start, stop, params, inj=None, offset=0):
     """Return a time-series corresponding to the specified parameters.
 
     Parameters
@@ -46,14 +46,15 @@ def get_tsd(det, start, stop, params, inj=None):
 
     # Get raw data
     if params.get('DO_MC', False) == True:
-        tsd = get_simulated_data(det, start, stop, params)
+        tsd = get_simulated_data(det, start + offset, stop + offset, params)
+        tsd.t0 = start
 
     elif params.get('USE_MOCK_DATA', False) == True:
         print('Read data from file')
         tsd = read_mock_data(det, start, stop, params)
     else:
-        tsd = get_real_data(det, start, stop, params)
-
+        tsd = get_real_data(det, start + offset, stop + offset, params)
+        tsd.t0 = start
     # Do HP filter
     if params.get('DO_HP', False) == True:
         tsd = tsd.highpass(params['HP_FREQ'])
