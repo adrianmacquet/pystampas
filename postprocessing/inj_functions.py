@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Wed Feb 16 14:58:13 2022
+
+@author: amacquet
+"""
+
+import numpy as np
+from scipy.special import gamma
+from scipy.interpolate import interp1d
+from scipy.optimize import curve_fit
+
+def match_injection(triggers, start, stop, fmin, fmax, statistic='p_lambda'):
+    """Try to associate a trigger to an injection.
+    Triggers that overlap the boundix box of the injection in both time and frequency are selected.
+    In case there are several triggers selected, the function returns the most
+    significant one.
+    If there is no trigger that overlap the injection, it returns a 'null_trigger' which has 0
+    significance.    
+    """
+
+    stops = triggers['start1'] + triggers['duration']
+    # Select triggers that overlap the injection in time and frequency range
+    overlap = (triggers['start1'] < stop)&(stops > start)&\
+    (triggers['fmin'] < fmax)&(triggers['fmax'] > fmin)
+
+    matching_triggers = triggers[overlap]
+    if len(matching_triggers) == 0:
+        return np.zeros(1, dtype=triggers.dtype)
+    elif len(matching_triggers) == 1:
+        return matching_triggers[0]
+    else:
+        i = np.nanargmax(matching_triggers[statistic])
+        return matching_triggers[i]
+
+
+def compute_errorbar(efficiency, N_inj_recovered, N_inj_total, verbose=False):
+    """Compute standard deviation of the estimator for detection efficiency
+    using the Bayesian approach defined in 10.2172/15017262.
+    """
+    eff = np.linspace(0, 1, 1000)
+    
+    def p(eff, n_rec, n_inj):
+        result = gamma(n_inj+2) / (gamma(n_rec + 1) * gamma(n_inj - n_rec + 1))*eff**n_rec * (1-eff)**(n_inj-n_rec)
+        return result
+
+    p_of_eff = p(eff, N_inj_recovered, N_inj_total)
+    
+    s_peff = np.sort(p_of_eff)
+    res = np.cumsum(s_peff) / np.sum(p_of_eff)
+    
+    result = len(res[res>1-0.685]) / len(res) # 0.685 if for 1 sigma error bar
+    error = result / 2
+    
+    if verbose==True:
+        print('Compute Bayesian error bar for efficiency estimation:')
+        print('Total injections: ' + str(N_inj_total))
+        print('Recovered: ' + str(N_inj_recovered))
+        print('Estimator for efficiency: ' + str(efficiency))
+        print('Standard deviation of estimator: ' + str(error))
+        
+    return error
+
+def compute_efficiency(triggers, injections, statistic='p_lambda', threshold=0.1):
+    """Compute detection efficiency for a given waveform.
+    
+    Parameters
+    ----------
+    triggers : [trigger_type]
+        Most significant trigger matched with each injection.
+    injections : [inj_type]
+        Injections characteristics.
+    threshold : float
+        Detection threshold over which injections are considered recovered.
+        
+    Returns
+    -------
+    alphas : [float]
+        Amplitude factors
+    efficiency : [float]
+        Detection efficiency
+    errors : [float]
+        Error bars over detection efficiency
+    """
+    alphas = np.unique(injections['alpha'])
+
+    efficiency = np.zeros(len(alphas))
+    errors = np.zeros(len(alphas))
+
+
+    # Loop over alpha factors
+    for j, alpha in enumerate(alphas):
+        
+        triggers_alpha = triggers[injections['alpha']==alpha]
+        stat = triggers_alpha[statistic]
+        n_recovered = len(triggers_alpha[stat >= threshold])
+        efficiency[j] = n_recovered / len(triggers_alpha)
+        
+        # Compute 1 sigma error bar
+        error = compute_errorbar(efficiency[j], n_recovered, len(triggers_alpha))
+        errors[j] = error
+
+    order = np.argsort(alphas)
+    alphas = np.sort(alphas)
+    efficiency = efficiency[order]
+    errors = errors[order]
+
+    return alphas, efficiency, errors
+
+def compute_hrss50(hrss, eff, err):
+    """Compute hrss@50%
+    
+    Parameters
+    ----------
+    hrss : [float]
+        Array containing hrss.
+    eff : [float]
+        Array containing efficiencies.
+    err : [float]
+        Array containing error over efficiencies.
+    
+    Returns
+    -------
+    hrss_50 : float
+        Estimated value of hrss for which detection efficiency is 0.5.
+        
+    Notes
+    -----
+    Two methods are used to modelize eff(hrss). The first one tries to fit a sigmoid to the
+    data while the second one uses an interpolation.
+    """
+    
+    def logistic_curve(x, k , x0):
+        return 1 / (1 + np.exp(-k * (x - x0)))
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+        hrss_50 = 10**popt[1]
+    except:
+        hrss_50 = -1
+        print('Warning : fit for efficiency curve did not converge. Using interpolate instead.')
+        
+    # Compute hrss@50% with interpolation
+    x = np.log10(hrss)
+    f = interp1d(x, eff)
+    xx = np.linspace(np.min(x), np.max(x), 1000)
+    yy = np.abs(f(xx) - 0.5)
+    i_min = np.argmin(yy)
+    
+    hrss_50_2 = 10**xx[i_min]
+        
+    if hrss_50 == -1:
+        return hrss_50_2
+    else:
+        if not np.isclose(np.log10(hrss_50), np.log10(hrss_50_2), atol=0.2):
+            print('Warning : curve fit and interpolation give different values for hrss50 :')
+            print('Curve fit : ' + format(hrss_50), '.2e')
+            print('Interpolation : ' + format(hrss_50_2), '.2e')
+            print('You should check efficiency plot.')
+            
+    return hrss_50
+
+def update_injections(injections, triggers, statistic='p_lambda', threshold=0.1):
+    """Update the 'found' field of the injections array according to whether they have been
+    recovered or not (useful for missed/found plots). 
+    """
+    found = triggers[statistic] >= threshold
+    injections['found'][found] = True
+    return injections
