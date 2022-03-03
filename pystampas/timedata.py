@@ -123,6 +123,8 @@ def do_injection(tsd, ifo, inj):
     snr_carac = mf(tsd_inj.to_pycbc(), tsd_inj.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
     snr_max_carac = np.abs(snr_carac.data)[0]
 
+    print('Nominal matched filter SNR: ' + format(snr_max_carac, '.2f'))
+    print('Effective matched filter SNR: ' + format(snr_max, '.2f'))
     inj.snr[ifo] = snr_max
     inj.snr_characteristic[ifo] = snr_max_carac
 

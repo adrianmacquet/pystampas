@@ -602,9 +602,16 @@ def job_inj(wvf, alpha, istart, params_file):
         os.makedirs(output_dir, exist_ok=True)
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)
-
+        
+        fname_snr = output_dir + '/snr_' + str(i_inj) + '.txt'
+        with open(fname_snr, 'w') as f:
+            for ifo in ifos:
+                f.write(ifo + '\t' + format(inj.snr_characteristic[ifo], '.2f') + '\n')
         
 
+        # with open(fname_snr, 'w') as f:
+        #     yaml.dump(inj.snr_characteristic, f)
+        
     t1 = time.time()
     print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
 
@@ -642,7 +649,6 @@ to times ' + format(start, '.0f') + ' to ' + format(stop, '.0f'))
     elif n_ifos ==3:
         trigger_dtype = trigger_3det_type
 
-    
     all_triggers = []
     # Build ft-maps and extract clusters
     ftmaps = np.zeros(n_ifos, dtype=FTmap)
