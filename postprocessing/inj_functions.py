@@ -178,7 +178,7 @@ def compute_hrss_at_eff(hrss, eff, err, val):
     x0_opt = popt[1]
     
     hrss_val = x0_opt - np.log(1 / val - 1) / k_opt
-    return hrss_val
+    return 10**hrss_val
 
 def update_injections(injections, triggers, statistic='p_lambda', threshold=0.1):
     """Update the 'found' field of the injections array according to whether they have been

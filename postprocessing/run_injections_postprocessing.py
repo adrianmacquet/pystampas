@@ -21,7 +21,7 @@ from bkg_functions import merge_triggers
 from inj_plots import plot_efficiency, make_diagnostic_plots_inj
 from generate_html import make_inj_html
 inj_type = np.dtype([('alpha', float), ('start', float), ('ra', float), ('dec', float), \
-                     ('iota', float), ('psi', float), ('found', bool)])
+                     ('iota', float), ('psi', float), ('found', bool), ('snr', float)])
 
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -177,9 +177,20 @@ if args.skip_associate == False:
             # Match each injection with the corresponding trigger
             for i in range(len(injections)):
                 
+                # Read injection snr file
+                network_snr = 0
+                filename_snr = triggers_dir + '/snr_' + str(i) + '.txt'
+
+                snrs = np.loadtxt(filename_snr, dtype=str)
+                snrs_val = snrs[:,1].astype(float)
+                
+                for snr in snrs_val:
+                    network_snr += snr**2
+                network_snr = np.sqrt(network_snr)
+                
                 start = injections[i,0]
                 injj = (alpha, start, injections[i,1], injections[i,2], injections[i,3], \
-                        injections[i,3], False)
+                        injections[i,3], False, network_snr)
                 injections_list.append(injj)
                 duration = wvf_params['DURATION']
                 stop = start + duration

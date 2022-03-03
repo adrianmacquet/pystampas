@@ -64,52 +64,67 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
         print('Zero trigger recovered for waveform ' + all_injs['waveform'][0])
         return
 
-    plambda = triggers['p_lambda']
-    Llambda = triggers['L_lambda']
+    # Manage detection statistic
+    if statistic == 'p_lambda':
+        stat = triggers['p_lambda']
+        stat_label = r'$p_{\Lambda}$'
+    elif statistic == 'L_lambda':
+        stat = triggers['L_lambda']
+        stat_label = r'$L_{\Lambda}$'
+    elif statistic == 'Lambda':
+        stat = triggers['Lambda']
+        stat_label = r'$\Lambda}$'
+    elif statistic == 'snr_gamma':
+        stat = triggers['snr_gamma']
+        stat_label = r'$\rm{SNR}_{\Gamma}$'
+
+    else:
+        print('Error: detection statistic ' + statistic + ' not recognized')
+        return
+
     log_alpha = np.log10(injs['alpha'])
 
-    ## - Detection statistics vs amplitude factor - ##
+    ## - Detection statistic vs amplitude factor vs network SNR - ##
     
-    name = fname + '/plambda_vs_alpha.png'
+    name = fname + '/stat_vs_alpha.png'
     plt.figure()
-    plt.scatter(injs['alpha'], plambda)
+    plt.scatter(injs['alpha'], stat)
     plt.xscale('log')
     plt.xlim((np.min(injs["alpha"]), np.max(injs["alpha"])))
     plt.xlabel(r'Amplitude factor $\alpha$')
-    plt.ylabel(r'$p_{\Lambda}$')
+    plt.ylabel(stat_label)
     plt.grid()
+    plt.title('Detection statistic vs amplitude factor')
     plt.savefig(name)
     plt.close()
 
-    name = fname + '/Llambda_vs_alpha.png'
+    name = fname + '/stat_vs_snr.png'
     plt.figure()
-    plt.scatter(injs['alpha'], Llambda)
+    plt.scatter(injs['snr'], stat)
     plt.xscale('log')
-    plt.xlim((np.min(injs["alpha"]), np.max(injs["alpha"])))
-    plt.xlabel(r'Amplitude factor $\alpha$')
-    plt.ylabel(r'$p_{\Lambda}$')
+    plt.xlabel(r'Injection network SNR')
+    plt.ylabel(stat_label)
+    plt.grid()
+    plt.title('Detection statistic vs network SNR injected')
+    plt.savefig(name)
+    plt.close()
+
+    name = fname + '/alpha_vs_snr.png'
+    plt.figure()
+    plt.scatter(all_injs['alpha'], all_injs['snr'])
+    plt.xscale('log')
     plt.yscale('log')
-    plt.grid()
-    plt.savefig(name)
-    plt.close()
+    plt.xlabel(r'Amplitude factor')
+    plt.ylabel('Network SNR')
+    plt.title('Network SNR injected vs amplitude factor')
 
-    name = fname + '/snr_of_alpha.png'
-    plt.figure()
-    plt.scatter(injs['alpha'], triggers['snr_gamma'])
-    plt.xscale('log')
-    #plt.yscale('log')
-    plt.xlabel('Amplitude factor')
-    plt.ylabel(r'$SNR_{\Gamma}$')
-    plt.xlim((np.min(injs['alpha']), np.max(injs['alpha'])))
-    plt.ylim((np.min(triggers['snr_gamma']), np.max(triggers['snr_gamma'])))
-    plt.xscale('log')
     plt.grid()
     plt.savefig(name)
     plt.close()
 
     ## - MISSED/FOUND plots - ##
     
-    name = fname + '/missedfound3.png'
+    name = fname + '/missedfound_bars.png'
     alphas = np.unique(all_injs['alpha'])
     alphas = np.sort(alphas)
     plt.figure()
@@ -134,46 +149,82 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
 
     
     plt.legend([b1, b2, b3], ['Found', 'Below threshold', 'Missed'])
+    plt.title('Missed/found injections')
     plt.savefig(name)
     plt.close()
 
-    name = fname + '/missedfound2.png'
+    # name = fname + '/missedfound2.png'
+    # plt.figure()
+    # ax = plt.gca()
+    
+    # for i, alpha in enumerate(alphas):
+    #     index = np.where(all_injs['alpha'] == alpha)
+    #     good_injs = all_injs[index]
+    #     good_triggers = all_triggers[index]
+    #     n_inj = len(good_injs)
+
+    #     found = np.where(good_injs['found']==True)
+    #     missed = np.where(good_injs['found']==False)
+
+    #     a = np.repeat(alpha, n_inj)
+    
+    #     f = ax.scatter(a[found], good_triggers[found][stat], marker='x', color='g')
+    #     m = ax.scatter(a[missed], good_triggers[missed][stat], marker='x', color='r')
+    # ax.set_xlabel('Amplitude factor')
+    # ax.set_xscale('log')
+    # ax.set_ylabel(stat_label)
+    # plt.title('Missed/found vs amplitude factor and ' + stat_label)
+    # plt.legend([f, m, b3], ['Found', 'Missed'])
+    # plt.savefig(name)
+    # plt.close()
+
+    name = fname + '/missedfound3.png'
     plt.figure()
     ax = plt.gca()
-    
-    for i, alpha in enumerate(alphas):
-        index = np.where(all_injs['alpha'] == alpha)
-        good_injs = all_injs[index]
-        good_triggers = all_triggers[index]
-        n_inj = len(good_injs)
+    found = np.where(all_injs['found']==True)
+    missed = np.where(all_injs['found']==False)
 
-        found = np.where(good_injs['found']==True)
-        missed = np.where(good_injs['found']==False)
-
-        a = np.repeat(alpha, n_inj)
-    
-        f = ax.scatter(a[found], good_triggers[found]['p_lambda'], marker='x', color='g')
-        m = ax.scatter(a[missed], good_triggers[missed]['p_lambda'], marker='x', color='r')
-    ax.set_xlabel('Amplitude factor')
-    ax.set_xscale('log')
-    ax.set_ylabel('p_lambda')
-    plt.legend([f, m, b3], ['Found', 'Missed'])
+    f = ax.scatter(all_injs[found]['start'], all_injs[found]['snr'], marker='x', color='g')
+    m = ax.scatter(all_injs[missed]['start'], all_injs[missed]['snr'], marker='x', color='r')
+    ax.set_xlabel('Injection starting time')
+    ax.set_ylabel('Network SNR')
+    ax.set_yscale('log')
+    plt.title('Missed/found vs injection time and network SNR')
+    plt.legend([f, m], ['Found', 'Missed'])
     plt.savefig(name)
     plt.close()
+    
+    name = fname + '/missedfound4.png'
+    plt.figure()
+    ax = plt.gca()
+    found = np.where(all_injs['found']==True)
+    missed = np.where(all_injs['found']==False)
 
-
+    f = ax.scatter(all_injs[found]['alpha'], all_injs[found]['snr'], marker='x', color='g')
+    m = ax.scatter(all_injs[missed]['alpha'], all_injs[missed]['snr'], marker='x', color='r')
+    ax.set_xlabel('Amplitude factor')
+    ax.set_xscale('log')
+    ax.set_ylabel('Network SNR')
+    ax.set_yscale('log')
+    plt.title('Missed/found vs amplitude factor and network SNR')
+    plt.legend([f, m], ['Found', 'Missed'])
+    plt.savefig(name)
+    plt.close()
     #-- Wafevorm reconstruction --#
 
+    log_snr = np.log10(injs['snr'])
     # duration of p_lambda
+
     name = fname + '/duration_of_plambda.png'
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(plambda, triggers['duration'], marker='.', c=log_alpha)
-    plt.hlines(true_duration, 0, np.max(triggers['p_lambda']), label='Waveform duration')
-    plt.xlabel(r'$p_{\Lambda}$')
+    plt.scatter(stat, triggers['duration'], marker='.', c=log_snr)
+    plt.hlines(true_duration, 0, np.max(stat), label='Waveform duration')
+    plt.xlabel(stat_label)
     plt.grid()
     plt.ylabel('Duration [s]')
-    plt.colorbar(label='Amplitude factor')
+    plt.colorbar(label='log network SNR')
+    plt.title('Duration of reconstructed trigger vs detection statistic')
     plt.legend()
     plt.savefig(name)
     plt.close()
@@ -186,44 +237,47 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
 
     true_duration = inj_params['DURATION']
     plt.figure()
-    plt.scatter(plambda, triggers['fmin'], label = 'fmin', marker = 'x', c=log_alpha)
-    plt.scatter(plambda, triggers['fmax'], label = 'fmax', marker = 'o', c=log_alpha)
-    plt.colorbar(label='Amplitude factor')
-    plt.hlines(true_fmin, 0, np.max(triggers['p_lambda']), label = 'True fmin', color='red')
+    plt.scatter(stat, triggers['fmin'], label = 'fmin', marker = 'x', c=log_snr)
+    plt.scatter(stat, triggers['fmax'], label = 'fmax', marker = 'o', c=log_snr)
+    plt.colorbar(label='log network SNR')
+    plt.hlines(true_fmin, 0, np.max(stat), label = 'True fmin', color='red')
     plt.grid()
-    plt.hlines(true_fmax, 0, np.max(triggers['p_lambda']), label = 'True fmax')
+    plt.hlines(true_fmax, 0, np.max(stat), label = 'True fmax')
     plt.legend()
-    plt.xlabel(r'$p_{Lambda}$')
+    plt.xlabel(stat_label)
     plt.ylabel('Frequecy [Hz]')
+    plt.title('Frequency of reconstructed trigger vs detection statistic')
+
     plt.savefig(name)
     plt.close()
 
     # p_lambda distributions
-    alphas = np.unique(injs['alpha'])
-    name = fname + '/hist_plambda.png'
-    nbins = int(len(triggers)**(1/3))
-    plt.figure()
-    for alpha in alphas:
-        index = np.where(all_injs['alpha']==float(alpha))
-        good_triggers = all_triggers[index]
-        good_plambda = good_triggers['p_lambda']
-        plt.hist(good_plambda, nbins, histtype='step', label=format(alpha, '.2e'))
-    plt.legend()
-    plt.xlabel(r'$p_{\Lambda}$')
-    plt.savefig(name)
-    plt.close()
+    # alphas = np.unique(injs['alpha'])
+    # name = fname + '/hist_plambda.png'
+    # nbins = int(len(triggers)**(1/3))
+    # plt.figure()
+    # for alpha in alphas:
+    #     index = np.where(all_injs['alpha']==float(alpha))
+    #     good_triggers = all_triggers[index]
+    #     good_plambda = good_triggers['p_lambda']
+    #     plt.hist(good_plambda, nbins, histtype='step', label=format(alpha, '.2e'))
+    # plt.legend()
+    # plt.xlabel(r'$p_{\Lambda}$')
+    # plt.savefig(name)
+    # plt.close()
 
-    # Autopowers of plambda
-    snrs = np.column_stack((triggers['snr1'], triggers['snr2']))
-    for i in range(2):
-        name = fname + '/e' + str(i) + '_of_plambda.png'
-        plt.figure()
-        plt.scatter(plambda, snrs[:,i], marker='.', c=log_alpha)
-        plt.xlabel(r'$p_{\Lambda}$')
-        plt.ylabel(r'$E_1$')
-        plt.yscale('log')
-        plt.colorbar(label='Amplitude factor')
-        plt.grid()
-        plt.savefig(name)
-        plt.close()
+    # # Autopowers of plambda
+    # snrs = np.column_stack((triggers['snr1'], triggers['snr2']))
+    # for i in range(2):
+    #     name = fname + '/e' + str(i) + '_of_plambda.png'
+    #     plt.figure()
+    #     plt.scatter(stat, snrs[:,i], marker='.', c=log_alpha)
+    #     plt.xlabel(stat_label)
+    #     plt.ylabel(r'$E_I$')
+    #     plt.yscale('log')
+    #     plt.colorbar(label='Amplitude factor')
+    #     plt.grid()
+    #     plt.savefig(name)
+    #     plt.title('Detection statistic vs energy in ifo' + )
+    #     plt.close()
 
