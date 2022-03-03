@@ -13,7 +13,8 @@ import yaml
 from pystampas.params import read_params, read_inj_params, read_yaml
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
-from inj_functions import match_injection, compute_efficiency, update_injections, compute_hrss50
+from inj_functions import match_injection, compute_efficiency, \
+    update_injections, compute_hrss50, compute_hrss_at_eff
 from utils import check_dag_metrics, get_analysis_params, check_inj_output
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 from bkg_functions import merge_triggers
@@ -211,6 +212,8 @@ with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f, sort_keys=False)
 
 # Summary arrays
+hrss_90 = []
+dist_90 = []
 hrss_50 = []
 dist_50 = []
 hrss_0 = []
@@ -254,9 +257,13 @@ statistic=statistic, threshold=threshold)
 
     hrss0 = inj_params['HRSS'] # hrss corresponding to alpha = 1, written in the waveform description file
     hrss = hrss0 * np.sqrt(alphas)
+    
     hrss50 = compute_hrss50(hrss, efficiency, errors)
     alpha50 = (hrss50 / inj_params['HRSS'])**2 
     
+    hrss90 = compute_hrss_at_eff(hrss, efficiency, errors, 0.9)
+    alpha90 = (hrss90 / inj_params['HRSS'])**2 
+
     # Distance [Mpc]
     distance_adhoc = args.distance
     if distance_adhoc != 0 and inj_params['DISTANCE'] == 'adhoc':
@@ -265,6 +272,7 @@ statistic=statistic, threshold=threshold)
         distance0 = inj_params['DISTANCE'] # Distance corresponding to alpha = 1
     distances = distance0 / np.sqrt(alphas)
     distance50  = distance0 / np.sqrt(alpha50)
+    distance90  = distance0 / np.sqrt(alpha90)
 
     # Energy (depends on distance) [Solar masses]
     # energy_dic = inj_params.get('ENERGY', 0)
@@ -285,6 +293,9 @@ statistic=statistic, threshold=threshold)
 
     hrss_50.append(format(hrss50, '.2e'))
     dist_50.append(format(distance50, '.2f'))
+
+    hrss_90.append(format(hrss90, '.2e'))
+    dist_90.append(format(distance90, '.2f'))
 
     hrss_0.append(format(hrss0, '.2e'))
     dist_0.append(format(distance0, '.2f'))
@@ -311,8 +322,8 @@ statistic=statistic, threshold=threshold)
 
 # Save summary of results for each waveform
 results = np.array([waveforms, hrss_0, dist_0, hrss_50, dist_50,\
-                mean_freqs, durations])
-header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 energy50 f0 dur'
+                    hrss_90, dist_90, mean_freqs, durations])
+header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 dur'
 np.savetxt(report_dir + '/results.txt', np.transpose(results), \
        fmt='%s', header=header)
 

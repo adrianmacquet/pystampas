@@ -160,6 +160,26 @@ def compute_hrss50(hrss, eff, err):
             
     return hrss_50
 
+def compute_hrss_at_eff(hrss, eff, err, val):
+    
+    if val <=0 or val >=1:
+        return -1
+    
+    def logistic_curve(x, k , x0):
+        return 1 / (1 + np.exp(-k * (x - x0)))
+    try:
+        popt, pcov = curve_fit(logistic_curve, np.log10(hrss), eff, p0=[5, np.mean(np.log10(hrss))])
+    except:
+        hrss_val = -1
+        print('Warning : fit for efficiency curve did not converge. Using interpolate instead.')
+        return hrss_val
+
+    k_opt = popt[0]
+    x0_opt = popt[1]
+    
+    hrss_val = x0_opt - np.log(1 / val - 1) / k_opt
+    return hrss_val
+
 def update_injections(injections, triggers, statistic='p_lambda', threshold=0.1):
     """Update the 'found' field of the injections array according to whether they have been
     recovered or not (useful for missed/found plots). 

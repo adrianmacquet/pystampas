@@ -284,6 +284,8 @@ def make_inj_html(html_dir, report_dir):
     dist0 = []
     hrss50 = []
     dist50 = []
+    hrss90 = []
+    dist90 = []
     waveform_dir = []
     mean_freqs = []
     durations = []
@@ -295,8 +297,10 @@ def make_inj_html(html_dir, report_dir):
     dist0 =(results[:,2])
     hrss50 =(results[:,3])
     dist50 =(results[:,4])
-    mean_freqs =(results[:,5])
-    durations =results[:,6]
+    hrss90 =(results[:,5])
+    dist90 =(results[:,6])
+    mean_freqs =(results[:,7])
+    durations =results[:,8]
     waveform_dir =(np.zeros(len(waveforms), dtype='U50'))
     
     # Generate specific html page for each waveform
@@ -314,6 +318,8 @@ def make_inj_html(html_dir, report_dir):
             dist0 = dist0,
             hrss50 = hrss50,
             dist50 = dist50,
+            hrss50 = hrss90,
+            dist50 = dist90,
             params_dir = params_dir,
             metrics_file = dag_metrics_file,
             waveform_dir = waveform_dir,
