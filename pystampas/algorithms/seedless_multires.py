@@ -84,7 +84,8 @@ class SeedlessMultires:
         """
 
         if self.seed is not False:
-            np.random.seed(self.seed)
+            #np.random.seed(self.seed)
+            print('Keep random values')
 
     def cluster(self, ft_map):
         """Builds a cluster from a cluster template and a ft-map"""

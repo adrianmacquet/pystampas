@@ -663,7 +663,7 @@ to times ' + format(start, '.0f') + ' to ' + format(stop, '.0f'))
         if p.get('DO_OFFSET', True) == False:
             j = window_index
         else:
-            j = window_index + i
+            j = (window_index + i) % len(windows_list)
             print('Offset: will take data from window ' + str(j) + ' instead of \
 window ' + str(window_index))
 

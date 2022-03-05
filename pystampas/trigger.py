@@ -264,6 +264,9 @@ class Trigger(FTmap):
             new_ftmaps[i][mask] = 0
                 
         # Select random positions uniformly in the sky
+        import time 
+        t = time.time()*1000
+        np.random.seed(int(t) % 2**32)
         ras = np.random.random(n_sky_positions) * 24   # [Hr]
         decs = (180 / np.pi) * (np.arccos(1 - 2 * np.random.random(n_sky_positions)) - np.pi / 2) # [Deg]
         snr_max = np.NINF
@@ -271,7 +274,8 @@ class Trigger(FTmap):
         dec_max = np.nan
         count = 0        
         snrs = np.zeros(n_sky_positions)
-            
+        print('Debug')
+        print(decs)
         for ra, dec in zip(ras, decs):
             snr_gamma = 0
             filter_params = {'RA': ra, 'DEC': dec}

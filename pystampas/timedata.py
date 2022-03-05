@@ -209,6 +209,10 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     sample_rate : 'int'
         sample rate
     """
+
+    import time
+    t = 1000 * time.time()
+    np.random.seed(int(t) % 2**32)
     
     freqs = psd[:,0]
     psd = psd[:,1]
@@ -243,7 +247,8 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     h_f = np.fft.fft((data))
     psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
     f = np.linspace(0,2048,len(psd_s))
-
+    print('Debug')
+    print(data[513])
     return data
 
 
