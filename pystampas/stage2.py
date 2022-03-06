@@ -366,6 +366,10 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             print('Use polarized filter (try random values of iota and psi)')
             search = 'allsky+polarized'
             
+        if p.get('USE_TIME_DELAY', False) == True:
+            search = 'allsky+delay'
+            
+            
     elif search == 'targeted':
         ra = p['RA']
         dec = p['DEC']
@@ -405,11 +409,14 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
                 trigger = executor.map(partial(Trigger.build_allsky, ftmaps, ifos, n_sky_positions), pix_shift)
             elif search == 'allsky+polarized':
                 trigger = executor.map(partial(Trigger.build_allsky_polarized, ftmaps, ifos, n_sky_positions), pix_shift)
+            elif search == 'allsky+delay':
+                trigger = executor.map(partial(Trigger.build_delay, ftmaps, ifos, n_sky_positions), pix_shift)
 
             elif search == 'targeted':
                 trigger = executor.map(partial(Trigger.build_targeted, ftmaps, ifos, ra, dec, t0), pix_shift)
             elif search == 'targeted+polarized':
                 trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
+
 
             # Get triggers from all mini-lags
         for i, tr in enumerate(trigger):

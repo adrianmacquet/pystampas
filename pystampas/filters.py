@@ -141,6 +141,38 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
 
 
 
+def compute_delay_filter(t, f, tau, ifo1, ifo2, fixed_t0=None):
+    """Compute coherent filter for unpolarized GW signal.
+    
+    Parameters
+    ----------
+    t : [float]
+        Time array
+    f : [float]
+        Frequency array
+    ra : float
+        Right ascension [Hrs]
+    dec : float
+        Declination [deg]
+    ifo 1 : str
+        Name of detector 1
+    ifo 2 : str
+        Name of detector 2
+    fixed_t0 : float, optional
+        Fixed GPS time (to perform targeted searches)
+        
+    Returns
+    -------
+    Q : [float]
+        2-d array containing values of the filter for each time and frequency
+    """
+
+    Tau = np.repeat(tau, len(t))
+    phase = np.outer(Tau , f) #2d array
+    Q = np.exp(-2  * np.pi * phase * 1j)
+    
+    return Q 
+
 
 
 

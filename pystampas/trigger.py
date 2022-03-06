@@ -548,3 +548,101 @@ class Trigger(FTmap):
             return coherent_trigger, snrs
 
         return coherent_trigger
+    @classmethod
+    def build_delay(cls, ftmaps, ifos, n_sky_positions, shift=None, return_all=False):
+
+        print('Test only time delays')
+        print('Minilag shift: ' + str(shift))
+        n_ifos = len(ifos)
+        
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        # Do mini-lag if requested
+        if shift != None:
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = ftmaps[0].copy()
+            for i in range(1, n_ifos):
+                new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        else:
+            new_ftmaps = ftmaps
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        for i in range(n_ifos):
+            snrfracs[i] = new_ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+
+        # Set pixels outside cluster to 0
+        mask = np.where(new_ftmaps[0].abs().value==0)
+        for i in range(1, len(new_ftmaps)):
+            new_ftmaps[i][mask] = 0
+                
+        # Select random positions uniformly in the sky
+        import time 
+        t = time.time()*1000
+        np.random.seed(int(t) % 2**32)
+
+        taus = np.linspace(-0.10, 0.10, n_sky_positions)
+
+        snr_max = np.NINF
+        tau_max = np.nan
+        count = 0        
+        snrs = np.zeros(n_sky_positions)
+        for tau in taus:
+            snr_gamma = 0
+            filter_params = {'TAU': tau}
+
+            for i1, i2 in combinations(range(n_ifos), 2):
+                snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
+                                filter_function='delay', filter_params=filter_params)
+                snr_gamma += np.sum(snr.value)
+                
+            if snr_gamma > snr_max :
+                snr_max = snr_gamma
+                tau_max = tau
+            
+            snrs[count] = snr_max
+            count = count + 1
+
+        # Get final trigger ftmap
+        filter_params = {'TAU': tau_max}
+        
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
+        coherent_trigger[:] = 0
+        
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
+                            filter_function='delay', filter_params=filter_params)
+            snr.override_unit(coherent_trigger.unit)
+            coherent_trigger = coherent_trigger + snr
+        
+        # Compute detection statistic
+        p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
+        _ = coherent_trigger.compute_llambda()
+        _ = coherent_trigger.compute_Lambda()
+
+        # Update trigger characteristics
+        coherent_trigger.p_lambda = p_lambda
+        coherent_trigger.snr_gamma = snr_max
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
+        coherent_trigger.fmin = coherent_trigger.yspan[0]
+        coherent_trigger.fmax = coherent_trigger.yspan[1]
+        coherent_trigger.ifos = ifos
+        coherent_trigger.ra = tau_max
+        coherent_trigger.dec = 0
+        coherent_trigger.snrfracs = snrfracs
+        
+        if return_all == True:
+            return coherent_trigger, snrs
+
+        return coherent_trigger

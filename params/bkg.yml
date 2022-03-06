@@ -88,7 +88,7 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
 
 SEARCH : allsky # Type of search: allsky | targeted
 USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: true)
-
+USE_TIME_DELAY : false
 N_SKY_POSITIONS : 100   # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##

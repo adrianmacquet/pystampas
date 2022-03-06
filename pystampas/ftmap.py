@@ -14,7 +14,7 @@ except:
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.supermap.concatenate import merge_ftmaps
-from pystampas.filters import compute_unpolarized_filter, compute_polarized_filter
+from pystampas.filters import compute_unpolarized_filter, compute_polarized_filter, compute_delay_filter
 from gwpy.time import tconvert
 
 from pystampas.psd import median_over_freqs, average_over_times
@@ -274,6 +274,9 @@ class FTmap(Spectrogram):
             t0 = filter_params.get('T0', None)
             Q = compute_polarized_filter(times, frequencies, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=t0)
           
+        elif filter_function == 'delay':
+            tau = filter_params['TAU']
+            Q = compute_delay_filter(times, frequencies, tau, ifo1, ifo2, fixed_t0=t0)
         else:
             Q = 1
         snr = np.real(Q * self.conjugate() * ftmap2)
