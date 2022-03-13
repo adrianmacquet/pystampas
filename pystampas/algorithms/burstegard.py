@@ -160,6 +160,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
     print('cluster_time : ')
     print(cluster_time)
     print(n)
+    print('Number of pixels in largest cluster:')
     print(max_pix)
     return clusters
 
