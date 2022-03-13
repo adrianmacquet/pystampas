@@ -22,8 +22,8 @@ DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag fil
 # User advice: customize these value according to the amount of data to process
 JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
 JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
-N_CLUSTER_JOB    : 5       # Number of clusters processed per STAGE2 job
-N_LAG_JOB        : 2       # Number of lags performed per STAGE2 job
+N_CLUSTER_JOB    : 50   # Number of clusters processed per STAGE2 job
+N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
 
 # User advice: leave these fields unchanged
 CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
