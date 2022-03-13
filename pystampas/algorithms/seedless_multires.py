@@ -65,7 +65,7 @@ class SeedlessMultires:
         self.bezier_mindur = settings.get("bezier_mindur", 10)
         self.bezier_maxdur = settings.get("bezier_maxdur", 500)
 
-        self.numClustersToSave = settings.get("numClustersToSave", 1)
+        self.numClustersToSave = settings.get("numClustersToSave", 2)
 
 
     def reset_cluster_params(self):
@@ -178,23 +178,35 @@ class SeedlessMultires:
             n_parallel: (int) Number of clusters to calculate in parallel in a single batch.
         """
 
+	# Generate n_parallel durations between mindur and maxdur (in seconds)
         mindur = self.bezier_mindur
         if mindur < 0:
             mindur = 0
         maxdur = self.bezier_maxdur
-        if maxdur > self.n_time:
-            maxdur = self.n_time
+        map_dur = self.n_time * self.dt
+        if maxdur > map_dur:
+            maxdur = map_dur
+            
         durs = np.random.rand(n_parallel)*(maxdur-mindur-1) + mindur # check against using randint
         durs = np.round(durs)
-        rand_temp = np.random.rand(n_parallel)
+        
+        durs_in_pixels = np.round(durs / self.dt) # Convert duration in seconds to pixels
+        print("DEBUG")
+        print(durs[0])
+        print(durs_in_pixels[0])
+        # Generate random starting times (in pixels)
+        rand_temp = np.random.rand(n_parallel) # Random number for t_start
         #t_start = (self.n_time - durs) * rand_temp
-        t_start = (self.n_time - 1 - durs) * rand_temp
+        t_start = (self.n_time - 1 - durs_in_pixels) * rand_temp
         t_start = np.round(t_start)
         #t_start = (self.n_time - durs) * np.random.rand(n_parallel)
         #t_stop = t_start + durs
         #t_stop = t_start + durs - 1 # the subtraction of 1 ensures that the number of pixels in the track is equal to durs
-        t_stop = t_start + durs # for comparison with matlab version
+        t_stop = t_start + durs_in_pixels # for comparison with matlab version
         t_stop = np.round(t_stop)
+        print(t_start[0])
+        print(t_stop[0])
+        
         # doRamp assumed to be false
         f_start = (self.n_freq - 1) * np.random.rand(n_parallel)
         f_start = np.round(f_start)

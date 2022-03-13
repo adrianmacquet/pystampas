@@ -45,11 +45,14 @@ class FTmap(Spectrogram):
         cropped_ftmap : FTmap
             FTmap cropped to the given start and end times.
         """
+       
+        t_start = max(t_start, self.t0.value)
+        t_end = min(t_end, self.xspan[1])
         
         if t_end < t_start or t_start < self.t0.value or t_end > self.xspan[1]:
             print('Crop : times given outside the ftmap. No effect.')
             print('Segment of time required : [' + str(t_start) + ' ' + str(t_end) + ']')
-            print('FT-map time segment : [' + str(t_start) + ' ' + str(t_end) + ']')
+            print('FT-map time segment : [' + str(self.xspan) + ']')
             return self
         
         

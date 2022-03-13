@@ -585,13 +585,14 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             new_ftmaps[i][mask] = 0
                 
+        
         # Select random positions uniformly in the sky
         import time 
         t = time.time()*1000
         np.random.seed(int(t) % 2**32)
 
-        taus = np.linspace(-0.10, 0.10, n_sky_positions)
-
+        #taus = np.linspace(-0.10, 0.10, n_sky_positions)
+        taus = np.random.random(n_sky_positions) * 0.02 - 0.01
         snr_max = np.NINF
         tau_max = np.nan
         count = 0        
