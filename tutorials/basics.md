@@ -48,7 +48,7 @@ stampas --dag_inj --paramsFile params/inj.yml
 ```
 Output: *dag/INJ/pystampas_inj.dag* 
 ```
-condor_submit_dag dag/BKG/pystampas_inj.dag
+condor_submit_dag dag/INJ/pystampas_inj.dag
 ```
 ## 5 - Run post-processing
 For each analysis, run the corresponding post-processing script with in argument the parameter file used by the dag. 
