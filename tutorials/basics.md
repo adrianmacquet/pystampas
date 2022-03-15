@@ -63,7 +63,7 @@ python postprocessing/run_zerolag_postprocessing params/zerolag.yml
 ### Injections
 Use the --threshold optional argument to place a threshold on the detection statistic to consider an injection recovered
 ```
-python postprocessing/run_injections_postprocessing params/inj.yml --threshold 2.5
+python postprocessing/run_injections_postprocessing.py params/inj.yml --threshold 2.5
 ```
 
 ### Post-processing vetos
