@@ -54,11 +54,11 @@ condor_submit_dag dag/INJ/pystampas_inj.dag
 For each analysis, run the corresponding post-processing script with in argument the parameter file used by the dag. 
 ### Background
 ```
-python postprocessing/run_background_postprocessing params/bkg.yml
+python postprocessing/run_background_postprocessing.py params/bkg.yml
 ```
 ### Zero-lag
 ```
-python postprocessing/run_zerolag_postprocessing params/zerolag.yml
+python postprocessing/run_zerolag_postprocessing.py params/zerolag.yml
 ```
 ### Injections
 Use the --threshold optional argument to place a threshold on the detection statistic to consider an injection recovered
@@ -69,6 +69,6 @@ python postprocessing/run_injections_postprocessing.py params/inj.yml --threshol
 ### Post-processing vetos
 Vetos can be applied by passing optional arguments to the postprocessing scripts, e.g 
 ```
-python postprocessing/run_background_postprocessing params/bkg.yml --SNRfrac 0.4
+python postprocessing/run_background_postprocessing.py params/bkg.yml --SNRfrac 0.4
 ```
 This will remove triggers with SNRfrac higher than 0.4.
