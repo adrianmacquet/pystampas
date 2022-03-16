@@ -46,16 +46,17 @@ def parse_command_line():
     utilities = parser.add_argument_group(title='Utilities')
     group1 = utilities.add_mutually_exclusive_group()
 
-    group1.add_argument("--project", nargs=4, metavar=('<Name>','<Run>','<Start>','<Stop>'), help="create a new project folder")
     group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
                         help="Create a new project directory.")
 
     group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                         help="Generate a psd (Welch's method)")
-    group1.add_argument('--build_ftmap', nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
-                        help='Build a time-frequency map')
+    group1.add_argument('--plot_ftmap', nargs=4, \
+                        metavar=('<Det>','<Start>','<Stop>', '<ParamsFile>'),\
+                        help='Build and save a time-frequency map')
     
+        
     group1.add_argument('--build_coherent_ftmap', nargs=6, metavar=('<Det1>', '<Det2>','<Start>', \
                         '<Stop>', '<Ra>', '<Dec>'), help='Build a coherent time-frequency map')
 
@@ -121,11 +122,6 @@ args = parse_command_line()
 # Call required functions
 
 # Utilities
-if args.project:
-
-    print("Create project : " + args.project[0] + '\n')
-    project.new_project(args.project[0],args.project[1],args.project[2],args.project[3])
-    print('Project created.')
 
 if args.new_project:
 
@@ -134,12 +130,10 @@ if args.new_project:
     print('Project created.')
 
 
-if args.build_ftmap:
-    print('Build ft-map...')
-    ifo, t_start, t_end = args.build_ftmap
+if args.plot_ftmap:
+    ifo, t_start, t_end, params_file = args.plot_ftmap
     
-    utilities.build_ftmap(ifo, float(t_start), float(t_end))
-    print('Done.')
+    utilities.build_ftmap(ifo , float(t_start), float(t_end), params_file)
     
 if args.build_coherent_ftmap:
     print('Build coherent ft-map...')

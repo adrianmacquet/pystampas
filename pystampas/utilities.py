@@ -14,14 +14,14 @@ import numpy as np
 
 from pystampas.ftmap import FTmap
 from pystampas.preproc import preproc_for_one_window
-from pystampas.params import read_params, read_inj_params
+from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.detectors import Detector
 from pystampas.injections import Injection, generate_injection_parameters
 from pystampas.algorithms.burstegard import burstegard
 from pystampas.timedata import get_tsd
 
-def build_ftmap(ifo, t_start, t_end):
-    """Build a single-detector multi-resolution ft-map.
+def build_ftmap(ifo, t_start, t_end, params_file, plot=True):
+    """Build and plot a single-detector multi-resolution ft-map.
     
     Parameters
     ----------
@@ -31,24 +31,29 @@ def build_ftmap(ifo, t_start, t_end):
         GPS start time
     t_end : float
         GPS end time
+    params_file : str
+        Path to parameter file
     """
 
-    params = read_params('preproc')
-    ftmaps = preproc_for_one_window(ifo, t_start, t_end, params)
-    if params.get('DO_FREQUENCY_NOTCH', False) == True:
-        for i, ftmap in enumerate(ftmaps):
-            freqnotch_file = 'frequencies/' + ifo + '_RES-' + str(params['DELTA_T'][i]) + 's-' +\
-                             str(params['DELTA_F'][i]) + 'Hz.txt'
-            bad_freqs = np.loadtxt(freqnotch_file, ndmin=2)
-            if len(bad_freqs) > 0:
-                ftmap.notch_frequencies(bad_freqs[:,0])
+    params = read_yaml(params_file)
+    params['SAVE_FTMAPS'] = False
+    
+    if params.get('DO_INJ', False) == True:
+        params['INJ']['START'] = t_start + 10
+        inj_params = generate_injection_parameters(params)
+        inj = Injection(inj_params)
+    
+    else:
+        inj = None
+    ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj=inj)
     ftmap = FTmap.concatenate(ftmaps)
     
     os.makedirs('ftmaps', exist_ok=True)
     filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
     plot_ftmap(ftmap, filename)
+    print('FT-map saved in ' + filename + '.')    
 
-    return ftmap
+    return ftmaps
 
 def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
     """Build a coherent multi-resolution ft-map.
