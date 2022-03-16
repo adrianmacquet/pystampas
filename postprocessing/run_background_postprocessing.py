@@ -22,7 +22,8 @@ from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_
 from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
     make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
     
-from utils import check_dag_metrics, get_analysis_params, check_stage2_output
+from utils import check_dag_metrics, get_analysis_params, check_stage2_output,\
+check_background_triggers
 from generate_html import make_background_html
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -109,6 +110,8 @@ else:
     print(str(len(triggers)) + ' merged.')
 np.save(triggers_file, triggers)
 
+# Check for no accidental zero-lag or double counting 
+check_background_triggers(triggers)
 # Summarize basic results
 fap = 1 - np.exp(-t_obs / t_bkg)
 results = {'Observing time': float(t_obs),

@@ -49,15 +49,18 @@ def build_ftmap(ifo, t_start, t_end, params_file, plot=True):
     else:
         inj = None
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj=inj)
-    ftmap = FTmap.concatenate(ftmaps)
     
-    os.makedirs('ftmaps', exist_ok=True)
-    filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
-    plot_ftmap(ftmap, filename)
-    print('FT-map saved in ' + filename + '.')    
+    if plot == True:
+        ftmap = FTmap.concatenate(ftmaps)
+        
+        os.makedirs('ftmaps', exist_ok=True)
+        filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
+        plot_ftmap(ftmap, filename)
+        print('FT-map saved in ' + filename + '.')    
 
     return ftmaps
 
+##### NOT UP TO DATE ######
 def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
     """Build a coherent multi-resolution ft-map.
     
