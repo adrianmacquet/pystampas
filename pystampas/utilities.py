@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Sun Jan 24 09:09:37 2021
+Contain 
 
-@author: amacquet
 """
 
 import os
@@ -22,6 +21,10 @@ from pystampas.timedata import get_tsd
 
 def build_ftmap(ifo, t_start, t_end, params_file, plot=True):
     """Build and plot a single-detector multi-resolution ft-map.
+    
+    A valid parameter file must be used. To inject a signal into the data,
+    the waveform and amplitude must be defined in the parameter file
+    (fields INJ - WVF and INJ - ALPHA).
     
     Parameters
     ----------
