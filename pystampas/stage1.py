@@ -291,9 +291,11 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         n_clusters = clusters.shape[0]
         
         for i in range(n_clusters):
-            cluster = FTmap(clusters[i,:,:], t0=ftmap.t0, f0=ftmap.f0, dt=ftmap.dt, df=ftmap.df)
-            cluster = cluster.crop_zeros()
-            all_clusters.append(cluster)
+            
+            if loudest_snrs[i] > settings.get('save_threshold', 0):    
+                cluster = FTmap(clusters[i,:,:], t0=ftmap.t0, f0=ftmap.f0, dt=ftmap.dt, df=ftmap.df)
+                cluster = cluster.crop_zeros()
+                all_clusters.append(cluster)
             
     return all_clusters
 

@@ -1,3 +1,17 @@
+"""
+Contains the SeedlessMultires class, which is used to run seedless clustering
+algorithms ("Stochtrack") on time-frequency spectrograms.
+
+Reference paper for seedless clustering: Thrane & Coughlin, 2013, PRD	
+https://doi.org/10.1103/PhysRevD.88.083010
+
+This implementation is adapted to the hierarchical method ("Lonetrack") 
+described in Thrane & Couhlin, 2015, PRL:
+https://doi.org/10.1103/PhysRevLett.115.181102
+
+Main author: Ryan Quitzow-James
+"""
+
 try:
     import cupy as np
 except:
@@ -5,355 +19,130 @@ except:
 
 class SeedlessMultires:
     """
-    Class to run seedless clustering algorithms.
+    Class to run seedless clustering algorithms (default using Bezier curves).
     
-    Class to run seedless clustering algorithms on time-frequency spectrograms. Defaults to using randomly genreated Bezier curves.
-
-    Attributes:
-        bezier_maxdur: Maximum number of pixels of Bezier curve.
-        bezier_mindur: Minimum number of pixels of Bezier curve.
-        doMaxBand: settings.get("doMaxBand", False)
-        doMaxBandPercentage: settings.get("doMaxBandPercentage", False)
-        maxBand: settings.get("maxBand", self.n_freq)
-        maxBandPercentage: settings.get("maxBandPercentage", 1)
-        n_freq: Size of frequency dimension of spectrogram.
-        n_time: Size of time dimension of spectrogram.
-        normalization: settings.get("normalization", "npix")
-        numClustersToSave: settings.get("numClustersToSave", 1)
-        numParallelClusterTrials: settings.get("numParallelClusterTrials", 1)
-        numTrialSets: settings.get("numTrialSets", 1)
-        seed: Seed used to seed the Random methods.
-        type: Type of clustering method in use.
-
-        min_saved_snr: -float('inf')
-        loudest_snrs: None
-        loudest_B1: None
-        loudest_B2: None
+    Attributes
+    ----------
+    bezier_maxdur : float
+        Maximum duration of Bezier curve [s].
+    bezier_mindur : float 
+        Minimum duration of Bezier curve [s].
+    n_freq : int 
+        Size of frequency dimension of spectrogram.
+    n_time : int 
+        Size of time dimension of spectrogram.
+    numClustersToSave: int
+        Number of clusters to save per ft-map.
+    numParallelClusterTrials: int
+        Number of curves to test in parallel
+    numTrialSets: int
+        Number of parallel tests to run
+    dt : float
+        Time resolution of ft-map [s]
+    df : float
+        Frequency resolution of ft-map [Hz]
+    normalization : str, optional
+        Normalization to use for cluster statistic (default sqrt(npix))
+    type : str, optional
+        Type of curve to use (default Bezier curves)
+        
+        
+    doMaxBand: settings["doMaxBand", False)
+    doMaxBandPercentage: settings["doMaxBandPercentage", False)
+    maxBand: settings["maxBand", self.n_freq)
+    maxBandPercentage: settings["maxBandPercentage", 1)
     """
 
     def __init__(self, settings):
         """
-        Initializes class.
+        Instanciate a new SeedlessMultires object from a list of parameters.
         
-        Initialization sets cluster parameters and resets saved data.
-
-        Args:
-            settings: A dictionary containing the clustering analysis parameters.
+        Parameters
+        ----------
+        settings : dict
+            Dictionary containing the clustering analysis parameters.
         """
 
         self.cluster_settings(settings)
-
         self.reset_cluster_params()
 
     def cluster_settings(self, settings):
-        """Initialize attributes from settings."""
+        """
+        Initialize attributes from settings.
         
-        self.type = settings.get("cluster_type", "bezier").lower()
-        self.seed = settings.get("seed", False)
-        self.n_time = settings.get("n_time", 2048) # length of ft-map time array
-        self.n_freq = settings.get("n_freq", 7912) # length of ft-map freq array
-        self.dt = settings.get('delta_t', 0.25)
-        self.df= settings.get('delta_f', 0.25)
+        Parameters
+        ----------
+        settings : dict
+            Dictionary containing the clustering analysis parameters.
+        """
+        
+        self.type = settings["cluster_type"].lower()
+        self.n_time = settings["n_time"]# length of ft-map time array
+        self.n_freq = settings["n_freq"] # length of ft-map freq array
+        self.dt = settings['delta_t']
+        self.df= settings['delta_f']
         self.doMaxBand = settings.get("doMaxBand", False)   
         self.maxBand = settings.get("maxBand", self.n_freq)
         self.doMaxBandPercentage = settings.get("doMaxBandPercentage", False)
         self.maxBandPercentage = settings.get("maxBandPercentage", 1)
-        self.numParallelClusterTrials = settings.get("numParallelClusterTrials", 1) 
-        self.numTrialSets = settings.get("numTrialSets", 1) 
-        self.normalization = settings.get("normalization", "npix")
+        self.numParallelClusterTrials = settings["numParallelClusterTrials"]
+        self.numTrialSets = settings["numTrialSets"]
+        self.normalization = settings["normalization"]
 
-        self.bezier_mindur = settings.get("bezier_mindur", 10)
-        self.bezier_maxdur = settings.get("bezier_maxdur", 500)
+        self.bezier_mindur = settings["bezier_mindur"]
+        self.bezier_maxdur = settings["bezier_maxdur"]
 
-        self.numClustersToSave = settings.get("numClustersToSave", 2)
+        self.numClustersToSave = min(settings["numClustersToSave"], 2)
+        self.save_threshold = settings.get('save_threshold', 0)
 
-
-    def reset_cluster_params(self):
+    # Main method
+    def bezier_clusters(self, ft_map):
+        """Extract loudest Bezier cluster clusters from a tf-map
+        
+        Parameters
+        ----------
+        ft_map: 2d array of float
+            Array containing the values of I_I(t;f) (eq)
         """
-        Resets tracking attributes for clustering.
-        """
+        ft_map_0, non_nan_map = self.prepare_ft_map(ft_map)
 
-        self.min_saved_snr = -float('inf')
-        self.loudest_snrs = None
-        self.loudest_B1 = None
-        self.loudest_B2 = None
-    
-    def set_seed(self):
-        """
-        Set the seed for numpy.random.
-        """
-
-        if self.seed is not False:
-            #np.random.seed(self.seed)
-            print('Keep random values')
-
-    def cluster(self, ft_map):
-        """Builds a cluster from a cluster template and a ft-map"""
-        self.set_seed()
-        if self.type == "bezier":
-            n_pixels, cluster_template = self.bezier()
-        cluster = ft_map*cluster_template
-        return n_pixels, cluster
-
-    def bezier_curve(self):
-        """
-        Generate a bezier curve under the form (t, f(t)).
-        """
+        #self.set_seed() # Use only for debugging
+        self.reset_cluster_params()
         
-        # Pick random duration (in s) and convert it to pixels
-        dur = np.random.random()*(self.bezier_maxdur-self.bezier_mindur) + self.bezier_mindur
-        duration_in_pixels = np.floor(dur / self.dt)
+        n_tries = int(self.numParallelClusterTrials * self.numTrialSets)
         
-        print('Duration in s: ' + str(dur))
-        print('Duration in pixels:' + str(duration_in_pixels))
-        
-        # Pick random start time
-        i_t_start = np.floor((self.n_time - duration_in_pixels) * np.random.random())
-        i_t_stop = np.ceil(i_t_start + duration_in_pixels)
-        # doRamp assumed to be false
-        
-        print('Start time bin: ' + str(i_t_start))
-        print('End time bin: ' + str(i_t_stop))
-
-        f_start = (self.n_freq) * np.random.random() 
-        
-        if self.doMaxBand or self.doMaxBandPercentage:
-            if self.doMaxBandPercentage:
-                f_max = np.min([self.n_freq, f_start + f_start*self.maxBandPercentage])
-                f_min = np.max([0, f_start - f_start*self.maxBandPercentage])
-            else:
-                f_max = np.min([self.n_freq, f_start + self.maxBand])
-                f_min = np.max([0, f_start - self.maxBand])
-            f_stop = (f_max - f_min) * np.random.random() + f_min
-        else:
-            f_stop = (self.n_freq) * np.random.random()
-        i_t_mid = duration_in_pixels * np.random.random() + i_t_start
-        f_mid = (f_stop - f_start) * np.random.random() + f_start
-
-        t_start = int(i_t_start)
-        t_mid = int(i_t_mid)
-        t_stop = int(i_t_stop)
-
-        f_start = int(f_start)
-        f_mid = int(f_mid)
-        f_stop = int(f_stop)
-        
-        print('Index of start freq: ' + str(f_start))
-        print('Index of end freq: ' + str(f_stop))
-        
-        B1 = np.array([x for x in range(t_start, t_stop)])
-        
-        p0 = t_start*np.ones(B1.shape)
-        p1 = t_mid*np.ones(B1.shape)
-        p2 = t_stop*np.ones(B1.shape)
-
-        a = p0 - 2*p1 + p2
-        b = 2*(p1-p0)
-        c = p0 - B1
-        radicand = b**2 - 4*a*c
-        radicand = radicand.astype(np.complex)
-        parametric_t = (-b + np.sqrt(radicand))/(2*a)
-
-        p0 = f_start
-        p1 = f_mid
-        p2 = f_stop
-        B2 = p0*(1-parametric_t)**2+2*(1-parametric_t)*parametric_t*p1 + p2*parametric_t**2
-        return B1, B2
-
-    def rep_bezier_points(self, points, n_parallel):
-        rep_points = np.repeat(points.reshape((1, n_parallel)), self.n_time, 0)
-        return rep_points
-
-    def rep_bezier_parameter(self, points, n_parallel):
-        rep_points = np.tile(points.reshape((self.n_time, 1)), (1, n_parallel))
-        return rep_points
-
-    def bezier_curve_mat(self, n_parallel):
-        """
-        Calculates the SNR for Bezier clusters.
-
-        Calculates Bezier curves for a speficied number of clusters to be computed in parallel. Selects a specifiied number of these to potentially save (if that number is equal to or greater than the number calculated in parallel, then all of them are kept for this step). Then compares with any previously saved Bezier curves and keeps the loudest clusters up to the selected number to save.
-
-        Args:
-            n_parallel: (int) Number of clusters to calculate in parallel in a single batch.
-        """
-
-	# Generate n_parallel durations between mindur and maxdur (in seconds)
-        mindur = self.bezier_mindur
-        if mindur < 0:
-            mindur = 0
-        maxdur = self.bezier_maxdur
-        map_dur = self.n_time * self.dt
-        if maxdur > map_dur:
-            maxdur = map_dur
-            
-        durs = np.random.rand(n_parallel)*(maxdur-mindur-1) + mindur # check against using randint
-        durs = np.round(durs)
-        
-        durs_in_pixels = np.round(durs / self.dt) # Convert duration in seconds to pixels
-        print("DEBUG")
-        print(durs[0])
-        print(durs_in_pixels[0])
-        # Generate random starting times (in pixels)
-        rand_temp = np.random.rand(n_parallel) # Random number for t_start
-        #t_start = (self.n_time - durs) * rand_temp
-        t_start = (self.n_time - 1 - durs_in_pixels) * rand_temp
-        t_start = np.round(t_start)
-        #t_start = (self.n_time - durs) * np.random.rand(n_parallel)
-        #t_stop = t_start + durs
-        #t_stop = t_start + durs - 1 # the subtraction of 1 ensures that the number of pixels in the track is equal to durs
-        t_stop = t_start + durs_in_pixels # for comparison with matlab version
-        t_stop = np.round(t_stop)
-        print(t_start[0])
-        print(t_stop[0])
-        
-        # doRamp assumed to be false
-        f_start = (self.n_freq - 1) * np.random.rand(n_parallel)
-        f_start = np.round(f_start)
-        if self.doMaxBand or self.doMaxBandPercentage:
-            if self.doMaxBandPercentage:
-                #f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), f_start + f_start*self.maxBandPercentage], 0)
-                #f_min = np.max([np.tile(0, self.numParallelClusterTrials), f_start - f_start*self.maxBandPercentage], 0)
-                ##f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), f_start*(1 + self.maxBandPercentage)], 0)
-                ##f_min = np.max([np.tile(0, self.numParallelClusterTrials), f_start*(1 - self.maxBandPercentage)], 0)
-                # below is for matlab comparison
-                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), (1 + f_start)*(1 + self.maxBandPercentage) - 1], 0)
-                f_min = np.max([np.tile(0, self.numParallelClusterTrials), (f_start+1)*(1 - self.maxBandPercentage) - 1], 0)
-            else:
-                #f_max = np.min([self.n_freq-1, f_start + self.maxBand])
-                #f_min = np.max([0, f_start - self.maxBand])
-                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), f_start + self.maxBand], 0)
-                f_min = np.max([np.tile(0, self.numParallelClusterTrials), f_start - self.maxBand], 0)
-            f_stop = (f_max - f_min) * np.random.rand(n_parallel) + f_min
-        else:
-            f_stop = (self.n_freq-1) * np.random.rand(n_parallel)
-        f_stop = np.round(f_stop)
-        #t_mid = durs * np.random.random() + t_start
-        #t_mid = durs * np.random.rand(n_parallel) + t_start
-        #t_mid = np.round(t_mid)
-        #f_mid = (f_stop - f_start) * np.random.random() + f_start
-        f_mid = (f_stop - f_start) * np.random.rand(n_parallel) + f_start
-        #f_mid = np.round(f_mid)
-        t_mid = durs * np.random.rand(n_parallel) + t_start
-        #t_mid = np.round(t_mid)
-
-        t_start = t_start.astype(np.int)
-        #t_mid = t_mid.astype(np.int)
-        t_stop = t_stop.astype(np.int)
-
-        f_start = f_start.astype(np.int)
-        #f_mid = f_mid.astype(np.int)
-        f_stop = f_stop.astype(np.int)
-
-        #t_start = t_start.astype(np.float64)
-        #t_mid = t_mid.astype(np.float64)
-        #t_stop = t_stop.astype(np.float64)
-
-        #f_start = f_start.astype(np.float64)
-        #f_mid = f_mid.astype(np.float64)
-        #f_stop = f_stop.astype(np.float64)
-
-
-        B1 = np.array(range(0, self.n_time))
-        B1 = self.rep_bezier_parameter(B1, n_parallel)
-        p0 = self.rep_bezier_points(t_start, n_parallel)
-        p1 = self.rep_bezier_points(t_mid, n_parallel)
-        p2 = self.rep_bezier_points(t_stop, n_parallel)
-
-        a = p0 - 2*p1 + p2
-        b = 2*(p1-p0)
-        c = p0 - B1
-
-        radicand = b**2 - 4*a*c
-        radicand = radicand.astype(np.complex)
-        parametric_t = (-b + np.sqrt(radicand))/(2*a)
-        nan_cases = np.isnan(parametric_t[0])
-        if any(nan_cases):
-            for index, linear_case in enumerate(nan_cases):
-                if linear_case:
-                    parametric_t[:, index] = (B1[:, index] - p0[:, index])/(p2[:, index] - p0[:, index])
-
-        p0 = self.rep_bezier_points(f_start, n_parallel)
-        p1 = self.rep_bezier_points(f_mid, n_parallel)
-        p2 = self.rep_bezier_points(f_stop, n_parallel)
-
-        B2 = p0*(1-parametric_t)**2+2*(1-parametric_t)*parametric_t*p1 + p2*parametric_t**2
-        B2[B2 > self.n_freq-1] = self.n_freq-1
-        #B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan')
-        #B2[(parametric_t < 0) | (parametric_t > 1)] = 0
-        #B2[(B1 < t_start) | (B1 > t_stop)] = 0
-        #B2[(B1 < t_start) | (B1 >= t_stop)] = float('nan') # for comparison with matlab
-        #B2[(B1 < t_start) | (B1 > t_stop)] = float('nan') # use this after testing
-        B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan') # use this after testing
-        return B1, B2
-
-    def bezier(self):
-        """Create a mask with the shape of a Bezier curve"""
-        B1, B2 = self.bezier_curve()    # Get a random Bezier curve (t, f(t))
-        B1 = B1.astype(np.int)
-        B2_real = np.real(B2)
-        B2_up = np.ceil(B2_real)
-        B2_up = B2_up.astype(np.int)
-        B2_down = np.floor(B2_real)
-        B2_down = B2_down.astype(np.int)
-        B2_weight_up = np.mod(B2_real, 1)
-        B2_weight_down = 1 - B2_weight_up
-        b_cluster = np.zeros([self.n_freq, self.n_time]) # Create an array with ft-map shape
-        b_cluster[B1, B2_up] = B2_weight_up
-        b_cluster[B1, B2_down] = B2_weight_down
-        n_pixels = len(B1)
-        return n_pixels, b_cluster
-
-    def select_loudest_clusters_indices(self, cluster_snrs):
-
-        if cluster_snrs.size < self.numClustersToSave:
-            limit_index = -cluster_snrs.size
-        else:
-            limit_index = -self.numClustersToSave
-        loudest_snr_indices = cluster_snrs.argpartition(limit_index)[limit_index:]
-        loudest_snr_indices = loudest_snr_indices[cluster_snrs[loudest_snr_indices] > self.min_saved_snr]
-        return loudest_snr_indices
-
-    def b2_cluster_indices_and_weights(self, B2, no_weight=False):
-        B2_isnan = np.isnan(B2)
-        B2_real = np.real(B2)
-        B2_up = np.ceil(B2_real)
-        B2_up = B2_up.astype(np.int)
-        B2_down = np.floor(B2_real)
-        B2_down = B2_down.astype(np.int)
-        B2_weight_up = np.mod(B2_real, 1)
-        B2_weight_down = 1 - B2_weight_up
-
-        if no_weight == True:
-            B2_weight_up = B2_weight_up * 0 + 1
-            B2_weight_down = B2_weight_down * 0 + 1
-            
-        B2_up[B2_isnan] = 0
-        B2_down[B2_isnan] = 0
-        B2_weight_up[B2_isnan] = 0
-        B2_weight_down[B2_isnan] = 0
-        n_pix = np.sum(np.invert(B2_isnan),0)
-        return B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix
-
-    def bezier_normalization_old(self, n_pixels):
-        if self.normalization == "npix":
-            normalization = np.sqrt(n_pixels)
-        elif self.normalization == "mean":
-            normalization = n_pixels
-        return normalization
-
-    def bezier_normalization(self, non_nan_map, t_indices, f_indices_up, f_indices_down, f_weight_up, f_weight_down):
-        n_pixels = np.sum(non_nan_map[t_indices, f_indices_up]*f_weight_up, 0)
-        n_pixels += np.sum(non_nan_map[t_indices, f_indices_down]*f_weight_down, 0)
-        if self.normalization == "npix":
-            normalization = np.sqrt(n_pixels)
-        elif self.normalization == "mean":
-            normalization = n_pixels
-        normalization[normalization == 0] = 1
-        return normalization
+        print('Try ' + str(n_tries) + ' ' + self.type + ' clusters...')
+        for num in range(self.numTrialSets):
+            loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
+            if num%10==0:
+                print(num)
+        print('Done trying clusters.')
+        print('SNR_tot of loudest clusters:')
+        print(loudest_snrs)
+                    
+        return loudest_snrs, loudest_B1, loudest_B2
 
     def bezier_snr_mat(self, n_parallel, ft_map_0, non_nan_map):
-        """Tries 'n_parallel' tracks over an ft-map and return the loudest ones.
+        """
+        Tries 'n_parallel' curves over an ft-map and return the loudest ones.
+        
+        Parameters
+        ----------
+        n_parallel : int
+            Number of curves to try in parallel
+        ft_map_0 : 2d array of float
+            ft-map containing values of I(t;f) (eq.4 from Thrane&Coucghlin 2015)
+        non_nan_map : 2d array of bool
+            array describing the position of nan pixels (for frequency notch)
+            
+        Return
+        ------
+        loudest_snrs : [float]
+            List of SNRs of loudest clusters (eq. 5 from Thrane & Coughlin 2015)
+        loudest_B1 : [1d array of int]
+            List of time indexes of loudest clusters
+        loudest_B2 : [1d array of int]
+            List of frequency indexes of loudest clusters
         """
         
         # Generate 'n_parallel' Bezier curves
@@ -395,32 +184,27 @@ class SeedlessMultires:
 
         return self.loudest_snrs, self.loudest_B1, self.loudest_B2
 
-    def prepare_ft_map(self, ft_map):
-        """Set pixels in ft-map with NaN value to 0."""
-        #non_nan_map = np.where(np.isnan(ft_map), 0, 1)
-        non_nan_map = np.invert(np.isnan(ft_map))
-        #ft_map_0 = np.zeros(ft_map.shape)
-        #ft_map_0[non_nan_map] = ft_map
-        ft_map_0 = np.where(non_nan_map, ft_map, 0)
-        return ft_map_0, non_nan_map
+    def reconstruct_bezier_clusters(self, reference_ft_map=None):
+        """
+        Reconstruct ft-map of loudest clusters.
+        Time and frequency indexes of loudest clusters are used as a mask over
+        the reference ft-map. The output is a copy of the reference ft-map with
+        pixels outside the cluster set to 0.
 
-    def bezier_clusters(self, ft_map):
-        """Extract loudest clusters from ft-map."""
-        ft_map_0, non_nan_map = self.prepare_ft_map(ft_map)
+        Parameters
+        ----------
+        reference_ft_map : FTmap, optional (or 2d array of complex)
+            Reference ft-map. If none, it is an array of 1.
 
-        self.set_seed()
-        self.reset_cluster_params()
-        print('Running clusters....')
-        for num in range(self.numTrialSets):
-            loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
-            if num%10==0:
-                print(num)
-        print("done running clusters.")
-        return loudest_snrs, loudest_B1, loudest_B2
-
-    def reconstruct_bezier_clusters(self, reference_ft_map = None):
+        Returns
+        -------
+        b_clusters : [2d array of complex]
+            List of 2d arrays representing clusters.
+        """
+        
         if reference_ft_map is None:
             reference_ft_map = np.ones([self.n_time, self.n_freq])
+            
         b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
 
         ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
@@ -430,38 +214,330 @@ class SeedlessMultires:
 
         b_clusters[(0, 1), B1, B2_up] = B2_weight_up
         b_clusters[(0, 1), B1, B2_down] = B2_weight_down
-        normalization = self.bezier_normalization(non_nan_map, B1, B2_up, B2_down, B2_weight_up, B2_weight_down)
-        un_normed_b_clusters = np.copy(b_clusters)*reference_ft_map
-        for index, norm in enumerate(normalization):
-            b_clusters[index, :, :] = b_clusters[index, :, :]/norm
-        b_clusters = b_clusters*ft_map_0
 
-        return normalization, un_normed_b_clusters, b_clusters, non_nan_map
+        b_clusters = np.copy(b_clusters)*reference_ft_map
 
-    def reconstruct_clusters_no_weights(self, reference_ft_map = None):
-        if reference_ft_map is None:
-            reference_ft_map = np.ones([self.n_time, self.n_freq])
-        b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
+        return b_clusters
+
+    def bezier_curve_mat(self, n_parallel, verbose=False):
+        """
+        Generate 'n_parallel' Bezier curves.
+        
+        Parameter
+        ---------
+        n_parallel : int
+            Number of curves to generate
+        verbose : bool, optional
+            Print various quantities for debugging.
+            
+        Return
+        ------
+        B1 : [1d array of int]
+            List of time indexes for each curve
+        B2 : [1d array of float]
+            List of frequency indexes for each curve
+        """
+
+    	# Generate n_parallel durations between mindur and maxdur (in seconds)
+        mindur = self.bezier_mindur
+        if mindur < 0:
+            mindur = 0
+        maxdur = self.bezier_maxdur
+        map_dur = self.n_time * self.dt
+        if maxdur > map_dur:
+            maxdur = map_dur
+            
+        durs = np.random.rand(n_parallel)*(maxdur-mindur-1) + mindur 
+        durs = np.round(durs)
+        
+        # Convert duration in seconds to pixels
+        durs_in_pixels = np.round(durs / self.dt) 
+        
+        if verbose == True:
+            print('Duration in seconds: ' + str(durs[0]))
+            print('Duration in pixels: ' + str(durs_in_pixels[0]))
+            
+        # Generate random starting times (in pixels)
+        rand_temp = np.random.rand(n_parallel) 
+
+        t_start = (self.n_time - 1 - durs_in_pixels) * rand_temp
+        t_start = np.round(t_start)
+        
+        t_stop = t_start + durs_in_pixels 
+        if verbose == True:
+            print('Start index (x): ' + str(t_start[0]))
+            print('Stop index (x): ' + str(t_stop[0]))
+
+        # Generate random start frequency (in pixels)
+        f_start = (self.n_freq - 1) * np.random.rand(n_parallel)
+        f_start = np.round(f_start)
+        
+        if self.doMaxBand or self.doMaxBandPercentage:
+            if self.doMaxBandPercentage:
+                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), (1 + f_start)*(1 + self.maxBandPercentage) - 1], 0)
+                f_min = np.max([np.tile(0, self.numParallelClusterTrials), (f_start+1)*(1 - self.maxBandPercentage) - 1], 0)
+            else:
+                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), f_start + self.maxBand], 0)
+                f_min = np.max([np.tile(0, self.numParallelClusterTrials), f_start - self.maxBand], 0)
+            f_stop = (f_max - f_min) * np.random.rand(n_parallel) + f_min
+        else:
+            f_stop = (self.n_freq-1) * np.random.rand(n_parallel)
+        f_stop = np.round(f_stop)
+        f_mid = (f_stop - f_start) * np.random.rand(n_parallel) + f_start
+        t_mid = durs * np.random.rand(n_parallel) + t_start
+
+        t_start = t_start.astype(np.int)
+        t_mid = t_mid.astype(np.int)
+        t_stop = t_stop.astype(np.int)
+
+        f_start = f_start.astype(np.int)
+        f_mid = f_mid.astype(np.int)
+        f_stop = f_stop.astype(np.int)
+
+        if verbose == True:
+            print('Start index (y): ' + str(f_start[0]))
+            print('Stop index (y): ' + str(f_stop[0]))
 
 
-        B1 = self.loudest_B1
-        B2 = self.loudest_B2
-        B2_up = np.ceil(np.real(B2))
-        B2_down = np.floor(np.real(B2))
+        # Generate bezier curves from sets of 3 points
+        B1 = np.array(range(0, self.n_time))
+        B1 = self.rep_bezier_parameter(B1, n_parallel)
+        p0 = self.rep_bezier_points(t_start, n_parallel)
+        p1 = self.rep_bezier_points(t_mid, n_parallel)
+        p2 = self.rep_bezier_points(t_stop, n_parallel)
 
-        print(B2_up)
+        a = p0 - 2*p1 + p2
+        b = 2*(p1-p0)
+        c = p0 - B1
 
-        b_clusters[(0, 1), B1, B2_up] = 1
-        b_clusters[(0, 1), B1, B2_down] = 1
+        radicand = b**2 - 4*a*c
+        radicand = radicand.astype(np.complex)
+        parametric_t = (-b + np.sqrt(radicand))/(2*a)
+        nan_cases = np.isnan(parametric_t[0])
+        if any(nan_cases):
+            for index, linear_case in enumerate(nan_cases):
+                if linear_case:
+                    parametric_t[:, index] = (B1[:, index] - p0[:, index])/(p2[:, index] - p0[:, index])
 
-        clusters = b_clusters * reference_ft_map
+        p0 = self.rep_bezier_points(f_start, n_parallel)
+        p1 = self.rep_bezier_points(f_mid, n_parallel)
+        p2 = self.rep_bezier_points(f_stop, n_parallel)
 
-        return clusters
+        B2 = p0*(1-parametric_t)**2+2*(1-parametric_t)*parametric_t*p1 + p2*parametric_t**2
+        B2[B2 > self.n_freq-1] = self.n_freq-1
+        B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan') 
+        
+        return B1, B2
+    
+    def select_loudest_clusters_indices(self, cluster_snrs):
+        """
+        Find indices of loudest clusters
+        
+        Parameters
+        ----------
+        cluster_snrs : [float]
+            List of clusters' SNR (eq. 5 from Thrane & Coughlin 2015)
 
+        Returns
+        -------
+        loudest_snr_indices : [int]
+            Indices of loudest clusters
+        """
+        if cluster_snrs.size < self.numClustersToSave:
+            limit_index = -cluster_snrs.size
+        else:
+            limit_index = -self.numClustersToSave
+        loudest_snr_indices = cluster_snrs.argpartition(limit_index)[limit_index:]
+        loudest_snr_indices = loudest_snr_indices[cluster_snrs[loudest_snr_indices] > self.min_saved_snr]
+        return loudest_snr_indices
 
-    def calculate_snr(self, n_pixels, cluster, ft_map):
+    def b2_cluster_indices_and_weights(self, B2, no_weight=False):
+        """Compute weights of pixels (to manage non-int y values)."""
+        
+        B2_isnan = np.isnan(B2)
+        B2_real = np.real(B2)
+        B2_up = np.ceil(B2_real)
+        B2_up = B2_up.astype(np.int)
+        B2_down = np.floor(B2_real)
+        B2_down = B2_down.astype(np.int)
+        B2_weight_up = np.mod(B2_real, 1)
+        B2_weight_down = 1 - B2_weight_up
+
+        if no_weight == True:
+            B2_weight_up = B2_weight_up * 0 + 1
+            B2_weight_down = B2_weight_down * 0 + 1
+            
+        B2_up[B2_isnan] = 0
+        B2_down[B2_isnan] = 0
+        B2_weight_up[B2_isnan] = 0
+        B2_weight_down[B2_isnan] = 0
+        n_pix = np.sum(np.invert(B2_isnan),0)
+        return B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix
+
+    def reset_cluster_params(self):
+        """Reset tracking attributes for clustering."""
+
+        self.min_saved_snr = -float('inf')
+        self.loudest_snrs = None
+        self.loudest_B1 = None
+        self.loudest_B2 = None
+    
+    def rep_bezier_points(self, points, n_parallel):
+        rep_points = np.repeat(points.reshape((1, n_parallel)), self.n_time, 0)
+        return rep_points
+
+    def rep_bezier_parameter(self, points, n_parallel):
+        rep_points = np.tile(points.reshape((self.n_time, 1)), (1, n_parallel))
+        return rep_points
+
+    def bezier_normalization(self, non_nan_map, t_indices, f_indices_up, f_indices_down, f_weight_up, f_weight_down):
+        n_pixels = np.sum(non_nan_map[t_indices, f_indices_up]*f_weight_up, 0)
+        n_pixels += np.sum(non_nan_map[t_indices, f_indices_down]*f_weight_down, 0)
         if self.normalization == "npix":
-            cluster_snr = np.sum(cluster*ft_map)/np.sqrt(n_pixels)
+            normalization = np.sqrt(n_pixels)
         elif self.normalization == "mean":
-            cluster_snr = np.sum(cluster*ft_map)/n_pixels
-        return cluster_snr
+            normalization = n_pixels
+        normalization[normalization == 0] = 1
+        return normalization
+    def prepare_ft_map(self, ft_map):
+        """Set pixels in ft-map with NaN value to 0."""
+        #non_nan_map = np.where(np.isnan(ft_map), 0, 1)
+        non_nan_map = np.invert(np.isnan(ft_map))
+        #ft_map_0 = np.zeros(ft_map.shape)
+        #ft_map_0[non_nan_map] = ft_map
+        ft_map_0 = np.where(non_nan_map, ft_map, 0)
+        return ft_map_0, non_nan_map
+
+    # def cluster(self, ft_map):
+    #     """Builds a cluster from a cluster template and a ft-map"""
+    #     self.set_seed()
+    #     if self.type == "bezier":
+    #         n_pixels, cluster_template = self.bezier()
+    #     cluster = ft_map*cluster_template
+    #     return n_pixels, cluster
+
+    # def bezier_curve(self):
+    #     """
+    #     Generate a bezier curve under the form (t, f(t)).
+    #     """
+        
+    #     # Pick random duration (in s) and convert it to pixels
+    #     dur = np.random.random()*(self.bezier_maxdur-self.bezier_mindur) + self.bezier_mindur
+    #     duration_in_pixels = np.floor(dur / self.dt)
+        
+    #     print('Duration in s: ' + str(dur))
+    #     print('Duration in pixels:' + str(duration_in_pixels))
+        
+    #     # Pick random start time
+    #     i_t_start = np.floor((self.n_time - duration_in_pixels) * np.random.random())
+    #     i_t_stop = np.ceil(i_t_start + duration_in_pixels)
+    #     # doRamp assumed to be false
+        
+    #     print('Start time bin: ' + str(i_t_start))
+    #     print('End time bin: ' + str(i_t_stop))
+
+    #     f_start = (self.n_freq) * np.random.random() 
+        
+    #     if self.doMaxBand or self.doMaxBandPercentage:
+    #         if self.doMaxBandPercentage:
+    #             f_max = np.min([self.n_freq, f_start + f_start*self.maxBandPercentage])
+    #             f_min = np.max([0, f_start - f_start*self.maxBandPercentage])
+    #         else:
+    #             f_max = np.min([self.n_freq, f_start + self.maxBand])
+    #             f_min = np.max([0, f_start - self.maxBand])
+    #         f_stop = (f_max - f_min) * np.random.random() + f_min
+    #     else:
+    #         f_stop = (self.n_freq) * np.random.random()
+    #     i_t_mid = duration_in_pixels * np.random.random() + i_t_start
+    #     f_mid = (f_stop - f_start) * np.random.random() + f_start
+
+    #     t_start = int(i_t_start)
+    #     t_mid = int(i_t_mid)
+    #     t_stop = int(i_t_stop)
+
+    #     f_start = int(f_start)
+    #     f_mid = int(f_mid)
+    #     f_stop = int(f_stop)
+        
+    #     print('Index of start freq: ' + str(f_start))
+    #     print('Index of end freq: ' + str(f_stop))
+        
+    #     B1 = np.array([x for x in range(t_start, t_stop)])
+        
+    #     p0 = t_start*np.ones(B1.shape)
+    #     p1 = t_mid*np.ones(B1.shape)
+    #     p2 = t_stop*np.ones(B1.shape)
+
+    #     a = p0 - 2*p1 + p2
+    #     b = 2*(p1-p0)
+    #     c = p0 - B1
+    #     radicand = b**2 - 4*a*c
+    #     radicand = radicand.astype(np.complex)
+    #     parametric_t = (-b + np.sqrt(radicand))/(2*a)
+
+    #     p0 = f_start
+    #     p1 = f_mid
+    #     p2 = f_stop
+    #     B2 = p0*(1-parametric_t)**2+2*(1-parametric_t)*parametric_t*p1 + p2*parametric_t**2
+    #     return B1, B2
+
+    # def rep_bezier_points(self, points, n_parallel):
+    #     rep_points = np.repeat(points.reshape((1, n_parallel)), self.n_time, 0)
+    #     return rep_points
+
+    # def rep_bezier_parameter(self, points, n_parallel):
+    #     rep_points = np.tile(points.reshape((self.n_time, 1)), (1, n_parallel))
+    #     return rep_points
+
+
+    # def bezier(self):
+    #     """Create a mask with the shape of a Bezier curve"""
+    #     B1, B2 = self.bezier_curve()    # Get a random Bezier curve (t, f(t))
+    #     B1 = B1.astype(np.int)
+    #     B2_real = np.real(B2)
+    #     B2_up = np.ceil(B2_real)
+    #     B2_up = B2_up.astype(np.int)
+    #     B2_down = np.floor(B2_real)
+    #     B2_down = B2_down.astype(np.int)
+    #     B2_weight_up = np.mod(B2_real, 1)
+    #     B2_weight_down = 1 - B2_weight_up
+    #     b_cluster = np.zeros([self.n_freq, self.n_time]) # Create an array with ft-map shape
+    #     b_cluster[B1, B2_up] = B2_weight_up
+    #     b_cluster[B1, B2_down] = B2_weight_down
+    #     n_pixels = len(B1)
+    #     return n_pixels, b_cluster
+
+    # def bezier_normalization_old(self, n_pixels):
+    #     if self.normalization == "npix":
+    #         normalization = np.sqrt(n_pixels)
+    #     elif self.normalization == "mean":
+    #         normalization = n_pixels
+    #     return normalization
+
+    # def reconstruct_clusters_no_weights(self, reference_ft_map = None):
+    #     if reference_ft_map is None:
+    #         reference_ft_map = np.ones([self.n_time, self.n_freq])
+    #     b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
+
+
+    #     B1 = self.loudest_B1
+    #     B2 = self.loudest_B2
+    #     B2_up = np.ceil(np.real(B2))
+    #     B2_down = np.floor(np.real(B2))
+
+    #     print(B2_up)
+
+    #     b_clusters[(0, 1), B1, B2_up] = 1
+    #     b_clusters[(0, 1), B1, B2_down] = 1
+
+    #     clusters = b_clusters * reference_ft_map
+
+    #     return clusters
+
+
+    # def calculate_snr(self, n_pixels, cluster, ft_map):
+    #     if self.normalization == "npix":
+    #         cluster_snr = np.sum(cluster*ft_map)/np.sqrt(n_pixels)
+    #     elif self.normalization == "mean":
+    #         cluster_snr = np.sum(cluster*ft_map)/n_pixels
+    #     return cluster_snr

@@ -1,15 +1,15 @@
 # Parameters for seedless clustering
 
+cluster_type: bezier
 doMaxBand: false
 doMaxBandPercentage: false
 maxBand: 200
 maxBandPercentage: 1
-n_freq: 570
-n_time: 1024
 normalization: npix
 numClustersToSave: 2
-numParallelClusterTrials: 3
-numTrialSets: 3
-seed: 5
-seedless_type: bezier
-save_threshold: 5
+numParallelClusterTrials: 1000
+numTrialSets: 100
+save_threshold: 0
+bezier_mindur: 50,
+bezier_maxdur: 500,
+
