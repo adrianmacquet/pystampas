@@ -40,12 +40,14 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     det2 = Detector(ifo2)
 
     if fixed_t0 != None:
+        # Compute time delay for a fixed time (the time of the event targeted)
         Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(fixed_t0, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(fixed_t0, ra, dec)
 
     else:
-        Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t,ra,dec)
+        # Compute time delay for each time bin
+        Tau = det2.compute_delay(t, ra, dec) - det1.compute_delay(t, ra, dec)
         F1_p, F1_x = det1.compute_antenna_factor(t, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(t, ra, dec)
 

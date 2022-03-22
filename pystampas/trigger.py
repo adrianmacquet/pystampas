@@ -208,9 +208,14 @@ class Trigger(FTmap):
         coherent_trigger.snrfracs = snrfracs
         
         return coherent_trigger
+    
     @classmethod
     def build_allsky(cls, ftmaps, ifos, n_sky_positions, shift=None, return_all=False):
-        """Build a coherent Trigger from single-detector ft-maps.
+        """Build a coherent Trigger from single-detector ft-maps from several
+        detectors.
+        
+        Test several values of sky position and select the one that gives the
+        largest values of SNR_gamma. 
         
         Parameters
         ----------
@@ -227,10 +232,12 @@ class Trigger(FTmap):
         -------
         trigger : Trigger
             Coherent trigger
+            
+        Note
+        ----
+        Works with an arbitrary number of detectors.
         """
 
-        print('Trigger build function: allsky')
-        print('Minilag shift: ' + str(shift))
         n_ifos = len(ifos)
         
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
@@ -274,8 +281,8 @@ class Trigger(FTmap):
         dec_max = np.nan
         count = 0        
         snrs = np.zeros(n_sky_positions)
-        print('Debug')
-        print(decs)
+        
+        # Build cross-correlated ft-map for each sky position
         for ra, dec in zip(ras, decs):
             snr_gamma = 0
             filter_params = {'RA': ra, 'DEC': dec}

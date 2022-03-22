@@ -287,7 +287,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
         seedless = SeedlessMultires(settings)
         loudest_snrs, loudest_B1, loudest_B2 = seedless.bezier_clusters(ftmap.abs().value**2)
-        _, clusters, _, _ = seedless.reconstruct_bezier_clusters(ftmap.value)
+        clusters = seedless.reconstruct_bezier_clusters(ftmap.value)
         n_clusters = clusters.shape[0]
         
         for i in range(n_clusters):

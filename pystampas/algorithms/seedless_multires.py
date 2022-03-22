@@ -325,6 +325,8 @@ class SeedlessMultires:
 
         B2 = p0*(1-parametric_t)**2+2*(1-parametric_t)*parametric_t*p1 + p2*parametric_t**2
         B2[B2 > self.n_freq-1] = self.n_freq-1
+        B2[B2 < 0] = 0
+
         B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan') 
         
         return B1, B2
