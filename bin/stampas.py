@@ -99,7 +99,7 @@ def parse_command_line():
     group3.add_argument("--job_inj", nargs=4, metavar=('<waveform>',\
                         '<alpha>','<istart>', '<paramsFile>'), help="injection job")
 
-    group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>''<cl_start>', \
+    group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>', '<cl_start>', \
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
                             '<paramsFile>'), help="Run stage 2 job")
     
