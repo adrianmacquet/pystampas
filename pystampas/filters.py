@@ -59,7 +59,7 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
     phase = np.outer(Tau , f) #2d array
-    Q = np.exp(-2  * np.pi * phase * 1j)
+    Q = np.exp(2  * np.pi * phase * 1j)
     
     return Q 
 
@@ -132,7 +132,7 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
     rho = np.diag(np.abs(epsilon))
     phase_delay = np.outer(Tau , f) #2d array
     phase_pol = np.repeat(eta[:, np.newaxis], len(f), axis=1)
-    Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j - phase_pol * 1j))
+    Q = np.dot(rho, np.exp(2  * np.pi * phase_delay * 1j + phase_pol * 1j))
     
     if verbose==True:
         print('Tau:' + format(np.mean(Tau), '.4f'))

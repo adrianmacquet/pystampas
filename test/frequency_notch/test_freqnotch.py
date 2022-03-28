@@ -15,8 +15,8 @@ from pystampas.ftmap import FTmap
 
 print('Test frequency notch for multi-resolution ft-maps')
 # Generate random ft-maps with different resolutions
-default_params = read_yaml(os.environ['STAMPASDIR'] + '/params/utils.yml')
-
+default_params = read_yaml(os.environ['STAMPASDIR'] + '/params/bkg.yml')
+default_params['DO_MC'] = True
 default_params['DELTA_T'] = [0.5, 1.0, 2.0, 4.0]
 default_params['DELTA_F'] = [1/dt for dt in  [0.5, 1.0, 2.0, 4.0]]
 
