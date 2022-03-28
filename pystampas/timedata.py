@@ -1,26 +1,20 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Functions related to strain time-series retrieving and processing.
+This module contains functions dedicated to find, read, and pre-process strain
+time series.
 
-Notes
------
 Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
-import sys
 import yaml
-import glob
-import re
 
 import numpy as np
 from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
 from pycbc.filter import matched_filter as mf
-
-# Comment ok
 
 def get_tsd(det, start, stop, params, inj=None, offset=0):
     """Return a time-series corresponding to the specified parameters.
@@ -49,9 +43,6 @@ def get_tsd(det, start, stop, params, inj=None, offset=0):
         tsd = get_simulated_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
 
-    elif params.get('USE_MOCK_DATA', False) == True:
-        print('Read data from file')
-        tsd = read_mock_data(det, start, stop, params)
     else:
         tsd = get_real_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
@@ -131,7 +122,7 @@ def do_injection(tsd, ifo, inj):
     return tsd
 
 def get_real_data(det, start, stop, p):
-    """Returns a TimeSeries containing real data.
+    """Returns a TimeSeries containing real data to be read from frames.
     Parameters
     ----------
     det : 'str'
@@ -145,6 +136,10 @@ def get_real_data(det, start, stop, p):
     -------
     resampled_psd : 'TimeSeries'
         TimeSeries object containing the data resampled at required fs
+        
+    Note
+    ----
+    This function is a wrap-up for gwpy.timeseries.TimeSeries.get().
     """
 
     # Get run configuration
@@ -172,6 +167,7 @@ def get_real_data(det, start, stop, p):
 
 def get_simulated_data(det, start, stop, p):
     """Generates a TimeSeries of simulated data from a given psd.
+    
     Parameters
     ----------
     det : 'str'
@@ -180,6 +176,7 @@ def get_simulated_data(det, start, stop, p):
         start and end GPS times
     p : 'dict'
         parameters dictionnary
+        
     Returns
     -------
     tsd : 'TimeSeries'
@@ -232,10 +229,10 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     psd_interp = psd_of_f(f)
     psd_interp[psd_interp<0] = 0
     amp = np.sqrt(psd_interp) * norm
-    re = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
-    im = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
+    real = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
+    imag = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
 
-    h_tilde = re + im * 1j
+    h_tilde = real + imag * 1j
 
     if N % 2 == 0:
         h_f = np.hstack((0, h_tilde, 0, np.flip(np.conj(h_tilde))))
@@ -249,43 +246,44 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     f = np.linspace(0,2048,len(psd_s))
     return data
 
+#######################
+#DEPRECATED FUNCTIONS #
+#######################
 
-def read_mock_data(ifo, start, stop, params):
-    """Read data from specified gwf frame files.
-    It is expected that the files are named following the convention
-    'L-L1_STRAIN-12820480-20480.gwf'.
-    """
 
-    path_to_data = params.get('MOCK_DATA_DIR', 'None')
-    if not os.path.exists(path_to_data):
-        print('Error: mock data directory does not exist.')
-        sys.exit(1)
+# def read_mock_data(ifo, start, stop, params):
+#     """Read data from specified gwf frame files.
+#     It is expected that the files are named following the convention
+#     'L-L1_STRAIN-12820480-20480.gwf'.
+#     """
 
-    ifo_site = ifo[0]
-    frame_files = glob.glob(path_to_data + '/' + ifo_site + '*')
-    good_files = np.empty(0)
+#     path_to_data = params.get('MOCK_DATA_DIR', 'None')
+#     if not os.path.exists(path_to_data):
+#         print('Error: mock data directory does not exist.')
+#         sys.exit(1)
 
-    for f in frame_files:
+#     ifo_site = ifo[0]
+#     frame_files = glob.glob(path_to_data + '/' + ifo_site + '*')
+#     good_files = np.empty(0)
+
+#     for f in frame_files:
     
-        numbers = re.findall('[0-9]+', f)
-        gps_start = float(numbers[2])
-        gps_end = gps_start + float(numbers[3])
-        if gps_start < stop and gps_end > start:
-            good_files = np.append(good_files,f)
+#         numbers = re.findall('[0-9]+', f)
+#         gps_start = float(numbers[2])
+#         gps_end = gps_start + float(numbers[3])
+#         if gps_start < stop and gps_end > start:
+#             good_files = np.append(good_files,f)
 
-    if len(good_files) == 0:
-        print('No data found')
-    else:
-        channel = ifo + ':STRAIN'
-        tsd = TimeSeries.read(good_files[0], channel)
-        tsd = tsd.crop(start, stop)
+#     if len(good_files) == 0:
+#         print('No data found')
+#     else:
+#         channel = ifo + ':STRAIN'
+#         tsd = TimeSeries.read(good_files[0], channel)
+#         tsd = tsd.crop(start, stop)
 
-    return tsd  
+#     return tsd  
 
 
-######################################
-# DEBUGGING AND DEPRECATED FUNCTIONS #
-######################################
 
 #def load_data(det, n_tsd, start):
 #
