@@ -101,17 +101,34 @@ with the number of clusters and time-slides requested.')
 
     return t_obs, t_bkg, n_timeslides
 
-def check_background_triggers(triggers, n_dets=2):
-    
+def check_background_triggers(triggers, n_dets=2, max_res=16.0):
+    """
+    Check that background triggers are effectively background and built from
+    time-shifted data.
+    A warning is printed if an issue is detected
+
+    Parameters
+    ----------
+    triggers : structured numpy array
+        Array containing triggers characteristics.
+    n_dets : int, optional
+        Number of detectors in the network. The default is 2.
+
+    Returns
+    -------
+    None.
+
+    """
     if n_dets == 2:
         start1 = triggers['start1']
         start2 = triggers['start2']
         lag = start2 - start1
         
         min_lag = np.min(np.abs(lag))
-        print('Minimal time shift between detectors: ' + format(min_lag, '.0f') + 's.')
+        print('Minimal time shift between detectors: '\
+              + format(min_lag, '.0f') + 's.')
     
-        if min_lag <= 16: # The threshold of 16s is arbitrary
+        if min_lag <= 2 * max_res: # The threshold of 16s is arbitrary
             print('WARNING - This minimal time shift is very low: risk of \
 accidental zero-lag.')
         

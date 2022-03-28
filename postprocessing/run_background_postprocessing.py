@@ -111,7 +111,7 @@ else:
 np.save(triggers_file, triggers)
 
 # Check for no accidental zero-lag or double counting 
-check_background_triggers(triggers)
+check_background_triggers(triggers, max_res=np.max(p['DELTA_T']))
 # Summarize basic results
 fap = 1 - np.exp(-t_obs / t_bkg)
 results = {'Observing time': float(t_obs),

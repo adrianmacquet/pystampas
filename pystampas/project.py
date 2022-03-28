@@ -4,20 +4,17 @@
 Functions used to create and manage projects.
 """
 
-import sys, os, datetime, pathlib, glob
+import sys
+import os, datetime
+import pathlib
+import glob
 
-def new_project(folder, run=None, start=None, stop=None):
+def new_project(folder):
     """Create a repository for a new project.
     Parameters
     ----------
     folder : str
         name of the repository
-    run : str
-        observation run
-    start : float, optional
-        analysis start time (GPS)
-    stop : float
-        analysis end time (GPS)
     """
 
     # Create project directory
@@ -50,6 +47,7 @@ def new_project(folder, run=None, start=None, stop=None):
     os.popen('cp -r ' + src + ' ./')
 
     # Copy post-processing and scripts
+    print('Copy post-processing scripts')
     src = os.environ["STAMPASDIR"] + '/postprocessing'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
@@ -59,6 +57,7 @@ def new_project(folder, run=None, start=None, stop=None):
         print(script)
         os.popen('chmod +x ' + script)
 
+    print('Copy HTML templates')
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
