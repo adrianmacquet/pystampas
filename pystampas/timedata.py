@@ -139,7 +139,8 @@ def get_real_data(det, start, stop, p):
         
     Note
     ----
-    This function is a wrap-up for gwpy.timeseries.TimeSeries.get().
+    This function is a wrap-up for gwpy.timeseries.TimeSeries.get() or
+    gwpy.timeseries.TimeSeries.fetch_open_data().
     """
 
     # Get run configuration
@@ -155,10 +156,9 @@ def get_real_data(det, start, stop, p):
 
     # Get data
     print('Retrieve data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
-    try:
+    if p.get('USE_OPEN_DATA', False) == False:
         tsd = TimeSeries.get(channel, start, stop, verbose=True, allow_tape=True, frametype=frames_type)
-    except:
-        print('Failed to read frames. Try reading open data instead...')
+    else:
         tsd = TimeSeries.fetch_open_data(det, start, stop)
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])

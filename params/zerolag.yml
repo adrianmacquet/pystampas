@@ -46,6 +46,8 @@ GATING_THR           : 10       # Threshold on glitch amplitude to trigger gatin
 DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
 FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
 
+USE_OPEN_DATA : false # Use open data from GWOSC
+
 CALIBRATION: # Set calibration to use for each detector (for real data analysis only)
   H1 : C01
   L1 : C01
