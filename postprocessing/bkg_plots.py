@@ -61,17 +61,19 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     plt.close()
     
     # residual
-    plt.figure(figsize=(8,6))
-    ax = plt.gca()
-    sns.histplot(triggers['residual'], ax=ax)
-    sns.rugplot(triggers['residual'], ax=ax)
-    ax.set_xlabel(r'$\Sigma_{res}$', fontsize=20)
-    plt.title(r'Distribution of normalized summed residual energies', fontsize=20)
-    ax.tick_params(axis='both', labelsize=15)
-    filename = save_dir + '/residual.png'
-    plt.savefig(filename)
-    plt.close()
-
+    try:
+        plt.figure(figsize=(8,6))
+        ax = plt.gca()
+        sns.histplot(triggers['residual'], ax=ax)
+        sns.rugplot(triggers['residual'], ax=ax)
+        ax.set_xlabel(r'$\Sigma_{res}$', fontsize=20)
+        plt.title(r'Distribution of normalized summed residual energies', fontsize=20)
+        ax.tick_params(axis='both', labelsize=15)
+        filename = save_dir + '/residual.png'
+        plt.savefig(filename)
+        plt.close()
+    except:
+        pass
     
 def make_morphology_plots(triggers, save_dir, p):
 
