@@ -1,0 +1,10 @@
+DATA: data/sineDamped-10s-100Hz.txt
+DISTANCE: adhoc
+DURATION: 10.0
+FAMILY: damped sine
+FMAX: 105.0
+FMIN: 95.0
+FS: 4096
+HRSS: 1.0e-20
+NAME: sineDamped-10s-100Hz
+TYPE: file
