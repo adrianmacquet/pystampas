@@ -405,6 +405,7 @@ class SeedlessMultires:
         """Set pixels in ft-map with NaN value to 0."""
         #non_nan_map = np.where(np.isnan(ft_map), 0, 1)
         non_nan_map = np.invert(np.isnan(ft_map))
+
         #ft_map_0 = np.zeros(ft_map.shape)
         #ft_map_0[non_nan_map] = ft_map
         ft_map_0 = np.where(non_nan_map, ft_map, 0)
