@@ -1,8 +1,7 @@
-DATA: data/maXgnetarF.txt
+DATA: data/magnetarF_tapered.dat
 DISTANCE: 1
 DURATION: 400
 ENERGY: 0.00808606
-FILE: maXgnetarF_tapered.dat
 FMAX: 950
 FMIN: 579
 HRSS: 1.2e-21

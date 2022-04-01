@@ -1,8 +1,7 @@
-DATA: data/maXgnetarD.txt
+DATA: data/magnetarD_tapered.dat
 DISTANCE: 1
 DURATION: 400
 ENERGY: 0.00896461
-FILE: maXgnetarD_tapered.dat
 FMAX: 1900
 FMIN: 1598
 HRSS: 7.06e-22
