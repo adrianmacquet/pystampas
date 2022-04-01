@@ -124,7 +124,7 @@ class Injection:
         if inj_params['TYPE'] == 'file':
             data_file = os.environ.get('STAMPASDIR') + '/waveforms/' + inj_params['DATA']
             try:
-                h = np.loadtxt(data_file)
+                h = np.loadtxt(data_file, comments='%')
                 if h.shape[1] == 3: # Some wvf files have a time column
                     h = h[:, 1:3]
             except OSError:
