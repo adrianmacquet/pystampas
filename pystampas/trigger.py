@@ -168,7 +168,7 @@ class Trigger(FTmap):
         mask = np.where(new_ftmaps[0].abs().value==0)
         for i in range(1, len(new_ftmaps)):
             new_ftmaps[i][mask] = 0
-
+        
         snr_gamma = 0
         filter_params = {'RA': ra, 'DEC': dec, 'T0': t0}
 
@@ -207,6 +207,16 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec
         coherent_trigger.snrfracs = snrfracs
         
+        # Check for zeros in other ftmaps
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
+
         return coherent_trigger
     
     @classmethod
@@ -332,6 +342,14 @@ class Trigger(FTmap):
         
         if return_all == True:
             return coherent_trigger, snrs
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
 
         return coherent_trigger
     @classmethod
@@ -427,7 +445,15 @@ class Trigger(FTmap):
         coherent_trigger.psi = psi
 
         coherent_trigger.snrfracs = snrfracs
-        
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
+
         return coherent_trigger
     
     @classmethod
@@ -553,6 +579,14 @@ class Trigger(FTmap):
         
         if return_all == True:
             return coherent_trigger, snrs
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
 
         return coherent_trigger
     @classmethod
@@ -652,5 +686,14 @@ class Trigger(FTmap):
         
         if return_all == True:
             return coherent_trigger, snrs
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
 
         return coherent_trigger
+
