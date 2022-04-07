@@ -25,8 +25,10 @@ to get a list of the different commands available.
 
 To set up a new project directory:
 ```
-stampas --project $name $run $GPS_start $GPS_end
+stampas --project $name 
 ```
+
+You will need to modify in params/bkg.yml and params/inj.yml and params/zerolag.yml the analysis information such as start and stop times, run name, interferometer network, etc ...
 
 In addition to the commands accessible with the _stampas_ executable, standalone utilitary scripts are also available in the _scripts/_ subdirectory. Post-processing scripts in _postprocessing_ are automatically copied in the project directory.
 
