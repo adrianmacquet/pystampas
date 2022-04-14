@@ -1,5 +1,5 @@
 DATA: data/sgB.txt
-DISTANCE: adhoc
+DISTANCE: 0.01
 DURATION: 250.0
 ENERGY: 0.167
 FILE: sgB.dat
