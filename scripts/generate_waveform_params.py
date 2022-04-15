@@ -9,16 +9,21 @@ Created on Mon Oct 12 13:41:33 2020
 
 import yaml
 import numpy as np
+import sys
 
 from pystampas.utils import compute_hrss, compute_energy
 
-waveform = 'bns'
+waveform = sys.argv[1]
+distance = float(sys.argv[2])
+print(waveform, distance)
 
-dic = {'DATA':'data/bns.txt',
+data_name=''.join(["data/", waveform, ".txt"])
+
+dic = {'DATA':data_name,
        'DISTANCE': 'adhoc',
        'TYPE':'file',
-       'FMIN':40,
-       'FMAX':1000,
+       'FMIN':145,
+       'FMAX':155,
        'FS':4096
        }
 
@@ -27,12 +32,12 @@ fname = '../waveforms/' + waveform + '.yml'
 
 data = np.loadtxt('../waveforms/' + dic['DATA'])
 hrss = compute_hrss(data, 4096)
-energy = compute_energy(data, 4096, 1*1e6)
+energy = compute_energy(data, 4096, distance)
 
 
 dic['HRSS'] = float(hrss)
 dic['ENERGY'] = float(energy)
-
-with open(fname, 'w') as f:
-    yaml.dump(dic, f)
+print(hrss, energy)
+#with open(fname, 'w') as f:
+#    yaml.dump(dic, f)
 
