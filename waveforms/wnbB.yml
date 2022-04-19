@@ -1,5 +1,5 @@
 DATA: data/wnbB.dat
-DISTANCE: 0.0
+DISTANCE: 0.01
 DURATION: 60.0
 ENERGY: 1.16476e-05
 FILE: wnbB.dat

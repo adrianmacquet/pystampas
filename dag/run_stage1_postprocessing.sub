@@ -4,7 +4,7 @@ error = $(scratchPath)/logs/stage1/err.$(JOB_ID)
 arguments = $(PARAMS_FILE)
 requirements = OpSys == "LINUX"
 request_memory = 4086
-request_disk = 100M
+request_disk = 10 MB
 accounting_group = ligo.dev.o3.burst.allsky.stamp
 notification = never
 getenv = true

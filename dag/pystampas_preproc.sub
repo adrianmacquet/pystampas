@@ -4,7 +4,7 @@ error = $(scratchPath)/logs/preproc/err.$(JOB_ID)
 arguments = $(CMD) $(START_WIN) $(STOP_WIN) $(ifo) 
 requirements = OpSys == "LINUX"
 request_memory = 4086
-request_disk = 1M
+request_disk = 10 MB
 accounting_group = ligo.dev.o3.burst.allsky.stamp
 notification = never
 getenv = true
