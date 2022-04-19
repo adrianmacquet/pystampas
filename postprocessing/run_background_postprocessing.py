@@ -152,10 +152,10 @@ if args.DQflags is not None:
 
     for ifo in args.DQflags:
         filename = 'DQflags/vetoed_segments_' + ifo + '.txt'
-        triggers_DG = apply_DQveto(triggers_DQ, ifo, filename)
-        triggers_allCut= apply_DQveto(triggers_allCut, ifo, filename)
+        triggers_DQ = apply_DQveto(triggers_DQ, ifo, filename)
+        triggers_allCut = apply_DQveto(triggers_allCut, ifo, filename)
 
-    np.save(save_dir + '/triggers_DQveto', triggers)
+    np.save(save_dir + '/triggers_DQflags', triggers_DQ)
     vetos['DQflags'] = args.DQflags
 
 # SNRfrac
