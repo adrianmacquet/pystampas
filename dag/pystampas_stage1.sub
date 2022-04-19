@@ -4,6 +4,7 @@ error = $(scratchPath)/logs/stage1/err.$(JOB_ID)
 arguments = $(CMD) $(IFO) $(START_WIN) $(STOP_WIN) $(JOB_ID) $(PARAMS_FILE)
 requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
 request_memory = 4086
+request_disk = 1M
 accounting_group = ligo.dev.o3.burst.allsky.stamp
 notification = never
 getenv = true

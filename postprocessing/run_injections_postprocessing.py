@@ -42,7 +42,7 @@ def parse_input():
                         help='Remove low frequency triggers')
     parser.add_argument('--threshold', type=float, \
                         help='Threshold on the detection statistic to recover injections')
-    parser.add_argument('--distance', type=float, default=0,\
+    parser.add_argument('--distance', type=float, default=1,\
                         help='Nominal distance for ad hoc waveforms [Mpc]')
 
     args=parser.parse_args()
@@ -317,8 +317,6 @@ statistic=statistic, threshold=threshold)
                fmt='%.3e %.3f %.5f', header='ALPHA \t Efficiency \t Error')
 
     # Make plots
-
-    print('\nMake plots...')
     eff_dir = report_dir + '/' + wvf + '/efficiency'
     os.makedirs(eff_dir, exist_ok=True)
     
