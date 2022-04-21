@@ -46,16 +46,11 @@ class SeedlessMultires:
     type : str, optional
         Type of curve to use (default Bezier curves)
         
-        
-    doMaxBand: settings["doMaxBand", False)
-    doMaxBandPercentage: settings["doMaxBandPercentage", False)
-    maxBand: settings["maxBand", self.n_freq)
-    maxBandPercentage: settings["maxBandPercentage", 1)
     """
 
     def __init__(self, settings):
         """
-        Instanciate a new SeedlessMultires object from a list of parameters.
+        Instanciate a new SeedlessMultires object from a parameters dictionary.
         
         Parameters
         ----------
@@ -77,7 +72,7 @@ class SeedlessMultires:
         """
         
         self.type = settings["cluster_type"].lower()
-        self.n_time = settings["n_time"]# length of ft-map time array
+        self.n_time = settings["n_time"] # length of ft-map time array
         self.n_freq = settings["n_freq"] # length of ft-map freq array
         self.dt = settings['delta_t']
         self.df= settings['delta_f']
@@ -104,21 +99,16 @@ class SeedlessMultires:
         ft_map: 2d array of float
             Array containing the values of I_I(t;f) (eq)
         """
+        
         ft_map_0, non_nan_map = self.prepare_ft_map(ft_map)
-
-        #self.set_seed() # Use only for debugging
         self.reset_cluster_params()
         
         n_tries = int(self.numParallelClusterTrials * self.numTrialSets)
         
-        print('Try ' + str(n_tries) + ' ' + self.type + ' clusters...')
+        print('Try ' + str(n_tries) + ' ' + self.type + ' Bezier curves...')
         for num in range(self.numTrialSets):
             loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
-            if num%10==0:
-                print(num)
-        print('Done trying clusters.')
-        print('SNR_tot of loudest clusters:')
-        print(loudest_snrs)
+        print('Done trying Bezier curves.')
                     
         return loudest_snrs, loudest_B1, loudest_B2
 
@@ -147,8 +137,11 @@ class SeedlessMultires:
         
         # Generate 'n_parallel' Bezier curves
         B1, B2 = self.bezier_curve_mat(n_parallel)
+        
+        # Manage weigths for non-integer values
         B1 = B1.astype(np.int)
-        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix = self.b2_cluster_indices_and_weights(B2)
+        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix = \
+            self.b2_cluster_indices_and_weights(B2)
 
         # List of pixels' value for each track
         b_clusters = ft_map_0[B1, B2_up]*B2_weight_up + ft_map_0[B1, B2_down]*B2_weight_down 
@@ -158,7 +151,7 @@ class SeedlessMultires:
         
         # Normalize SNR by e.g sqrt(num_pix in cluster)
         normalization = self.bezier_normalization(non_nan_map, B1, B2_up, B2_down, B2_weight_up, B2_weight_down)
-        cluster_snrs = cluster_sums/normalization
+        cluster_snrs = cluster_sums / normalization
 
         # Get index of loudest clusters (num cluster to save)
         loudest_snr_indices = self.select_loudest_clusters_indices(cluster_snrs)
@@ -210,10 +203,15 @@ class SeedlessMultires:
         ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
 
         B1 = self.loudest_B1
+        
         B2_up, B2_down, B2_weight_up, B2_weight_down, n_pixels = self.b2_cluster_indices_and_weights(self.loudest_B2, no_weight=True)
 
-        b_clusters[(0, 1), B1, B2_up] = B2_weight_up
-        b_clusters[(0, 1), B1, B2_down] = B2_weight_down
+        if self.numClustersToSave > 1:
+            b_clusters[(0, 1), B1, B2_up] = B2_weight_up
+            b_clusters[(0, 1), B1, B2_down] = B2_weight_down
+        else:
+            b_clusters[0, B1, B2_up] = B2_weight_up
+            b_clusters[0, B1, B2_down] = B2_weight_down
 
         b_clusters = np.copy(b_clusters)*reference_ft_map
 
@@ -392,7 +390,12 @@ class SeedlessMultires:
         rep_points = np.tile(points.reshape((self.n_time, 1)), (1, n_parallel))
         return rep_points
 
-    def bezier_normalization(self, non_nan_map, t_indices, f_indices_up, f_indices_down, f_weight_up, f_weight_down):
+    def bezier_normalization(self, non_nan_map, t_indices, f_indices_up, \
+                             f_indices_down, f_weight_up, f_weight_down):
+        """
+        Compute normalization factor for cluster statistic (typically the 
+        squared root of the total number of pixels).
+        """
         n_pixels = np.sum(non_nan_map[t_indices, f_indices_up]*f_weight_up, 0)
         n_pixels += np.sum(non_nan_map[t_indices, f_indices_down]*f_weight_down, 0)
         if self.normalization == "npix":
