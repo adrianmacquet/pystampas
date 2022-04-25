@@ -188,7 +188,11 @@ class Trigger(FTmap):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
                             filter_function='unpolarized', filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
-        
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         _ = coherent_trigger.compute_llambda()
@@ -208,10 +212,6 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec
         coherent_trigger.snrfracs = snrfracs
         
-        # Compute true number of pixels
-        pixs = ftmaps[0].abs().value.flatten()
-        pixs = pixs[pixs!=0]
-        coherent_trigger.true_npix = len(pixs)
 
         
         # Check for zeros in other ftmaps
@@ -328,7 +328,11 @@ class Trigger(FTmap):
                             filter_function='unpolarized', filter_params=filter_params)
             snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
-        
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         _ = coherent_trigger.compute_llambda()
@@ -346,12 +350,7 @@ class Trigger(FTmap):
         coherent_trigger.ra = ra_max
         coherent_trigger.dec = dec_max
         coherent_trigger.snrfracs = snrfracs
-        
-        # Compute true number of pixels
-        pixs = ftmaps[0].abs().value.flatten()
-        pixs = pixs[pixs!=0]
-        coherent_trigger.true_npix = len(pixs)
-
+    
         if return_all == True:
             return coherent_trigger, snrs
         for i in range(1, len(new_ftmaps)):
@@ -436,7 +435,11 @@ class Trigger(FTmap):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
                             filter_function='polarized', filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
-        
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         _ = coherent_trigger.compute_llambda()
@@ -455,10 +458,6 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec
         coherent_trigger.iota = iota
         coherent_trigger.psi = psi
-        # Compute true number of pixels
-        pixs = ftmaps[0].abs().value.flatten()
-        pixs = pixs[pixs!=0]
-        coherent_trigger.true_npix = len(pixs)
 
         coherent_trigger.snrfracs = snrfracs
         for i in range(1, len(new_ftmaps)):
@@ -573,7 +572,12 @@ class Trigger(FTmap):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
                             filter_function='polarized', filter_params=filter_params)
             coherent_trigger = coherent_trigger + snr
-        
+            
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         _ = coherent_trigger.compute_llambda()
@@ -592,10 +596,6 @@ class Trigger(FTmap):
         coherent_trigger.iota = iota_max
         coherent_trigger.psi = psi_max
         coherent_trigger.snrfracs = snrfracs
-        # Compute true number of pixels
-        pixs = ftmaps[0].abs().value.flatten()
-        pixs = pixs[pixs!=0]
-        coherent_trigger.true_npix = len(pixs)
 
         if return_all == True:
             return coherent_trigger, snrs
