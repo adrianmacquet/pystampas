@@ -1,0 +1,12 @@
+FILE: GRBPlateauC.yml
+XLABEL: distance
+LEGEND: GRB plateau C
+FMIN: 139
+FMAX: 449
+FS: 4096
+DISTANCE: 40
+HRSS: 2.5640e-23
+DURATION: 237.275150
+TYPE: file
+DATA: data/GRBPlateauC.dat
+

@@ -1,0 +1,12 @@
+FILE: GRBPlateauF.yml
+XLABEL: distance
+LEGEND: GRB plateau F
+FMIN: 111
+FMAX: 356
+FS: 4096
+DISTANCE: 40
+HRSS: 2.1212e-23
+DURATION: 136.17065
+TYPE: file
+DATA: data/GRBPlateauF.dat
+
