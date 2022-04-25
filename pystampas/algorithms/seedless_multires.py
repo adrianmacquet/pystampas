@@ -326,7 +326,7 @@ class SeedlessMultires:
         B2[B2 < 0] = 0
 
         B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan') 
-        
+                
         return B1, B2
     
     def select_loudest_clusters_indices(self, cluster_snrs):
