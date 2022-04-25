@@ -108,7 +108,7 @@ class Trigger(FTmap):
     def compute_Lambda(self):
         pixs = self.value.flatten()
         pixs = pixs[pixs!=0]
-        n_pix = len(pixs)
+        n_pix = self.true_npix
         Lambda = self.snr_gamma / np.sqrt(n_pix)
         self.Lambda = Lambda
         return Lambda
@@ -146,6 +146,7 @@ class Trigger(FTmap):
         for i in range(n_ifos):
             starts[i] = ftmaps[i].t0.value
             snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        
         # Do mini-lag if requested
         if shift != None:
             print('Run minilag with shift ' + str(shift))
@@ -206,6 +207,12 @@ class Trigger(FTmap):
         coherent_trigger.ra = ra
         coherent_trigger.dec = dec
         coherent_trigger.snrfracs = snrfracs
+        
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         
         # Check for zeros in other ftmaps
         for i in range(1, len(new_ftmaps)):
@@ -340,6 +347,11 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec_max
         coherent_trigger.snrfracs = snrfracs
         
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         if return_all == True:
             return coherent_trigger, snrs
         for i in range(1, len(new_ftmaps)):
@@ -443,6 +455,10 @@ class Trigger(FTmap):
         coherent_trigger.dec = dec
         coherent_trigger.iota = iota
         coherent_trigger.psi = psi
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
 
         coherent_trigger.snrfracs = snrfracs
         for i in range(1, len(new_ftmaps)):
@@ -576,7 +592,11 @@ class Trigger(FTmap):
         coherent_trigger.iota = iota_max
         coherent_trigger.psi = psi_max
         coherent_trigger.snrfracs = snrfracs
-        
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
         if return_all == True:
             return coherent_trigger, snrs
         for i in range(1, len(new_ftmaps)):
