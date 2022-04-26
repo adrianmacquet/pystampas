@@ -106,9 +106,9 @@ class Trigger(FTmap):
         return L_lambda
     
     def compute_Lambda(self):
-        pixs = self.value.flatten()
-        pixs = pixs[pixs!=0]
-        n_pix = self.true_npix
+
+        n_pix = max(self.true_npix, 1)
+        
         Lambda = self.snr_gamma / np.sqrt(n_pix)
         self.Lambda = Lambda
         return Lambda

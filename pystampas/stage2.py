@@ -275,7 +275,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                     statistic = trigger.Lambda
                 
                 # Keep trigger only if it is significant enough (for memory)
-                if statistic < p.get('SAVE_THR', np.NINF):
+                if statistic < p.get('SAVE_THR', np.NINF) or statistic == 0:
                     continue
 
                 # Save coherent ftmap of the trigger if requested
