@@ -402,6 +402,8 @@ class SeedlessMultires:
             normalization = np.sqrt(n_pixels)
         elif self.normalization == "mean":
             normalization = n_pixels
+        elif self.normalization == 'ansatz':
+            normalization = n_pixels ** 0.75
         normalization[normalization == 0] = 1
         return normalization
     def prepare_ft_map(self, ft_map):
