@@ -196,6 +196,7 @@ class FTmap(Spectrogram):
         mask = np.in1d(bins, freqs)
         
         self[:, mask] = fill_value
+        
 
     def psd(self, method='mmedian', window=20):
         """Estimate the PSD for each pixel of the FTmap.

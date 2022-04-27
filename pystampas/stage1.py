@@ -277,6 +277,9 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     #-- SEEDLESS --#
     elif cluster_method == 'seedless':
         ftmap = FTmap.concatenate(ft_maps)
+        
+        ftmap[ftmap==0] = np.nan
+        
         settings_file = p['CLUSTER_PARAMS_FILE']
         settings = read_yaml(settings_file)
 
@@ -295,7 +298,12 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             if loudest_snrs[i] > settings.get('save_threshold', 0):    
                 cluster = FTmap(clusters[i,:,:], t0=ftmap.t0, f0=ftmap.f0, dt=ftmap.dt, df=ftmap.df)
                 cluster = cluster.crop_zeros()
-                all_clusters.append(cluster)
+                
+                dur = cluster.xspan[1] - cluster.xspan[0]
+                if dur >= seedless.bezier_mindur and dur <= seedless.bezier_maxdur:
+                    all_clusters.append(cluster)
+                else:
+                    print(dur)
             
     return all_clusters
 

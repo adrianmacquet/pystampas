@@ -53,7 +53,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0):
     # Do Gating (remove peaks in timeseries)
     if params.get('DO_GATING', False) == True:
         for _ in range(params.get('GATING_N', 1)):
-            tsd = tsd.gate(threshold=params['GATING_THR'], tzero=4)
+            tsd = tsd.gate(threshold=params['GATING_THR'])
 
     # Do injection
     if params.get('DO_INJ', False) == True:
