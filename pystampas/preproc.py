@@ -183,6 +183,10 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
         res = executor.map(FTmap.build, repeat(tsd), repeat(start), repeat(stop), dt, df, \
                            repeat(fmin), repeat(fmax), repeat('SNR'), repeat(method), repeat(window))
     
+    # Manage output
+    for i, ftmap in enumerate(res):
+        ft_maps[i] = ftmap
+            
     # Apply frequency notch if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
         for i, ft_map in enumerate(ft_maps):
@@ -196,29 +200,22 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
         thr = params['HOT_PIXEL_THR']
         for ftmap in ft_maps:
             ftmap.apply_hot_pixel_cut(thr)
-
-    # Manage output
+      
     if params.get('SAVE_FTMAPS', True) == True:
-        for i, ftmap in enumerate(res):
-            ft_maps[i] = ftmap
-            save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
-            str(df[i]) + 'Hz'
-            os.makedirs(save_dir, exist_ok=True)
-            filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
-            '{:10.0f}'.format(stop) + '.h5'
-            if not os.path.exists(filename):
-                try:
-                    ft_maps[i].write(filename, path='ABSOLUTE')
-                except Exception as e:
-                    print('Error occured when trying to save FTmap on the disk :')
-                    print(e)
-                    print('FTmap not saved.')
-            
-    else:
-        for i, ftmap in enumerate(res):
-            ft_maps[i] = ftmap
-
-            
+   
+        save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
+        str(df[i]) + 'Hz'
+        os.makedirs(save_dir, exist_ok=True)
+        filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
+        '{:10.0f}'.format(stop) + '.h5'
+        if not os.path.exists(filename):
+            try:
+                ft_maps[i].write(filename, path='ABSOLUTE')
+            except Exception as e:
+                print('Error occured when trying to save FTmap on the disk :')
+                print(e)
+                print('FTmap not saved.')
+                        
 
     if params.get('SAVE_FTMAPS_PNG', False) == True:
         for i, ftmap in enumerate(ft_maps):
