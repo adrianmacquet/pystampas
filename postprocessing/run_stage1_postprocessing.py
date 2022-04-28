@@ -1,6 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
+Post-processing script for STAGE 1.
+
+This script reads clusters extracted from each window during the STAGE1 dag
+and summarizes their characteristics into a .npy file for each detector.
+
+It is run automatically as the last job of the STAGE1 dag.
+
+HTML pages are also generated with various plots on clusters' characteristics.
 """
 
 import os
@@ -20,7 +28,8 @@ from utils import check_dag_metrics, get_analysis_params
 
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
-                         ('snrfrac1', np.float64), ('tf_ratio', np.float64), ('file', 'U60')])
+                         ('snrfrac1', np.float64), ('tf_ratio', np.float64), \
+                         ('file', 'U60'), ('SNR', np.float64)])
 
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -69,7 +78,7 @@ print('Path to merged clusters: ' + save_dir)
 print('Report directory: ' + report_dir)
 
 # Check DAG completion
-print('\n Check DAG output files...')
+print('\nCheck DAG output files...')
 dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
 
 metrics = check_dag_metrics(dag_file) 
@@ -95,7 +104,7 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
 
 # Merge clusters and plot distributions for each detector
 for ifo in ifos:
-    print('Run post-processing for ifo ' + ifo + '...')
+    print('\nRun post-processing for ifo ' + ifo + '...')
     
     # Skip merge clusters if it has already been done
     if args.skip_merge == True:
@@ -155,7 +164,7 @@ for ifo in ifos:
         print('Plot ft-map of loudest clusters...')
         foldername = report_dir + '/' + ifo + '/loudest'
         os.makedirs(foldername, exist_ok=True)
-        i_sort = np.argsort(clusters['energy'])
+        i_sort = np.argsort(clusters['Lambda'])
         clusters_sorted = clusters[i_sort]
         n_loudest = int(min(20, len(clusters)))
         loudest_clusters = clusters_sorted[-n_loudest:]

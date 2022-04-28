@@ -88,8 +88,10 @@ def merge_stage1_clusters(stage1_dir, ifo):
             try:
                 cluster = FTmap.load(f)
                 seeds = cluster.abs().value.flatten()
-                npix = len(seeds[seeds > 0])
+                
+                npix = min(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
+                Lambda = energy / np.sqrt(npix)
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
                 frac = np.sort(frac)
                 snrfrac = np.sum(frac[-4:])
@@ -102,7 +104,7 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 
                 tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
                 cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
-                             cluster.yspan[1], npix, energy, snrfrac, tf_ratio, t50, f)
+                             cluster.yspan[1], npix, energy, snrfrac, tf_ratio, t50, f, Lambda)
                 cl = np.array([cluster_descr], dtype=cluster_type)
 
                 all_clusters = np.append(all_clusters, cl)
