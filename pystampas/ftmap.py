@@ -117,6 +117,8 @@ class FTmap(Spectrogram):
         
         # Find real starting time
         big_map = self.value
+        nan_map = np.where(np.isnan(big_map))
+        big_map[nan_map] = 0
         r, c = np.where(big_map != 0)
         
         i_start = np.min(r)
@@ -195,7 +197,7 @@ class FTmap(Spectrogram):
         bins = np.floor(self.frequencies.value)
         mask = np.in1d(bins, freqs)
         
-        self[:, mask] = fill_value
+        self[:, mask] = 0
         
 
     def psd(self, method='mmedian', window=20):

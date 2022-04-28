@@ -300,9 +300,11 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
                 cluster = cluster.crop_zeros()
                 
                 dur = cluster.xspan[1] - cluster.xspan[0]
+                print(dur)
                 if dur >= seedless.bezier_mindur and dur <= seedless.bezier_maxdur:
                     all_clusters.append(cluster)
                 else:
+                    #all_clusters.append(cluster)
                     print(dur)
             
     return all_clusters
