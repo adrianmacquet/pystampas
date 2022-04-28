@@ -49,7 +49,8 @@ GATING_THR         : 10
 DO_FREQUENCY_NOTCH : false
 FREQUENCY_NOTCH_FILE: params/frequencies_notched.txt
 FIND_LINES         : false  # Analyze ft-maps for spectral lines
-
+DO_HOT_PIXEL_CUT: true
+HOT_PIXEL_THR: 5
 USE_OPEN_DATA : false # Use open data from GWOSC
 
 # Calibration to be used for real data analysis (see pystampas/config/run.yml to check/modify channels and frames)

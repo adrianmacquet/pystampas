@@ -174,6 +174,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
     params['ifo'] = ifo
     # Get time series
     tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset)
+    
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     method = params['PSD_ESTIMATION']['METHOD']
@@ -182,6 +183,20 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
         res = executor.map(FTmap.build, repeat(tsd), repeat(start), repeat(stop), dt, df, \
                            repeat(fmin), repeat(fmax), repeat('SNR'), repeat(method), repeat(window))
     
+    # Apply frequency notch if requested
+    if params['DO_FREQUENCY_NOTCH'] == True:
+        for i, ft_map in enumerate(ft_maps):
+            freqnotch_file = params['FREQUENCY_NOTCH_FILE']
+            bad_freqs = np.loadtxt(freqnotch_file)
+            if len(bad_freqs) > 0:
+                ft_map.notch_frequencies(bad_freqs)
+
+    # Apply hot pixel cut if requested
+    if params.get('DO_HOT_PIXEL_CUT', False) == True:
+        thr = params['HOT_PIXEL_THR']
+        for ftmap in ft_maps:
+            ftmap.apply_hot_pixel_cut(thr)
+
     # Manage output
     if params.get('SAVE_FTMAPS', True) == True:
         for i, ftmap in enumerate(res):

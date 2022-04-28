@@ -328,7 +328,7 @@ def check_params(p, analysis_type):
     
     assert 'PSD_ESTIMATION' in p
     assert 'METHOD' in p['PSD_ESTIMATION']
-    assert p['PSD_ESTIMATION']['METHOD'] in ['mean', 'mmedian']
+    assert p['PSD_ESTIMATION']['METHOD'] in ['mean', 'mmedian', 'fullMedian']
     assert 'WINDOW' in p['PSD_ESTIMATION']
     assert type(p['PSD_ESTIMATION']['WINDOW']) is int
     assert p['PSD_ESTIMATION']['WINDOW'] > 0

@@ -180,6 +180,11 @@ class FTmap(Spectrogram):
  
         return fig, ax
 
+    def apply_hot_pixel_cut(self, threshold):
+        
+        abs_ftmap = self.abs().value
+        above_thr = np.where(abs_ftmap>=threshold)
+        self[above_thr] = 0
 
     def notch_frequencies(self, freqs, fill_value=0):
         """Mask the given frequency bins.
