@@ -17,7 +17,7 @@ from pystampas.supermap.concatenate import merge_ftmaps
 from pystampas.filters import compute_unpolarized_filter, compute_polarized_filter, compute_delay_filter
 from gwpy.time import tconvert
 
-from pystampas.psd import median_over_freqs, average_over_times
+from pystampas.psd import median_over_freqs, average_over_times, median_over_map
 
 
 class FTmap(Spectrogram):
@@ -223,6 +223,9 @@ class FTmap(Spectrogram):
     
         elif method == 'mean':
             return average_over_times(self.value, window)
+        
+        elif method == 'fullMedian':
+            return median_over_map(self.value)
 
     def save(self, filename):
         """Save the FTmap to a  .npz file."""
