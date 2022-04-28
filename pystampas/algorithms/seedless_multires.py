@@ -100,19 +100,20 @@ class SeedlessMultires:
             Array containing the values of I_I(t;f) (eq)
         """
         
-        ft_map_0, non_nan_map = self.prepare_ft_map(ft_map)
+        #ft_map_0, non_nan_map = self.prepare_ft_map(ft_map)
         self.reset_cluster_params()
         
         n_tries = int(self.numParallelClusterTrials * self.numTrialSets)
         
         print('Try ' + str(n_tries) + ' ' + self.type + ' Bezier curves...')
         for num in range(self.numTrialSets):
-            loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(self.numParallelClusterTrials, ft_map_0, non_nan_map)
+            loudest_snrs, loudest_B1, loudest_B2 = \
+                self.bezier_snr_mat(self.numParallelClusterTrials, ft_map)
         print('Done trying Bezier curves.')
                     
         return loudest_snrs, loudest_B1, loudest_B2
 
-    def bezier_snr_mat(self, n_parallel, ft_map_0, non_nan_map):
+    def bezier_snr_mat(self, n_parallel, ft_map_0):
         """
         Tries 'n_parallel' curves over an ft-map and return the loudest ones.
         
@@ -150,6 +151,7 @@ class SeedlessMultires:
         cluster_sums = np.sum(b_clusters, 0) 
         
         # Normalize SNR by e.g sqrt(num_pix in cluster)
+        non_nan_map = ft_map_0 * 0 + 1 # Array of ones in the shape of the ftmap
         normalization = self.bezier_normalization(non_nan_map, B1, B2_up, B2_down, B2_weight_up, B2_weight_down)
         cluster_snrs = cluster_sums / normalization
 
@@ -200,7 +202,7 @@ class SeedlessMultires:
             
         b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
 
-        ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
+        #ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
 
         B1 = self.loudest_B1
         
@@ -406,6 +408,7 @@ class SeedlessMultires:
             normalization = n_pixels ** 0.75
         normalization[normalization == 0] = 1
         return normalization
+    
     def prepare_ft_map(self, ft_map):
         """Set pixels in ft-map with NaN value to 0."""
         #non_nan_map = np.where(np.isnan(ft_map), 0, 1)

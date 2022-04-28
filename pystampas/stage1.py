@@ -277,9 +277,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     #-- SEEDLESS --#
     elif cluster_method == 'seedless':
         ftmap = FTmap.concatenate(ft_maps)
-        
-        ftmap[ftmap==0] = np.nan
-        
+                
         settings_file = p['CLUSTER_PARAMS_FILE']
         settings = read_yaml(settings_file)
 
