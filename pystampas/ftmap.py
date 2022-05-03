@@ -184,8 +184,10 @@ class FTmap(Spectrogram):
         
         abs_ftmap = self.abs().value
         above_thr = np.where(abs_ftmap>=threshold)
-        self[above_thr] = 0
-
+        try:
+            self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
+        except:
+            pass
     def notch_frequencies(self, freqs, fill_value=0):
         """Mask the given frequency bins.
         
