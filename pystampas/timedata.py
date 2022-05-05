@@ -55,6 +55,18 @@ def get_tsd(det, start, stop, params, inj=None, offset=0):
         for _ in range(params.get('GATING_N', 1)):
             tsd = tsd.gate(threshold=params['GATING_THR'])
 
+    # Save PSD if requested
+    if params.get('SAVE_PSD', False) == True:
+        psd = tsd.psd(1.0)
+        save_dir = params.get('PSD_DIR', 'psds')
+        os.makedirs(save_dir, exist_ok=True)
+        filename = save_dir + '/psd_' + det + '_' + format(start, '.0f') + '_'\
+            + format(stop, '.0f') + '.h5'
+        try:
+            psd.write(filename)
+        except:
+            pass
+        
     # Do injection
     if params.get('DO_INJ', False) == True:
         tsd = do_injection(tsd, det, inj)

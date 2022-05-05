@@ -80,7 +80,8 @@ PSD_ESTIMATION:
 
 SAVE_FTMAPS : false
 PREPROC_DIR : inj/preproc
-
+SAVE_PSD : false
+PSD_DIR  : psds
 ## ::: STAGE 1 ::: ##
 
 CLUSTERING_ALGORITHM : burstegard # burstegard | seedless

@@ -43,10 +43,11 @@ HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
 DO_GATING            : true     # Gate short glitches
 GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
 DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
-FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
-DO_HOT_PIXEL_CUT: true
-HOT_PIXEL_THR: 5
-USE_OPEN_DATA : false # Use open data from GWOSC
+FREQUENCY_NOTCH_FILE : params/frequenci params.get('PSD_DIR', 'psds')es_notched.txt # Path to file containing list of frequencies to notch
+DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
+HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
+
+USE_OPEN_DATA : false # Use open data from GWOSC instead of reading frames
 
 CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
   H1 : C01
@@ -74,6 +75,9 @@ PSD_ESTIMATION:
 SAVE_FTMAPS   : false    
 PREPROC_DIR   : onthefly # 'onthefly' or directory 
 SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
+
+SAVE_PSD : false
+PSD_DIR  : psds
 ## :::::::: STAGE 1 :::::::: ##
 
 CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
