@@ -15,6 +15,8 @@ SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list o
 # User advice: customize HTML_DIR, leave other fields unchanged
 HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/review/demonstration_1day_allsky_burstegard # Path to HTML report pages
 DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
+PREPROC_DAG_DIR         : dag/PREPROC
+DAG_FILE_PREPROC        : pystampas_preproc.dag
 DAG_FILE_STAGE1         : pystampas_stage1.dag          # Name of STAGE1 dag file
 DAG_FILE_STAGE2_BKG     : pystampas_stage2.dag          # Name of STAGE2 dag file for background
 DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag file for zero-lag
@@ -24,6 +26,14 @@ JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (o
 JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
 N_CLUSTER_JOB    : 50   # Number of clusters processed per STAGE2 job
 N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
+
+
+# User advice: leave these fields unchanged
+SAVE_FTMAPS   : false    
+PREPROC_DIR   : onthefly # 'onthefly' or directory 
+SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
+SAVE_PSD : false
+PSD_DIR  : psds
 
 # User advice: leave these fields unchanged
 CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
@@ -46,7 +56,7 @@ DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
 FREQUENCY_NOTCH_FILE : params/frequenci params.get('PSD_DIR', 'psds')es_notched.txt # Path to file containing list of frequencies to notch
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
 HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
-
+FIND_LINES           : false
 USE_OPEN_DATA : false # Use open data from GWOSC instead of reading frames
 
 CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
@@ -71,13 +81,7 @@ PSD_ESTIMATION:
   METHOD : mean # mmedian = frequency-median | mean = time-average
   WINDOW : 512 
 
-## ::: I/O ::: ##
-SAVE_FTMAPS   : false    
-PREPROC_DIR   : onthefly # 'onthefly' or directory 
-SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
 
-SAVE_PSD : false
-PSD_DIR  : psds
 ## :::::::: STAGE 1 :::::::: ##
 
 CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)

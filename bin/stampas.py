@@ -73,7 +73,8 @@ def parse_command_line():
     
     group2 = dag_cmd.add_mutually_exclusive_group()
     
-    group2.add_argument("--dag_preproc", nargs=1, metavar=('<det>'), help="generates preproc dag")
+    group2.add_argument("--dag_preproc", action='store_true', \
+                        help="generates dag for preprocessing")
     group2.add_argument("--dag_stage1", action='store_true', \
                         help="generates dag for stage 1")
     group2.add_argument("--dag_stage2", action='store_true', \
@@ -89,8 +90,9 @@ def parse_command_line():
     job_cmd = parser.add_argument_group('Condor job commands')
         
     group3 = job_cmd.add_mutually_exclusive_group()
-    group3.add_argument("--job_preproc", nargs=2, metavar=('<wstart>','<wstop>'), \
-                        help="preproc job")
+    group3.add_argument("--job_preproc", nargs=5, metavar=('<ifo>', \
+                        '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
+                       help="preproc job")
 
     group3.add_argument("--job_stage1", nargs=5, metavar=('<ifo>', \
                         '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
@@ -167,7 +169,10 @@ if args.inject_coherently:
 #-- DAGS --#
 
 if args.dag_preproc:
-    dag_preproc(args.dag_preproc[0])
+    if args.paramsFile is not None:
+        dag_preproc(params_file=args.paramsFile[0])
+    else:
+        dag_preproc()
 
 if args.dag_stage1:
     
@@ -196,12 +201,12 @@ if args.dag_inj:
 
 if args.job_preproc:
 
-    ifo = args.detectors[0]
-    
-    wstart = int(args.job_preproc[0])
-    wstop = int(args.job_preproc[1])
-    
-    job_preproc(ifo ,wstart,wstop)
+    ifo = args.job_stage1[0]
+    start = int(args.job_stage1[1])
+    stop = int(args.job_stage1[2])
+    ids = int(args.job_stage1[3])
+    params_file = args.job_stage1[4]
+    job_preproc(ifo, start, stop, ids, params_file)
 
 if args.job_stage2:
 

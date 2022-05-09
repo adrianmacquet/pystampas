@@ -19,7 +19,7 @@ from pystampas.ftmap import FTmap
 from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.timedata import get_tsd
 
-def dag_preproc(ifo):
+def dag_preproc(params_file='params/bkg.yml'):
     """Set up Condor for pre-processing data (build ft-maps).
     
     Read segments file.
@@ -34,29 +34,48 @@ def dag_preproc(ifo):
     """
 
     print('Set-up PREPROC dag... \n')
-    # Read parameters
-    p = read_params('preproc')
+    
+    p = read_params(params_file, analysis_type='bkg')
+    ifos = p['IFOS']
 
-    # Create subdirectories for dag files and ft-maps
-    os.makedirs('dag/PREPROC', exist_ok=True)
-    os.makedirs(p['PREPROC_DIR'], exist_ok=True)
-    os.makedirs(p['PREPROC_DIR'] + '/' + ifo, exist_ok=True)
-
-    # Split data segments into windows
-    print('Generate windows from segments...')
-    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
-    win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
-    segments_file = 'segments/segments-' + ifo + '.txt'
+    # Create subdirectories
+    dag_dir = p.get('PREPROC_DAG_DIR', 'dag/PREPROC')
+    os.makedirs(dag_dir, exist_ok=True)
+    
+    output_dir = p.get('PREPROC_DIR', 'preproc')
+    
+    os.makedirs(output_dir, exist_ok=True)
+    project_dir = os.path.split(os.getcwd())[-1]
+    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
+    
     try:
-        segments = np.loadtxt(segments_file, usecols=(1,2))
-    except OSError:
-        # If there is no segments file, assume data is continuous (eg for MC data)
-        print('Warning : segments file ' + segments_file + ' could not be read. Will assume one\
-continuous segment for the whole analysis.')
-        segments = np.array([[p['START'] - buffer, p['STOP'] + buffer]])
+        os.makedirs(scratchPath + '/logs/preproc', exist_ok=True)
+    except PermissionError:
+        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        os.makedirs('log/preproc', exist_ok=True)
 
+    # Create windows file from segments
+    print('Generate windows from segments...')
+    win_file = p['WINDOWS_FILE']
+    segments_file = p.get('SEGMENTS_FILE', None)
+
+    try:
+        segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
+    except Exception:
+        print('Error : segments file ' + str(segments_file) + ' not found.')
+        
+        if p['DO_MC'] == True:
+            print('A continuous data segment will be taken for Monte Carlo analysis.')
+            segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
+        else:
+            print('A segments file is mandatory to analyze real data.')
+            sys.exit(1)
+            
+    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+    
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                           stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+        
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
@@ -65,36 +84,36 @@ continuous segment for the whole analysis.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
-    print('Write dag file...')
+    print('\nWrite dag file...')
     jobId = 1
-    dag_file = 'dag/PREPROC/pystampas_preproc_' + ifo + '.dag'
-    scratchPath = '/scratch/' + os.environ.get('USER') + '/' + p['PROJECT_NAME']
-    
-    os.makedirs(scratchPath, exist_ok=True)
-    os.makedirs(scratchPath + '/logs/preproc', exist_ok=True)
-    
-    with open(dag_file, 'w') as f:
-        wstart = 0
-        wstop = -1
-        while wstop < N_win - 1:
-            wstop = min(wstop + p['JOB_SIZE_PREPROC'], N_win - 1)
-            f.write('JOB '+ str(jobId) + ' dag/pystampas_preproc.sub \n')
-            f.write('RETRY ' + str(jobId) + ' 1 \n')
-            f.write('VARS '+ str(jobId) + ' ')
-            f.write('CMD=\"--job_preproc\" ')
-            f.write('ifo=\"--detectors ' + str(ifo) + '\" ')
-            f.write('START_WIN=\"' + str(wstart) + '\" ')
-            f.write('STOP_WIN=\"' + str(wstop) + '\" ')
-            f.write('scratchPath=\"' + scratchPath + '\" ')
-            f.write('JOB_ID=\"' + str(jobId) + '\" ')
-            f.write('\n \n')
-            jobId = jobId + 1
-            wstart = wstop + 1
+    dag_file = dag_dir + '/' + p.get('DAG_FILE_PREPROC', 'pystampas_preproc.dag')
+    with open(dag_file,'w') as f:
 
+        for ifo in ifos:
+            wstart = 0
+            wstop = -1
+            while wstop < N_win - 1:
+                wstop = min(wstop + p['JOB_SIZE_PREPROC'], N_win - 1)
+
+                f.write('JOB '+ str(jobId) + ' dag/pystampas_preproc.sub \n')
+                f.write('RETRY ' + str(jobId) + ' 1 \n')
+                f.write('VARS '+ str(jobId) + ' ')
+                f.write('CMD=\"--job_stage1\" ')
+                f.write('IFO= \"' + str(ifo) + '\" ')
+                f.write('START_WIN=\"' + str(wstart) + '\" ')
+                f.write('STOP_WIN=\"' + str(wstop) + '\" ')
+                f.write('JOB_ID=\"' + str(jobId) + '\" ')
+                f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+
+                f.write('scratchPath=\"' + scratchPath + '\" ')
+
+                f.write('\n \n')
+                jobId = jobId + 1
+                wstart = wstop + 1
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.')
     print('Run dag : condor_submit_dag ' + dag_file + '.\n')
 
-def job_preproc(ifo, wstart, wstop):
+def job_preproc(ifo, wstart, wstop, jobId, params_file):
     """Function called by PREPROC HTCondor jobs.
 
     One preproc job builds and saves a given number of ft-maps from a given detector data.
@@ -117,16 +136,20 @@ def job_preproc(ifo, wstart, wstop):
     print('Start PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
           str(wstop) + '...')
 
-    # Read parameters and windows file
-    p = read_params('preproc')
-    win_file = 'dag/PREPROC/windows-' + ifo + '.txt'
+    print('Parameters file: ' + params_file)
+    p = read_params(params_file, analysis_type='bkg')
+    folder = p['CLUSTERS_DIR'] + '/' + ifo
+    os.makedirs(folder, exist_ok=True) 
 
+    # Read windows file (generated by dag_bkg)
+    win_file = p['WINDOWS_FILE']
     try:
-        wins = np.loadtxt(win_file)
+        wins = np.loadtxt(win_file, ndmin=2)
     except OSError as error:
-        print('Error : impossible to read windows file ' + win_file + '.')
         print(error)
+        print('Error : impossible to read windows file ' + win_file + '.')
         sys.exit(1)
+
 
     # Loop over windows to analyze and call main preproc function
     for start, stop in zip(wins[wstart:wstop + 1 , 0], wins[wstart:wstop + 1 , 1]):
