@@ -201,11 +201,11 @@ if args.dag_inj:
 
 if args.job_preproc:
 
-    ifo = args.job_stage1[0]
-    start = int(args.job_stage1[1])
-    stop = int(args.job_stage1[2])
-    ids = int(args.job_stage1[3])
-    params_file = args.job_stage1[4]
+    ifo = args.job_preproc[0]
+    start = int(args.job_preproc[1])
+    stop = int(args.job_preproc[2])
+    ids = int(args.job_preproc[3])
+    params_file = args.job_preproc[4]
     job_preproc(ifo, start, stop, ids, params_file)
 
 if args.job_stage2:

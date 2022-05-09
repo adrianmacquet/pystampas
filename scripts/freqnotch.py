@@ -51,9 +51,10 @@ for ifo in ifos:
         i = np.where(MEAN>=y_thr, 1, 0) 
         n_maps = np.sum(i, axis=0) # Number of maps which have MEAN >= y_thr
         bad_freqs = np.where(n_maps > n_thr)[0]
-        res = np.column_stack((freqs[bad_freqs], bad_freqs))
-        filename = 'frequencies/' + ifo + '_' + res + '.txt'
-        np.savetxt(filename, res, fmt='%.4f %d')
+        result = np.column_stack((freqs[bad_freqs], bad_freqs))
+        filename = 'frequencies/' + ifo + '_' + str(res) + '.txt'
+        os.makedirs('frequencies', exist_ok=True)
+        np.savetxt(filename, result, fmt='%.4f %d')
 
 
 
