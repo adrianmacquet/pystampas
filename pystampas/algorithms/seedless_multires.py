@@ -87,7 +87,7 @@ class SeedlessMultires:
         self.bezier_mindur = settings["bezier_mindur"]
         self.bezier_maxdur = settings["bezier_maxdur"]
 
-        self.numClustersToSave = min(settings["numClustersToSave"], 2)
+        self.numClustersToSave = settings.get("numClustersToSave", 1)
         self.save_threshold = settings.get('save_threshold', 0)
         self.f0 = settings.get('fmin', 20)
         
@@ -139,18 +139,16 @@ class SeedlessMultires:
         
         # Generate 'n_parallel' Bezier curves
         B1, B2 = self.bezier_curve_mat(n_parallel)
-        
         # Manage weigths for non-integer values
         B1 = B1.astype(np.int)
+        
         B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix = \
             self.b2_cluster_indices_and_weights(B2)
-
         # List of pixels' value for each track
         b_clusters = ft_map_0[B1, B2_up]*B2_weight_up + ft_map_0[B1, B2_down]*B2_weight_down 
-        
+
         # Sum of the pixels' value along the tracks
         cluster_sums = np.sum(b_clusters, 0) 
-        
         # Normalize SNR by e.g sqrt(num_pix in cluster)
         non_nan_map = ft_map_0 * 0 + 1 # Array of ones in the shape of the ftmap
         normalization = self.bezier_normalization(non_nan_map, B1, B2_up, B2_down, B2_weight_up, B2_weight_down)
@@ -203,15 +201,15 @@ class SeedlessMultires:
             
         b_clusters = np.zeros([self.numClustersToSave, self.n_time, self.n_freq])
 
-        #ft_map_0, non_nan_map = self.prepare_ft_map(reference_ft_map)
-
         B1 = self.loudest_B1
-        
-        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pixels = self.b2_cluster_indices_and_weights(self.loudest_B2, no_weight=True)
 
+        B2_up, B2_down, B2_weight_up, B2_weight_down, n_pixels = \
+            self.b2_cluster_indices_and_weights(self.loudest_B2, no_weight=True)
+            
         if self.numClustersToSave > 1:
-            b_clusters[(0, 1), B1, B2_up] = B2_weight_up
-            b_clusters[(0, 1), B1, B2_down] = B2_weight_down
+            y = np.arange(self.numClustersToSave).astype(int)
+            b_clusters[y, B1, B2_up] = B2_weight_up
+            b_clusters[y, B1, B2_down] = B2_weight_down
         else:
             b_clusters[0, B1, B2_up] = B2_weight_up
             b_clusters[0, B1, B2_down] = B2_weight_down
@@ -254,10 +252,6 @@ class SeedlessMultires:
         # Convert duration in seconds to pixels
         durs_in_pixels = np.round(durs / self.dt) 
         
-        if verbose == True:
-            print('Duration in seconds: ' + str(durs[0]))
-            print('Duration in pixels: ' + str(durs_in_pixels[0]))
-            
         # Generate random starting times (in pixels)
         rand_temp = np.random.rand(n_parallel) 
 
@@ -265,9 +259,6 @@ class SeedlessMultires:
         t_start = np.round(t_start)
         
         t_stop = t_start + durs_in_pixels 
-        if verbose == True:
-            print('Start index (x): ' + str(t_start[0]))
-            print('Stop index (x): ' + str(t_stop[0]))
 
         # Generate random start frequency (in pixels starting from 0)
         f_start = (self.n_freq - 1) * np.random.rand(n_parallel)
@@ -279,19 +270,23 @@ class SeedlessMultires:
             true_f_start = self.f0 + f_start * self.df # True f_start in Hz
             
             if self.doMaxBandPercentage:
+                print('Max Band required in percentage: ' + str(self.maxBandPercentage))
                 f_max = np.min([np.tile(self.n_freq-1, n_parallel), \
                                 (1 + true_f_start)*(1 + self.maxBandPercentage) - 1], axis=0)
                 f_min = np.max([np.tile(0, n_parallel), \
                                 (true_f_start+1)*(1 - self.maxBandPercentage) - 1], axis=0)
             else:
+                if verbose == True:
+                    print('Max band required: ' + str(self.maxBand) + ' Hz')
                 f_max = np.min([np.tile(self.n_freq-1, n_parallel), \
                                 true_f_start + self.maxBand], axis=0)
                 f_min = np.max([np.tile(0, n_parallel), \
                                 true_f_start - self.maxBand], axis=0)
-                
+
             f_max = (f_max - self.f0) / self.df # Get f_max back in pixels
-            
+            f_min = (f_min - self.f0) / self.df
             f_stop = (f_max - f_min) * np.random.rand(n_parallel) + f_min
+                        
         else:
             f_stop = (self.n_freq-1) * np.random.rand(n_parallel)
         f_stop = np.round(f_stop)
@@ -307,9 +302,12 @@ class SeedlessMultires:
         f_stop = f_stop.astype(np.int)
 
         if verbose == True:
-            print('Start index (y): ' + str(f_start[0]))
-            print('Stop index (y): ' + str(f_stop[0]))
-
+            df = (f_stop - f_start) * self.df
+            dur = (t_stop - t_start) * self.dt
+            print('Frequency range of curves (in Hz): ')
+            print(df)
+            print('Duration of curves (in s): ')
+            print(dur)
 
         # Generate bezier curves from sets of 3 points
         B1 = np.array(range(0, self.n_time))
