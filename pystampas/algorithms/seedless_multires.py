@@ -89,7 +89,8 @@ class SeedlessMultires:
 
         self.numClustersToSave = min(settings["numClustersToSave"], 2)
         self.save_threshold = settings.get('save_threshold', 0)
-
+        self.f0 = settings.get('fmin', 20)
+        
     # Main method
     def bezier_clusters(self, ft_map):
         """Extract loudest Bezier cluster clusters from a tf-map
@@ -223,8 +224,8 @@ class SeedlessMultires:
         """
         Generate 'n_parallel' Bezier curves.
         
-        Parameter
-        ---------
+        Parameters
+        ----------
         n_parallel : int
             Number of curves to generate
         verbose : bool, optional
@@ -268,17 +269,28 @@ class SeedlessMultires:
             print('Start index (x): ' + str(t_start[0]))
             print('Stop index (x): ' + str(t_stop[0]))
 
-        # Generate random start frequency (in pixels)
+        # Generate random start frequency (in pixels starting from 0)
         f_start = (self.n_freq - 1) * np.random.rand(n_parallel)
         f_start = np.round(f_start)
         
+        # Manage MaxBand option
         if self.doMaxBand or self.doMaxBandPercentage:
+            
+            true_f_start = self.f0 + f_start * self.df # True f_start in Hz
+            
             if self.doMaxBandPercentage:
-                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), (1 + f_start)*(1 + self.maxBandPercentage) - 1], 0)
-                f_min = np.max([np.tile(0, self.numParallelClusterTrials), (f_start+1)*(1 - self.maxBandPercentage) - 1], 0)
+                f_max = np.min([np.tile(self.n_freq-1, n_parallel), \
+                                (1 + true_f_start)*(1 + self.maxBandPercentage) - 1], axis=0)
+                f_min = np.max([np.tile(0, n_parallel), \
+                                (true_f_start+1)*(1 - self.maxBandPercentage) - 1], axis=0)
             else:
-                f_max = np.min([np.tile(self.n_freq-1, self.numParallelClusterTrials), f_start + self.maxBand], 0)
-                f_min = np.max([np.tile(0, self.numParallelClusterTrials), f_start - self.maxBand], 0)
+                f_max = np.min([np.tile(self.n_freq-1, n_parallel), \
+                                true_f_start + self.maxBand], axis=0)
+                f_min = np.max([np.tile(0, n_parallel), \
+                                true_f_start - self.maxBand], axis=0)
+                
+            f_max = (f_max - self.f0) / self.df # Get f_max back in pixels
+            
             f_stop = (f_max - f_min) * np.random.rand(n_parallel) + f_min
         else:
             f_stop = (self.n_freq-1) * np.random.rand(n_parallel)
