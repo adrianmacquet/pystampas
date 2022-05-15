@@ -188,7 +188,7 @@ class FTmap(Spectrogram):
             self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
         except:
             pass
-    def notch_frequencies(self, freqs, fill_value=0):
+    def notch_frequencies(self, freqs, fill_value=np.nan):
         """Mask the given frequency bins.
         
         Frequency notch works with 1Hz bins, e.g [60] will mask all freq bins
@@ -204,7 +204,7 @@ class FTmap(Spectrogram):
         bins = np.floor(self.frequencies.value)
         mask = np.in1d(bins, freqs)
         
-        self[:, mask] = 0
+        self[:, mask] = fill_value
         
 
     def psd(self, method='mmedian', window=20):
