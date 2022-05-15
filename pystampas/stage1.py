@@ -291,6 +291,9 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         clusters = seedless.reconstruct_bezier_clusters(ftmap.value)
         n_clusters = clusters.shape[0]
         
+        print('Weighted SNR of loudest clusters: ')
+        print(loudest_snrs)
+        
         for i in range(n_clusters):
             
             if loudest_snrs[i] > settings.get('save_threshold', 0):    
