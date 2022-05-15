@@ -92,6 +92,7 @@ class FTmap(Spectrogram):
         
         if high < low or low < self.f0.value or high > self.yspan[1]:
             print('Crop : frequencies given outside the ftmap. No effect.')
+            print(low, high)
             return self
         
         if low != None:
@@ -133,8 +134,8 @@ class FTmap(Spectrogram):
         
         start = start - 2
         stop = stop + 2
-        fmin = fmin - 2
-        fmax = fmax + 2
+        fmin = max(fmin - 2, self.f0.value)
+        fmax = min(fmax + 2, self.yspan[1])
 
         if fmax <= fmin:
             print(fmin, fmax)
@@ -188,7 +189,7 @@ class FTmap(Spectrogram):
             self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
         except:
             pass
-    def notch_frequencies(self, freqs, fill_value=np.nan):
+    def notch_frequencies(self, freqs, fill_value=0):
         """Mask the given frequency bins.
         
         Frequency notch works with 1Hz bins, e.g [60] will mask all freq bins
