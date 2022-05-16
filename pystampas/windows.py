@@ -5,8 +5,10 @@ Functions that manage windows and segments algebra.
 """
 
 import numpy as np
-
-def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf, overlap=0.0, buffer=0.0):
+from gwpy.segments import Segment, SegmentList
+def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
+                                   stop=np.inf, overlap=0.0, buffer=0.0, \
+                                       exclude=None):
     '''Generate a list of windows from a list of segments.
 
     Windows have duration 'win_dur' and may overlap. A buffer can be set at the beginning and at
@@ -26,7 +28,10 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
         Overlap between two consecutive windows [s].
     buffer : float, optional
         Time to discard at the beginning and at the end of each segment [s]
-
+    exclude : [float]
+        2d array containing GPS times of segments to exclude (e.g to exclude
+        on-source window from background estimation for targeted searches.)    
+    
     Returns
     -------
     windows : [float]
@@ -36,10 +41,26 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
     # Divide each segment into windows of duration 'win_dur'
     win_starts = []
     win_stops = []
-    n = len(segments)
     i = 0
-    for seg_start, seg_stop in zip(segments[:,0], segments[:,1]):
-        
+    
+    segments_gwpy = [Segment(t_i, t_e) for (t_i, t_e) in zip(segments[:,0], segments[:,1])]
+    segment_list = SegmentList(segments_gwpy)
+    segment_list.coalesce()
+    
+    # Exclude segments from the analysis if requested
+    if exclude is not None:
+        exclude = np.array(exclude, ndmin=2)
+        exclude_gwpy = [Segment(t_i, t_e) for (t_i, t_e) in zip(exclude[:,0], exclude[:,1])]
+        exclude_list = SegmentList(exclude_gwpy)
+    
+        segment_list = segment_list - exclude_list
+    
+        print('The following segments have been excluded from the analysis: ')
+        print(exclude_list)
+    
+    for segment in segment_list:
+        seg_start = segment[0]
+        seg_stop = segment[1]
         #print(format((100 * i / n), '.1f') + '%', end='\r')
         i = i + 1
         if seg_stop - seg_start < win_dur + 2 * buffer:
@@ -55,6 +76,9 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, stop=np.inf
     windows = windows[overlap]
 
     duration = windows[:,1] - windows[:,0]
+    
+    
+    
     if np.any(duration != win_dur):
         print('Warning : some windows do not have the correct duration.')
 
@@ -151,13 +175,6 @@ def compute_total_time(windows):
 
     return total_time
 
-def exclude_segment(windows, t_start, t_end):
-    """Exclude windows that overlap a given segment. 
-    
-    """
-
-    i_intersect = select_windows(windows, t_start, t_end)
-    np.delete(windows, i_intersect)
     
 
 

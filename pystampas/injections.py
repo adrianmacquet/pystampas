@@ -425,8 +425,13 @@ def dag_inj(params_file='params/inj.yml'):
             
     buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
     
+    if 'EXCLUDE_SEGMENTS' in p:
+        exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])
+    else:
+        exclude_segments = None
     wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
-                                          stop=p['STOP'], overlap=p['OVERLAP'], buffer=buffer)
+                                          stop=p['STOP'], overlap=p['OVERLAP'], \
+                                              buffer=buffer, exclude=exclude_segments)
         
     np.savetxt(win_file, wins, fmt='%.0f')
 

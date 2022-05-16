@@ -21,7 +21,7 @@ MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
 SEGMENTS_FILE : none
 WINDOWS_FILE : dag/INJ/windows.txt
-
+#EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
 
 ## ::: INJECTIONS ::: ##
 DO_INJ    : true # Keep true to actually do injections
