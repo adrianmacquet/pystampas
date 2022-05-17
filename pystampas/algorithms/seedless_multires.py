@@ -270,7 +270,8 @@ class SeedlessMultires:
             true_f_start = self.f0 + f_start * self.df # True f_start in Hz
             
             if self.doMaxBandPercentage:
-                print('Max Band required in percentage: ' + str(self.maxBandPercentage))
+                if verbose == True:
+                    print('Max Band required in percentage: ' + str(self.maxBandPercentage))
                 f_max = np.min([np.tile(self.n_freq-1, n_parallel), \
                                 (1 + true_f_start)*(1 + self.maxBandPercentage) - 1], axis=0)
                 f_min = np.max([np.tile(0, n_parallel), \
