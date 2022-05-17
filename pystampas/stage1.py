@@ -290,7 +290,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         settings['delta_f'] = ftmap.df.value
         settings['n_time'] = len(ftmap.times)
         settings['n_freq'] = len(ftmap.frequencies)
-
+        settings['fmin'] = ftmap.f0.value
         seedless = SeedlessMultires(settings)
         loudest_snrs, loudest_B1, loudest_B2 = seedless.bezier_clusters(ftmap.abs().value**2)
         clusters = seedless.reconstruct_bezier_clusters(ftmap.value)

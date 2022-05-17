@@ -291,8 +291,8 @@ class SeedlessMultires:
         else:
             f_stop = (self.n_freq-1) * np.random.rand(n_parallel)
         f_stop = np.round(f_stop)
-        f_mid = (f_stop - f_start) * np.random.rand(n_parallel) + f_start
-        t_mid = durs * np.random.rand(n_parallel) + t_start
+        f_mid = (f_stop - f_start - 1) * np.random.rand(n_parallel) + f_start + 1
+        t_mid = (durs_in_pixels - 1) * np.random.rand(n_parallel) + t_start + 1
 
         t_start = t_start.astype(np.int)
         t_mid = t_mid.astype(np.int)
@@ -309,6 +309,13 @@ class SeedlessMultires:
             print(df)
             print('Duration of curves (in s): ')
             print(dur)
+            print('Index of starting times:')
+            print(t_start)
+            print('Index of mid times:')
+            print(t_mid)
+            print('Index of end times:')
+            print(t_stop)
+
 
         # Generate bezier curves from sets of 3 points
         B1 = np.array(range(0, self.n_time))
@@ -339,7 +346,8 @@ class SeedlessMultires:
         B2[B2 < 0] = 0
 
         B2[(parametric_t < 0) | (parametric_t > 1)] = float('nan') 
-                
+                        
+        
         return B1, B2
     
     def select_loudest_clusters_indices(self, cluster_snrs):
