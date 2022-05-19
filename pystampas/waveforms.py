@@ -89,8 +89,8 @@ def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=
         
         dic = {'NAME' : name,
                'DISTANCE' : 1,
-               'HRSS' : hrss,
-               'ENERGY' : E_1Mpc,
+               'HRSS' : float(hrss),
+               'ENERGY' : float(E_1Mpc),
                'FMIN' : f0 - 5,
                'FMAX' : f0 + 5,
                'DURATION' : dur,
