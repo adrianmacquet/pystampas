@@ -217,9 +217,10 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
             
     # Apply frequency notch if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
+        freqnotch_file = params['FREQUENCY_NOTCH_FILE']
+        bad_freqs = np.loadtxt(freqnotch_file)
+
         for i, ft_map in enumerate(ft_maps):
-            freqnotch_file = params['FREQUENCY_NOTCH_FILE']
-            bad_freqs = np.loadtxt(freqnotch_file)
             if len(bad_freqs) > 0:
                 ft_map.notch_frequencies(bad_freqs)
 
