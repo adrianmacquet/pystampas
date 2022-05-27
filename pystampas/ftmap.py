@@ -206,7 +206,7 @@ class FTmap(Spectrogram):
         mask = np.in1d(bins, freqs)
         
         self[:, mask] = fill_value
-            
+                   
     def psd(self, method='mmedian', window=20):
         """Estimate the PSD for each pixel of the FTmap.
         
@@ -300,7 +300,7 @@ class FTmap(Spectrogram):
         
         return snr
     
-    def coarse_grain(self, new_delta_f):
+    def coarse_grain_frequencies(self, new_delta_f):
         
        
         value = self.value
@@ -362,8 +362,29 @@ class FTmap(Spectrogram):
         """
                 
         # Compute spectrogram (FFT) with hann windowing and 50% overlap
+        
         ftmap = FTmap(tsd.fftgram(dt, overlap=dt/2)[:])
     
+        # Coarse grain frequency bins if required
+        if df != ftmap.df.value:
+            print('DEBUG:')
+            print('FTmap df = ' + str(ftmap.df.value))
+            print('Required df = ' + str(df))
+    
+            if df < ftmap.df.value:
+                print('Warning: impossible to build ft-map with frequency\
+resolution lower than the inverse of its time resolution.')
+
+            elif df % ftmap.df.value != 0:
+                print('Warning: impossible to coarse grain with a new frequency\
+resolution that is not a multiple of the old one.')
+    
+            else:
+                print('Coarse grain frequencies...')
+                ftmap = ftmap.coarse_grain_frequencies(df)
+                print('DEBUG:')
+                print('new df = ' + str(ftmap.df.value))
+                
         # Estimate PSD
         
         if statistic == 'SNR':
