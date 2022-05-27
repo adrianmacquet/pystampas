@@ -206,8 +206,7 @@ class FTmap(Spectrogram):
         mask = np.in1d(bins, freqs)
         
         self[:, mask] = fill_value
-        
-
+            
     def psd(self, method='mmedian', window=20):
         """Estimate the PSD for each pixel of the FTmap.
         
@@ -301,7 +300,18 @@ class FTmap(Spectrogram):
         
         return snr
     
-    
+    def coarse_grain(self, new_delta_f):
+        
+       
+        value = self.value
+                
+        factor = new_delta_f / self.df.value
+        value = np.apply_along_axis(coarse_grain, axis=1, arr=value, coarsening_factor=factor)
+        new_freqs = coarse_grain(self.frequencies.value, coarsening_factor=factor)
+        
+        output = FTmap(value, times=self.times.value, frequencies=new_freqs)
+        return output
+ 
 
     @classmethod
     def load(cls, filename):
@@ -605,5 +615,4 @@ def coarse_grain_spectrogram(
     return output
     
     
-
 
