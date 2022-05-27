@@ -407,9 +407,10 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
         os.makedirs('log/inj', exist_ok=True)
 
     # Create windows file from segments
+    win_file = p['WINDOWS_FILE']
     if windows_file == None:
         print('Generate windows from segments...')
-        win_file = p['WINDOWS_FILE']
+        
         segments_file = p.get('SEGMENTS_FILE', None)
     
         try:

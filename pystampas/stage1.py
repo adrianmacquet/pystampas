@@ -65,9 +65,10 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
         os.makedirs('log/stage1', exist_ok=True)
 
     # Create windows file from segments
+    win_file = p['WINDOWS_FILE']
     if windows_file == None:
         print('Generate windows from segments...')
-        win_file = p['WINDOWS_FILE']
+        
         segments_file = p.get('SEGMENTS_FILE', None)
     
         try:

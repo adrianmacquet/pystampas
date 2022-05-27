@@ -395,7 +395,7 @@ def check_params(p, analysis_type):
             
             assert 'START_LAG' in p
             assert type(p['START_LAG']) is int
-            assert p['START_LAG'] >= 2
+            assert p['START_LAG'] > 0
 
             assert 'DO_MINILAGS' in p
             assert type(p['DO_MINILAGS']) is bool
