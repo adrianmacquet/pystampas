@@ -65,9 +65,9 @@ def dag_stage2(params_file='params/bkg.yml'):
     N_win_tot = len(wins)
     n_ifos = len(ifos)
     
-    if p['N_LAG'] + n_ifos + p['START_LAG' ]> N_win_tot / 2:
+    if p['N_LAG'] + n_ifos + p['START_LAG' ]> N_win_tot:
         print('Not enough windows to make all the lags. Maximum number of lags is '\
-              + format(N_win_tot / 2, '.0f') + '.')
+              + format(N_win_tot, '.0f') + '.')
         sys.exit(1)
 
     os.makedirs('dag/BKG', exist_ok=True)
@@ -229,7 +229,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         ftmap0 = FTmap.load(cluster_file)
 
         # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
-        for lag in range(lag_start, lag_stop + 2, 2):
+        for lag in range(lag_start, lag_stop + 1, 1):
             # Get and prepare ftmaps from other detectors
             ftmaps = np.zeros(len(ifos), dtype=FTmap)
             ftmaps[0] = ftmap0

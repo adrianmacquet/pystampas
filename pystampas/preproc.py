@@ -83,7 +83,7 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
                                                   buffer=buffer, exclude=exclude_segments)
     else:
         print('Use windows defined in ' + windows_file + '.')
-        wins = np.loadtxt(windows_file)
+        wins = np.loadtxt(windows_file, usecols=(1,2))
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
