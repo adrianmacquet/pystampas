@@ -85,6 +85,8 @@ def parse_command_line():
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str, nargs=1,
                      help='Path to parameters file', default=None)
 
+    dag_cmd.add_argument('--windowsFile', metavar='custom windows file', type=str, nargs=1,
+                     help='Path to custom windows file', default=None)
 
     # Job commands 
     job_cmd = parser.add_argument_group('Condor job commands')
@@ -170,14 +172,14 @@ if args.inject_coherently:
 
 if args.dag_preproc:
     if args.paramsFile is not None:
-        dag_preproc(params_file=args.paramsFile[0])
+        dag_preproc(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
     else:
         dag_preproc()
 
 if args.dag_stage1:
     
     if args.paramsFile is not None:
-        dag_stage1(params_file=args.paramsFile[0])
+        dag_stage1(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
     else:
         dag_stage1()
 
@@ -191,7 +193,7 @@ if args.dag_stage2:
 if args.dag_inj:
     
     if args.paramsFile is not None:
-        dag_inj(params_file=args.paramsFile[0])
+        dag_inj(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
     else:
         dag_inj()
 

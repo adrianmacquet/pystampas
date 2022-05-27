@@ -23,7 +23,7 @@ from pystampas.windows import generate_windows_from_segments, compute_total_time
 from pystampas.preproc import load_preproc
 from pystampas.ftmap import FTmap
 
-def dag_stage1(params_file='params/bkg.yml'):
+def dag_stage1(params_file='params/bkg.yml', windows_file=None):
     """Set up Condor dag for clustering step (stage 1).
 
     Read parameters file
@@ -65,32 +65,36 @@ def dag_stage1(params_file='params/bkg.yml'):
         os.makedirs('log/stage1', exist_ok=True)
 
     # Create windows file from segments
-    print('Generate windows from segments...')
-    win_file = p['WINDOWS_FILE']
-    segments_file = p.get('SEGMENTS_FILE', None)
-
-    try:
-        segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
-    except Exception:
-        print('Error : segments file ' + str(segments_file) + ' not found.')
-        
-        if p['DO_MC'] == True:
-            print('A continuous data segment will be taken for Monte Carlo analysis.')
-            segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
-        else:
-            print('A segments file is mandatory to analyze real data.')
-            sys.exit(1)
-            
-    buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+    if windows_file == None:
+        print('Generate windows from segments...')
+        win_file = p['WINDOWS_FILE']
+        segments_file = p.get('SEGMENTS_FILE', None)
     
-    if 'EXCLUDE_SEGMENTS' in p:
-        exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])
-    else:
-        exclude_segments = None
-    wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
-                                          stop=p['STOP'], overlap=p['OVERLAP'], \
-                                              buffer=buffer, exclude=exclude_segments)
+        try:
+            segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
+        except Exception:
+            print('Error : segments file ' + str(segments_file) + ' not found.')
+            
+            if p['DO_MC'] == True:
+                print('A continuous data segment will be taken for Monte Carlo analysis.')
+                segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
+            else:
+                print('A segments file is mandatory to analyze real data.')
+                sys.exit(1)
+                
+        buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
         
+        if 'EXCLUDE_SEGMENTS' in p:
+            exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])
+        else:
+            exclude_segments = None
+        wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
+                                              stop=p['STOP'], overlap=p['OVERLAP'], \
+                                                  buffer=buffer, exclude=exclude_segments)
+    else:
+        print('Use windows defined in ' + windows_file + '.')
+        wins = np.loadtxt(windows_file)
+
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
