@@ -95,7 +95,7 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
 
     det1 = Detector(ifo1)
     det2 = Detector(ifo2)
-    
+    print(iota, psi)
     # Compute the polarized filter function Q
     ap = 0.5 * (1 + np.cos(iota)**2)
     ax = np.cos(iota)
@@ -121,13 +121,13 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
                  (F1x * F2p - F1p * F2x) * ap * ax * 1j
     epsilon = epsilon / (ap**2 + ax**2)
         
-    if isinstance(epsilon, float) == True:
+    if isinstance(epsilon, complex) == True:
         epsilon = np.repeat(epsilon, len(t))
     
     if isinstance(Tau, float) == True:
         Tau = np.repeat(Tau, len(t))
 
-
+    
     eta = -np.angle(epsilon)
     rho = np.diag(np.abs(epsilon))
     phase_delay = np.outer(Tau , f) #2d array
