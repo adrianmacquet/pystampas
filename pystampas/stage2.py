@@ -65,7 +65,7 @@ def dag_stage2(params_file='params/bkg.yml'):
     N_win_tot = len(wins)
     n_ifos = len(ifos)
     
-    if p['N_LAG'] + n_ifos + p['START_LAG' ]> N_win_tot:
+    if p['N_LAG'] > N_win_tot:
         print('Not enough windows to make all the lags. Maximum number of lags is '\
               + format(N_win_tot, '.0f') + '.')
         sys.exit(1)
