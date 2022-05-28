@@ -138,7 +138,7 @@ class Trigger(FTmap):
             Coherent trigger
         """
         n_ifos = len(ifos)
-        print('Trigger build function: targeted)')
+        print('Trigger build function: targeted')
         print('Minilag shift: ' + str(shift))
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
         starts = np.zeros(len(ifos))
@@ -161,8 +161,10 @@ class Trigger(FTmap):
 
         else:
             print('No minilags')
+
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         # Set pixels outside cluster to 0
@@ -409,6 +411,7 @@ class Trigger(FTmap):
         else:
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         # Set pixels outside cluster to 0
