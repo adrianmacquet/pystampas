@@ -23,14 +23,14 @@ stampas -h
 ```
 to get a list of the different commands available.
 
-To set up a new project directory:
+To create a new project directory, type:
 ```
-stampas --project $name 
+stampas --new_project $name 
 ```
 
-You will need to modify in params/bkg.yml and params/inj.yml and params/zerolag.yml the analysis information such as start and stop times, run name, interferometer network, etc ...
+You will then need to customize the parameter files to set up your analysis. See the tutorials in the _documentation/_ directory for more information. 
 
-In addition to the commands accessible with the _stampas_ executable, standalone utilitary scripts are also available in the _scripts/_ subdirectory. Post-processing scripts in _postprocessing_ are automatically copied in the project directory.
+In addition to the commands accessible with the _stampas_ executable, standalone utility scripts are also available in the _scripts/_ subdirectory, which is copied into the project directory, as well as post-processing scripts.
 
 ## Documentation
 
@@ -45,7 +45,7 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 * To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
 * Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
 * Send an email to the developpers.
-* The *tutorial* directory contains various tutorials and documentation to understand how the pipeline works.
+* The *documentation* directory contains various tutorials and documentation to understand how the pipeline works.
 
 
 
