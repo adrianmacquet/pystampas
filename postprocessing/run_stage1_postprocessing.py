@@ -29,7 +29,7 @@ from utils import check_dag_metrics, get_analysis_params
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snrfrac1', np.float64), ('tf_ratio', np.float64), \
-                         ('file', 'U60'), ('SNR', np.float64)])
+                         ('file', 'U60'), ('SNR', np.float64), ('Lambda', np.float64)])
 
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -164,7 +164,7 @@ for ifo in ifos:
         print('Plot ft-map of loudest clusters...')
         foldername = report_dir + '/' + ifo + '/loudest'
         os.makedirs(foldername, exist_ok=True)
-        i_sort = np.argsort(clusters['Lambda'])
+        i_sort = np.argsort(clusters['energy'])
         clusters_sorted = clusters[i_sort]
         n_loudest = int(min(20, len(clusters)))
         loudest_clusters = clusters_sorted[-n_loudest:]

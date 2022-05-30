@@ -94,7 +94,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
                                                   buffer=buffer, exclude=exclude_segments)
     else:
         print('Use windows defined in ' + windows_file + '.')
-        wins = np.loadtxt(windows_file, usecols=(1,2))
+        wins = np.loadtxt(windows_file, usecols=(1,2), ndmin=2)
 
     np.savetxt(win_file, wins, fmt='%.0f')
 

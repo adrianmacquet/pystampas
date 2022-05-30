@@ -19,7 +19,7 @@ from pystampas.trigger import trigger_2det_type, trigger_3det_type
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
                          ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
-                         ('halfduration', np.float64), ('file', 'U60')])
+                         ('halfduration', np.float64), ('file', 'U60'), ('SNR', np.float64)])
 
     
 def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):

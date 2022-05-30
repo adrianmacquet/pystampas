@@ -198,7 +198,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     
     # Read windows files
     win_file = p['WINDOWS_FILE']
-    wins = np.loadtxt(win_file)
+    wins = np.loadtxt(win_file, ndmin=2)
 
     # Read clusters list from ifo1 (reference ifo)
     clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifo1])        
