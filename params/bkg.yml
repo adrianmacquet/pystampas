@@ -11,12 +11,13 @@ OVERLAP       : 256  # Overlap between consecutive windows [s]
 WINDOWS_FILE  : dag/BKG/windows-H1L1.txt    # Path to file containing the list of windows (output file)
 SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
 #EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
+
 ## ::: DAG ::: ##
 # User advice: customize HTML_DIR, leave other fields unchanged
-HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/review/demonstration_1day_allsky_burstegard # Path to HTML report pages
+HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/my_project # Path to HTML report pages
 DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
-PREPROC_DAG_DIR         : dag/PREPROC
-DAG_FILE_PREPROC        : pystampas_preproc.dag
+PREPROC_DAG_DIR         : dag/PREPROC			  # Path to condor directory for PREPROC (when running preproc not on-the-fly)
+DAG_FILE_PREPROC        : pystampas_preproc.dag	  # Name of PREPROC dag file
 DAG_FILE_STAGE1         : pystampas_stage1.dag          # Name of STAGE1 dag file
 DAG_FILE_STAGE2_BKG     : pystampas_stage2.dag          # Name of STAGE2 dag file for background
 DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag file for zero-lag
@@ -27,13 +28,12 @@ JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
 N_CLUSTER_JOB    : 50   # Number of clusters processed per STAGE2 job
 N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
 
-
 # User advice: leave these fields unchanged
-SAVE_FTMAPS   : false    
-PREPROC_DIR   : onthefly # 'onthefly' or directory 
-SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
-SAVE_PSD : false
-PSD_DIR  : psds
+SAVE_FTMAPS     : false    # Save preproc files (set true if not doing preproc on-the-fky)   
+PREPROC_DIR     : onthefly # Path to preproc files (use "onthefly" if running preproc on-the-fly)
+SAVE_FTMAPS_PNG : false    # Save png image of ft-maps
+SAVE_PSD        : false    # Save PSD file for each window
+PSD_DIR         : psds     # Path to PSD files
 
 # User advice: leave these fields unchanged
 CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
@@ -56,8 +56,8 @@ DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
 FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
 HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
-FIND_LINES           : false
-USE_OPEN_DATA : false # Use open data from GWOSC instead of reading frames
+FIND_LINES           : false    # Run findlines algorithm to automatically identify problematic frequency bins
+USE_OPEN_DATA : false           # Use open data from GWOSC instead of reading frames
 
 CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
   H1 : C01
@@ -69,18 +69,19 @@ PSD_FILES: # Set paths to PSD files to use for each detector (to generate colore
   L1 : psd/O2_L1.dat
   V1 : psd/O2_V1.dat
 
+# Frequency range of ft-maps
 FMAX    : 2000.0    # [Hz]
 FMIN    :   22.0    # [Hz]
 
 DELTA_F : [0.25, 0.5, 1.0, 2.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
 DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after each map   
+TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
 
+# PSD estimation method and window
 PSD_ESTIMATION:
-  METHOD : mean # mmedian = frequency-median | mean = time-average
-  WINDOW : 512 
-
+  METHOD : fullMedian # mmedian = median over adjacent frequency bins | mean = average over adjacent time bins | fullMedian = median over whole time bins of the map
+  WINDOW : 512        # Number of adjacent bins to consider for mmedian and mean
 
 ## :::::::: STAGE 1 :::::::: ##
 
@@ -89,7 +90,6 @@ CLUSTER_PARAMS_FILE  : params/burstegard.yml # Path to parameter file specific t
 
 SAVE_CLUSTERS : true # Keep true or the pipeline will not save clusters (set to false only for INJ dag)
 
-
 ## :::::::: STAGE 2 :::::::: ##
 
 CLUSTER_LIST: # Path to files containing list of clusters for each detector (output of STAGE1 postprocessing)
@@ -97,18 +97,17 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   L1 : stage1/results/clusters_L1_noCut.npy
   V1 : stage1/results/clusters_V1_noCut.npy
 
-SEARCH : allsky # Type of search: allsky | targeted
-USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: true)
-USE_TIME_DELAY : false
-N_SKY_POSITIONS : 100   # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+SEARCH               : allsky # Type of search (allsky | targeted)
+USE_POLARIZED_FILTER : true   # Assume that the signal is polarized or not (recommended: true)
+N_SKY_POSITIONS      : 100    # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
 RA        : random      # Right ascension [hrs]
 DEC       : random      # Declination [deg]
 FIXED_T0  : 1000000000  # GPS time of the event
 
-IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
-PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+IOTA : random   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
 ## ::: BKG / ZERO-LAG PARAMS ::: ##
 
@@ -123,12 +122,12 @@ N_LAG       : 10      # Number of big lags to perform
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
 SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
-SAVE_THR      : 0             # Dismiss triggers with detection statistic lower than this threshold    
+SAVE_THR      : -1000             # Dismiss triggers with detection statistic lower than this threshold    
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:
   SAVE : true
-  STAT_THR : 2             # Save ft-maps of triggers whose detection statistic is above this threshold
+  STAT_THR : -1000           # Save ft-maps of triggers whose detection statistic is above this threshold
   SAVE_DIR : stage2/ftmaps # Path to output directory for ft-maps
 
 
