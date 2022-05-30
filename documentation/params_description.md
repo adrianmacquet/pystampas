@@ -1,6 +1,6 @@
 # Description of parameters
 ## Introduction 
-To perform an analysis with PySTAMPAS, several parameters must be defined. To manage paramters, the pipeline uses the YAML format that allows to parse a set of key and values to a python dictionary.
+A lot of parameters can be specified and modified in order to run PySTAMPAS. To manage parameters, the pipeline uses the YAML format that allows to parse a set of key and values to a python dictionary.
 
 Here is a guide to the different parameter files that can be found in PySTAMPAS.
 
@@ -9,29 +9,80 @@ Configuration files are stored in the main PySTAMPAS repository, in the *config*
 
 The two main configuration files are
 * *ifo.yml*: contains information about the detectors' location and orientation that are used to compute the response functions. 
-*  *run.yml*: contains information about the data for each observing run (calibrations, channels, frames, science flags and veto definer files).
+* *run.yml*: contains information about the data for each observing run (calibrations, channels, frames, science flags and veto definer files).
 
 ## Parameter files
 
-Parameters that are specific to each project and should be tuned by the user are stored in parameter files in the *params* subfolder. Contrary to configuration files, these are copied in a project directory when it is created and should be modified from there, and from from the PySTAMPAS repository. 
+Parameters that are specific to each project and should be tunecustomized by the user are stored in parameter files in the *params* subfolder. Contrary to configuration files, these are copied in a project directory when it is created and should be modified from there (and not directly from the PySTAMPAS repository). 
 
-There are several parameter files that correspond to different pieces of the analysis:
-* bkg.yml - parameters for a background or zero-lag analysis;
+A few templates of parameter files are defined that correspond to different pieces of the analysis:
+* bkg.yml - parameters for a background analysis;
+* zerolag.yml - parameters for zero-lag analysis;
 * inj.yml - parameters for an injection campaign;
 * waveforms.yml - list of waveforms and amplitude factors to inject during an injection campaign.
 * burstegard.yml - parameters specific to the *burstegard* clustering algorithm;
 * seedless.yml - parameter for seedless clustering;
 * frequencies_notched.txt - list of frequency bins to notch.
 
-In the following, we describe these parameters in more detail.
+These files are templates intended to guide the user through the many fields that can be customized. It is also possible not to use them and create a custom parameter file. When parsing parameters, all fields are checked for missing or inconsistent values, and an error is raised in such case. Besides, in order to decrease the risk of misunderstanding, we avoid using default value for parameters when they are not defined and require the user to explicitely define all required fields in the parameters file.
 
 ### Standard analysis parameters
-These are the parameters that will tell the program how to run the main part of the analysis, i.e pre-processing the data, building ft-maps, doing cross-correlation... They are common to *bkg.yml* and *inj.yml* and should be modified in both files.
+These are the parameters that will tell the program how to run the main part of the analysis, i.e pre-processing the data, building ft-maps, doing cross-correlation... Most of them are common to *bkg.yml*, *zerolag.yml*, and *inj.yml* with some specificities related to time-slides (for background) and injection parameters (for injections).
+
+#### Configuration of the analysis
+* START [float]: GPS start time of analysis
+* STOP  [float]: GPS end time of analysis
+* RUN   [str]: Name of the run corresponding to these times
+* IFOS  [str]: Detector network to use(currently supported H1, L1 , and V1, exampple: [H1, L1])
 
 * MAP_DUR [float]: duration of a window (s);
 * OVERLAP [float]: overlap between windows (s);
 * WINDOWS_FILE [str]: path to file where windows will be written and read;
 * SEGMENTS_FILE [str]: path to file containing analysis segments (usually *segments/segments-XX.txt*);
+
+#### Condor DAG and output directories
+
+* HTML_DIR [str]: path to HTML report pages (usually in the user's public_html directory)
+* DAG_DIR  [str]: path to the directory containing condor-related files (.sub, .dag, windows and jobs...)
+* DAG_FILE_PREPROC [str]: name of preproc dag file
+* DAG_FILE_STAGE1 [str]: name of STAGE1 dag file
+* DAG_FILE_STAGE2_BKG [str]: name of STAGE2 dag file for background estimation
+* DAG_FILE_STAGE2_ZEROLAG [str]: name of STAGE2 dag file for zero-lag
+* DAG_FILE_INJ [str]: name of INJ dag file
+* INJ_DIR [str]: path to output directory for INJ dag
+* INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estima
+* TRIGGERS_DIR        : stage2/triggers # Output directory of STAGE2 jobs
+* MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
+* STAGE2_REPORT_DIR   : report/bkg # Report directory for STAGE2
+
+Most of these fields can be left with their default value
+# User advice: customize these value according to the amount of data to process
+JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (o
+bsolete if preproc is done on the fly)
+JOB_SIZE_STAGE1  : 1   # Number of windows processde by a single STAGE1 job
+N_CLUSTER_JOB    : 1   # Number of clusters processed per STAGE2 job
+N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
+
+
+# User advice: leave these fields unchanged
+SAVE_FTMAPS   : false    
+PREPROC_DIR   : onthefly # 'onthefly' or directory 
+SAVE_FTMAPS_PNG : false  # Save png image of ft-maps
+SAVE_PSD : false
+PSD_DIR  : psds
+
+# User advice: leave these fields unchanged
+CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
+MERGED_CLUSTERS_DIR : stage1/results  # Output directory of merged results for S
+TAGE1 
+STAGE1_REPORT_DIR   : report/stage1   # Report directory for STAGE1
+
+# User advice : change output directories when doing zero-lag (to not mix output
+ of zero-lag with background)
+TRIGGERS_DIR        : stage2/triggers # Output directory of STAGE2 jobs
+MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
+STAGE2_REPORT_DIR   : report/bkg # Report directory for STAGE2
+
 
 * SAMPLE_RATE [float]: sample frequency of time series (Hz) (they will be downsampled to this value).;
 * DO_MC \[true/false\]: do Monte Carlo analysis (true) or real data analysis (false)
