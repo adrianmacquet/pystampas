@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-This module contains the FTmap class and functions to compute and manipulate time-frequency maps.
+This module contains the FTmap class and functions to compute and manipulate 
+time-frequency maps.
 """
 
 
@@ -20,13 +21,18 @@ from gwpy.time import tconvert
 from pystampas.psd import median_over_freqs, average_over_times, median_over_map
 
 
-class FTmap(Spectrogram):
-    """Represent a time-frequency map.
     
-    FTmap inherits from gwpy.spectrogram.Spectrogram and redefine some of its
-    methods in a way more adapted to PySTAMPAS.
-    """
+class FTmap(Spectrogram):
+    """Container for time-frequency maps. Inherits from gwpy Spectrogram."""
     def __init__(self, data=None, **kwargs):
+        """
+        Parameters
+        ----------
+        data : [float] or [complex], optional
+            2d array containing the ft-map data 
+        **kwargs 
+            Metadata such as t0, f0, sampling rate...
+        """
         super().__init__()
         
     def crop(self, t_start=None, t_end=None):

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-This module contains the coherent filter functions that take into account time delay, antenna
-patterns and GW polarization.
-See https://journals.aps.org/prd/abstract/10.1103/PhysRevD.83.083004 for details.
+This module contains the coherent filter functions that take into account time
+delay, antenna patterns and GW polarization.
+See https://journals.aps.org/prd/abstract/10.1103/PhysRevD.83.083004 
+(Appendix A)for details.
 """
 
 import numpy as np
-import time
 from pystampas.detectors import Detector
+
+# STATUS: complete
 
 def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     """Compute coherent filter for unpolarized GW signal.
@@ -41,7 +43,8 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
 
     if fixed_t0 != None:
         # Compute time delay for a fixed time (the time of the event targeted)
-        Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
+        Tau = det2.compute_delay(fixed_t0, ra, dec)\
+            - det1.compute_delay(fixed_t0,ra,dec)
         F1_p, F1_x = det1.compute_antenna_factor(fixed_t0, ra, dec)
         F2_p, F2_x = det2.compute_antenna_factor(fixed_t0, ra, dec)
 
@@ -63,7 +66,8 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     
     return Q 
 
-def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None, verbose=False):
+def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, \
+                             fixed_t0=None, verbose=False):
     """Compute coherent filter for a polarized GW signal.
     
     Parameters
@@ -104,7 +108,8 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
     
     # Compute antenna factors and delay
     if fixed_t0 != None:
-        Tau = det2.compute_delay(fixed_t0, ra, dec) - det1.compute_delay(fixed_t0,ra,dec)
+        Tau = det2.compute_delay(fixed_t0, ra, dec)\
+            - det1.compute_delay(fixed_t0,ra,dec)
         F1p, F1x = det1.compute_antenna_factor(fixed_t0, ra, dec)
         F2p, F2x = det2.compute_antenna_factor(fixed_t0, ra, dec)
         
@@ -143,7 +148,7 @@ def compute_polarized_filter(t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None
 
 
 def compute_delay_filter(t, f, tau, ifo1, ifo2, fixed_t0=None):
-    """Compute coherent filter for unpolarized GW signal.
+    """Compute coherent filter for unpolarized GW signal and a time delay.
     
     Parameters
     ----------
@@ -151,10 +156,8 @@ def compute_delay_filter(t, f, tau, ifo1, ifo2, fixed_t0=None):
         Time array
     f : [float]
         Frequency array
-    ra : float
-        Right ascension [Hrs]
-    dec : float
-        Declination [deg]
+    tau : float
+        Time delay to apply
     ifo 1 : str
         Name of detector 1
     ifo 2 : str
@@ -170,7 +173,7 @@ def compute_delay_filter(t, f, tau, ifo1, ifo2, fixed_t0=None):
 
     Tau = np.repeat(tau, len(t))
     phase = np.outer(Tau , f) #2d array
-    Q = np.exp(-2  * np.pi * phase * 1j)
+    Q = np.exp(2  * np.pi * phase * 1j)
     
     return Q 
 
