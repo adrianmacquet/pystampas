@@ -39,6 +39,50 @@ class Trigger(FTmap):
     def __init__(self, data=None, **kwargs):
         super().__init__()
 
+    def update_statistics(self, ftmap1, ftmap2, ra, dec, ifo1, ifo2):
+        
+        temp_ftmap1 = np.copy(ftmap1)
+        temp_ftmap2 = np.copy(ftmap2)
+    
+        start_ftmap2 = ftmap2.t0.value
+        temp_ftmap2.t0 = temp_ftmap1.t0
+        
+        temp_ftmap1 = temp_ftmap1.crop(self.xspan[0], self.xspan[1])
+        temp_ftmap1 = temp_ftmap1.crop_frequencies(self.yspan[0], self.yspan[1])
+
+        temp_ftmap2 = temp_ftmap2.crop(self.xspan[0], self.xspan[1])
+        temp_ftmap2 = temp_ftmap2.crop_frequencies(self.yspan[0], self.yspan[1])
+
+        zeros = np.where(self.value == 0)
+        temp_ftmap1[zeros] = 0
+        temp_ftmap2[zeros] = 0
+        
+        snr1 = np.sum(temp_ftmap1.abs().value**2)
+        snr2 = np.sum(temp_ftmap2.abs().value**2)
+
+        
+        ftmaps = [temp_ftmap1, temp_ftmap2]
+
+        offset = self.t0.value - ftmap1.t0.value
+        self.starts = [self.t0.value, start_ftmap2 + offset]        
+        self.duration = self.xspan[1] - self.xspan[0]
+        self.compute_plambda(ftmaps)
+        self.compute_llambda()
+        self.snr_gamma = np.sum(self.value)
+        # Compute true number of pixels
+        pixs = self.value.flatten()
+        pixs = pixs[pixs!=0]
+        self.true_npix = len(pixs)
+        self.Lambda = self.compute_Lambda()
+        self.snrs = [snr1, snr2]
+        self.fmin = self.yspan[0]
+        self.fmax = self.yspan[1]
+        self.ra = ra
+        self.dec = dec
+        self.snrfracs = [0,0]
+        self.ifos = [ifo1, ifo2]
+        self.coherent_ftmap = ''
+        
     def to_tuple(self, n_det=2):
         """Export trigger main characteristics to a tuple.
         
@@ -95,6 +139,7 @@ class Trigger(FTmap):
         lambda_statistic = snr_gamma / (snr_gamma + np.sum(residual_energies))
         p_lambda = -np.log10(np.abs(1-lambda_statistic))
         self.residual = np.sum(residual_energies)
+        self.p_lambda = p_lambda
         return p_lambda        
 
     def compute_llambda(self):

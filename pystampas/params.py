@@ -44,30 +44,24 @@ def read_params(params_file, analysis_type):
     """
 
 
-    #analysis_file = 'analysis.yml'
-    #if os.path.exists(analysis_file):
-    #    with open(analysis_file, 'r') as f :
-    #        analysis = yaml.load(f, Loader=yaml.FullLoader)
-    #else:
-    #    print('Warning : analysis.yml not found')
-    #    analysis = {}
+    p = read_yaml(params_file)
         
     if analysis_type == 'preproc':
-        p = read_yaml(params_file)
         check_params(p, 'bkg')
 
     elif analysis_type == 'bkg':
-        p = read_yaml(params_file)
         check_params(p, 'bkg')
 
     elif analysis_type == 'inj':
-        p = read_yaml(params_file)
         check_params(p, 'inj')
     
-    #p.update(analysis)
-    
-    full_params = p
-    return full_params
+    elif analysis_type == 'singlestage':
+        print('Check params not implemented for single stage')
+    else:
+        print('Warning: analysis type ' + analysis_type + ' not recognized.')
+        print('Parameters will not be checked')
+
+    return p
 
 def read_inj_params(waveform):
     """Reads parameters for the specified waveform.

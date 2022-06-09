@@ -191,7 +191,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
 
     """
 
-    print('Preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
+    print('Run preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
           + str(int(stop)) + ']...\n')
     if offset !=0:
         print('Offset required: will use data from ' + str(start + offset) +\
@@ -234,14 +234,15 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
         for ftmap in ft_maps:
             ftmap.apply_hot_pixel_cut(thr)
       
+    # Save ft-maps if requested
     if params.get('SAVE_FTMAPS', True) == True:
-   
-        save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
-        str(df[i]) + 'Hz'
-        os.makedirs(save_dir, exist_ok=True)
-        filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-' + \
-        '{:10.0f}'.format(stop) + '.h5'
-        if not os.path.exists(filename):
+        print('Save ft-maps on disk in ' + params['PREPROC_DIR'])
+        for i, ft_map in enumerate(ft_maps):
+            save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + \
+                str(dt[i]) + 's-' + str(df[i]) + 'Hz'
+            os.makedirs(save_dir, exist_ok=True)
+            filename = save_dir + '/PREPROC-' + '{:10.0f}'.format(start) + '-'\
+            + '{:10.0f}'.format(stop) + '.h5'
             try:
                 ft_maps[i].write(filename, path='ABSOLUTE')
             except Exception as e:
@@ -250,6 +251,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
                 print('FTmap not saved.')
                         
 
+    # Save png image of ft-maps (optional but sometimes useful feature)
     if params.get('SAVE_FTMAPS_PNG', False) == True:
         for i, ftmap in enumerate(ft_maps):
             save_dir = params['PREPROC_DIR'] + '/' + ifo + '/' + 'RES-' + str(dt[i]) + 's-' + \
@@ -280,9 +282,12 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
 
     return ft_maps
 
-
+# Main function to get single-detector ft-maps
 def load_preproc(det, start, stop, params, idx):
-    """Load preproc files.
+    """Load preproc files (single-detector ft-maps).
+
+    Depending on the case, either the ft-maps are read from disk or they are
+    built on-the-fly.
 
     Parameters
     ----------
@@ -298,35 +303,38 @@ def load_preproc(det, start, stop, params, idx):
     Returns
     -------
     ft_maps : [FTmap]
-        List of FTmap objects containing ft-maps of several resolutions.
+        List of FTmap objects containing ft-maps of several resolutions for
+        the detector and times requested.
     """
 
-    print('Loading preproc for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
+    print('Get ft-maps for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
 
     n_res = len(params['DELTA_T'])
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
 
-    # Load ft-map for each resolution
-    if params['PREPROC_DIR'] == 'custom':
-        print(start, stop)
-        filename = 'preproc/' + det + '/RES-1.0s-1.0Hz/PREPROC-' + format(start, '.0f') + '-' + format(stop, '.0f') + '.h5'
-        ft_maps[0] = Spectrogram.read(filename)
-    if params['PREPROC_DIR'] == 'onthefly':
+    # Load or build ft-map for each resolution
+    if params['PREPROC_DIR'] == 'onthefly' or \
+        params.get('RUN_PREPROC_ON_THE_FLY', False) == True:
+            
+        print('Run preprocessing on-the-fly...')
         preproc_params = params
         ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
-    elif params['PREPROC_DIR'] != 'custom':
+        
+    else:
+        print('Read ft-maps from disk...')
         for i in range(n_res):
             ftmap = load_ftmap(params['PREPROC_DIR'], det, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
             ft_maps[i] = ftmap
 
     # Notch frequencies if requested
     if params['DO_FREQUENCY_NOTCH'] == True:
+        print('Apply frequency notch...')
         for i, ft_map in enumerate(ft_maps):
             freqnotch_file = params['FREQUENCY_NOTCH_FILE']
             bad_freqs = np.loadtxt(freqnotch_file)
             if len(bad_freqs) > 0:
                 ft_map.notch_frequencies(bad_freqs)
-            
+    print('Done getting ft-maps.\n')
     return ft_maps
 
 
@@ -353,8 +361,6 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
 
     ft_map = FTmap.load(good_files[0])
 
-
-    print('Loading ft-map from file ' + good_files[0])
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
         ftmap = ft_map.load(f)

@@ -1,0 +1,12 @@
+executable = $ENV(STAMPASDIR)/bin/stampas
+output = $(scratchPath)/logs/singlestage/out.$(JOB_ID)
+error = $(scratchPath)/logs/singlestage/err.$(JOB_ID)
+arguments = $(CMD) $(WIN_START) $(WIN_STOP) $(LAG_START) $(LAG_STOP) $(JOB_ID) $(PARAMS_FILE)
+requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
+request_memory = 4000
+request_disk = 10 MB
+accounting_group = ligo.dev.o3.burst.allsky.stamp
+notification = never
+getenv = true
++MaxHours = 24
+queue 1

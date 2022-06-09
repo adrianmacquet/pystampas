@@ -303,7 +303,10 @@ class FTmap(Spectrogram):
         else:
             Q = 1
         snr = np.real(Q * self.conjugate() * ftmap2)
-        
+        snr.t0 = self.t0
+        snr.times = self.times
+        snr.f0 = self.f0
+        snr.frequencies = self.frequencies
         return snr
     
     def coarse_grain_frequencies(self, new_delta_f):

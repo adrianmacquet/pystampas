@@ -1,0 +1,115 @@
+# Template of parameters file for targeted search with the initial STAMP implementation (cross-correlate before clustering)
+
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+SEARCH : targeted     # Type of search (allsky | targeted)
+RUN    : O3           # Run corresponding to these times
+IFOS   : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
+START  : 1000000000
+STOP   : 1111111111
+
+# Define analysis windows
+GENERATE_WINDOWS : true # If true, generate a list of windows automatically from on-source and off-source GPS times
+#EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
+MAP_DUR       : 1640  # Duration of a window [s]
+OVERLAP       : 0    # Overlap between consecutive windows [s]
+SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
+
+USE_CUSTOM_JOB_FILE : false         # Use an existing file that contains the list of windows to use (mutually exclusive with GENERATE_WINDOWS)
+JOB_FILE            : jobs_H1L1.txt # Path to job file to use (input file)
+
+WINDOWS_FILE  : dag/BKG/windows.txt    # Path to file containing the list of windows (output file)
+
+## ::: DAG ::: ##
+# User advice: customize HTML_DIR, leave other fields unchanged
+HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/my_project # Path to HTML report pages
+DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
+PREPROC_DAG_DIR         : dag/PREPROC			  # Path to condor directory for PREPROC (when running preproc not on-the-fly)
+DAG_FILE_PREPROC        : pystampas_preproc.dag	  # Name of PREPROC dag file
+DAG_FILE_OFFSOURCE      : pystampas_targeted_offsource.dag
+DAG_FILE_ONSOURCE·      : pystampas_targeted_onsource.dag
+
+# User advice: customize these value according to the amount of data to process
+JOB_SIZE_PREPROC    : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
+JOB_SIZE_OFFSOURCE  : 10   # Number of windows processde by a single STAGE1 job
+N_LAG_JOB           : 10   # Number of time-slides performed per job
+
+# User advice: leave these fields unchanged
+SAVE_FTMAPS     : true     # Save single-detector ft-maps
+PREPROC_DIR     : ftmaps   # Path to preproc files
+SAVE_FTMAPS_PNG : false    # Save png image of single-detector ft-maps
+SAVE_PSD        : false    # Save PSD file for each window
+PSD_DIR         : psds     # Path to PSD files
+
+# User advice : change output directories when doing on-source (to not mix output of zero-lag with background)
+TRIGGERS_DIR        : offsource/triggers # Output directory of STAGE2 jobs
+MERGED_TRIGGERS_DIR : offsource/results  # Output directory of merged triggers
+OFFSOURCE_REPORT_DIR   : report/offsource # Report directory for STAGE2
+
+## ::: PRE-PROCESSING ::: ##
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
+DO_MC                : false    # Monte-Carlo simulation / real data
+DO_HP                : true     # Do high-pass filter
+HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
+DO_GATING            : true     # Gate short glitches
+GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
+DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
+FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
+DO_HOT_PIXEL_CUT     : false    # Put a threshold on the maximum value of |y(t;f)|
+HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
+FIND_LINES           : false    # Run findlines algorithm to automatically identify problematic frequency bins
+USE_OPEN_DATA : false           # Use open data from GWOSC instead of reading frames
+
+CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+
+PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
+# Frequency range of ft-maps
+FMAX    : 2000.0    # [Hz]
+FMIN    :   22.0    # [Hz]
+
+DELTA_F : [0.25, 0.5, 1.0, 2.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
+
+TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
+
+# PSD estimation method and window
+PSD_ESTIMATION:
+  METHOD : fullMedian # mmedian = median over adjacent frequency bins | mean = average over adjacent time bins | fullMedian = median over whole time bins of the map
+  WINDOW : 512        # Number of adjacent bins to consider for mmedian and mean
+
+## :::::::: CROSS-CORRELATION :::::::: ##
+USE_POLARIZED_FILTER : true   # Assume that the signal is polarized or not (recommended: true)
+
+## ::: TARGETED SEARCH PARAMS ::: ##
+RA        : 0      # Right ascension [hrs]
+DEC       : 0      # Declination [deg]
+EVENT_T0  : 1000000000  # GPS time of the event
+
+IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : 0   # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+
+## ::: TIME-SLIDES ::: ##
+START_LAG     : 1       # Initial time shift [windows]     
+N_LAG         : 10      # Number of big lags to perform
+# Note: START_LAG = 0 and N_LAG = 1 will perform a zero-lag analysis
+
+## :::::::: CLUSTERING :::::::: ##
+CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
+CLUSTER_PARAMS_FILE  : params/burstegard.yml # Path to parameter file specific to the clustering algorithm used
+
+## ::: I / O ::: ##
+DETECTION_STATISTIC: Lambda   # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
+SAVE_THR      : nan           # Dismiss triggers with detection statistic lower than this threshold (nan = save all triggers) 
+
+# Save coherent ftmaps of triggers
+COHERENT_FTMAPS:
+  SAVE     : true
+  STAT_THR : nan              # Save ft-maps of triggers whose detection statistic is above this threshold (nan = save all triggers)
+  SAVE_DIR : offsource/ftmaps # Path to output directory for ft-maps
