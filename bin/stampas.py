@@ -180,28 +180,28 @@ if args.inject_coherently:
 
 if args.dag_preproc:
     if args.paramsFile is not None:
-        dag_preproc(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
+        dag_preproc(params_file=args.paramsFile, windows_file=args.windowsFile)
     else:
         dag_preproc()
 
 if args.dag_stage1:
     
     if args.paramsFile is not None:
-        dag_stage1(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
+        dag_stage1(params_file=args.paramsFile, windows_file=args.windowsFile)
     else:
         dag_stage1()
 
 if args.dag_stage2:
     
     if args.paramsFile is not None:
-        dag_stage2(params_file=args.paramsFile[0])
+        dag_stage2(params_file=args.paramsFile)
     else:
         dag_stage2()
 
 if args.dag_inj:
     
     if args.paramsFile is not None:
-        dag_inj(params_file=args.paramsFile[0], windows_file=args.windowsFile[0])
+        dag_inj(params_file=args.paramsFile, windows_file=args.windowsFile)
     else:
         dag_inj()
 
