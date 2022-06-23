@@ -119,13 +119,19 @@ def parse_command_line():
 
     # Segment commands
     segment_cmd = parser.add_argument_group('Segment commands')
-    
-    segment_cmd.add_argument('--detectors', nargs='+')
     group4 = segment_cmd.add_mutually_exclusive_group()
 
-    
-    group4.add_argument('--generate_segments', nargs=2, metavar=('<Run>', '<Calib>'), help=\
-                        'Generate segments for a given ifo network, run and calibration (CAT1 and CAT4).')
+    group4.add_argument('--generate_segments', action='store_true',\
+                        help= 'Generate analysis segments')
+
+    segment_cmd.add_argument('--ifos', nargs='+')
+
+    segment_cmd.add_argument('--calibration', nargs='+')
+
+    segment_cmd.add_argument('--run', type=str)
+    segment_cmd.add_argument('--outputFile', type=str, default=None)
+    segment_cmd.add_argument('--t0', type=float)
+    segment_cmd.add_argument('--tend', type=float)
 
     args = parser.parse_args()
     return args
@@ -265,11 +271,9 @@ if args.job_singlestage:
 #-- SEGMENTS --#
 
 if args.generate_segments:
-    
-    ifos = args.detectors
-    run = args.generate_segments[0]
-    calib = args.generate_segments[1]
-    generate_intersected_segments(ifos, run, calib)
+    generate_intersected_segments(args.params_file, args.run, args.ifos, \
+                                  args.calib, args.t0, args.tend, \
+                                  args.output_file)
 
 
 
