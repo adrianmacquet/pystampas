@@ -16,6 +16,8 @@ from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
 from pycbc.filter import matched_filter as mf
 
+from pystampas.params import read_yaml
+
 def get_tsd(det, start, stop, params, inj=None, offset=0):
     """Return a time-series corresponding to the specified parameters.
 
@@ -133,45 +135,45 @@ def do_injection(tsd, ifo, inj):
 
     return tsd
 
-def get_real_data(det, start, stop, p):
-    """Returns a TimeSeries containing real data to be read from frames.
+def get_real_data(ifo, start, stop, p):
+    """Read time domain data from frames or from GWOSC.
+    
+    Read data using the gwpy 'get' and 'fetch_open_data' methods and resample
+    the time series to the requested sample rate.
+    
     Parameters
     ----------
-    det : 'str'
+    ifo : str
         detector name
-    start, stop : 'float'
-        start and end GPS times
-    p : 'dict'
+    start : float
+        GPS start time
+    stop : float
+        GPS end time
+    p : dict
         parameters dictionnary
 
     Returns
     -------
-    resampled_psd : 'TimeSeries'
-        TimeSeries object containing the data resampled at required fs
-        
-    Note
-    ----
-    This function is a wrap-up for gwpy.timeseries.TimeSeries.get() or
-    gwpy.timeseries.TimeSeries.fetch_open_data().
+    resampled_psd : gwpy TimeSeries
+        TimeSeries object containing the data resampled at required sample rate
     """
 
-    # Get run configuration
-    with open(os.environ['STAMPASDIR'] + '/config/run.yml') as f:
-        run_config = yaml.load(f, Loader=yaml.FullLoader)
-
-    run_config = run_config[p['RUN']]
-
-    i_det = run_config['DET'].index(det)
-    calib = p['CALIBRATION'][det]
-    frames_type = run_config[calib]['FRAMES_TYPE'][i_det]
-    channel = run_config[calib]['CHANNELS'][i_det]
-
-    # Get data
-    print('Retrieve data from channel ' + channel + ' [' + str(start) + ' ' + str(stop)  + ']...')
     if p.get('USE_OPEN_DATA', False) == False:
-        tsd = TimeSeries.get(channel, start, stop, verbose=True, allow_tape=True, frametype=frames_type)
+        # Get frames and channel name
+        run_config = read_yaml(p['RUN_PARAMS_FILE'])
+        run_config = run_config
+        
+        run = p['RUN']
+        calib = p['CALIBRATION'][ifo]
+        frames_type = run_config[run][ifo][calib]['FRAMES_TYPE']
+        channel = run_config[run][ifo][calib]['CHANNEL']
+
+        tsd = TimeSeries.get(channel, start, stop, verbose=True, \
+                             allow_tape=True, frametype=frames_type)
+            
     else:
-        tsd = TimeSeries.fetch_open_data(det, start, stop)
+        tsd = TimeSeries.fetch_open_data(ifo, start, stop)
+        
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
