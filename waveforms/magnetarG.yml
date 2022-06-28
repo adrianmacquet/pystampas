@@ -1,0 +1,11 @@
+DATA: data/magnetarG_tapered.dat
+DISTANCE: 1
+DURATION: 400
+ENERGY: .00117413
+FMAX: 490
+FMIN: 405
+HRSS: 7.38e-22
+LEGEND: Magnetar G
+PARAMETERS:
+  eB: 0.08
+TYPE: file
