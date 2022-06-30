@@ -28,4 +28,4 @@ def parse_input():
 args = parse_input()
 generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
                               args.calibration, args.t_start, args.t_end, \
-                                  args.output_file)
+                                  args.outputFile)

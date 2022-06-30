@@ -165,7 +165,7 @@ def get_real_data(ifo, start, stop, p):
         
         run = p['RUN']
         calib = p['CALIBRATION'][ifo]
-        frames_type = run_config[run][ifo][calib]['FRAMES_TYPE']
+        frames_type = run_config[run][ifo][calib]['FRAMES']
         channel = run_config[run][ifo][calib]['CHANNEL']
 
         tsd = TimeSeries.get(channel, start, stop, verbose=True, \
