@@ -12,7 +12,8 @@ import numpy as np
 import yaml
 from pystampas.params import read_params, read_inj_params, read_yaml
 
-from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, apply_CutLowFreq
+from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
+    apply_CutLowFreq, remove_bkg_triggers
 from inj_functions import match_injection, compute_efficiency, \
     update_injections, compute_hrss50, compute_hrss_at_eff
 from utils import check_dag_metrics, get_analysis_params, check_inj_output
@@ -44,6 +45,8 @@ def parse_input():
                         help='Threshold on the detection statistic to recover injections')
     parser.add_argument('--distance', type=float, default=1,\
                         help='Nominal distance for ad hoc waveforms [Mpc]')
+    parser.add_argument('--use_dry', action='store_true',\
+                        help='Remove background triggers found in dry run')
 
     args=parser.parse_args()
 
@@ -137,6 +140,8 @@ if args.skip_associate == False:
         
         # Loop over amplitude factors and merge triggers
         for j, alpha in enumerate(alphas):
+            if alpha == 0:
+                continue # Dry run
             print('Amplitude factor ' + str(j) + '/' + str(len(alphas)), end='\r')
     
             good_triggers_noCut =  np.empty(0, dtype=trigger_dtype) # Without post-processing vetos
@@ -147,7 +152,7 @@ if args.skip_associate == False:
             triggers_noCut = merge_triggers(triggers_dir) 
             triggers_allCut = triggers_noCut.copy()
             
-            # Apply post-processing vetos to the list of triggers
+            # Apply post-processing vetos to the triggers
             if args.notch is not None:
                 for f in args.notch:
                     triggers_allCut = remove_frequency(triggers_allCut, f)
@@ -174,6 +179,14 @@ if args.skip_associate == False:
                 triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
                 vetos['Rveto'] = args.Rveto
     
+            if args.use_dry:
+                dry_dir = wvf_dir + '/dry'
+                if os.path.exists(dry_dir):
+                    triggers_dry = merge_triggers(dry_dir) 
+                    triggers_allCut = remove_bkg_triggers(triggers_allCut, triggers_dry)
+                    vetos['Dry run'] = True
+                else:
+                    print('Warning: no dry run has been made.')
             # Match each injection with the corresponding trigger
             for i in range(len(injections)):
                 

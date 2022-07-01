@@ -608,7 +608,12 @@ def job_inj(wvf, alpha, istart, params_file):
 
             all_triggers = np.append(all_triggers, triggers)
         # Save triggers and injection parameters
-        output_dir = p['INJ_DIR'] + '/' + p['INJ']['WVF'] + '/' + str(p['INJ']['ALPHA'])
+        alpha = p['INJ']['ALPHA']
+        if alpha == 0:
+            alpha_str = 'dry'
+        else:
+            alpha_str = str(alpha)
+        output_dir = p['INJ_DIR'] + '/' + p['INJ']['WVF'] + '/' + alpha_str
         os.makedirs(output_dir, exist_ok=True)
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)

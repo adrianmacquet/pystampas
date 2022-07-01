@@ -4,7 +4,40 @@
 Post-processing vetos definitions.
 """
 
+import numpy as np
+
 from gwpy.segments import SegmentList, Segment
+
+def remove_bkg_triggers(triggers, bkg_triggers):
+    """
+    Remove triggers from the 'triggers' list that are also found in the
+    'bkg_triggers' list.
+    Used in injections post-processing to remove triggers that have also been
+    found in the 'dry run'.
+    """
+    
+    t_start = triggers['start1']
+    dur = triggers['duration']
+    fmin = triggers['fmin']
+    fmax = triggers['fmax']
+    
+    t_start2 = bkg_triggers['start1']
+    dur2 = bkg_triggers['duration']
+    fmin2 = bkg_triggers['fmin']
+    fmax2 = bkg_triggers['fmax']
+
+    list1 = np.column_stack((t_start, dur, fmin, fmax))
+    list2 = np.column_stack((t_start2, dur2, fmin2, fmax2))
+
+    good_triggers_index = []    
+
+    for i, l1 in enumerate(list1):
+        if l1 not in list2:
+            good_triggers_index.append(i)
+
+    good_triggers_index = np.array(good_triggers_index)
+    surviving_triggers = triggers[good_triggers_index]
+    return surviving_triggers
 
 def apply_Rveto(triggers, thr):
 
