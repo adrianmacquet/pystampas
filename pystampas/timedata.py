@@ -168,9 +168,11 @@ def get_real_data(ifo, start, stop, p):
         frames_type = run_config[run][ifo][calib]['FRAMES']
         channel = run_config[run][ifo][calib]['CHANNEL']
 
-        tsd = TimeSeries.get(channel, start, stop, verbose=True, \
+        try:
+            tsd = TimeSeries.get(channel, start, stop, verbose=True, \
                              allow_tape=True, frametype=frames_type)
-            
+        except:
+            tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
     else:
         tsd = TimeSeries.fetch_open_data(ifo, start, stop)
         
