@@ -156,9 +156,16 @@ def check_inj_output(p):
             all_ok = 0
             continue
         
-        alphas = waveforms_dic[wvf]
-        for alpha in alphas:
-            output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + str(alpha)
+        alphas_requested = waveforms_dic[wvf]
+        for alpha in alphas_requested:
+            alpha_str = str(alpha)
+            if alpha == 0:
+                alpha_str = 'dry'
+                continue
+            elif alpha % 1 == 0:
+                alpha_str = format(alpha, '.1f')
+            
+            output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + alpha_str
             if not os.path.exists(output_path):
                 print('WARNING: results for waveform ' + wvf + ' and alpha \
 = ' + str(alpha) + ' not found!')

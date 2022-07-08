@@ -37,6 +37,11 @@ def remove_bkg_triggers(triggers, bkg_triggers):
 
     good_triggers_index = np.array(good_triggers_index)
     surviving_triggers = triggers[good_triggers_index]
+    
+    #DEBUG:
+    print('Number of triggers in dry run: ' + str(len(bkg_triggers)))
+    print('Number of triggers in inj run: ' + str(len(triggers)))
+    print('Number of trigger surviving; ' + str(len(surviving_triggers)))
     return surviving_triggers
 
 def apply_Rveto(triggers, thr):

@@ -140,8 +140,9 @@ if args.skip_associate == False:
         
         # Loop over amplitude factors and merge triggers
         for j, alpha in enumerate(alphas):
-            if alpha == 0:
+            if float(alpha) == 0:
                 continue # Dry run
+
             print('Amplitude factor ' + str(j) + '/' + str(len(alphas)), end='\r')
     
             good_triggers_noCut =  np.empty(0, dtype=trigger_dtype) # Without post-processing vetos
@@ -180,14 +181,15 @@ if args.skip_associate == False:
                 vetos['Rveto'] = args.Rveto
     
             if args.use_dry:
-                dry_dir = wvf_dir + '/dry'
+                dry_dir = wvf_dir + '/0.00e+00'
                 if os.path.exists(dry_dir):
                     triggers_dry = merge_triggers(dry_dir) 
                     triggers_allCut = remove_bkg_triggers(triggers_allCut, triggers_dry)
                     vetos['Dry run'] = True
                 else:
-                    print('Warning: no dry run has been made.')
+                    print('Warning: cannot found dry run directory ' + dry_dir + '.')
             # Match each injection with the corresponding trigger
+
             for i in range(len(injections)):
                 
                 # Read injection snr file
