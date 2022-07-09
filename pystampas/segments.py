@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Functions to generate and manage analysis segments.
-"""
+"""Functions to generate and manage analysis segments."""
 import os
-import numpy as np
-import yaml
 import sys
 from gwpy.segments import DataQualityFlag, DataQualityDict
 
@@ -30,12 +26,10 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
         Path to parameters file (e.g 'params/run.yml') containing run info
         (science flags, veto definer files...).
     """
-        
-    # Open config file run.yml
+    # Open run params file
     runs_cfg = read_yaml(params_file)
     run_cfg = runs_cfg[run][ifo][calibration]
 
-        
     # Get science segments 
     science_flag = run_cfg['SCIENCE_FLAG']
     try:
@@ -52,47 +46,52 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
     # Get veto definer file
     print('Read veto definer files...')
     
-    veto_definer_file = run_cfg['VETO_DEFINER_FILE']
+    veto_definer_files = run_cfg['VETO_DEFINER_FILES']
+    veto_definer_dir = os.environ['STAMPASDIR'] + '/' + runs_cfg.get('VETO_DEFINER_DIR', 'vetos')
+    segments = science_segments
+    for veto_definer_file in veto_definer_files:
+        # Querying the database for the list of segments corresponding to each veto
+        # can be very long, so we put files in the pystampas/vetos directory that
+        # already contain the list of segments for usual veto definer files.
     
-    # Querying the database for the list of segments corresponding to each veto
-    # can be very long, so we put files in the pystampas/vetos directory that
-    # already contain the list of segments for usual veto definer files.
+        veto_segments_file = veto_definer_dir + \
+            veto_definer_file[:-3] + 'h5'
     
-    veto_segments_file = os.environ['STAMPASDIR'] + '/vetos/' + \
-        veto_definer_file[:-3] + 'h5'
+        if os.path.exists(veto_segments_file):
+            print('Read file: ' + veto_segments_file + ' that contains the \
+    active segments for the flags defined in ' + veto_definer_file)
+            try:
+                vetos = DataQualityDict.read(veto_segments_file)
+            except Exception as e:
+                print('Error: impossible to read vetos file ' + veto_segments_file + '.')
+                print('Please check that this file exists or generate it with stampas --get_vetos.')
+                print(e)
+                sys.exit(1)
+            
+        else:
+            print('Need to query the database for active segments. This can take \
+    time...')
+            vetos = DataQualityDict.from_veto_definer_file(veto_definer_dir + '/' + \
+                                                           veto_definer_file)
+            try:
+                vetos.populate()
+            except RuntimeError as e:
+                print(e)
+                print('Init proxy to access the database first.')
     
-    if os.path.exists(veto_segments_file):
-        print('Read file: ' + veto_segments_file + ' that contains the \
-active segments for the flags defined in ' + veto_definer_file)
-        try:
-            vetos = DataQualityDict.read(veto_segments_file)
-        except Exception as e:
-            print('Error: impossible to read vetos file ' + veto_segments_file + '.')
-            print('Please check that this file exists or generate it with stampas --get_vetos.')
-            print(e)
-            sys.exit(1)
-        
-    else:
-        print('Need to query the database for active segments. This can take \
-time...')
-        vetos = DataQualityDict.from_veto_definer_file(veto_definer_file)
-        try:
-            vetos.populate()
-        except RuntimeError as e:
-            print(e)
-            print('Init proxy to access the database.')
-
-    # Get vetos from the specified categories   
-    cats = run_cfg['CAT']
-    print('Remove vetos of categories ' + str(cats))
-    my_vetos = DataQualityFlag()
-    for v in vetos:
-        if vetos[v].ifo == ifo and vetos[v].category in cats:
-            my_vetos = my_vetos | vetos[v]
-    segments = science_segments - my_vetos
+        # Get vetos from the specified categories   
+        cats = run_cfg['CAT']
+        print('Remove vetos of categories ' + str(cats))
+        my_vetos = DataQualityFlag()
+        for v in vetos:
+            if vetos[v].ifo == ifo and vetos[v].category in cats:
+                my_vetos = my_vetos | vetos[v]
+        segments = segments - my_vetos
+    
+        # End loop over veto definer files
     print('Livetime after veto removal: ' + format(float(segments.livetime)/86400, '.2f') + \
         ' days.')
-    
+
     return segments
 
 def generate_intersected_segments(params_file, run, ifos, calibration, t_start, t_end, \

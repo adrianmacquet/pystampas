@@ -1,9 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Thu Jun 23 14:21:52 2022
+Script to generate analysis segments.
 
-@author: amacquet
+Informations regarding science flags, veto definer files, veto categories to use, etc should
+be defined in a run parameters file (params/run.yml).
+
+Arguments
+---------
+run : str
+    Run name (e.g O3)
+t_start : float
+    GPS start time.
+t_end : float
+    GPS end time.
+paramsFile : str
+    Path to run parameters file (e.g params/run.yml).
+--ifos : [str]
+    List of detectors to ude (e.g --ifos H1 L1). Segments for from each detector are intersected.
+--calibration : [str]
+    Calibration to use for each detector (in the same order than --ifos, e.g --calibration C00 C00).
+--outputFile : str
+    Path to output segments file. Default is segments/segments-ifos.txt
 """
 
 import argparse

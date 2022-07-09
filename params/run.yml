@@ -1,48 +1,48 @@
 # Information needed to generate analysis segments and read data from frames.
 # Structure: run -> ifo -> calibration -> science flag, frames, channel...
 
-VETO_DEFINER_REPO: https://git.ligo.org/detchar/veto-definitions.git
+VETO_DEFINER_REPO : https://git.ligo.org/detchar/veto-definitions.git
+VETO_DEFINER_DIR  : vetos
 O3:
   H1:
     C00:
-      SCIENCE_FLAG      : H1:DCS-ANALYSIS_READY_C01:1
-      VETO_DEFINER_FILE : burst/O3/H1L1V1-HOFT_C00_V1ONLINE_O3_BURST.xml
+      SCIENCE_FLAG       : H1:DCS-ANALYSIS_READY_C01:1
+      VETO_DEFINER_FILES : [burst/O3/H1L1V1-HOFT_C00_V1ONLINE_O3_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : H1_HOFT_C00
       CHANNEL : H1:GDS-CALIB_STRAIN_CLEAN
     C01:
-      SCIENCE_FLAG      : H1:DCS-ANALYSIS_READY_C01:1
-      VETO_DEFINER_FILE : burst/O3/H1L1V1-HOFT_C01_V1ONLINE_O3_BURST.xml
+      SCIENCE_FLAG       : H1:DCS-ANALYSIS_READY_C01:1
+      VETO_DEFINER_FILES : [burst/O3/H1L1V1-HOFT_C01_V1ONLINE_O3_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : H1_HOFT_C01
       CHANNEL : H1:DCS-CALIB_STRAIN_CLEAN_C01
   L1:
     C00:
       SCIENCE_FLAG      : L1:DCS-ANALYSIS_READY_C01:1
-      VETO_DEFINER_FILE : burst/O3/H1L1V1-HOFT_C01_V1ONLINE_O3_BURST.xml
+      VETO_DEFINER_FILES : [burst/O3/H1L1V1-HOFT_C00_V1ONLINE_O3_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : L1_HOFT_C00
       CHANNEL : L1:GDS-CALIB_STRAIN_CLEAN
     C01:
-      SCIENCE_FLAG      : L1:DCS-ANALYSIS_READY_C01:1
-      VETO_DEFINER_FILE : burst/O3/H1L1V1-HOFT_C01_V1ONLINE_O3_BURST.xml
+      SCIENCE_FLAG       : L1:DCS-ANALYSIS_READY_C01:1
+      VETO_DEFINER_FILES : [burst/O3/H1L1V1-HOFT_C01_V1ONLINE_O3_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : L1_HOFT_C01
       CHANNEL : L1:DCS-CALIB_STRAIN_CLEAN_C01
-
 
 O2:
   H1:
     C02:
       SCIENCE_FLAG      : H1:DCH-CLEAN_SCIENCE_C02:1
-      VETO_DEFINER_FILE : burst/O2/H1L1-HOFT_C02_O2_BURST.xml
+      VETO_DEFINER_FILES : [burst/O2/H1L1-HOFT_C02_O2_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : H1_HOFT_C00
       CHANNEL : H1:DCH-CLEAN_STRAIN_C02
   L1:
     C02:
-      SCIENCE_FLAG      : L1:DCH-CLEAN_SCIENCE_C02:1
-      VETO_DEFINER_FILE : burst/O2/H1L1-HOFT_C02_O2_BURST.xml
+      SCIENCE_FLAG       : L1:DCH-CLEAN_SCIENCE_C02:1
+      VETO_DEFINER_FILES : [burst/O2/H1L1-HOFT_C02_O2_BURST.xml]
       CAT     : [1, 4]
       FRAMES  : L1_CLEANED_HOFT_C02
       CHANNEL : L1:DCH-CLEAN_STRAIN_C02
