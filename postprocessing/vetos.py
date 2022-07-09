@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Post-processing vetos definitions.
-"""
+"""Definition of post-processing vetos."""
 
 import numpy as np
 
@@ -10,12 +8,23 @@ from gwpy.segments import SegmentList, Segment
 
 def remove_bkg_triggers(triggers, bkg_triggers):
     """
-    Remove triggers from the 'triggers' list that are also found in the
-    'bkg_triggers' list.
+    Remove triggers from the 'triggers' list that are also found in the 'bkg_triggers' list.
+    
     Used in injections post-processing to remove triggers that have also been
     found in the 'dry run'.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers to analyze.
+    bkg_triggers : numpy structured array
+        List of background triggers to be compared with the other list.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers that are not found in the list of background triggers.
     """
-    
     t_start = triggers['start1']
     dur = triggers['duration']
     fmin = triggers['fmin']
@@ -45,7 +54,24 @@ def remove_bkg_triggers(triggers, bkg_triggers):
     return surviving_triggers
 
 def apply_Rveto(triggers, thr):
+    """
+    Apply veto based on energy balance between detectors.
 
+    The quantity R = snr1 / snr2 compares the incoherent SNR of the trigger in the two detectors.
+    A value R >> 1 or R << 1 is characteristic of a noise event happening in only one detector.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    thr : float
+        Threshold on R to remove triggers.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers with R and 1 / R lower than threshold.
+    """
     # Rveto only works for 2 detectors for now
     
     ratio = triggers['snr1'] / triggers['snr2']
@@ -56,7 +82,24 @@ def apply_Rveto(triggers, thr):
     return surviving_triggers
 
 def remove_frequency(triggers, freq):
-    
+    """
+    Remove triggers with a given mean frequency.
+
+    The mean frequency is defined as (fmin + fmax) / 2. A tolerance of +/- 5 Hz is taken, e.g if
+    freq = 500, a trigger with mean frequency of 495 will be removed.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    freq : float
+        Frequency to remove.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of surviving triggers.
+    """
     fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
     mask = (fmean <= freq - 5)|(fmean >= freq + 5)
     surviving_triggers = triggers[mask]
@@ -65,7 +108,29 @@ def remove_frequency(triggers, freq):
 
 
 def apply_SNRfrac(triggers, thr):
-    
+    """
+    Remove triggers with SNRfrac higher than a given threshold .
+
+    The quantity SNRfrac is the fraction of the total SNR contained in a single time bin.
+    A high value of SNRfrac is characteristic of the morphology of a glitch
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    thr : float
+        Threshold on SNRfrac to remove triggers.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers with SNRfrac lower than threshold in every detector.
+        
+    Note
+    ----
+    SNRfrac is computed from single-dector statistic, so there is one different value for each
+    detector (snrfrac1, snrfrac2...).
+    """
     if 'snrfrac3' in triggers.dtype.fields:
         pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr)\
                      &(triggers['snrfrac3'] <= thr))
@@ -78,7 +143,27 @@ def apply_SNRfrac(triggers, thr):
 
 
 def apply_DQveto(triggers, ifo, DQ_file):
+    """
+    Remove triggers that are coincident with segments flagged by data quality vetos.
 
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    ifo : str
+        Detector from which the initial cluster has been extracted.
+    DQ_file : str
+        Path to file containing the list of vetoed segments.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers that do not overlap a vetoed segment.
+        
+    Note
+    ----
+    The files containing the list of vetoed segments should be generated beforehand by the user.
+    """
     bad_segments = SegmentList.read(DQ_file)
     index_bad_triggers = []
     index_good_triggers = []
@@ -101,7 +186,21 @@ def apply_DQveto(triggers, ifo, DQ_file):
     return surviving_triggers
 
 def apply_CutLowFreq(triggers, fmin):
-    
+    """
+    Remove triggers with mean frequency lower than a given threshold.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    fmin : float
+        Minimal mean frequency of triggers.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers with mean frequency higher than fmin.
+    """
     mean_frequency = 0.5 * (triggers['fmin'] + triggers['fmax'])
     pass_veto = mean_frequency > fmin
     surviving_triggers = triggers[pass_veto]

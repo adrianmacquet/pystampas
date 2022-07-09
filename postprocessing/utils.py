@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on Tue Feb 15 12:59:00 2022
-
-@author: amacquet
-"""
+"""A collection of small functions used by the main post-processing scripts."""
 
 import os
 import glob
@@ -14,7 +10,18 @@ from pystampas.params import read_yaml
 from pystampas.windows import compute_total_time
 
 def check_dag_metrics(dag_file):
+    """Check that all jobs have been completed successfuly and get the metrics of the DAG.
     
+    Parameters
+    ----------
+    dag_file : str
+        Path to .dag files.
+
+    Returns
+    -------
+    metrics : dict
+        Dictionary containing dag metrics (CPU times, memory...)
+    """
     dag_metrics = dag_file + '.metrics'
     
     try:
@@ -36,7 +43,22 @@ consult the logs and re-run the rescue dag before going further.')
         return metrics
 
 def get_analysis_params(p):
+    """
+    Return a dictionary containing the main the parameters of the analysis.
     
+    Parameters
+    ----------
+    p : dict
+        Parameters file of the DAG.
+
+    Returns
+    -------
+    result : dict
+        Dictionnary containing the main parameters.
+    Note
+    ----
+    This is used to generate the header of the HTML pages.
+    """
     result = {}
     
     result['GPS time start'] = p['START']
@@ -47,8 +69,14 @@ def get_analysis_params(p):
     return result
 
 def check_stage2_output(p):
-    
-    
+    """
+    Check that the output of a STAGE2 dag is complete.
+
+    Parameters
+    ----------
+    p : dict
+        Parameters file of the DAG..
+    """
     n_triggers_total = 0
 
     stat_files = glob.glob(p['TRIGGERS_DIR'] + '/stats*.txt')
@@ -103,21 +131,18 @@ with the number of clusters and time-slides requested.')
 
 def check_background_triggers(triggers, n_dets=2, max_res=16.0):
     """
-    Check that background triggers are effectively background and built from
-    time-shifted data.
-    A warning is printed if an issue is detected
+    Check for accidental coincidence in background triggers.
 
     Parameters
     ----------
     triggers : structured numpy array
         Array containing triggers characteristics.
+        
     n_dets : int, optional
         Number of detectors in the network. The default is 2.
-
-    Returns
-    -------
-    None.
-
+        
+    max_res : float, optional
+        Maximal time resolution of ft-maps
     """
     if n_dets == 2:
         start1 = triggers['start1']
@@ -143,7 +168,14 @@ accidental zero-lag.')
 
 
 def check_inj_output(p):
-    
+    """
+    Check that the output of an INJ dag is complete.
+
+    Parameters
+    ----------
+    p : dict
+        Parameters file of the DAG..
+    """
     all_ok = 1
     
     waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
@@ -158,12 +190,7 @@ def check_inj_output(p):
         
         alphas_requested = waveforms_dic[wvf]
         for alpha in alphas_requested:
-            alpha_str = str(alpha)
-            if alpha == 0:
-                alpha_str = 'dry'
-                continue
-            elif alpha % 1 == 0:
-                alpha_str = format(alpha, '.1f')
+            alpha_str = format(alpha, '.2e')
             
             output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + alpha_str
             if not os.path.exists(output_path):

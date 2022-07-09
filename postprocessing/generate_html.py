@@ -1,11 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on Fri Nov  8 09:26:52 2019
-
-@author: amacquet
-Contains functions to generate html report pages.
-"""
+"""Functions to generate HTML report pages."""
 
 import os
 import glob

@@ -1,18 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on Mon Feb 14 17:00:19 2022
-
-@author: amacquet
-"""
+"""Functions used by BKG and ZL post-processing."""
 
 import os
 import glob
 
 import numpy as np
-import pandas as pd
-from scipy.optimize import curve_fit
-from scipy.interpolate import interp1d
 
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type

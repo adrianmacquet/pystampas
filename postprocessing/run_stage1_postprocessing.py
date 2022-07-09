@@ -1,16 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Post-processing script for STAGE 1.
+Post-processing script for STAGE1 dag (clustering in single-detector ft-maps).
 
-This script reads clusters extracted from each window during the STAGE1 dag
-and summarizes their characteristics into a .npy file for each detector.
+The following steps are performed:
+- Check the output of the DAG
+- Merge clusters extracted by each job
+- Remove clusters in double (because of windows overlapping)
+- Make diagnostic plots
+- Save properties of loudest clusters
+- Plot ft-maps of loudest clusters
+- Generate HTML report pages
 
-It is run automatically as the last job of the STAGE1 dag.
+Arguments
+---------
+params_file : str
+    Path to parameters file used for the STAGE1 dag (e.g params/bkg.yml).
 
-HTML pages are also generated with various plots on clusters' characteristics.
+--skip_merge : None, optional
+    Skip the merge clusters step.
+    
+--skip_merge : None, optional
+    Do not make diagnostic plots.
 """
-
 import os
 import argparse
 
@@ -18,9 +30,11 @@ import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 
-from gwpy.segments import SegmentList, Segment
+from gwpy.segments import Segment
+
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
+
 from generate_html import make_stage1_html
 from plots import make_stage1_diag_plots
 from bkg_functions import remove_double_clusters, merge_stage1_clusters
@@ -32,6 +46,13 @@ cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin'
                          ('file', 'U60'), ('SNR', np.float64), ('Lambda', np.float64)])
 
 def parse_input():
+    """Parse user arguments.
+    
+    Returns
+    -------
+    args : argparse.Namespace
+        Object that contains arguments.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by stage 1 jobs')
@@ -46,7 +67,21 @@ def parse_input():
     return args
 
 def remove_coincident_clusters(clusters, segments):
+    """
+    Remove cluster that overlap with a given list of segments.
     
+    Parameters
+    ----------
+    clusters : numpy structured array
+        List of clusters.
+    segments : numpy array
+        List of segments.
+
+    Returns
+    -------
+    non_coincident_clusters : numpy structured array
+        List of clusters that do not overlap any segment.
+    """
     #segments = np.column_stack((segments[:,1], segments[:,2]))
     vetoed_segments = segments
     #print(vetoed_segments)
@@ -124,21 +159,21 @@ for ifo in ifos:
 
     n_clusters_noCut = len(clusters)
 
-    # Apply vetos if requested
-    vetos = {'NoCut': 'default'}
-    if args.SNRfrac is not None:
-        print('Apply SNRfrac veto')
-        thr = float(args.SNRfrac)
-        snrfrac = clusters['snrfrac1']
-        clusters = clusters[snrfrac <= thr]
+    # Apply vetos if requested (Do not do that at stage 1)
+    # vetos = {'NoCut': 'default'}
+    # if args.SNRfrac is not None:
+    #     print('Apply SNRfrac veto')
+    #     thr = float(args.SNRfrac)
+    #     snrfrac = clusters['snrfrac1']
+    #     clusters = clusters[snrfrac <= thr]
     
-        vetos['SNRfrac'] = thr
+    #     vetos['SNRfrac'] = thr
     
-    if args.DQvetos is not None:
-        print('Apply DQvetos')
-        segments = SegmentList.read(args.DQvetos)
-        clusters = remove_coincident_clusters(clusters, segments)
-        vetos['DQflags'] = args.DQvetos
+    # if args.DQvetos is not None:
+    #     print('Apply DQvetos')
+    #     segments = SegmentList.read(args.DQvetos)
+    #     clusters = remove_coincident_clusters(clusters, segments)
+    #     vetos['DQflags'] = args.DQvetos
 
     filename = save_dir + '/clusters_' + ifo + '_allCut'
     print('Save final clusters list in ' + filename + '.npy')
@@ -146,10 +181,8 @@ for ifo in ifos:
 
     # Save summary of results
     results = {'Number of clusters extracted' : n_clusters_noCut,
-               'Number of clusters remaining after vetos' : len(clusters),
                'Observing time (s)' : obs_time,
-               'Total number of windows' : n_wins,
-               'VETOS': vetos}
+               'Total number of windows' : n_wins}
     
     with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
         yaml.dump(results, f, sort_keys=False)

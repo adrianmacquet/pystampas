@@ -19,7 +19,7 @@ params_file : str
     Path to parameters file used for the INJ dag (e.g params/inj.yml).
 
 --threshold : float, optional
-    Remove triggers with detection statistic higher than threshold
+    Remove triggers with detection statistic lower than threshold
     (e.g --threshold 2.5). The detection statistic to use is defined in the
     paramaters file.
     
@@ -77,9 +77,8 @@ inj_type = np.dtype([('alpha', float), ('start', float), ('ra', float), ('dec', 
                      ('iota', float), ('psi', float), ('found', bool), ('snr', float)])
 
 def parse_input():
-    """
-    Parse user arguments.
-
+    """Parse user arguments.
+    
     Returns
     -------
     args : argparse.Namespace

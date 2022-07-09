@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Created on Wed Feb 16 14:58:13 2022
-
-@author: amacquet
-"""
+"""Functions used by INJ post-processing."""
 
 import numpy as np
 from scipy.special import gamma

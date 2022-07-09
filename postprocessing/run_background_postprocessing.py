@@ -1,9 +1,49 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Mon Feb 14 16:19:12 2022
+Post-processing script for STAGE2 dag (background estimation).
 
-@author: amacquet
+The following steps are performed:
+- Check the output of the DAG
+- Merge triggers extracted by each job
+- Apply post-processing vetos if requested
+- Plot background distributions
+- Save properties of loudest triggers
+- Plot ft-maps of loudest triggers
+- Generate HTML report pages
+
+Arguments
+---------
+params_file : str
+    Path to parameters file used for the STAGE2 dag (e.g params/bkg.yml).
+
+--threshold : float, optional
+    Remove triggers with detection statistic lower than threshold
+    (e.g --threshold 2.5). The detection statistic to use is defined in the
+    paramaters file.
+    
+--SNRfrac : float, optional
+    Remove triggers with SNRfrac higher than threshold (e.g --SNRfrac 0.5).
+    
+--Rveto : float, optional
+    Remove triggers with R statistic higher than threshold (e.g --Rveto 0.5).
+    
+--DQflags : [str], optional
+    Remove triggers overlapping with vetoed segments for a given detector
+    (e.g --DQflags H1 L1). Vetoed segments for detector 'ifo'should be in 
+    a file named 'DQflags/vetoed_segments_ifo.txt'.
+
+--notch : [float], optional
+    Remove triggers with mean frequency around one of the values given 
+    (e.g --notch 500 501 502). 
+    
+--CutLowFreq : float, optional
+    Remove triggers with mean frequency lower than the value givem
+    (e.g --CutLowFreq 50).
+
+--skip_merge : None, optional
+    Skip the merge trigger step (if you want to re-compute background distribution
+    without re-run the whole post-processing).
 """
 
 import os
@@ -18,14 +58,20 @@ from pystampas.params import read_params
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
     apply_CutLowFreq
 from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_triggers
-
 from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
     make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
-    
 from utils import check_dag_metrics, get_analysis_params, check_stage2_output,\
 check_background_triggers
 from generate_html import make_background_html
+
 def parse_input():
+    """Parse user arguments.
+
+    Returns
+    -------
+    args : argparse.Namespace
+        Object that contains arguments.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by stage 1 jobs')
