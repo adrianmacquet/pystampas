@@ -60,7 +60,7 @@ import argparse
 import numpy as np
 import yaml
 
-from pystampas.params import read_params, read_inj_params
+from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
@@ -159,9 +159,9 @@ check_inj_output(p)
 ####----- MAIN SCRIPT ----- ####
 
 print('\nRead DAG output..')
-# waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
-# waveforms = list(waveforms_dic.keys())
-waveforms = os.listdir(p['INJ_DIR'])
+waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
+waveforms = list(waveforms_dic.keys())
+#waveforms = os.listdir(p['INJ_DIR'])
 statistic = p.get('DETECTION_STATISTIC', 'p_lambda') # Detection statistic to use
 
 # Define custom numpy type for triggers (manage 3 detectors case)
