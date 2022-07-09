@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Query dqsegdb database for a given veto definer file to get the active segments for each flag.
+Query dqsegdb database for a given veto definer file to get the list active segments for each flag.
 
 Arguments
 ---------
 file: str
     Path to veto definer file
 --output: str, optional
-    Path to output file
+    Path to output file. Default is the same as 'file' but wuth a .h5 extension
 
 Example
 -------
-python3 populate_vetos.py veto-definitions/burst/O2/H1L1-HOFT_C02_O2_BURST.xml --output DQflags_O2.h5
+python populate_vetos.py vetos/burst/O2/H1L1-HOFT_C02_O2_BURST.xml --output DQflags_O2.h5
 
 Note
 ----
 The output is an HDF5 file containing a gwpy DataQualityDict with the active segments for each flag.
-If no output path is specified, the file is saved in 'pystampas/vetos/$file.h5'.
+Querying the database can take a long time
 """
 
 import os

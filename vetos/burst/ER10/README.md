@@ -1,0 +1,1 @@
+O2 burst veto definer covers ER10 period as well.  Please use O2 definer for this period.

@@ -1,0 +1,4 @@
+H1L1V1 C00 and C01 veto definers (only different by a single flag at this point).  Please contact Brennan Hughey (hugheyb@erau.edu) if you are using gating procedures for saturations and require a different implementation for the veto definer.  Note that the C00 definer does not have the flag DCH-GAPS_FILLED_ALL_TIME:1 reproducing gaps in h(t) for exact replication of online real-time analysis.
+The CWBLONGDURATION definer only adds an additional second of pre- and post-padding to loud glitch flags to account for an issue specific to that analysis, the content is otherwise the same as the other C01 definer.  The CWBBBH definer adds a single flag for the month of November fixing an issue affecting IMBH and eBBH analyses, it is otherwise identical to the standard BURST definer.
+
+HVETO segments are ASCII text files of start_time end_time split into regular frequency band < 1kHz and high frequency band 1-4 kHz.
