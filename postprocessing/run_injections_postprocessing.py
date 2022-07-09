@@ -1,8 +1,57 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Post-processing script for INJ dag.
+Post-processing script for INJ dag (injections).
 
+The following steps are performed:
+- Check the output of the DAG
+- For each waveform:
+    - Get all injections and triggers recovered
+    - Associate each injection with one trigger (possibly a null trigger)
+    - Apply post-processing vetos if required
+    - Compute detection efficiency
+    - Make diagnostic plots
+- Generate HTML report pages
+
+Arguments
+---------
+params_file : str
+    Path to parameters file used for the INJ dag (e.g params/inj.yml).
+
+--threshold : float, optional
+    Remove triggers with detection statistic higher than threshold
+    (e.g --threshold 2.5). The detection statistic to use is defined in the
+    paramaters file.
+    
+--SNRfrac : float, optional
+    Remove triggers with SNRfrac higher than threshold (e.g --SNRfrac 0.5).
+    
+--Rveto : float, optional
+    Remove triggers with R statistic higher than threshold (e.g --Rveto 0.5).
+    
+--DQflags : [str], optional
+    Remove triggers overlapping with vetoed segments for a given detector
+    (e.g --DQflags H1 L1). Vetoed segments for detector 'ifo'should be in 
+    a file named 'DQflags/vetoed_segments_ifo.txt'.
+
+--notch : [float], optional
+    Remove triggers with mean frequency around one of the values given 
+    (e.g --notch 500 501 502). 
+    
+--CutLowFreq : float, optional
+    Remove triggers with mean frequency lower than the value givem
+    (e.g --CutLowFreq 50).
+
+--use_dry : None, optional
+    Remove triggers found in the 'dry run' (e.g --use_dry).
+
+--skip_associate : None, optional
+    Skip the associate trigger step (if you want to re-compute detection
+    efficiencies without re-run the whole post-processing).
+    
+--distance : float, optional
+    Nominal distance in Mpc corresponding to alpha = 1 for ad hoc waveforms
+    (e.g --distance 1).
 """
 
 import os
@@ -10,21 +59,32 @@ import sys
 import argparse
 import numpy as np
 import yaml
-from pystampas.params import read_params, read_inj_params, read_yaml
+
+from pystampas.params import read_params, read_inj_params
+from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
     apply_CutLowFreq, remove_bkg_triggers
 from inj_functions import match_injection, compute_efficiency, \
     update_injections, compute_hrss50, compute_hrss_at_eff
 from utils import check_dag_metrics, get_analysis_params, check_inj_output
-from pystampas.trigger import trigger_2det_type, trigger_3det_type
 from bkg_functions import merge_triggers
 from inj_plots import plot_efficiency, make_diagnostic_plots_inj
 from generate_html import make_inj_html
+
+# Custom numpy type to store characteristics of injections
 inj_type = np.dtype([('alpha', float), ('start', float), ('ra', float), ('dec', float), \
                      ('iota', float), ('psi', float), ('found', bool), ('snr', float)])
 
 def parse_input():
+    """
+    Parse user arguments.
+
+    Returns
+    -------
+    args : argparse.Namespace
+        Object that contains arguments.
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by INJ jobs')
@@ -34,15 +94,20 @@ def parse_input():
     # Define vetos here
     parser.add_argument('--notch', nargs='+', type=float, \
                         help='Remove triggers at specific frequencies')
+        
     parser.add_argument('--SNRfrac', \
                         type=float, help='Apply SNRfrac veto')
     parser.add_argument('--Rveto', type=float, help='Apply Rveto')
+    
     parser.add_argument('--DQflags', nargs='+', type=str, \
                         help='Apply DQveto for the given detectors')
+        
     parser.add_argument('--CutLowFreq', type=float, \
                         help='Remove low frequency triggers')
+        
     parser.add_argument('--threshold', type=float, \
-                        help='Threshold on the detection statistic to recover injections')
+                        help='Threshold on the detection statistic to recover injections')         
+        
     parser.add_argument('--distance', type=float, default=1,\
                         help='Nominal distance for ad hoc waveforms [Mpc]')
     parser.add_argument('--use_dry', action='store_true',\
@@ -67,7 +132,7 @@ os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
 print('Output of INJ jobs: ' + p['INJ_DIR'])
-print('Path to merged clusters: ' + save_dir)
+print('Merged triggers and injections will be saved in: ' + save_dir)
 print('Report directory: ' + report_dir)
 
 
@@ -84,44 +149,45 @@ with open(report_dir + '/dag_metric.yml', 'w') as f:
 analysis_params = get_analysis_params(p)
 with open(report_dir + '/analysis_params.yml', 'w') as f:
     yaml.dump(analysis_params, f)
-
-# Copy parameter files into the report directory
+    
+# Copy all parameter files into the report directory
 os.popen('cp -r params ' + report_dir)
 
-# Check output of background DAG and get lifetime
+# Check output of background DAG 
 print('\nCheck that all required injections have been performed..')
-
 check_inj_output(p)
 
+####----- MAIN SCRIPT ----- ####
 
-## PART 1 - Associate injections - ##
-print('\nAssociate injections with triggers (1 to 1 correspondence)...')
-
-waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
-waveforms = list(waveforms_dic.keys())
+print('\nRead DAG output..')
+# waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
+# waveforms = list(waveforms_dic.keys())
+waveforms = os.listdir(p['INJ_DIR'])
 statistic = p.get('DETECTION_STATISTIC', 'p_lambda') # Detection statistic to use
 
+# Define custom numpy type for triggers (manage 3 detectors case)
 ifos = p['IFOS']
 if len(ifos) == 2:
     trigger_dtype = trigger_2det_type
 elif len(ifos) == 3:
     trigger_dtype = trigger_3det_type
 
-
 vetos = {'noCut': 'default'}
-result_dir = p['MERGED_TRIGGERS_DIR']
-
 n_inj = p['INJ']['N_INJ']
 
-filename = p['DAG_DIR'] + '/injection_parameters.txt'
+# Read list of injections parameters created by the DAG
+inj_params_file = p['DAG_DIR'] + '/injection_parameters.txt'
 try:
-    injections = np.genfromtxt(filename)
+    injections = np.genfromtxt(inj_params_file)
 except Exception as e:
     print(e)
-    print('Error: could not read file ' + filename + '.')
+    print('Error: could not read file ' + inj_params_file + '.')
     sys.exit(1)
 
+## STEP 1 - Associate injections with triggers ##
 if args.skip_associate == False:
+    print('\nAssociate injections with triggers (1 to 1 correspondence)...')
+
     # Loop over each waveform
     for wvf in waveforms:
         print('Waveform : ' + wvf)
@@ -129,22 +195,15 @@ if args.skip_associate == False:
         wvf_dir = p['INJ_DIR'] + '/' +  wvf
         wvf_params = read_inj_params(wvf)
         alphas = os.listdir(wvf_dir)
-        
-        os.makedirs(result_dir, exist_ok=True)
-    
         n_alphas = len(alphas)
         
         all_triggers =  np.empty(0, dtype=trigger_dtype) 
-    
         injections_list = []
         
         # Loop over amplitude factors and merge triggers
         for j, alpha in enumerate(alphas):
-            if float(alpha) == 0:
-                continue # Dry run
-
             print('Amplitude factor ' + str(j) + '/' + str(len(alphas)), end='\r')
-    
+
             good_triggers_noCut =  np.empty(0, dtype=trigger_dtype) # Without post-processing vetos
             good_triggers_allCut =  np.empty(0, dtype=trigger_dtype) # After post-processing vetos
 
@@ -152,6 +211,10 @@ if args.skip_associate == False:
             triggers_dir = wvf_dir + '/' + alpha
             triggers_noCut = merge_triggers(triggers_dir) 
             triggers_allCut = triggers_noCut.copy()
+            
+            if float(alpha) == 0:
+                print('Number of triggers in dry run: ' + str(len(triggers_noCut)))
+                continue
             
             # Apply post-processing vetos to the triggers
             if args.notch is not None:
@@ -188,8 +251,8 @@ if args.skip_associate == False:
                     vetos['Dry run'] = True
                 else:
                     print('Warning: cannot found dry run directory ' + dry_dir + '.')
+                    
             # Match each injection with the corresponding trigger
-
             for i in range(len(injections)):
                 
                 # Read injection snr file
@@ -222,22 +285,38 @@ if args.skip_associate == False:
             #np.save(result_dir + '/triggers_' + str(alpha) + '_allCut', good_triggers_allCut)
             #np.save(result_dir + '/triggers_' + str(alpha) + '_noCut', good_triggers_noCut)
     
+        # End loop over amplitude factors
+    
         injections_list = np.array(injections_list, dtype=inj_type)
-        np.save(p['MERGED_TRIGGERS_DIR'] + '/triggers_' + wvf + '_allCut', all_triggers)
-        np.save(p['MERGED_TRIGGERS_DIR'] + '/injections_' + wvf, injections_list)
+        filename_triggers = p['MERGED_TRIGGERS_DIR'] + '/triggers_' + wvf + '_allCut'
+        filename_injections = p['MERGED_TRIGGERS_DIR'] + '/injections_' + wvf
+        np.save(filename_triggers, all_triggers)
+        np.save(filename_injections, injections_list)
 
-print('Done associate injections.\n')
-print('Compute detection efficiency for each waveform...')
+        print('Save triggers in ' + filename_triggers)
+        print('Save injections in' + filename_injections)
+
+    print('Done associate injections.\n')
+
+else:
+   print('\nSkip associate injections. Go directly to next step.') 
+   
+## STEP 2 - Compute detection efficiencies and make diagnostic plots ##
+
+print('\nCompute detection efficiency for each waveform...')
 
 if args.threshold is not None:
     threshold = float(args.threshold)
     vetos['Threshold'] = args.threshold
+    print('Treshold on ' + statistic + ' to consider an injection recovered: ' + \
+          format(threshold, '.2f'))
 else:
-    threshold = 0.0001
+    print('No threshold applied on ' + statistic)
+    threshold = np.NINF
 with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f, sort_keys=False)
 
-# Summary arrays
+# Summary arrays (to generate the main table in the HTML page)
 hrss_90 = []
 dist_90 = []
 hrss_50 = []
@@ -247,32 +326,33 @@ dist_0 = []
 mean_freqs = []
 durations = []
 
-results_dir = p['MERGED_TRIGGERS_DIR']
-
 # LOOP OVER WAVEFORMS
 for wvf in waveforms:
 
     print('Waveform: ' + wvf)
     
-    # Prepare report directory
+    # Prepare report directory (e.g report/adiA/)
     os.makedirs(report_dir + '/' + wvf, exist_ok=True)
     os.makedirs(report_dir + '/' + wvf + '/diagnostic', exist_ok=True)
     os.makedirs(report_dir + '/' + wvf + '/efficiency', exist_ok=True)
 
+    # Get parameters of the waveform (hrss, frequency range... in pystampas/waveforms/'wvf'.yml)
     inj_params = read_inj_params(wvf)
     
-    # Read results (just allCut for the moment)
-    triggers_allCut = np.load(results_dir + '/triggers_' + wvf + '_allCut.npy')
-    injections = np.load(results_dir + '/injections_' + wvf + '.npy')
+    # Read results 
+    triggers_allCut = np.load(save_dir + '/triggers_' + wvf + '_allCut.npy')
+    injections = np.load(save_dir + '/injections_' + wvf + '.npy')
     
     # Compute efficiency for each amplitude factor
-    alphas = waveforms_dic[wvf]
+    alphas = np.sort(np.unique(injections['alpha']))
     alphas = np.array(alphas).astype(float)
     alphas, efficiency, errors = compute_efficiency(triggers_allCut, injections,\
 statistic=statistic, threshold=threshold)
 
-
-    injections = update_injections(injections, triggers_allCut, statistic=statistic, threshold=threshold)
+    # Label recovered injection with the field 'found' = True
+    injections = update_injections(injections, triggers_allCut, statistic=statistic, \
+                                   threshold=threshold)
+        
     # Get physical quantities from amplitude factors
     
     # Conversions memo :
@@ -281,7 +361,7 @@ statistic=statistic, threshold=threshold)
     # energy ~ (dh / dt)**2 -> scales like alpha
     # distance ~ 1 / h      -> scales like 1 / sqrt(alpha)
 
-    hrss0 = inj_params['HRSS'] # hrss corresponding to alpha = 1, written in the waveform description file
+    hrss0 = inj_params['HRSS'] # hrss corresponding to alpha = 1
     hrss = hrss0 * np.sqrt(alphas)
     
     hrss50 = compute_hrss50(hrss, efficiency, errors)
@@ -332,6 +412,7 @@ statistic=statistic, threshold=threshold)
                fmt='%.3e %.3f %.5f', header='ALPHA \t Efficiency \t Error')
 
     # Make plots
+    print('Make efficiency and diagnostic plots...')
     eff_dir = report_dir + '/' + wvf + '/efficiency'
     os.makedirs(eff_dir, exist_ok=True)
     
@@ -343,7 +424,9 @@ statistic=statistic, threshold=threshold)
     make_diagnostic_plots_inj(triggers_allCut, injections, diagnostic_dir\
                               , inj_params, statistic)
 
-
+    # End loop over waveforms
+    
+print('\n Post-processing complete. Save results and generate HTML report pages...')
 # Save summary of results for each waveform
 results = np.array([waveforms, hrss_0, dist_0, hrss_50, dist_50,\
                     hrss_90, dist_90, mean_freqs, durations])
@@ -351,8 +434,7 @@ header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 d
 np.savetxt(report_dir + '/results.txt', np.transpose(results), \
        fmt='%s', header=header)
 
-print('\nGenerate HTML report pages...')
 html_dir = p['HTML_DIR'] + '/injections'
 make_inj_html(html_dir, report_dir)
 
-
+print('HTML report pages in: ' + html_dir + '.')
