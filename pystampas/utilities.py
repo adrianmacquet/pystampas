@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Contain 
-
-"""
+"""Small utility functions to be called by command-line."""
 
 import os
 
@@ -16,15 +13,13 @@ from pystampas.preproc import preproc_for_one_window
 from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.detectors import Detector
 from pystampas.injections import Injection, generate_injection_parameters
-from pystampas.algorithms.burstegard import burstegard
 from pystampas.timedata import get_tsd
 
-def build_ftmap(ifo, t_start, t_end, params_file, plot=True):
+def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
+                plot=True, output=None):
     """Build and plot a single-detector multi-resolution ft-map.
     
-    A valid parameter file must be used. To inject a signal into the data,
-    the waveform and amplitude must be defined in the parameter file
-    (fields INJ - WVF and INJ - ALPHA).
+    A valid parameter file must be used. A waveform can be injected in the data.
     
     Parameters
     ----------
@@ -36,27 +31,48 @@ def build_ftmap(ifo, t_start, t_end, params_file, plot=True):
         GPS end time
     params_file : str
         Path to parameter file
+    wvf : str, optional
+        Waveform to inject. Default is None.
+    alpha : float, optional
+        Amplitude factor to rescale the waveform. Default is None.
+    plot : bool, optional
+        Save image of the ft-map in addition to npz. Default is True
+    output : str, optional
+        Path to output files. Default is 'ftmap/ifo_tstart_tend...'
     """
-
-    params = read_yaml(params_file)
+    print('Build ft-map for detector ' + ifo + ' and times ' + str(t_start) + \
+          ' to ' + str(t_end) + '...')
+    params = read_yaml(params_file) 
     params['SAVE_FTMAPS'] = False
     
-    if params.get('DO_INJ', False) == True:
+    if wvf !=None:
         params['INJ']['START'] = t_start + 10
+        params['INJ']['WVF'] = wvf
+        if alpha != None:
+            params['INJ']['ALPHA'] = alpha
+        print('Inject waveform ' + wvf + ' at amplitude ' + str(alpha))
         inj_params = generate_injection_parameters(params)
         inj = Injection(inj_params)
     
     else:
         inj = None
+        params['DO_INJ'] = False
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj=inj)
-    
-    if plot == True:
-        ftmap = FTmap.concatenate(ftmaps)
-        
+    ftmap = FTmap.concatenate(ftmaps)
+
+    if output == None:
         os.makedirs('ftmaps', exist_ok=True)
-        filename = 'ftmaps/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
-        plot_ftmap(ftmap, filename)
-        print('FT-map saved in ' + filename + '.')    
+        filename = 'ftmaps/ftmap_' + ifo + '_' + str(t_start) + '_' + str(t_end)
+    
+    else:
+        filename = output
+
+    # Save in npz format
+    ftmap.save(filename)
+    print('Saved ft-map in ' + filename + '.')
+    if plot == True:
+        plot_ftmap(ftmap, filename + '.png')
+        print('Saved ft-map png in ' + filename + '.png.')    
 
     return ftmaps
 

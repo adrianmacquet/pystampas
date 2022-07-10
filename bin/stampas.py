@@ -53,9 +53,6 @@ def parse_command_line():
     group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                         help="Generate a psd (Welch's method)")
-    group1.add_argument('--plot_ftmap', nargs=4, \
-                        metavar=('<Det>','<Start>','<Stop>', '<ParamsFile>'),\
-                        help='Build and save a time-frequency map')
     
         
     group1.add_argument('--build_coherent_ftmap', nargs=6, metavar=('<Det1>', '<Det2>','<Start>', \
@@ -68,6 +65,16 @@ def parse_command_line():
                         '<Det2>', '<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
     help='Build a coherent time-frequency map with injected signal')
     
+    ## -- FT-MAP GROUP -- ##
+    ftmap_cmd = parser.add_argument_group(title='FT-maps')
+    group_ftmap = ftmap_cmd.add_mutually_exclusive_group()
+    group_ftmap.add_argument('--build_ftmap', nargs=4, \
+                        metavar=('<Det>','<Start>','<Stop>', '<ParamsFile>'),\
+                        help='Build and save a time-frequency map')
+    ftmap_cmd.add_argument('--wvf', type=str, help='Waveform', default=None)
+    ftmap_cmd.add_argument('--alpha', type=float, help='Amplitude factor for injection', \
+                           default=None)
+    ftmap_cmd.add_argument('--output', type=str, help='Output file', default=None)
 
     # Dag commands
     dag_cmd = parser.add_argument_group('Condor dag commands')
@@ -117,7 +124,7 @@ def parse_command_line():
                             '<paramsFile>'), help="Run single stage job")
 
 
-    # Segment commands
+    # Segment commands (deprecated - use generate_segments.py instead)
     segment_cmd = parser.add_argument_group('Segment commands')
     group4 = segment_cmd.add_mutually_exclusive_group()
 
@@ -148,10 +155,11 @@ if args.new_project:
     print('Project created.')
 
 
-if args.plot_ftmap:
-    ifo, t_start, t_end, params_file = args.plot_ftmap
-    
-    utilities.build_ftmap(ifo , float(t_start), float(t_end), params_file)
+if args.build_ftmap:
+    ifo, t_start, t_end, params_file = args.build_ftmap
+
+    utilities.build_ftmap(ifo , float(t_start), float(t_end), params_file, wvf=args.wvf, \
+                          alpha=args.alpha, output=args.output)
     
 if args.build_coherent_ftmap:
     print('Build coherent ft-map...')
