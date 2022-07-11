@@ -47,6 +47,9 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 * Send an email to the developpers.
 * The *documentation* directory contains various tutorials and documentation to understand how the pipeline works.
 
+## Cython file
+The supermap module is using Cython that generate a .C file that needs to be compile when igwn version changes. To so that, one needs to go to pystampas/pystampas/supermap and run "python setup.py build_ext --inplace".
+
 
 
 
