@@ -57,7 +57,8 @@ CALIBRATION: # Set calibration to use for each detector (for real data analysis 
   H1 : C01
   L1 : C01
   V1 : V1Online
-RUN_PARAMS_FILE : params/run.yml
+
+RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
 
 PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
   H1 : psd/O2_H1.dat
