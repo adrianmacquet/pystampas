@@ -311,7 +311,7 @@ if args.threshold is not None:
           format(threshold, '.2f'))
 else:
     print('No threshold applied on ' + statistic)
-    threshold = np.NINF
+    threshold = 0.001
 with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f, sort_keys=False)
 
