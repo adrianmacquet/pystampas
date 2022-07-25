@@ -267,7 +267,7 @@ if args.skip_associate == False:
                 
                 start = injections[i,0]
                 injj = (alpha, start, injections[i,1], injections[i,2], injections[i,3], \
-                        injections[i,3], False, network_snr)
+                        injections[i,4], False, network_snr)
                 injections_list.append(injj)
                 duration = wvf_params['DURATION']
                 stop = start + duration
