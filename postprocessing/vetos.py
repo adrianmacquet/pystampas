@@ -41,7 +41,7 @@ def remove_bkg_triggers(triggers, bkg_triggers):
     good_triggers_index = []    
 
     for i, l1 in enumerate(list1):
-        if l1 not in list2:
+        if l1.tolist() not in list2.tolist():
             good_triggers_index.append(i)
 
     good_triggers_index = np.array(good_triggers_index)
