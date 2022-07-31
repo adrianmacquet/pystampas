@@ -45,7 +45,11 @@ def remove_bkg_triggers(triggers, bkg_triggers):
             good_triggers_index.append(i)
 
     good_triggers_index = np.array(good_triggers_index)
-    surviving_triggers = triggers[good_triggers_index]
+    if len(good_triggers_index)>0:
+        surviving_triggers = triggers[good_triggers_index]
+    else:
+        surviving_triggers = np.zeros(0, dtype=triggers.dtype)
+#    surviving_triggers = triggers[good_triggers_index]
     
     #DEBUG:
     print('Number of triggers in dry run: ' + str(len(bkg_triggers)))
