@@ -1,10 +1,12 @@
 DATA: data/barmodesD.txt
-DISTANCE: 40
+DISTANCE: 100
 DURATION: 509.06665
 ENERGY: 0.000790594
 FILE: barmodesD.txt
 FMAX: 356
 FMIN: 111
+FS: 4096
 HRSS: 3.0634e-23
 LEGEND: Bar modes D
 TYPE: file
+XLABEL: distance

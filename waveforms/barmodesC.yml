@@ -1,10 +1,12 @@
 DATA: data/barmodesC.txt
-DISTANCE: 40
+DISTANCE: 100
 DURATION: 106.81885
 ENERGY: 0.000694531
-FILE: barmodesC.txt
+FILE: barmodesC.yml
 FMAX: 449
 FMIN: 139
+FS: 4096
 HRSS: 2.07991e-23
 LEGEND: Bar modes C
 TYPE: file
+XLABEL: distance
