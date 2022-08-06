@@ -279,24 +279,7 @@ if args.job_singlestage:
 #-- SEGMENTS --#
 
 if args.generate_segments:
-    generate_intersected_segments(args.params_file, args.run, args.ifos, \
-                                  args.calib, args.t0, args.tend, \
-                                  args.output_file)
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
+                                  args.calibration, args.t0, args.tend, \
+                                  args.outputFile)
 
