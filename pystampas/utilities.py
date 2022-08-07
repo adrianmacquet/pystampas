@@ -140,7 +140,7 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
 
     # Save in npz format
     coherent_ftmap.save(filename)
-    print('Saved ft-map in ' + filename + 'h5.')
+    print('Saved ft-map in ' + filename + '.h5.')
     if plot == True:
         plot_ftmap(coherent_ftmap, filename + '.png')
         print('Saved ft-map png in ' + filename + '.png.')    
