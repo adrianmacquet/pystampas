@@ -72,6 +72,11 @@ def parse_command_line():
     group_ftmap.add_argument('--build_coherent_ftmap', nargs=7, \
                         metavar=('<ifo1>', '<ifo2>', '<Start>', '<Stop>', '<ra>', '<dec>',\
                                  '<ParamsFile>'), help='Build and save a coherent time-frequency map')
+   
+    group_ftmap.add_argument('--build_coherent_ftmap_polarized', nargs=9, \
+                        metavar=('<ifo1>', '<ifo2>', '<Start>', '<Stop>', '<ra>', '<dec>',\
+                                 '<iota>', '<psi>', '<ParamsFile>'), help='Build and save a coherent polarized time-frequency map')
+    
     group_ftmap.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
                          help="Generate a psd (Welch's method)")
 
@@ -172,6 +177,14 @@ if args.build_coherent_ftmap:
     utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
                                    float(ra), float(dec), params_file,wvf=args.wvf, \
                                     alpha=args.alpha, output=args.output)
+
+if args.build_coherent_ftmap_polarized:
+    ifo1, ifo2, t_start, t_end, ra, dec, iota, psi, params_file = args.build_coherent_ftmap_polarized
+    
+    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
+                                   float(ra), float(dec), params_file,wvf=args.wvf, \
+                                    alpha=args.alpha, output=args.output, do_polar=True,\
+                                    iota=float(iota), psi=float(psi))
 
 if args.psd:
     print('Estimate PSD...')
