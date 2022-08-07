@@ -2,7 +2,7 @@
 import argparse
 import os
 import sys
-# Test modification 2
+
 sys.path.append(os.environ['STAMPASDIR'] + '/pystampas/supermap')
 
 #print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
@@ -50,20 +50,18 @@ def parse_command_line():
     group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
                         help="Create a new project directory.")
 
-    group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
-    group1.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
-                        help="Generate a psd (Welch's method)")
+    # group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
     
         
-    group1.add_argument('--build_coherent_ftmap', nargs=6, metavar=('<Det1>', '<Det2>','<Start>', \
-                        '<Stop>', '<Ra>', '<Dec>'), help='Build a coherent time-frequency map')
+    # group1.add_argument('--build_coherent_ftmap', nargs=6, metavar=('<Det1>', '<Det2>','<Start>', \
+    #                     '<Stop>', '<Ra>', '<Dec>'), help='Build a coherent time-frequency map')
 
-    group1.add_argument('--inject', nargs=4, metavar=('<Waveform>', '<Alpha>', '<Det>',\
-                        '<Start>'), help='Build a time-frequency map with injected signal')
+    # group1.add_argument('--inject', nargs=4, metavar=('<Waveform>', '<Alpha>', '<Det>',\
+    #                     '<Start>'), help='Build a time-frequency map with injected signal')
 
-    group1.add_argument('--inject_coherently', nargs=9, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
-                        '<Det2>', '<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
-    help='Build a coherent time-frequency map with injected signal')
+    # group1.add_argument('--inject_coherently', nargs=9, metavar=('<Waveform>', '<Alpha>', '<Det1>',\
+    #                     '<Det2>', '<Start>', '<Ra>', '<Dec>', '<Iota>', '<Psi>'), \
+    # help='Build a coherent time-frequency map with injected signal')
     
     ## -- FT-MAP GROUP -- ##
     ftmap_cmd = parser.add_argument_group(title='FT-maps')
@@ -71,6 +69,13 @@ def parse_command_line():
     group_ftmap.add_argument('--build_ftmap', nargs=4, \
                         metavar=('<Det>','<Start>','<Stop>', '<ParamsFile>'),\
                         help='Build and save a time-frequency map')
+    group_ftmap.add_argument('--build_coherent_ftmap', nargs=7, \
+                        metavar=('<ifo1>', '<ifo2>', '<Start>', '<Stop>', '<ra>', '<dec>',\
+                                 '<ParamsFile>'), help='Build and save a coherent time-frequency map')
+    group_ftmap.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
+                         help="Generate a psd (Welch's method)")
+
+    
     ftmap_cmd.add_argument('--wvf', type=str, help='Waveform', default=None)
     ftmap_cmd.add_argument('--alpha', type=float, help='Amplitude factor for injection', \
                            default=None)
@@ -125,20 +130,20 @@ def parse_command_line():
 
 
     # Segment commands (deprecated - use generate_segments.py instead)
-    segment_cmd = parser.add_argument_group('Segment commands')
-    group4 = segment_cmd.add_mutually_exclusive_group()
+    # segment_cmd = parser.add_argument_group('Segment commands')
+    # group4 = segment_cmd.add_mutually_exclusive_group()
 
-    group4.add_argument('--generate_segments', action='store_true',\
-                        help= 'Generate analysis segments')
+    # group4.add_argument('--generate_segments', action='store_true',\
+    #                     help= 'Generate analysis segments')
 
-    segment_cmd.add_argument('--ifos', nargs='+')
+    # segment_cmd.add_argument('--ifos', nargs='+')
 
-    segment_cmd.add_argument('--calibration', nargs='+')
+    # segment_cmd.add_argument('--calibration', nargs='+')
 
-    segment_cmd.add_argument('--run', type=str)
-    segment_cmd.add_argument('--outputFile', type=str, default=None)
-    segment_cmd.add_argument('--t0', type=float)
-    segment_cmd.add_argument('--tend', type=float)
+    # segment_cmd.add_argument('--run', type=str)
+    # segment_cmd.add_argument('--outputFile', type=str, default=None)
+    # segment_cmd.add_argument('--t0', type=float)
+    # segment_cmd.add_argument('--tend', type=float)
 
     args = parser.parse_args()
     return args
@@ -162,30 +167,16 @@ if args.build_ftmap:
                           alpha=args.alpha, output=args.output)
     
 if args.build_coherent_ftmap:
-    print('Build coherent ft-map...')
-    ifo1, ifo2, t_start, t_end, ra, dec = args.build_coherent_ftmap
+    ifo1, ifo2, t_start, t_end, ra, dec, params_file = args.build_coherent_ftmap
     
-    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), float(ra), float(dec))
-    print('Done.')
+    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
+                                   float(ra), float(dec), params_file,wvf=args.wvf, \
+                                    alpha=args.alpha, output=args.output)
 
-    
 if args.psd:
     print('Estimate PSD...')
     ifo, t_start, t_end = args.psd   
     utilities.estimate_psd(ifo, float(t_start), float(t_end))
-    print('Done.')
-
-if args.inject:
-    print('Start injection...')
-    wvf, alpha, ifo, t_start = args.inject   
-    utilities.inject(wvf, float(alpha), ifo, float(t_start))
-    print('Done.')
-
-if args.inject_coherently:
-    print('Start coherent injection...')
-    wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi = args.inject_coherently
-    utilities.inject_coherently(wvf, float(alpha), ifo1, ifo2, float(t_start), float(ra), \
-                                float(dec), float(iota), float(psi))
     print('Done.')
 
 
@@ -278,8 +269,8 @@ if args.job_singlestage:
 
 #-- SEGMENTS --#
 
-if args.generate_segments:
-    generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
-                                  args.calibration, args.t0, args.tend, \
-                                  args.outputFile)
+# if args.generate_segments:
+#     generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
+#                                   args.calibration, args.t0, args.tend, \
+#                                   args.outputFile)
 
