@@ -76,6 +76,78 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
 
     return ftmaps
 
+def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_polar=False,\
+                         iota=None, psi=None, wvf=None, alpha=None, plot=True, output=None):
+    """Build and plot a coherent multi-resolution ft-map.
+    
+    A valid parameter file must be used. A waveform can be injected in the data.
+    
+    Parameters
+    ----------
+    ifo : str
+        Detector name
+    t_start : float
+        GPS start time
+    t_end : float
+        GPS end time
+    params_file : str
+        Path to parameter file
+    wvf : str, optional
+        Waveform to inject. Default is None.
+    alpha : float, optional
+        Amplitude factor to rescale the waveform. Default is None.
+    plot : bool, optional
+        Save image of the ft-map in addition to npz. Default is True
+    output : str, optional
+        Path to output files. Default is 'ftmap/ifo_tstart_tend...'
+    """
+    print('Build ft-map for detectors ' + ifo1 + ' ' + ifo2  +' and times ' + str(t_start) + \
+          ' to ' + str(t_end) + '...')
+    params = read_yaml(params_file) 
+    params['SAVE_FTMAPS'] = False
+    
+    if wvf !=None:
+        params['INJ']['START'] = t_start + 10
+        params['INJ']['WVF'] = wvf
+        if alpha != None:
+            params['INJ']['ALPHA'] = alpha
+        print('Inject waveform ' + wvf + ' at amplitude ' + str(alpha))
+        inj_params = generate_injection_parameters(params)
+        inj = Injection(inj_params)
+    
+    else:
+        inj = None
+        params['DO_INJ'] = False
+    ftmaps1= preproc_for_one_window(ifo1, t_start, t_end, params, inj=inj)
+    ftmap1 = FTmap.concatenate(ftmaps1)
+    ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params, inj=inj)
+    ftmap2 = FTmap.concatenate(ftmaps2)
+
+    # Build coherent ftmap
+    filter_params = {'RA': ra, 'DEC': dec}
+    filter_function = 'unpolarized'
+    if do_polar == True:
+        filter_function = 'polarized'
+        filter_params['IOTA'] = iota
+        filter_params['PSI'] = psi
+    coherent_ftmap = ftmap1.cross_correlate(ftmap2, ifo1, ifo2, filter_function=filter_function, filter_params=filter_params)
+    if output == None:
+        os.makedirs('ftmaps', exist_ok=True)
+        filename = 'ftmaps/ftmap_' + ifo1 + ifo2 + '_' + str(t_start) + '_' + str(t_end)
+    
+    else:
+        filename = output
+
+    # Save in npz format
+    coherent_ftmap.save(filename)
+    print('Saved ft-map in ' + filename + 'h5.')
+    if plot == True:
+        plot_ftmap(coherent_ftmap, filename + '.png')
+        print('Saved ft-map png in ' + filename + '.png.')    
+
+    return coherent_ftmap
+
+
 def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
     #fig1, ax = ftmap.abs().plot(norm='log')
