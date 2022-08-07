@@ -2,7 +2,7 @@
 import argparse
 import os
 import sys
-
+# Test modification 2
 sys.path.append(os.environ['STAMPASDIR'] + '/pystampas/supermap')
 
 #print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
@@ -27,7 +27,7 @@ except Exception as e:
     print(sys.executable)
     print(sys.path)
     sys.exit(1)
-
+# Test modification
 from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
