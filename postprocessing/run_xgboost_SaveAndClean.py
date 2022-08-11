@@ -108,6 +108,7 @@ if os.path.isdir('report/zerolag')  : os.system('mv report/zerolag ' + save_dir 
 
 os.system('cp -r params ' + save_dir)
 os.system('cp -r postprocessing ' + save_dir)
+os.system('cp -r templates ' + save_dir)
 
 # Update HTML pages
 html_path = '../' + '/'.join(xgb_p['HTML_DIR'].split('/')[3:])
