@@ -26,6 +26,22 @@ trigger_3det_type = np.dtype([('p_lambda', float),('L_lambda', float), ('snr_gam
                               ('residual', float), ('ifo1', '<U10'), ('ifo2', '<U10'),\
                               ('ifo3', '<U10')])
 
+trigger_2detXGB_type = np.dtype([('p_lambda', float), ('L_lambda', float), ('snr_gamma', float),\
+                              ('Lambda', float), ('snr1', float), \
+                              ('snr2', float), ('start1', float), ('start2', float), ('duration', float),\
+                              ('fmin', float), ('fmax', float), ('ra', float), ('dec', float), \
+                              ('snrfrac1', float), ('snrfrac2', float),('residual', float), \
+                              ('ifo1', '<U10'), ('ifo2', '<U10'),('ftmap', '<U100'), ('chi', float), ('p_chi', float)])
+                              
+trigger_3detXGB_type = np.dtype([('p_lambda', float), ('L_lambda', float), ('snr_gamma', float), \
+                              ('Lambda', float),('snr1', float), \
+                              ('snr2', float),  ('snr3', float), ('start1', float),\
+                              ('start2', float), ('start3', float),('fmin', float), \
+                              ('fmax', float), ('ra', float), ('dec', float), \
+                              ('snrfrac1', float), ('snrfrac2', float),  ('snrfrac3', float) ,\
+                              ('residual', float), ('ifo1', '<U10'), ('ifo2', '<U10'),\
+                              ('ifo3', '<U10'), ('chi', float), ('p_chi', float)])
+    
 class Trigger(FTmap):
     """Represent a GW trigger.
     

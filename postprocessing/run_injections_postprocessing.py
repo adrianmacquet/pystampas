@@ -52,6 +52,10 @@ params_file : str
 --distance : float, optional
     Nominal distance in Mpc corresponding to alpha = 1 for ad hoc waveforms
     (e.g --distance 1).
+    
+--xgbModel : str, optional
+    Name of the XGBClassifier if you wish to apply XGBoost and evaluate its performance.
+    (e.g --xgbModel MyThirdModel_Aug11)
 """
 
 import os
@@ -112,20 +116,44 @@ def parse_input():
     parser.add_argument('--use_dry', action='store_true',\
                         help='Remove background triggers found in dry run')
 
+    parser.add_argument('--xgbModel', type=str, help='Name of the XGBClassifier you want to apply')
+    
     args=parser.parse_args()
 
     return args
 
 args = parse_input()
 
-print('\nRun postprocessing for INJ dag\n')
+if args.xgbModel is not None:
+    print('\n----\nRun postprocessing for INJ dag << with XGBoost >>')
+    withXGBoost = True
+    
+    import warnings
+    import xgboost as xgb
+    import numpy.lib.recfunctions as rfn
+    from xgb_preproc_functions import xgb_format
+    from pystampas.trigger import trigger_2detXGB_type, trigger_3detXGB_type
+    
+    warnings.simplefilter(action='ignore', category=FutureWarning)
 
+    print('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
+    xgb_p = read_params('params/xgb.yml', analysis_type='xgb')
+    xgb_dir = xgb_p.get('XGB_DIR', 'xgboost')
+    
+    print('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
+    xgb_cl = xgb.XGBClassifier()
+    xgb_cl.load_model('Phase1/' + xgb_dir + '/' + args.xgbModel + '/XGBClassifier.json')   
+else:
+    print('\nRun postprocessing for INJ dag\n')
+    withXGBoost = False
+    
 # Read parameters and prepare output directories
 print('Read parameters file ' + args.params_file)
 p = read_params(args.params_file, analysis_type='inj')
 
 save_dir = p.get('MERGED_TRIGGERS_DIR', 'inj/results')
 report_dir = p.get('INJ_REPORT_DIR', 'report/inj')
+if withXGBoost: report_dir = report_dir + '_p_chi'
 
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
@@ -146,6 +174,10 @@ with open(report_dir + '/dag_metric.yml', 'w') as f:
 
 # Create and save a summary of the analysis
 analysis_params = get_analysis_params(p)
+del analysis_params['Detection statistic used']
+analysis_params['Detection statistic used for injection association'] = p['DETECTION_STATISTIC']
+if withXGBoost: analysis_params['Detection statistic used to compute efficiency'] = 'p_chi'
+else          : analysis_params['Detection statistic used to compute efficiency'] = p['DETECTION_STATISTIC']
 with open(report_dir + '/analysis_params.yml', 'w') as f:
     yaml.dump(analysis_params, f)
     
@@ -168,8 +200,10 @@ statistic = p.get('DETECTION_STATISTIC', 'p_lambda') # Detection statistic to us
 ifos = p['IFOS']
 if len(ifos) == 2:
     trigger_dtype = trigger_2det_type
+    if withXGBoost: trigger_dtype_XGB = trigger_2detXGB_type
 elif len(ifos) == 3:
     trigger_dtype = trigger_3det_type
+    if withXGBoost: trigger_dtype_XGB = trigger_3detXGB_type
 
 vetos = {'noCut': 'default'}
 n_inj = p['INJ']['N_INJ']
@@ -196,7 +230,8 @@ if args.skip_associate == False:
         alphas = os.listdir(wvf_dir)
         n_alphas = len(alphas)
         
-        all_triggers =  np.empty(0, dtype=trigger_dtype) 
+        if withXGBoost: all_triggers = np.empty(0, dtype=trigger_dtype_XGB) 
+        else          : all_triggers = np.empty(0, dtype=trigger_dtype)
         injections_list = []
         
         # Loop over amplitude factors and merge triggers
@@ -280,6 +315,13 @@ if args.skip_associate == False:
                 good_trigger_noCut = match_injection(triggers_noCut, start, stop, fmin, fmax, \
                                                      statistic=statistic)
                 good_triggers_noCut = np.append(good_triggers_noCut, good_trigger_noCut)
+                
+                if withXGBoost:
+                    chi = xgb_cl.predict_proba(xgb_format(good_trigger_allCut, xgb_p))[:, 1]
+                    p_chi = chi * good_trigger_allCut['p_lambda']
+                    good_trigger_allCut = rfn.rec_append_fields(good_trigger_allCut, 'chi', chi, dtypes='float64')
+                    good_trigger_allCut = rfn.rec_append_fields(good_trigger_allCut, 'p_chi', p_chi, dtypes='float64')
+                
                 all_triggers = np.append(all_triggers, good_trigger_allCut)
             #np.save(result_dir + '/triggers_' + str(alpha) + '_allCut', good_triggers_allCut)
             #np.save(result_dir + '/triggers_' + str(alpha) + '_noCut', good_triggers_noCut)
@@ -304,10 +346,12 @@ else:
 
 print('\nCompute detection efficiency for each waveform...')
 
+if withXGBoost: statistic = 'p_chi'
+
 if args.threshold is not None:
     threshold = float(args.threshold)
     vetos['Threshold'] = args.threshold
-    print('Treshold on ' + statistic + ' to consider an injection recovered: ' + \
+    print('Threshold on ' + statistic + ' to consider an injection recovered: ' + \
           format(threshold, '.2f'))
 else:
     print('No threshold applied on ' + statistic)
@@ -433,7 +477,8 @@ header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 d
 np.savetxt(report_dir + '/results.txt', np.transpose(results), \
        fmt='%s', header=header)
 
-html_dir = p['HTML_DIR'] + '/injections'
+if withXGBoost: html_dir = p['HTML_DIR'] + '/injections_p_chi'
+else          : html_dir = p['HTML_DIR'] + '/injections'
 make_inj_html(html_dir, report_dir)
 
 print('HTML report pages in: ' + html_dir + '.')

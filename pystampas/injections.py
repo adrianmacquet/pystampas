@@ -384,11 +384,48 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     # Read parameters and waveform dictionnary
     p = read_params(params_file, analysis_type='inj')
     ifos = p['IFOS']
-    
-    wvf_dic = read_yaml(p.get('WAVEFORM_LIST', 'params/waveforms.yml'))
-    waveforms = list(wvf_dic.keys())
     N_inj = p['INJ']['N_INJ']
     max_duration = p['INJ']['MAX_DURATION']
+    wvf_dic = read_yaml(p.get('WAVEFORM_LIST', 'params/waveforms.yml'))
+    
+    # If Frequency Notching was selected, assert waveforms chosen will not be affected
+    if p['DO_FREQUENCY_NOTCH']:
+        print('\n')
+        notched_freq = np.loadtxt(p['FREQUENCY_NOTCH_FILE']).tolist()
+        notched_freq_w_margin = []
+        for val in notched_freq:
+            notched_freq_w_margin.append(val-1)
+            notched_freq_w_margin.append(val)
+            notched_freq_w_margin.append(val+1)
+        remove_wvf = []
+        for wvf in list(wvf_dic.keys()):
+            wvf_params = read_inj_params(wvf)
+            Fmin = wvf_params['FMIN']
+            Fmax = wvf_params['FMAX']
+            Fmean = (Fmin + Fmax) / 2
+            Fdelta = abs(Fmin - Fmax)
+            if (Fdelta <= 10) and (Fmean in notched_freq_w_margin):
+                choice = input('WARNING: Waveform <' + wvf + "> might be affected by the frequency notch. Do you wish to remove this waveform? [yes]/[no] : ")
+                while True:
+                    try: 
+                        assert choice in ['yes', 'no']
+                        break
+                    except AssertionError:
+                        choice = input("Invalid entry, please type 'yes' to delete, or 'no' to continue with the injection : ") 
+                if choice == 'yes': 
+                    remove_wvf.append(wvf)
+        if len(remove_wvf) > 0:
+            print('Waveforms [', *remove_wvf, '] will not be injected in this run.')
+            for wvf in remove_wvf:
+                wvf_dic.pop(wvf, None)
+            # Save the new waveforms as yaml for later use
+            old_path = p.get('WAVEFORM_LIST', 'params/waveforms.yml')
+            new_path = old_path.replace('.yml', '_old.yml')
+            os.rename(old_path, new_path)
+            with open(old_path, 'w') as f:
+                yaml.dump(wvf_dic, f, sort_keys=False)
+    
+    waveforms = list(wvf_dic.keys())
 
     # Create subdirectories
     dag_dir = p.get('DAG_DIR', 'dag/INJ')

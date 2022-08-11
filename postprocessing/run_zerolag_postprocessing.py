@@ -48,6 +48,10 @@ params_file : str
 --bkg_report_dir : str, optional.
     Path to the report directory of background estimation (where the FAR distributions are saved).
     Default is 'report/bkg'
+    
+--xgbModel : str, optional
+    Name of the XGBClassifier if you wish to apply XGBoost and evaluate its performance.
+    (e.g --xgbModel MyThirdModel_Aug11)
 """
 import os
 import sys
@@ -95,21 +99,45 @@ def parse_input():
     parser.add_argument('--Rveto', type=float, help='Apply Rveto')
     parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
     parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
-
+    
+    parser.add_argument('--xgbModel', type=str, help='Name of the XGBClassifier you want to apply')
+    
     args=parser.parse_args()
 
     return args
 
 args = parse_input()
 
-print('\nRun postprocessing for ZL dag\n')
+if args.xgbModel is not None:
+    print('\nRun postprocessing for ZL dag << with XGBoost >>')
+    withXGBoost = True
+    
+    import warnings
+    import xgboost as xgb
+    import numpy.lib.recfunctions as rfn
+    from xgb_preproc_functions import xgb_format
+    
+    warnings.simplefilter(action='ignore', category=FutureWarning)
+    
+    print('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
+    xgb_p = read_params('params/xgb.yml', analysis_type='xgb')
+    xgb_dir = xgb_p.get('XGB_DIR', 'xgboost')
+    
+    print('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
+    xgb_cl = xgb.XGBClassifier()
+    xgb_cl.load_model('Phase1/' + xgb_dir + '/' + args.xgbModel + '/XGBClassifier.json')
+else:
+    print('\nRun postprocessing for ZL dag\n')
+    withXGBoost = False
 
 # Read parameters and prepare output directories
 print('Read parameter file ' + args.params_file)
 p = read_params(args.params_file, analysis_type='bkg')
+if withXGBoost: p['DETECTION_STATISTIC'] = 'p_chi'
 
 save_dir = p.get('MERGED_TRIGGERS_DIR', 'zerolag/results')
 report_dir = p.get('STAGE2_REPORT_DIR', 'report/zerolag')
+if withXGBoost: report_dir = report_dir + '_p_chi'
 
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
@@ -162,6 +190,12 @@ else:
     print('\nMerge background triggers from ' + p['TRIGGERS_DIR'])    
     triggers = merge_triggers(p['TRIGGERS_DIR'], n_dets=n_ifos,\
                               thr=args.threshold)
+    if withXGBoost:
+        chi = xgb_cl.predict_proba(xgb_format(triggers, xgb_p))[:, 1]
+        p_chi = chi * triggers['p_lambda']
+        triggers = rfn.rec_append_fields(triggers, 'chi', chi, dtypes='float64')
+        triggers = rfn.rec_append_fields(triggers, 'p_chi', p_chi, dtypes='float64')
+        
     print(str(len(triggers)) + ' merged.')
 np.save(triggers_file, triggers)
 
@@ -262,7 +296,8 @@ print('Done extracting triggers and applying vetos. Start analyzing zero-lag cur
 # FAR plots(ZL triggers on top of FAR)
 os.makedirs(report_dir + '/FAR', exist_ok=True)
 
-far_file = args.bkg_report_dir + '/FAR_allCut_' + statistic + '.npy'
+if withXGBoost: far_file = 'report/bkg_p_chi/FAR_allCut_' + statistic + '.npy'
+else          : far_file = args.bkg_report_dir + '/FAR_allCut_' + statistic + '.npy'
 if not os.path.exists(far_file):
     print('ERROR - Cannot find FAR file ' + far_file + '. Please check that\
 background post-processing has been run correctly.')
@@ -348,7 +383,8 @@ np.save(loudest_dir + '/loudest_triggers_allCut', loudest_triggers)
 
 # Make HTML pages
 print('\nGenerate HTML report pages...')
-html_dir = p['HTML_DIR'] + '/zerolag'
+if withXGBoost: html_dir = p['HTML_DIR'] + '/zerolag_p_chi'
+else:           html_dir = p['HTML_DIR'] + '/zerolag'
 make_background_html(html_dir, report_dir)
 
 print('Post-processing done. See HTML report pages in ' + p['HTML_DIR'] + '.')

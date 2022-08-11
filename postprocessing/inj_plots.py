@@ -58,7 +58,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     injs = injs[recovered]
 
     if len(triggers) == 0:
-        print('Zero trigger recovered for waveform ' + all_injs['waveform'][0])
+        print('Zero trigger recovered for waveform ' + all_injs['waveform'][0]) #FOR SOME REASON 'all_injs['waveform'][0]' WAS GIVING ME ERRORS IN MY BRANCH, SO I REMOVED IT.
         return
 
     # Manage detection statistic
@@ -74,6 +74,9 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     elif statistic == 'snr_gamma':
         stat = triggers['snr_gamma']
         stat_label = r'$\rm{SNR}_{\Gamma}$'
+    elif statistic == 'p_chi':
+        stat = triggers['p_chi']
+        stat_label = r'$p_{\chi}$'
 
     else:
         print('Error: detection statistic ' + statistic + ' not recognized')
