@@ -11,34 +11,12 @@ CONTAINS:
     
 @author: mgorlach & alossius
 """
-import os
 import sys
 import time
 import threading
 import numpy as np
 import pandas as pd
 from timeit import default_timer
-    """Obtains the neccesary waveform information from the results.txt file to contruct the signal DataFrame.
-    
-    Parameters
-    ----------
-    path : str
-        Path to the report directory created during PySTAMPAS postprocessing for efficiency estimations and diagnostic plots
-        
-    Returns
-    -------
-    data : Pandas DataFrame
-        DataFrame containing the name, dist0 and hrss0 values of each injected waveform.
-    
-    """
-    print("\nObtaining 'kind', 'hrss0' and 'dist0' values for each waveform...")
-    
-    data = pd.read_csv(path + '/results.txt', sep=" ")
-    data = data.shift(periods=1, axis='columns')
-    data = data.drop(['#', 'energy0', 'hrss50', 'dist50', 'hrss90', 'dist90', 'energy50', 'f0', 'dur'], axis=1)
-    
-    print('Waveform properties found and saved.')
-    return data
 
 def convertFreq(df):
     """Converts a DataFrame with Fmin and Fmax columns to have Fmean and Frange columns instead/
