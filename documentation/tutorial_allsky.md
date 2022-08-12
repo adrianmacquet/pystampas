@@ -37,7 +37,7 @@ to see a summary of the commands available.
 PySTAMPAS needs several input files to perform an analysis. To avoid confusion, it is better to create a separate directory for each project.
 To create a project directory, use the *new_project* command and provide a name for your project, e.g:
 ```
-stampas --project TutorialPySTAMPAS
+stampas --new_project TutorialPySTAMPAS
 ```
 
 

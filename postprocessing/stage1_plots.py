@@ -14,6 +14,35 @@ import seaborn as sns
 
 # STAGE 1 plots
 
+def plot_distribution_sns(variable, name, filename, log=False):
+    plt.figure(figsize=(16,9))
+    ax = plt.gca()
+    sns.histplot(variable, ax=ax)
+    sns.rugplot(variable, ax=ax)
+    ax.set_xlabel(name)
+    if log==True:
+        plt.xscale('log')
+    plt.title('Distribution of ' + name)
+    plt.savefig(filename)
+    plt.close()
+
+def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
+    
+    plt.figure()
+    ax = plt.gca()
+    ax.scatter(var1, var2, marker='x', s=1, color='orange')
+    ax.set_ylabel(name2, fontsize=15)
+    ax.set_xlabel(name1, fontsize=15)
+    ax.tick_params(labelsize=12)
+    if xlog == True:
+        ax.set_xscale('log')
+    if ylog == True:
+        ax.set_yscale('log')
+    ax.grid(which='both')
+    plt.tight_layout()
+    plt.savefig(filename)
+    plt.close()
+
 def make_stage1_diag_plots(clusters, diagnostic_dir):
     """Generate diagnostic plot for stage 1."""
     
