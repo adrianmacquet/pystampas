@@ -54,7 +54,7 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
         # can be very long, so we put files in the pystampas/vetos directory that
         # already contain the list of segments for usual veto definer files.
     
-        veto_segments_file = veto_definer_dir + \
+        veto_segments_file = veto_definer_dir + '/' + \
             veto_definer_file[:-3] + 'h5'
     
         if os.path.exists(veto_segments_file):
