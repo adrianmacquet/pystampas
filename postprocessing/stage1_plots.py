@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Created on Wed Aug  5 14:33:21 2020
+
+@author: amacquet
+"""
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+
+# STAGE 1 plots
+
+def make_stage1_diag_plots(clusters, diagnostic_dir):
+    """Generate diagnostic plot for stage 1."""
+    
+    dur = clusters['t_end'] - clusters['t_start']
+    fmean = 0.5 * (clusters['fmin'] + clusters['fmax'])
+    df = clusters['fmax'] - clusters['fmin']
+    variables = ['energy',
+                 't_start',
+                 'fmin',
+                 'fmax',
+                 'snrfrac1',
+                 'npix',
+                 'duration',
+                 'frequency_range',
+                 'fmean']
+
+    # Plot distributions   
+    for var in variables:
+        if var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = clusters[var]
+        name = var
+        filename = diagnostic_dir + '/distribution_' + var + '.png'
+        if var == 'energy':
+            plot_distribution_sns(values, name, filename, log=True)
+        else:
+            plot_distribution_sns(values, name, filename, log=False)
+
+    # Quantities vs autopower ('energy')
+    varY = clusters['energy']
+    nameY = 'Autopower'
+    for var in variables:
+        if var == 'energy':
+            continue
+        elif var == 'duration':
+            values = dur
+        elif var == 'frequency_range':
+            values = df
+        elif var == 'fmean':
+            values = fmean
+        else:
+            values = clusters[var]
+        
+            
+        filename = diagnostic_dir + '/vs_autopower_' + var + '.png'
+        plot_vs(values, varY, var, nameY, filename, ylog=True)
+
+
+    # Time-frequency
+    plt.figure()
+    fmean =  (clusters['fmin'] + clusters['fmax']) / 2
+    tmean = (clusters['t_start'] + clusters['t_end']) / 2
+    plt.scatter(tmean, fmean, marker = 'x', s=0.5, c=np.log10(clusters['energy']))
+    plt.colorbar(label=r'$\log E$')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('frequency [Hz]')
+    plt.title('Clusters repartition in TF plane')
+    fname = diagnostic_dir + '/tf_distribution.png'
+    plt.savefig(fname)
+    plt.close()
+
+    plt.figure()
+    plt.scatter(dur, fmean, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Duration [s]')
+    plt.ylabel('Mean frequency [Hz]')
+    plt.savefig(diagnostic_dir + '/fmean_vs_dur.png')
+
+    plt.figure()
+    plt.scatter(dur, df, marker='x', s=0.5)
+    plt.yscale('log')
+    plt.xlabel('Duration [s]')
+    plt.ylabel('Frequency range [Hz]')
+    plt.savefig(diagnostic_dir + '/df_vs_dur.png')
+
+def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
+    
+    mf_good = 0.5 * (good_clusters['fmin'] + good_clusters['fmax'])
+    mf_bad = 0.5 * (bad_clusters['fmin'] + bad_clusters['fmax'])
+    
+    df_good = - (good_clusters['fmin'] - good_clusters['fmax'])
+    df_bad =  - (bad_clusters['fmin'] - bad_clusters['fmax'])
+
+    # Frequency / Energy
+    plt.figure()
+    plt.scatter(mf_good, good_clusters['energy'], marker='x', s=1, label='Passed DQFlags')
+    plt.scatter(mf_bad, bad_clusters['energy'], marker='x', s=1, label='Failed DQFlags')
+    plt.legend()
+
+    plt.yscale('log')
+    plt.xlabel('Mean frequency [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/DQ_fvsE.png')
+    
+    # Time / Energy
+    plt.figure()
+    plt.scatter(good_clusters['t_start'], good_clusters['energy'], marker='x', s=1, \
+                label='Passed DQFlags')
+    plt.scatter(bad_clusters['t_start'], bad_clusters['energy'], marker='x', s=1, \
+                label='Failed DQFlags')
+    plt.legend()
+
+    plt.yscale('log')
+    plt.xlabel('GPS time [s]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/DQ_TimevsE.png')
+
+
+    # Time-frequency distribution
+    plt.figure()
+    plt.scatter(good_clusters['t_start'], mf_good, marker = 'x', s=1, label='Passed DQFlags')
+    plt.scatter(bad_clusters['t_start'], mf_bad, marker = 'x', s=1, label='Failed DQflags')
+    plt.legend()
+    plt.xlabel('GPS time [s]')
+    plt.ylabel('frequency [Hz]')
+    plt.title('Clusters repartition in TF plane')
+    fname = diagnostic_dir + '/DQ_tf_distribution.png'
+    plt.savefig(fname)
+    plt.close()
+
+    # Distribution in df
+    plt.figure()
+    plt.scatter(df_good, good_clusters['energy'], marker='x', s=1, label='Passed DQFlags')
+    plt.scatter(df_bad, bad_clusters['energy'], marker='x', s=1, label='Failed DQFlags')
+    plt.legend()
+    plt.yscale('log')
+    plt.xlabel('Frequency width [Hz]')
+    plt.ylabel(r'$E$')
+    plt.savefig(diagnostic_dir + '/DQ_e_vs_df.png')
+
+

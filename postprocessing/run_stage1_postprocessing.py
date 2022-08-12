@@ -36,7 +36,7 @@ from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 
 from generate_html import make_stage1_html
-from plots import make_stage1_diag_plots
+from stage1_plots import make_stage1_diag_plots
 from bkg_functions import remove_double_clusters, merge_stage1_clusters
 from utils import check_dag_metrics, get_analysis_params
 
