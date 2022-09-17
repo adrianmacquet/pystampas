@@ -64,7 +64,7 @@ for file in wvf_yaml_files:
         
 table = np.column_stack((names, duration, fmin, fmax, hrss, distance, energy))
 T = tabulate(table, headers=['name', 'duration [s]', 'fmin [Hz]', 'fmax [Hz]', 'hrss', \
-                             'distance [Mpc]', 'energy [Solar masses]'])      
+                             'distance [Mpc]', 'energy [Solar masses]'], tablefmt='github')      
         
 with open('waveforms_dic.txt', 'w') as f:
     f.write(T)        
