@@ -9,8 +9,6 @@ import os
 import yaml
 import numpy as np
 
-from pystampas.utils import compute_hrss, compute_energy
-
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
     """
     Generate a half sine Gaussian waveform defined by:
@@ -196,6 +194,131 @@ def generate_damped_sine(duration, f0, hrss_0, save=False):
     
     return t, hp, hx
     
+
+def compute_hrss(h, fs):
+    """Compute the hrss of a signal.
+
+    Parameters
+    ----------
+    h : [float]
+        Array containing hp and hx time series
+    fs : float
+        sample rate [Hz]
+        
+    Returns
+    -------
+    hrss : float
+        hrss of the signal [Hz^(1/2)]
+    """
+
+    hp = h[:,0]
+    hx = h[:,1]
+
+    hh = (hp**2 + hx**2)
+    hrss = np.sqrt(np.sum(hh) * 1/fs)
+
+    return hrss
+
+def compute_waveform_hrss(waveform):
+    """Compute the hrss of a given waveform.
+    
+    Parameters
+    ----------
+    waveform : str
+        Waveform name
+
+    Returns
+    -------
+    hrss : float
+       hrss of the waveform [Hz^(1/2)]
+    """
+
+    wvf_params = read_inj_params(waveform)
+    fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
+    try:
+        h = np.loadtxt(fname, comments='%')
+    except Exception as e:
+        print('Error : impossible to read file ' + fname + ' : ')
+        print(e)
+        return 0
+    
+    if h.shape[1] == 3:
+        h = h[:, 1:]
+    fs = wvf_params.get('FS', 4096)
+    hrss = compute_hrss(h, fs)
+    return hrss
+
+
+def compute_energy(h, fs, distance):
+    """Compute the GW energy of a signal.
+
+    Parameters
+    ----------
+    h : [float]
+        Array containing hp and hx time series
+    fs : float
+        sample rate
+    distance : float
+        Distance from the source [Mpc]
+    
+    Return
+    ------
+    energy : float
+        GW energy in solar masses
+    """
+    r = distance * 1e6 * 3.08e16 # Convert Mpc to meters
+
+    hp = h[:,0]
+    hx = h[:,1]
+
+    dhp = np.diff(hp)*4096
+    dhx = np.diff(hx)*4096
+
+    h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/fs)
+    #return hp, dhp
+
+    c = 299792458
+    G = 6.67e-11
+
+    flux = r**2 * (c**3 / (16 * np.pi * G)) * h_dot
+
+    energy = flux * 4 * np.pi
+
+    M_sun = 1.988e30
+
+    return energy / (M_sun * c**2)
+
+def compute_waveform_energy(waveform, distance):
+    """Compute the gravitational energy emitted by a waveform at a given distance.
+    
+    Parameters
+    ----------
+    waveform : str
+        Waveform name
+    distance : float
+        Distance [Mpc]
+        
+    Returns
+    -------
+    energy : float
+        Gravitational energy [Solar masses]
+    """
+
+    wvf_params = read_inj_params(waveform)
+    fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
+    try:
+        h = np.loadtxt(fname, comments='%')
+    except Exception as e:
+        print('Error : impossible to read file ' + fname + ' : ')
+        print(e)
+        return 0
+    if h.shape[1] == 3:
+        h = h[:, 1:]
+
+    fs = wvf_params.get('FS', 4096)
+    energy = compute_energy(h, fs, distance)
+
+    return energy 
 
 
 

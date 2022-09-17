@@ -232,12 +232,14 @@ def compute_waveform_hrss(waveform):
     wvf_params = read_inj_params(waveform)
     fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
     try:
-        h = np.loadtxt(fname)
+        h = np.loadtxt(fname, comments='%')
     except Exception as e:
         print('Error : impossible to read file ' + fname + ' : ')
         print(e)
         return 0
     
+    if h.shape[1] == 3:
+        h = h[:, 1:]
     fs = wvf_params.get('FS', 4096)
     hrss = compute_hrss(h, fs)
     return hrss
@@ -301,12 +303,14 @@ def compute_waveform_energy(waveform, distance):
     wvf_params = read_inj_params(waveform)
     fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
     try:
-        h = np.loadtxt(fname)
+        h = np.loadtxt(fname, comments='%')
     except Exception as e:
         print('Error : impossible to read file ' + fname + ' : ')
         print(e)
         return 0
-    
+    if h.shape[1] == 3:
+        h = h[:, 1:]
+
     fs = wvf_params.get('FS', 4096)
     energy = compute_energy(h, fs, distance)
 
