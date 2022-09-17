@@ -1,0 +1,27 @@
+stages:
+  - test
+
+# template for all test jobs
+.test:
+  stage: test
+  image: python
+  before_script:
+    # install this project and its extra test requirements
+    - python -m pip install .[test]
+  script:
+    - python -m pytest test/
+
+# test on Python 3.8
+test:3.8:
+  extends: .test
+  image: python:3.8
+
+# test on Python 3.9
+test:3.9:
+  extends: .test
+  image: python:3.9
+
+# test on Python 3.10
+test:3.10:
+  extends: .test
+  image: python:3.10
