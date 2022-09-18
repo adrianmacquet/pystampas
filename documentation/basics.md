@@ -6,7 +6,7 @@ stampas --new_project MyProjectName
 ```
 ## 2 - Generate analysis segments
 ```
-stampas --generate_segments O3 C01 --detectors H1 L1
+./scripts/generate_segments.py RUN START STOP params/run.yml --ifos H1 L1 --calibration C01 C01 --outputFile segments.txt
 ```
 ## 3 - Set up parameter files
 **Main fields to customize:**
