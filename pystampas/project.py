@@ -10,7 +10,10 @@ import pathlib
 import glob
 
 def new_project(folder):
-    """Create a repository for a new project.
+    """
+    Create a directory for a new project. Several subdirectories and default
+    configuration files are copied, which can be customized by the user.
+    
     Parameters
     ----------
     folder : str
@@ -31,18 +34,14 @@ def new_project(folder):
         sys.exit(1)
 
     print('Create project directory')
-    # Create subdirectories
-    directories = ['segments', 'report']
-    for d in directories :
-        os.mkdir(d)
-    
+
     print('Copy parameter files')
     src = os.environ['STAMPASDIR'] + '/params'
     os.popen('cp -r ' + src + ' ./')
 
 
     # Copy dag .sub files
-    print('Copy HTCondor sub files')
+    print('Copy Condor related files')
     src = os.environ['STAMPASDIR'] + '/dag'
     os.popen('cp -r ' + src + ' ./')
 
@@ -61,11 +60,16 @@ def new_project(folder):
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
-
+    
+    print('Copy standalone scripts')
     src = os.environ["STAMPASDIR"] + '/scripts'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
+    print('Copy run informations')
+    src = os.environ["STAMPASDIR"] + '/runs'
+    dest = '.'
+    os.popen('cp -r ' + src + ' ' + dest)
 
     # Create ANALYSIS file
     #with open('analysis.yml','w') as f :

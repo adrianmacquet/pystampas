@@ -4,7 +4,7 @@
 Script to generate analysis segments.
 
 Informations regarding science flags, veto definer files, veto categories to use, etc should
-be defined in a run parameters file (params/run.yml).
+be defined in a run parameters file (by default params/run.yml).
 
 Arguments
 ---------
