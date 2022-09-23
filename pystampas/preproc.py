@@ -16,9 +16,8 @@ from gwpy.spectrogram import Spectrogram
 
 from pystampas.params import read_params
 from pystampas.ftmap import FTmap
-from pystampas.windows import generate_windows_from_segments, compute_total_time
+from pystampas.windows import generate_windows_from_segments, compute_total_time, intersect_segments
 from pystampas.timedata import get_tsd
-
 def dag_preproc(params_file='params/bkg.yml', windows_file=None):
     """Set up Condor for pre-processing data (build ft-maps).
     
@@ -334,6 +333,22 @@ def load_preproc(det, start, stop, params, idx):
             bad_freqs = np.loadtxt(freqnotch_file)
             if len(bad_freqs) > 0:
                 ft_map.notch_frequencies(bad_freqs)
+                
+    # Notch times if requested
+    if params.get('DO_REMOVE_SEGMENTS', False) == True:
+        timenotch_file = params['TIME_NOTCH_FILE']
+        print('Check for segments to remove in ' + timenotch_file)
+        bad_segments = np.loadtxt(timenotch_file)
+        
+        ftmap_segment = np.array([[start, stop]])
+        segs = intersect_segments(bad_segments, ftmap_segment)
+        
+        if len(segs) > 0:
+            print('Notching segments: ')
+            print(segs)
+            for i, ft_map in enumerate(ft_maps):
+                ft_map.notch_times(segs)
+
     print('Done getting ft-maps.\n')
     return ft_maps
 

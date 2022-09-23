@@ -1,0 +1,5 @@
+# seg	start	stop	duration
+0	155	173	18
+1	498	500	2
+2	714	719	5
+

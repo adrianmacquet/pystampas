@@ -54,6 +54,8 @@ DO_GATING            : true     # Gate short glitches
 GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
 DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
 FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
+DO_REMOVE_SEGMENTS   : false    # Notch some time segments
+TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
 HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
 FIND_LINES           : false    # Run findlines algorithm to automatically identify problematic frequency bins

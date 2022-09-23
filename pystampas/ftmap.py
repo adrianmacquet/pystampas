@@ -212,7 +212,23 @@ class FTmap(Spectrogram):
         mask = np.in1d(bins, freqs)
         
         self[:, mask] = fill_value
-                   
+      
+    def notch_times(self, segments, fill_value=0):
+        """Mask the given time segments."""
+        
+        #good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
+        
+        for seg in segments:
+            t_start = seg[0]
+            t_end = seg[1]
+            
+            i_start = np.floor((t_start - self.t0.value) / self.dt.value)
+            i_start = int(i_start)
+            
+            i_stop = np.ceil((t_end - self.t0.value) / self.dt.value)
+            
+            self[i_start:i_stop, :] = fill_value
+                         
     def psd(self, method='mmedian', window=20):
         """Estimate the PSD for each pixel of the FTmap.
         
