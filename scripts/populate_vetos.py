@@ -17,7 +17,7 @@ python populate_vetos.py vetos/burst/O2/H1L1-HOFT_C02_O2_BURST.xml --output DQfl
 Note
 ----
 The output is an HDF5 file containing a gwpy DataQualityDict with the active segments for each flag.
-Querying the database can take a long time
+Querying the database can take a long time.
 """
 
 import os

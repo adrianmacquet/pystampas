@@ -2,6 +2,15 @@
 # -*- coding: utf-8 -*-
 """
 Generate segments from a list of DQ flags.
+
+Arguments
+---------
+vetos : str
+    File containing the list of DQ flags to be used.
+vetoDefFile : str
+    Path to populated veto definer file (.h5 file)
+saveFile : str
+    Path to output file.
 """
 
 import argparse

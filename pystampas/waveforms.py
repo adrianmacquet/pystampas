@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Contains function to manage and generate ad hoc waveforms
+Contains function to manage and generate waveforms.
 """
 
 import os
@@ -41,19 +41,16 @@ def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=
     Notes
     -----
     - Based on STAMP function "half_sg_injection" by R. Quitzow-James.
-    - Inclination and polarization angles can be specified when creating the
-    injection.
     """
     
     if dur == None:
         dur = 5 * tau
-    
-    print(tau, f0, dur)
-    
+        
     t = np.arange(0, dur, 1 / fs)
+    
     # Generate sinusoid
     hp = np.cos(2 * np.pi * f0 * t)
-    hx = np.cos(2 * np.pi * f0 * t)
+    hx = np.sin(2 * np.pi * f0 * t)
 
     # Generate exponential enveloppe
     env = h0 * np.exp(-(t / tau)**2)
@@ -74,55 +71,69 @@ def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=
     # Compute hrss and energy
     h = np.column_stack((hp, hx))
     hrss = compute_hrss(h, fs=fs)
+        
     E_1Mpc = compute_energy(h, fs=fs, distance=1)
-    # Save waveform data and dictionary
-    if save == True:
-        name = 'halfSineGaussian-' + format(tau, '.0f') + 's-' + format(f0, '.0f') + 'Hz'
     
+    # Save waveform data and dictionary
+    name = 'halfSineGaussian-' + format(tau, '.0f') + 's-' + format(f0, '.0f') + 'Hz'
+
+    dic = {'NAME' : name,
+           'DISTANCE' : 1,
+           'HRSS' : float(hrss),
+           'ENERGY' : float(E_1Mpc),
+           'FMIN' : f0 - 5,
+           'FMAX' : f0 + 5,
+           'DURATION' : dur,
+           'FAMILY' : 'half sine Gaussian',
+           'FS' : fs,
+           'DATA' : 'data/' + name + '.txt',
+           'TYPE' : 'file',
+           'PARAMETERS' : {'f0' : f0, 'tau': tau}
+           }
+
+    if save == True:
+        # Save waveform dic and data in pystampas/waveforms
         data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
         dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
         
         np.savetxt(data_file, np.column_stack((hp, hx)))
         print('Data saved in ' + data_file + '.')
-        # Save metadata
-        
-        dic = {'NAME' : name,
-               'DISTANCE' : 1,
-               'HRSS' : float(hrss),
-               'ENERGY' : float(E_1Mpc),
-               'FMIN' : f0 - 5,
-               'FMAX' : f0 + 5,
-               'DURATION' : dur,
-               'FAMILY' : 'half sine Gaussian',
-               'FS' : fs,
-               'DATA' : 'data/' + name + '.txt',
-               'TYPE' : 'file',
-               'PARAMETERS' : {'f0' : f0, 'tau': tau}
-               }
-        
+                
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
-        print('Waveform saved with name ' + name + '.')
+        print('Waveform dictionary saved with name ' + name + '.')
 
-    return t, hp, hx
+    return t, hp, hx, dic
 
 
-
-def generate_damped_sine(duration, f0, hrss_0, save=False):
+def generate_damped_sine(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
     """
-    Generate a sinusoidal waveform with exponential decay
-
+    Generate a sine waveform with an exponential damping of the form:
+        h_+(t) = h0 cos(2 pi f0 t) exp(-(t / tau)^2)
+        h_x(t) = h0 sin(2 pi f0 t) exp(-(t / tau)^2)
+        
     Parameters
     ----------
-    duration : float
-        Duration of the waveform (5 x decay time).
+    tau : float
+        Characteristic duration.
     f0 : float
         Central frequency.
-    hrss_0 : TYPE
-        Final hrss.
-    save : bool, optional
-        Save waveform in pystampas/waveforms. The default is False.
+    h0 : float
+        Amplitude.
+    fs : int, optional
+        Sample rate. The default is 4096.
+    dur: float, optional
+        Duration. The default is 5 tau.
+        
+    Returns
+    -------
+    t : [float]
+        Time array.
+    hp : [float]
+        Plus polarization.
+    hx : [float]
+        Cross polarization.
 
     Returns
     -------
@@ -132,25 +143,18 @@ def generate_damped_sine(duration, f0, hrss_0, save=False):
         Values of + and x polarization modes.
     """
     
-    name = 'sineDamped-' + format(duration, '.0f') + 's-' + format(f0, '.0f') + 'Hz'
-    fs = 4096
-    tau = duration / 5
-    t = np.arange(0, duration, 1 / fs)
-    data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
-    dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
+    if dur == None:
+        dur = 5 * tau
+
     
-    print('Generate damped sine signal with following parameters :')
-    print('Duration  \t' + str(duration) + ' s')
-    print('Frequency \t' + str(f0) + ' Hz')
-    print('Hrss \t\t' + str(hrss_0) + '\n')
+    t = np.arange(0, dur, 1 / fs)
     
     # Generate sinusoid
     hp = np.cos(2 * np.pi * f0 * t)
-    hx = np.cos(2 * np.pi * f0 * t)
+    hx = np.sin(2 * np.pi * f0 * t)
     
     # Generate exponential enveloppe
-    env = np.exp(-t / tau)
-    
+    env = h0 * np.exp(-t / tau)
     hp *= env
     hx *= env
     
@@ -164,36 +168,43 @@ def generate_damped_sine(duration, f0, hrss_0, save=False):
     hp[-int(n_pts/2):] *= hann[-int(n_pts/2):]
     hx[-int(n_pts/2):] *= hann[-int(n_pts/2):]
     
-    # Normalize hrss
-    hrss = compute_hrss(np.column_stack((hp, hx)), fs)
-    norm = hrss_0 / hrss
+    # Compute hrss and energy at 1 Mpc
+    h = np.column_stack((hp, hx))
+    hrss = compute_hrss(h, fs=fs)
+        
+    E_1Mpc = compute_energy(h, fs=fs, distance=1)
     
-    hp *= norm
-    hx *= norm
-    
-    # Save data
+    # Save waveform data and dictionary
+    name = 'sineDamped-' + format(tau, '.0f') + 's-' + format(f0, '.0f') + 'Hz'
+
+    dic = {'NAME' : name,
+           'DISTANCE' : 1,
+           'HRSS' : float(hrss),
+           'ENERGY' : float(E_1Mpc),
+           'FMIN' : f0 - 5,
+           'FMAX' : f0 + 5,
+           'DURATION' : dur,
+           'FAMILY' : 'damped sine',
+           'FS' : fs,
+           'DATA' : 'data/' + name + '.txt',
+           'TYPE' : 'file',
+           'PARAMETERS' : {'f0' : f0, 'tau': tau}
+           }
+
     if save == True:
+        # Save waveform dic and data in pystampas/waveforms
+        data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
+        dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
+        
         np.savetxt(data_file, np.column_stack((hp, hx)))
         print('Data saved in ' + data_file + '.')
-        # Save metadata
-        
-        dic = {'NAME' : name,
-               'DISTANCE' : 'adhoc',
-               'HRSS' : hrss_0,
-               'FMIN' : f0 - 5,
-               'FMAX' : f0 + 5,
-               'DURATION' : duration,
-               'FAMILY' : 'damped sine',
-               'FS' : fs,
-               'DATA' : 'data/' + name + '.txt'
-               }
-        
+                
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
-        print('Dictionary saved in ' + dic_file + '.')
-    
-    return t, hp, hx
+        print('Waveform dictionary saved with name ' + name + '.')
+
+    return t, hp, hx, dic
     
 
 def compute_hrss(h, fs):
