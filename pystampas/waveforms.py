@@ -8,6 +8,7 @@ import os
 
 import yaml
 import numpy as np
+from pystampas.params import read_yaml, read_inj_params
 
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
     """
