@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Sat Sep 17 11:15:31 2022
-
-@author: amacquet
+Tests for module windows.py
 """
+
+import os
 
 import numpy as np
 
@@ -26,3 +26,16 @@ def test_divide_segment():
     
     assert (w_start == true_start).all()
     assert (w_stop == true_stop).all()
+    
+    
+def test_intersect_segments_single():
+    
+    bad_segments = np.loadtxt(os.environ['STAMPASDIR'] + '/test/data/segments_example.txt', \
+                              usecols=(1,2))
+        
+    windows_segment = np.array([[0,512]])
+    
+    segs = windows.intersect_segments(bad_segments, windows_segment)
+    print(segs)
+if __name__ == "__main__":
+    test_intersect_segments_single()
