@@ -560,6 +560,7 @@ def job_inj(wvf, alpha, istart, params_file):
     Windows index refer to a windows list located in dag/INJ.
     The detectors 'ifo1' and 'ifo2' are treated symmetrically.
     """
+    print('Hostname: ' + os.uname()[1] +'\n')
 
     t0 = time.time()
     print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')

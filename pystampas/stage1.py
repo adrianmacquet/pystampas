@@ -171,8 +171,10 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
         Path to parameters file to use.
     """
 
+    print('Hostname: ' + os.uname()[1] +'\n')
+
     t0 = time.time()
-    print('\nRun STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
+    print('Run STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
           str(stop_win) + '...\n')
 
     print('Parameters file: ' + params_file)
