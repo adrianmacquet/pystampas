@@ -72,7 +72,7 @@ DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
 TIME_BUFFER : 4  # Time bins loaded before and after each map   
 
 PSD_ESTIMATION:
-  METHOD : mean # mmedian = frequency-median | mean = time-average
+  METHOD : fullMedian # mmedian = frequency-median | mean = time-average
   WINDOW : 512 
 
 ## ::: I/O ::: ##
@@ -107,8 +107,8 @@ RA        : random      # Right ascension [hrs]
 DEC       : random      # Declination [deg]
 FIXED_T0  : 1000000000  # GPS time of the event
 
-IOTA : 0   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
-PSI  : 2.1 # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+IOTA : random   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
 
 ## ::: BKG / ZERO-LAG PARAMS ::: ##
 
@@ -123,12 +123,12 @@ N_LAG       : 10      # Number of big lags to perform
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
 SAVE_TRIGGERS : true          # Keep true or the pipeline will run in the void
-SAVE_THR      : 2             # Dismiss triggers with detection statistic lower than this threshold    
+SAVE_THR      : -1000             # Dismiss triggers with detection statistic lower than this threshold    
 
 # Save coherent ftmaps 
 COHERENT_FTMAPS:
   SAVE : true
-  STAT_THR : 2              # Save ft-maps of triggers whose detection statistic is above this threshold
+  STAT_THR : -1000              # Save ft-maps of triggers whose detection statistic is above this threshold
   SAVE_DIR : zerolag/ftmaps # Path to output directory for ft-maps
 
 
