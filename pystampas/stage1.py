@@ -60,10 +60,10 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
     
     try:
         os.makedirs(scratchPath + '/logs/stage1', exist_ok=True)
-    except PermissionError:
+    except (PermissionError, FileNotFoundError):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
-        os.makedirs('log/stage1', exist_ok=True)
-
+        os.makedirs('logs/stage1', exist_ok=True)
+        scratchPath = '.'
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
     if windows_file == None:

@@ -439,10 +439,10 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     
     try:
         os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
-    except PermissionError:
+    except (PermissionError, FileNotFoundError):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('log/inj', exist_ok=True)
-
+        scratchPath = '.'
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
     if windows_file == None:

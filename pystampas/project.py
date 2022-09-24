@@ -86,10 +86,12 @@ def new_project(folder):
     log_dir = '/scratch/' + os.environ['USER'] + '/' + folder + '/logs'
     try:
         os.makedirs(log_dir, exist_ok=True)
-    except PermissionError as err:
+        os.popen('ln -s ' + log_dir + ' logs')
+    except (PermissionError, FileNotFoundError) as err:
         print(err)
-    os.popen('ln -s ' + log_dir + ' logs')
-        
+        print('No scratch directory found. Logs will be writeen in the main directory instead.')
+        os.makedirs('logs', exist_ok=True)
+    os.makedirs('segments', exist_ok=True)
     #print ('ANALYSIS file created.')
 
     # Create META file
