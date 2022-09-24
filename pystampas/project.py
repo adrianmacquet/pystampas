@@ -90,8 +90,8 @@ def new_project(folder):
     except (PermissionError, FileNotFoundError) as err:
         print(err)
         print('No scratch directory found. Logs will be writeen in the main directory instead.')
-        
-        
+        os.makedirs('logs', exist_ok=True)
+    os.makedirs('segments', exist_ok=True)
     #print ('ANALYSIS file created.')
 
     # Create META file

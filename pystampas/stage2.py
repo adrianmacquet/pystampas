@@ -47,11 +47,11 @@ def dag_stage2(params_file='params/bkg.yml'):
         os.makedirs(scratchPath + '/logs/stage2', exist_ok=True)
         os.makedirs(scratchPath + '/logs/stage2_zerolag', exist_ok=True)
 
-    except PermissionError:
+    except (PermissionError, FileNotFoundError):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('log/stage2', exist_ok=True)
         os.makedirs('log/stage2_zerolag', exist_ok=True)
-
+        scratchPath = '.'
     # Read windows file 
     win_file = p['WINDOWS_FILE']
     print('Read windows file ' + win_file + '...\n')
