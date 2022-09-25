@@ -13,7 +13,7 @@ MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
 INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
 
 # User advice: modify this field so HTML pages are exported in your public_html directory
-HTML_DIR : /home/adrian.macquet/public_html/PySTAMPAS/project # Path to HTML report pages
+HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
 
 ## :::::::: PRE-PROCESSING :::::::: ##
 ## ::: WINDOWS ::: ##

@@ -29,7 +29,7 @@ def read_yaml(fname):
     return dic
 
 
-def read_params(params_file, analysis_type):
+def read_params(params_file, analysis_type='bkg', check=True):
     """Read parameter file for a given type of analysis.
 
     Parameters
@@ -46,23 +46,37 @@ def read_params(params_file, analysis_type):
 
     p = read_yaml(params_file)
         
-    if analysis_type == 'preproc':
-        check_params(p, 'bkg')
-
-    elif analysis_type == 'bkg':
-        check_params(p, 'bkg')
-
-    elif analysis_type == 'inj':
-        check_params(p, 'inj')
-        
-    elif analysis_type == 'xgb':
-        check_params(p, 'xgb')
+    if check == True:
+        if analysis_type == 'preproc':
+            check_params(p, 'bkg')
     
-    elif analysis_type == 'singlestage':
-        print('Check params not implemented for single stage')
-    else:
-        print('Warning: analysis type ' + analysis_type + ' not recognized.')
-        print('Parameters will not be checked')
+        elif analysis_type == 'bkg':
+            check_params(p, 'bkg')
+    
+        elif analysis_type == 'inj':
+            check_params(p, 'inj')
+            
+        elif analysis_type == 'xgb':
+            check_params(p, 'xgb')
+        
+        elif analysis_type == 'singlestage':
+            print('Check params not implemented for single stage')
+        else:
+            print('Warning: analysis type ' + analysis_type + ' not recognized.')
+            print('Parameters will not be checked')
+
+    if 'HTML_DIR' in p:
+        if p['HTML_DIR'] == 'CIT_default':
+            try:
+                username = os.environ['USER']
+                project = os.path.split(os.getcwd())[-1]
+                html_dir = '/home/' + username + '/public_html/PySTAMPAS/' + project
+                p['HTML_DIR'] = html_dir
+                
+                print('Set HTML directory to ' + html_dir)
+            except Exception as err:
+                print(err)
+                print('WARNING - HTML directory could not be set.')
 
     return p
 

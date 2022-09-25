@@ -14,8 +14,8 @@ WINDOWS_FILE  : dag/BKG/windows-H1L1.txt    # Path to file containing the list o
 SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
 #EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
 ## ::: DAG ::: ##
-# User advice: customize HTML_DIR, leave other fields unchanged
-HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/review/demonstration_1day_allsky_burstegard # Path to HTML report pages
+
+HTML_DIR                : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
 DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
 DAG_FILE_STAGE1         : pystampas_stage1.dag          # Name of STAGE1 dag file
 DAG_FILE_STAGE2_BKG     : pystampas_stage2.dag          # Name of STAGE2 dag file for background
