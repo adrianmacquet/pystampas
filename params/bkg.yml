@@ -14,7 +14,7 @@ SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list o
 
 ## ::: DAG ::: ##
 # User advice: customize HTML_DIR, leave other fields unchanged
-HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/my_project # Path to HTML report pages
+HTML_DIR                : /home/adrian.macquet/public_html/PySTAMPAS/Tutorial_test # Path to HTML report pages
 DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
 PREPROC_DAG_DIR         : dag/PREPROC                   # Path to condor directory for PREPROC (when running preproc not on-the-fly)
 DAG_FILE_PREPROC        : pystampas_preproc.dag         # Name of PREPROC dag file
@@ -25,13 +25,13 @@ DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag fil
 # User advice: customize these value according to the amount of data to process
 JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
 JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
-N_CLUSTER_JOB    : 50   # Number of clusters processed per STAGE2 job
-N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
+N_CLUSTER_JOB    : 10   # Number of clusters processed per STAGE2 job
+N_LAG_JOB        : 1   # Number of lags performed per STAGE2 job
 
 # User advice: leave these fields unchanged
 SAVE_FTMAPS     : false    # Save preproc files (set true if not doing preproc on-the-fky)   
 PREPROC_DIR     : onthefly # Path to preproc files (use "onthefly" if running preproc on-the-fly)
-SAVE_FTMAPS_PNG : false    # Save png image of ft-maps
+SAVE_FTMAPS_PNG : false   # Save png image of ft-maps
 SAVE_PSD        : false    # Save PSD file for each window
 PSD_DIR         : psds     # Path to PSD files
 

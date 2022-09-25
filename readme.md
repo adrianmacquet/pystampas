@@ -6,9 +6,15 @@ PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform u
 
 As of now, the pipeline works within the IGWN conda distribution (see documentation here : https://computing.docs.ligo.org/conda/).
 
-To install PySTAMPAS, it is sufficient to clone this git repository in a machine where the IGWN conda distribution is installed:
+To install PySTAMPAS, first clone this git repository in a machine where the IGWN conda distribution is installed:
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
+```
+
+Waveforms are stored using the git LFS feature. To get the full data files, run the followinf commands:
+```
+git lfs install
+git lfs pull
 ```
 
 ## Quick start

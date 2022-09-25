@@ -123,8 +123,9 @@ class Injection:
         # Get injection data : h_p, h_x
         if inj_params['TYPE'] == 'file':
             data_file = os.environ.get('STAMPASDIR') + '/waveforms/' + inj_params['DATA']
+            print(data_file)
             try:
-                h = np.loadtxt(data_file, comments='%')
+                h = np.genfromtxt(data_file)
                 if h.shape[1] == 3: # Some wvf files have a time column
                     h = h[:, 1:3]
             except OSError:
@@ -144,7 +145,7 @@ class Injection:
 
         h_p = a_p * c_psi * h[:,0] - a_x * s_psi * h[:,1]
         h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
-
+        print(h_p)
         hrss_nominal = compute_hrss(h, 4096)
         hrss_polar = compute_hrss(np.column_stack((h_p, h_x)), 4096)
         print('Factor hrss due to inclination : ' + format(hrss_polar/hrss_nominal, '.2f'))
@@ -441,7 +442,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
         os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
     except (PermissionError, FileNotFoundError):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
-        os.makedirs('log/inj', exist_ok=True)
+        os.makedirs('logs/inj', exist_ok=True)
         scratchPath = '.'
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
