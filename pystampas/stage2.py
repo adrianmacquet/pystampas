@@ -171,7 +171,9 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         Id of the job.
     """
     
-    print('\nRun STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
+    print('Hostname: ' + os.uname()[1] +'\n')
+
+    print('Run STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
           + str(cl_stop) + ' from ifo ' + ifo1 + ' and do big lags number '\
               + str(lag_start) + ' to ' + str(lag_stop) + '...')
     
