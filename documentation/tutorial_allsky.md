@@ -3,6 +3,7 @@
 
 ## Introduction
 This tutorial is meant to guide new users into running an all-sky/all-time search for unmodelled GW transients with PySTAMPAS at CIT.
+It consists in analyzing one week of O3 data (starting on 01/01/2020) with the H1 and L1 detectors.
 
 ### Getting help
 
@@ -112,7 +113,6 @@ First, you need to create or modify a parameter file that will tell the pipeline
 * IFOS  : [H1, L1] 
 
 We tell the pipeline the start and end time of the data we want to analyze, the observing run corresponding to these times and the network of detectors we want to use. You can see that there are many more parameters, but it is possible to keep their default value for the moment.
-**One exception:** change the value of HTML_DIR to a path located in your public_html directory. This is where the HTML report pages will be placed, e.g */home/your.name/public_html/PySTAMPAS_tutorial*.
 
 Once your parameter file is ready, use it to set up the STAGE1 dag by typing
 ```
@@ -207,7 +207,7 @@ The output of the dag is a list of files that contain the characteristic of the 
 
 Post-processing consists in merging the output of each job to produce the final results of the search: FAR curves, detection efficiencies, list of triggers with their significance, etc. In this tutorial we will describe the basics steps of post-processing for each type of analysis (BKG, ZL, INJ). More advanced features such as vetoes or data quality flags will be described in another tutorial.
 
-The output of post-processing are summarized into HTML pages that are automatically copied into the user's *public_html* directory. That directory is defined in the HTML_DIR field of the relevant parameter file, so it can be modified.
+The output of post-processing are summarized into HTML pages that are automatically copied into the user's *public_html* directory. The directory can be modified via the field HTML_DIR in the parameters file.
 
 ### Post-processing for background estimation
 Simply run the following script:

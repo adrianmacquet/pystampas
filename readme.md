@@ -23,7 +23,7 @@ To start using PySTAMPAS, source the following script:
 source init.sh
 ```
 
-Most features of the pipeline are available through command line with the _stampas_ executable. Type
+Most of the features of the pipeline are available through command line with the _stampas_ executable. Type
 ```
 stampas -h
 ```

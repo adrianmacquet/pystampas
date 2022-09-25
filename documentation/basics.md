@@ -14,7 +14,6 @@ stampas --new_project MyProjectName
 * STOP  : e.g 1186790418
 * RUN   :  e.g O3
 * IFOS  :  detector network, e.g [H1, L1]
-* HTML_DIR : path to your public html
 *  DO_MC : true or false depending on what you want to do
 
 ## 4 - Set up and submit dags
@@ -39,7 +38,7 @@ condor_submit_dag dag/BKG/pystampas_stage2.dag
 **Advice:**
 * Run STAGE2 dag after STAGE1 has finished.
 * Avoid running zero-lag before having studied background distribution.
-*  Use different parameter files for background and zerolag and check that the output directories are different. 
+* Use different parameter files for background and zerolag and check that the output directories are different. 
 
 ###  Injections
 Edit *params/waveforms.yml* and uncomment the waveforms you want to inject.
