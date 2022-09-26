@@ -1,6 +1,6 @@
 ## :::::::: ANALYSIS CONFIGURATION :::::::: ##
-START : 1185580818
-STOP  : 1186790418
+START : 1261872018
+STOP  : 1262476818
 RUN   : O3
 IFOS  : [H1, L1]
 
@@ -19,7 +19,7 @@ HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_defau
 ## ::: WINDOWS ::: ##
 MAP_DUR  : 512.0 # Window duration
 OVERLAP  : 256.0 # Overlap between windows
-SEGMENTS_FILE : none
+SEGMENTS_FILE : segments/segments-H1L1.txt
 WINDOWS_FILE : dag/INJ/windows.txt
 #EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
 
