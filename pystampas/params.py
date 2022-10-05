@@ -235,11 +235,11 @@ def check_params(p, analysis_type):
             assert 'DAG_FILE_STAGE1' in p
             assert type(p['DAG_FILE_STAGE1']) is str
     
-            assert 'DAG_FILE_STAGE2_BKG' in p
-            assert type(p['DAG_FILE_STAGE2_BKG']) is str
+            #assert 'DAG_FILE_STAGE2_BKG' in p
+            #assert type(p['DAG_FILE_STAGE2_BKG']) is str
             
-            assert 'DAG_FILE_STAGE2_ZEROLAG' in p
-            assert type(p['DAG_FILE_STAGE2_BKG']) is str
+            #assert 'DAG_FILE_STAGE2_ZEROLAG' in p
+            #assert type(p['DAG_FILE_STAGE2_BKG']) is str
     
             assert 'CLUSTERS_DIR' in p
             assert type(p['CLUSTERS_DIR']) is str

@@ -1,12 +1,12 @@
-# Template of parameter file for targeted search (background study)
+# Parameter file for zero-lag analysis pre-configured for targeted search tutorial
 
 ## :::::::: ANALYSIS CONFIGURATION :::::::: ##
-START : 1261873018   # GPS start time of the off-source window
-STOP  : 1261876530   # GPS end time of the off-source window
+START : 1256898268   # GPS start time of the off-source window
+STOP  : 1256901208   # GPS end time of the off-source window
 RUN   : O3           # Observing run
 IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
 
-MAP_DUR       : 512 # Duration of a window [s]
+MAP_DUR       : 1640 # Duration of a window [s]
 OVERLAP       : 0   # Overlap between consecutive windows [s]
 WINDOWS_FILE  : dag/ZL/windows-H1L1.txt    # Path to file containing the list of windows (output file)
 SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
@@ -19,7 +19,7 @@ HTML_DIR            : CIT_default                   # Path to HTML report pages 
 DAG_DIR             : dag/ZL                 # Path to directory of Condor files("command" directory)
 PREPROC_DAG_DIR     : dag/PREPROC                   # Path to condor directory for PREPROC (when running preproc not on-the-fly)
 DAG_FILE_PREPROC    : pystampas_preproc.dag         # Name of PREPROC dag file
-DAG_FILE_STAGE1     : pystampas_stage1.dag          # Name of STAGE1 dag file
+DAG_FILE_STAGE1     : pystampas_stage1_zl.dag          # Name of STAGE1 dag file
 DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag          # Name of STAGE2 dag file for zero*lag
 
 # Size of Condor jobs
@@ -35,13 +35,13 @@ SAVE_FTMAPS_PNG : true     # Save png image of ft-maps
 SAVE_PSD        : false    # Save PSD file for each window
 PSD_DIR         : psds     # Path to PSD files
 
-CLUSTERS_DIR        : stage1/clusters # Output directory of STAGE1 jobs
-MERGED_CLUSTERS_DIR : stage1/results  # Output directory of merged results for STAGE1 
-STAGE1_REPORT_DIR   : report/stage1   # Report directory for STAGE1
+CLUSTERS_DIR        : stage1_zl/clusters # Output directory of STAGE1 jobs
+MERGED_CLUSTERS_DIR : stage1_zl/results  # Output directory of merged results for STAGE1 
+STAGE1_REPORT_DIR   : report/stage1_zl   # Report directory for STAGE1
 
-TRIGGERS_DIR        : stage2/triggers # Output directory of STAGE2 jobs
-MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
-STAGE2_REPORT_DIR   : report/bkg      # Report directory for STAGE2
+TRIGGERS_DIR        : stage2_zl/triggers # Output directory of STAGE2 jobs
+MERGED_TRIGGERS_DIR : stage2_zl/results  # Output directory of merged triggers
+STAGE2_REPORT_DIR   : report/zerolag      # Report directory for STAGE2
 
 ## ::: PRE-PROCESSING ::: ##
 SAMPLE_RATE          : 4096     # Resample time series to this frequency 
@@ -80,7 +80,7 @@ FMIN    :   22.0    # [Hz]
 DELTA_F : [1.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
 DELTA_T : [1.0]   # Time resolution of ft-maps [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
+TIME_BUFFER : 0  # Time bins loaded before and after each map to avoid border effects
 
 # PSD estimation method and window
 PSD_ESTIMATION:
@@ -97,18 +97,18 @@ SAVE_CLUSTERS : true # Keep true or the pipeline will not save clusters (set to 
 ## :::::::: STAGE 2 :::::::: ##
 
 CLUSTER_LIST: # Path to files containing list of clusters for each detector (output of STAGE1 postprocessing)
-  H1 : stage1/results/clusters_H1_noCut.npy
-  L1 : stage1/results/clusters_L1_noCut.npy
-  V1 : stage1/results/clusters_V1_noCut.npy
+  H1 : stage1_zl/results/clusters_H1_noCut.npy
+  L1 : stage1_zl/results/clusters_L1_noCut.npy
+  V1 : stage1_zl/results/clusters_V1_noCut.npy
 
 SEARCH               : targeted # Type of search (allsky | targeted)
-USE_POLARIZED_FILTER : true   # Assume that the signal is polarized or not 
+USE_POLARIZED_FILTER : false   # Assume that the signal is polarized or not 
 N_SKY_POSITIONS      : 1    # Number of sky positions to test (unrelevant for targeted search)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
-RA        : 0.0         # Right ascension [hrs]
-DEC       : 0.0         # Declination [deg]
-FIXED_T0  : 1000000000  # GPS time of the event
+RA        : 19.58211         # Right ascension [hrs]
+DEC       : 21.89661         # Declination [deg]
+FIXED_T0  : 1256899484  # GPS time of the event
 
 IOTA : random   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
@@ -121,7 +121,7 @@ DO_ZEROLAG : true # True : do zero-lag (coincident) analysis
 DO_MINILAGS : false   
 MINILAG_DT  : 16      # Time-shift between minilags
 START_LAG   : 1       # Initial time shift [windows]     
-N_LAG       : 10      # Number of big lags to perform
+N_LAG       : 0      # Number of big lags to perform
 
 ## ::: I / O ::: ##
 DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]

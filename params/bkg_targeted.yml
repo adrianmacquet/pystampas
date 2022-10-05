@@ -1,16 +1,16 @@
-# Template of parameter file for targeted search (background study)
+# Parameter file for background dag pre-configured for targeted search tutorial
 
 ## :::::::: ANALYSIS CONFIGURATION :::::::: ##
-START : 1261872018   # GPS start time of the off-source window
-STOP  : 1262476818   # GPS end time of the off-source window
+START : 1256601618   # GPS start time of the off-source window
+STOP  : 1257206418   # GPS end time of the off-source window
 RUN   : O3           # Observing run
 IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
 
-MAP_DUR       : 512 # Duration of a window [s]
+MAP_DUR       : 1640 # Duration of a window [s]
 OVERLAP       : 0   # Overlap between consecutive windows [s]
 WINDOWS_FILE  : dag/BKG/windows-H1L1.txt    # Path to file containing the list of windows (output file)
 SEGMENTS_FILE : segments/segments-H1L1.txt  # Path to file containing the list of segments (input file)
-EXCLUDE_SEGMENTS: [[1261873018,1261876530]] # Exclude on-source window from the analysis
+EXCLUDE_SEGMENTS: [[1256899468, 1256901108]] # Exclude on-source window from the analysis
 
 ## ::: DAG ::: ##
 
@@ -26,7 +26,7 @@ DAG_FILE_STAGE2_BKG : pystampas_stage2.dag          # Name of STAGE2 dag file fo
 JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
 JOB_SIZE_STAGE1  : 10   # Number of windows processde by a single STAGE1 job
 N_CLUSTER_JOB    : 10   # Number of clusters processed per STAGE2 job
-N_LAG_JOB        : 1   # Number of lags performed per STAGE2 job
+N_LAG_JOB        : 10   # Number of lags performed per STAGE2 job
 
 # Paths to output files - does not need to be modified in most cases
 SAVE_FTMAPS     : true     # Save preproc files (set true if not doing preproc on-the-fky)   
@@ -80,7 +80,7 @@ FMIN    :   22.0    # [Hz]
 DELTA_F : [1.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
 DELTA_T : [1.0]   # Time resolution of ft-maps [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
+TIME_BUFFER : 0  # Time bins loaded before and after each map to avoid border effects
 
 # PSD estimation method and window
 PSD_ESTIMATION:
@@ -102,13 +102,13 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH               : targeted # Type of search (allsky | targeted)
-USE_POLARIZED_FILTER : true   # Assume that the signal is polarized or not 
+USE_POLARIZED_FILTER : false   # Assume that the signal is polarized or not 
 N_SKY_POSITIONS      : 1    # Number of sky positions to test (unrelevant for targeted search)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
-RA        : 0.0         # Right ascension [hrs]
-DEC       : 0.0         # Declination [deg]
-FIXED_T0  : 1000000000  # GPS time of the event
+RA        : 19.58211         # Right ascension [hrs]
+DEC       : 21.89661         # Declination [deg]
+FIXED_T0  : 1256899484  # GPS time of the event
 
 IOTA : random   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
@@ -120,7 +120,7 @@ DO_ZEROLAG : false # True : do zero-lag (coincident) analysis
 # Manage time-slides (unrelevant for zero-lag)
 DO_MINILAGS : false   
 MINILAG_DT  : 16      # Time-shift between minilags
-START_LAG   : 1       # Initial time shift [windows]     
+START_LAG   : 2       # Initial time shift [windows]     
 N_LAG       : 10      # Number of big lags to perform
 
 ## ::: I / O ::: ##
