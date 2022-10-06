@@ -194,6 +194,21 @@ def check_params(p, analysis_type):
         assert type(p['IFOS']) is list
         assert len(p['IFOS']) >=2
     
+        assert 'SEGMENTS_FILE' in p
+        assert type(p['SEGMENTS_FILE']) is str
+    
+        assert 'WINDOWS_FILE' in p
+        assert type(p['WINDOWS_FILE']) is str
+    
+        assert 'MAP_DUR' in p
+        assert type(p['MAP_DUR']) in [int, float]
+        assert p['MAP_DUR'] > 0
+        
+        assert 'OVERLAP' in p
+        assert type(p['OVERLAP']) in [int, float]
+        assert p['OVERLAP'] >= 0
+        assert p['OVERLAP'] < p['MAP_DUR']
+
         # OUTPUT DIRECTORIES
     
         assert 'DAG_DIR' in p
@@ -249,10 +264,7 @@ def check_params(p, analysis_type):
     
             assert 'TRIGGERS_DIR' in p
             assert type(p['TRIGGERS_DIR']) is str
-    
-            assert 'MERGED_TRIGGERS_DIR' in p
-            assert type(p['MERGED_TRIGGERS_DIR']) is str
-    
+        
             assert 'STAGE1_REPORT_DIR' in p
             assert type(p['STAGE1_REPORT_DIR']) is str
     
@@ -260,20 +272,6 @@ def check_params(p, analysis_type):
             assert type(p['STAGE2_REPORT_DIR']) is str
     
         # PRE-PROCESSING
-        assert 'SEGMENTS_FILE' in p
-        assert type(p['SEGMENTS_FILE']) is str
-    
-        assert 'WINDOWS_FILE' in p
-        assert type(p['WINDOWS_FILE']) is str
-    
-        assert 'MAP_DUR' in p
-        assert type(p['MAP_DUR']) in [int, float]
-        assert p['MAP_DUR'] > 0
-        
-        assert 'OVERLAP' in p
-        assert type(p['OVERLAP']) in [int, float]
-        assert p['OVERLAP'] >= 0
-        assert p['OVERLAP'] < p['MAP_DUR']
         
         assert 'SAMPLE_RATE' in p
         assert type(p['SAMPLE_RATE']) in [int, float]
