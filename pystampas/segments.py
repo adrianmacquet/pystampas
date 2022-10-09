@@ -95,7 +95,7 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
     return segments
 
 def generate_intersected_segments(params_file, run, ifos, calibration, t_start, t_end, \
-                                  output_file=None):
+                                  output_file=None, min_dur=None):
     """Generate analysis segments for a given detector network.
     
     Segments are first generated for each single detector then intersected 
@@ -119,6 +119,8 @@ def generate_intersected_segments(params_file, run, ifos, calibration, t_start, 
         GPS end time.
     output_file : str, optional
         Path to output segments file. Default is 'segments/segments-ifos.txt'.
+    min_dur : float, optional
+        Minimal duration of segments [s].
     """
 
     print('Generate segments for')
@@ -136,6 +138,18 @@ def generate_intersected_segments(params_file, run, ifos, calibration, t_start, 
                                      params_file)
         intersected_segments = intersected_segments & segments
 
+    if min_dur != None:
+        print('Remove segments with duration lower than ' + str(min_dur) + ' s')
+        count = 0
+        lost_time = 0
+        for i, seg in enumerate(intersected_segments.active):
+            dur = seg.end - seg.start
+            if dur < min_dur:
+                intersected_segments.active.pop(i)
+                count = count + 1
+                lost_time = lost_time + dur
+        print(str(count) + ' segment(s) removed accounting for a total time of \
+' + str(lost_time) + ' s.')
     if output_file == None:
         output_file = 'segments/segments-' + ''.join(ifos) + '.txt'
     os.makedirs('segments', exist_ok=True)

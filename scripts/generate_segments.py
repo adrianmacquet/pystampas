@@ -22,6 +22,8 @@ paramsFile : str
     Calibration to use for each detector (in the same order than --ifos, e.g --calibration C00 C00).
 --outputFile : str
     Path to output segments file. Default is segments/segments-ifos.txt
+--minDur : float
+    Minimal duration of a segment [s]
 """
 
 import argparse
@@ -38,6 +40,7 @@ def parse_input():
     parser.add_argument('--ifos', type=str, nargs='+')
     parser.add_argument('--calibration', type=str, nargs='+')
     parser.add_argument('--outputFile', type=str, default=None)
+    parser.add_argument('--minDur', type=float, default=None)
 
     args=parser.parse_args()
 
@@ -46,4 +49,4 @@ def parse_input():
 args = parse_input()
 generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
                               args.calibration, args.t_start, args.t_end, \
-                                  args.outputFile)
+                                  args.outputFile, min_dur=args.minDur)

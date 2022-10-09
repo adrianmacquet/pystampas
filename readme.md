@@ -11,11 +11,6 @@ To install PySTAMPAS, first clone this git repository in a machine where the IGW
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
 
-Waveforms are stored using the git LFS feature. To get the full data files, run the followinf commands:
-```
-git lfs install
-git lfs pull
-```
 
 ## Quick start
 To start using PySTAMPAS, source the following script:
