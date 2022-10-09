@@ -59,7 +59,7 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
     
         if os.path.exists(veto_segments_file):
             print('Read file: ' + veto_segments_file + ' that contains the \
-    active segments for the flags defined in ' + veto_definer_file)
+active segments for the flags defined in ' + veto_definer_file)
             try:
                 vetos = DataQualityDict.read(veto_segments_file)
             except Exception as e:
@@ -70,7 +70,7 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
             
         else:
             print('Need to query the database for active segments. This can take \
-    time...')
+time...')
             vetos = DataQualityDict.from_veto_definer_file(veto_definer_dir + '/' + \
                                                            veto_definer_file)
             try:
@@ -142,12 +142,17 @@ def generate_intersected_segments(params_file, run, ifos, calibration, t_start, 
         print('Remove segments with duration lower than ' + str(min_dur) + ' s')
         count = 0
         lost_time = 0
+        short_segment_indices = []
         for i, seg in enumerate(intersected_segments.active):
             dur = seg.end - seg.start
             if dur < min_dur:
-                intersected_segments.active.pop(i)
+                short_segment_indices.append(i)
                 count = count + 1
                 lost_time = lost_time + dur
+
+        intersected_segments.active = [i for j, i in enumerate(intersected_segments.active) \
+                                       if j not in short_segment_indices]
+
         print(str(count) + ' segment(s) removed accounting for a total time of \
 ' + str(lost_time) + ' s.')
     if output_file == None:
