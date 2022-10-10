@@ -12,10 +12,8 @@ https://doi.org/10.1103/PhysRevLett.115.181102
 Main author: Ryan Quitzow-James
 """
 
-try:
-    import cupy as np
-except:
-    import numpy as np
+
+import numpy as np
 
 class SeedlessMultires:
     """

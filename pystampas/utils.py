@@ -156,7 +156,7 @@ def plot_ftmap(ftmap, vmax=5, save=None):
     if save != None:
         fig.savefig(save)
 
-def do_injection(wvf, alpha, params=None):
+def do_injection(wvf, alpha, params=None, concatenate=True):
     """Visualize quickly an injection in a standard parameters ft-map.
     Parameters
     ----------
@@ -184,11 +184,12 @@ def do_injection(wvf, alpha, params=None):
     params['INJ']['START'] = t_start + 30.0
     inj = Injection(params['INJ'])
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
-    ftmap = FTmap.concatenate(ftmaps)
+    
+    if concatenate == True:
+        ftmap = FTmap.concatenate(ftmaps)
+        return ftmap
 
-    return ftmap
-
-
+    return ftmaps
 ##-- WAVEFORM PROPERTIES --##
 
 def compute_hrss(h, fs):
