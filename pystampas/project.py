@@ -107,7 +107,8 @@ def new_project(folder):
 
     print ('META file created.\n')
 
-    print ("Please check all created files.")
+    print ("Please check all created files. Remember to change the accounting group in Condor \
+sub files depending on the type of analysis you plan to run.")
 
 
 
