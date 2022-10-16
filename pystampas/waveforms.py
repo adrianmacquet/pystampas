@@ -8,6 +8,7 @@ import os
 
 import yaml
 import numpy as np
+from gwpy.timeseries import TimeSeries
 from pystampas.params import read_yaml, read_inj_params
 
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
@@ -206,6 +207,113 @@ def generate_damped_sine(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
 
     return t, hp, hx, dic
     
+def generate_white_noise_burst(duration, fmin, fmax, sigma, fs=4096, taper=1.0, save=True):
+    """
+    Generate a white noise burst of a given duration and within a given frequency band.
+    
+    Parameters
+    ----------
+    duration : float
+        Duration of the signal.
+    fmin : float
+        Minimal frequency.
+    fmax : float
+        Maximal frequency
+    sigma : float
+        Variance of the signal.
+    fs : int, optional
+        Sample rate. The default is 4096.
+    taper : float, optional
+        Duration of tapering window applied at the beginning and end of the signal [s]. 
+        The default is 1 s.
+    dur: float, optional
+        Duration. The default is 5 tau.
+        
+    Returns
+    -------
+    t : [float]
+        Time array.
+    hp : [float]
+        Plus polarization.
+    hx : [float]
+        Cross polarization.
+    dic : Dictionary
+        Waveform dictionary to place in pystampas/waveforms.
+        
+    Note
+    ----
+    The two polarization mode are uncorrelated.
+    """
+    
+    
+    t = np.arange(0, duration, 1 / fs)
+    
+    # Generate Gaussian stochastic signal
+    n_samples = int(duration * fs)
+    hp = np.random.normal(size=n_samples, scale=sigma)
+    hx = np.random.normal(size=n_samples, scale=sigma)
+    
+    # Apply band-bass filter using gwpy function
+    assert fmax > fmin
+    
+    tsd1 = TimeSeries(hp, t0=0, sample_rate=fs)
+    tsd1 = tsd1.bandpass(fmin, fmax)  
+    hp = tsd1.value
+    tsd1 = TimeSeries(hx, t0=0, sample_rate=fs)
+    tsd1 = tsd1.bandpass(fmin, fmax)  
+    hx = tsd1.value
+
+    # Apply tapering
+    n_pts = fs * 2.0 * taper
+    hann = np.hanning(n_pts)
+    
+    hp[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
+    hx[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
+    
+    hp[-int(n_pts/2):] *= hann[-int(n_pts/2):]
+    hx[-int(n_pts/2):] *= hann[-int(n_pts/2):]
+    
+    # Compute hrss and energy at 1 Mpc
+    h = np.column_stack((hp, hx))
+    hrss = compute_hrss(h, fs=fs)
+        
+    E_1Mpc = compute_energy(h, fs=fs, distance=1)
+    
+    # Save waveform data and dictionary
+    name = 'wnb_' + format(duration, '.0f') + 's_' + format(fmin, '.0f') + '-' \
++ format(fmax, '.0f') + 'Hz'
+
+    dic = {'NAME' : name,
+           'DISTANCE' : 1,
+           'HRSS' : float(hrss),
+           'ENERGY' : float(E_1Mpc),
+           'FMIN' : fmin,
+           'FMAX' : fmax,
+           'DURATION' : duration,
+           'FAMILY' : 'white noise burst',
+           'FS' : fs,
+           'DATA' : 'data/' + name + '.txt',
+           'TYPE' : 'file'
+           }
+
+    if save == True:
+        # Save waveform dic and data in pystampas/waveforms
+        data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
+        dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
+        
+        np.savetxt(data_file, np.column_stack((hp, hx)))
+        print('Data saved in ' + data_file + '.')
+                
+        with open(dic_file, 'w') as f:
+            yaml.dump(dic, f)
+        
+        print('Waveform dictionary saved with name ' + name + '.')
+
+    return t, hp, hx, dic
+    
+
+
+
 
 def compute_hrss(h, fs):
     """Compute the hrss of a signal.

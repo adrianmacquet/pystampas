@@ -56,7 +56,31 @@ def test_generate_damped_sine():
     
     assert t[1] - t[0] == 1 / fs
 
+def test_generate_white_noise_burst():
     
+    # Half SG parameters
+    duration = 50  
+    fmin = 100   
+    fmax = 1000
+    sigma = 1e-20
+    fs = 4096  # Sample frequency [Hz]
+    t, hp, hx, dic = waveforms.generate_white_noise_burst(duration, fmin, fmax, sigma,fs=fs, save=False)
+    
+    print(dic)
+    
+    plt.figure(figsize=(8,6))
+    ax = plt.gca()
+    ax.plot(t, hp, label=r'$h_+$')
+    ax.plot(t, hx, label=r'$h_{\times}$')
+    ax.set_xlabel('Time [s]', fontsize=15)
+    ax.set_ylabel('Strain amplitude', fontsize=15)
+    ax.legend(fontsize=15)
+    ax.tick_params(axis='both', labelsize=14)
+    plt.show()
+    
+    assert t[1] - t[0] == 1 / fs
+        
+
 def test_compute_hrss():
     
     fs = 4096
