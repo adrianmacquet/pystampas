@@ -64,6 +64,7 @@ def median_over_map(data):
         Length of the moving median window [pixels]
         
     Returns
+    -------
     psd : 2D numpy array of floats
         Array containing the estimated value of the PSD for each pixel of the fftgram.
     """

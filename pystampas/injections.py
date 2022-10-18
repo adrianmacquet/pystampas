@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Functions related to injections :
-    - Class Injection
-    - dag_injection()
-    - job_injection()
-    - do_injection()
-"""
-
+""""This module contains all the code relative to injections."""
 import os
 import sys
 import time 
-
 import yaml
 import numpy as np
 
@@ -26,11 +18,10 @@ from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 class Injection:
-    """Represents an injection.
-
-    An Injection consists in a waveform and its localization and orientation parameters.
+    """
+    Represents an injection.
     
-    Attributes
+    Parameters
     ----------
     waveform : str
         Waveform name
@@ -48,12 +39,14 @@ class Injection:
         polarization angle of the source [rad]
     realstart : float
         GPS time for which antenna factors and delay are computed
+
     Methods
     -------
     generate_time_series(str)
         Generate the strain time series that is seen in a detector
     save(str)
         Save the injection attributes into a yaml file.
+        
     """
     
     def __init__(self, params):
@@ -396,7 +389,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
             notched_freq_w_margin.append(val-1)
             notched_freq_w_margin.append(val)
             notched_freq_w_margin.append(val+1)
-        remove_wvf = []
+            
         for wvf in list(wvf_dic.keys()):
             wvf_params = read_inj_params(wvf)
             Fmin = wvf_params['FMIN']
@@ -404,25 +397,25 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
             Fmean = (Fmin + Fmax) / 2
             Fdelta = abs(Fmin - Fmax)
             if (Fdelta <= 10) and (Fmean in notched_freq_w_margin):
-                choice = input('WARNING: Waveform <' + wvf + "> might be affected by the frequency notch. Do you wish to remove this waveform? [yes]/[no] : ")
-                while True:
-                    try: 
-                        assert choice in ['yes', 'no']
-                        break
-                    except AssertionError:
-                        choice = input("Invalid entry, please type 'yes' to delete, or 'no' to continue with the injection : ") 
-                if choice == 'yes': 
-                    remove_wvf.append(wvf)
-        if len(remove_wvf) > 0:
-            print('Waveforms [', *remove_wvf, '] will not be injected in this run.')
-            for wvf in remove_wvf:
-                wvf_dic.pop(wvf, None)
-            # Save the new waveforms as yaml for later use
-            old_path = p.get('WAVEFORM_LIST', 'params/waveforms.yml')
-            new_path = old_path.replace('.yml', '_old.yml')
-            os.rename(old_path, new_path)
-            with open(old_path, 'w') as f:
-                yaml.dump(wvf_dic, f, sort_keys=False)
+                print('WARNING: Waveform <' + wvf + "> might be affected by the frequency notch.")
+        #         while True:
+        #             try: 
+        #                 assert choice in ['yes', 'no']
+        #                 break
+        #             except AssertionError:
+        #                 choice = input("Invalid entry, please type 'yes' to delete, or 'no' to continue with the injection : ") 
+        #         if choice == 'yes': 
+        #             remove_wvf.append(wvf)
+        # if len(remove_wvf) > 0:
+        #     print('Waveforms [', *remove_wvf, '] will not be injected in this run.')
+        #     for wvf in remove_wvf:
+        #         wvf_dic.pop(wvf, None)
+        #     # Save the new waveforms as yaml for later use
+        #     old_path = p.get('WAVEFORM_LIST', 'params/waveforms.yml')
+        #     new_path = old_path.replace('.yml', '_old.yml')
+        #     os.rename(old_path, new_path)
+        #     with open(old_path, 'w') as f:
+        #         yaml.dump(wvf_dic, f, sort_keys=False)
     
     waveforms = list(wvf_dic.keys())
 

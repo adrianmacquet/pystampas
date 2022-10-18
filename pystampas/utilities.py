@@ -159,6 +159,8 @@ def plot_ftmap(ftmap, filename):
     #fig.colorbar()
     fig.savefig(filename)
 
+
+
 ##### NOT UP TO DATE ######
 # def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
 #     """Build a coherent multi-resolution ft-map.

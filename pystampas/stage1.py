@@ -223,17 +223,18 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
 
 
 def stage1_for_one_window(ft_maps, ifo, start, stop, p):
-    """Run a clustering algorithm over a given window.
+    """
+    Run a clustering algorithm over a given window.
 
     Parameters
     ----------
-    ft_maps : [gwpy.spectrogram.Spectrogram\
+    ft_maps : [gwpy.spectrogram.Spectrogram]
         List / array of gwpy Spectrogram objects representing ft-maps for each resolution.
     ifo : str
         Name of the detector
     start : float
         Window start GPS time.
-    stop : 'float'
+    stop : float
         Window end GPS time.
     p : dict
         Dictionary containing parameters for clustering

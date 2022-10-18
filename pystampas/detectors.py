@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-This module contains the Detector class with functions to compute antenna factors and time delay.
+This module contains the Detector class with functions to compute antenna 
+factors and time delay.
 """
 
 import os
@@ -9,10 +10,11 @@ import os
 import yaml
 import numpy as np
 
-class Detector :
-    """Represent a GW detector.
-
-    Attributes
+class Detector:
+    """
+    Represent a GW detector.
+    
+    Parameters
     ----------
     name : str
         Name of the detector.
@@ -34,6 +36,7 @@ class Detector :
     compute_delay(time, ra, dec)
         Return delay of arrival between the detector and the center of the Earth for a given time
         and sky position.
+        
     Notes
     -----
     Coordinates of geometric objects are expressed in an Earth-centered, Earth-fixed basis (ECEF).

@@ -9,9 +9,10 @@ import numpy as np
 from pystampas.ftmap import FTmap
 
 class Cluster:
-    """Represent a cluster of pixels in a ft-map.
+    """
+    Represent a cluster of pixels in a ft-map.
 
-    Attributes
+    Parameters
     ----------
     start : float
         GPS start time.

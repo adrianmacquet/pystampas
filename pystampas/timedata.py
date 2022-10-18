@@ -212,7 +212,9 @@ def get_simulated_data(det, start, stop, p):
     return tsd
 
 def generate_gaussian_noise(psd, duration, sample_rate):
-    """Generates a vector of colored gaussian noise with a given psd.
+    """
+    Generates a vector of colored gaussian noise with a given psd.
+    
     Parameters
     ----------
     psd : '2D numpy array'
