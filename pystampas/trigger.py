@@ -673,6 +673,116 @@ class Trigger(FTmap):
                 coherent_trigger.snrs[1] = 0
 
         return coherent_trigger
+    
+    @classmethod
+    def build_coincident(cls, ftmaps, ifos, ra, dec, t0=None, shift=None):
+        """Build a Trigger from single-detector ft-maps, without assuming
+        coherent phase.
+        
+        Parameters
+        ----------
+        ftmaps : list or array of FTmaps
+            Single-detector ft-maps of y_i(t;f) from each detector
+        ifos : list of str
+            List of detectors corresponding to each ft-map
+        shift : int, optional
+            Number of pixels to shift ft-maps w.r.t the first one (for mini-lags)
+            
+        Returns
+        -------
+        trigger : Trigger
+            Coherent trigger
+        """
+        n_ifos = len(ifos)
+        print('Trigger build function: coincident')
+        print('Minilag shift: ' + str(shift))
+        #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
+        starts = np.zeros(len(ifos))
+        snrfracs = np.zeros(len(ifos))
+        for i in range(n_ifos):
+            starts[i] = ftmaps[i].t0.value
+            snrfracs[i] = ftmaps[i].compute_snrfrac(nbins=1/ftmaps[i].dt.value)
+        
+        # Do mini-lag if requested
+        if shift != None:
+            print('Run minilag with shift ' + str(shift))
+            
+            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
+            new_ftmaps[0] = ftmaps[0].copy()
+            for i in range(1, n_ifos):
+                new_ftmaps[i] = np.roll(ftmaps[i], shift, axis=0)
+                starts[i] += shift * new_ftmaps[i].dt.value
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        else:
+            print('No minilags')
+
+            new_ftmaps = ftmaps
+            for i in range(1, n_ifos):
+                new_ftmaps[i].t0 = new_ftmaps[0].t0
+                new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
+
+        # Set pixels outside cluster to 0
+        mask = np.where(new_ftmaps[0].abs().value==0)
+        for i in range(1, len(new_ftmaps)):
+            new_ftmaps[i][mask] = 0
+        
+        snr_gamma = 0
+
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
+                            filter_function='abs')
+            snr_gamma += np.sum(snr.value)
+                
+        # Get final trigger ftmap
+        
+        coherent_trigger = Trigger(new_ftmaps[0].copy()) # Map of coherent SNR summed along pairs
+        coherent_trigger[:] = 0
+        
+        for i1, i2 in combinations(range(n_ifos), 2):
+            snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
+                            filter_function='abs')
+            coherent_trigger = coherent_trigger + snr
+        # Compute true number of pixels
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+
+        # Compute detection statistic
+        p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
+        _ = coherent_trigger.compute_llambda()
+        _ = coherent_trigger.compute_Lambda()
+
+        # Update trigger characteristics
+        
+        coherent_trigger.p_lambda = p_lambda
+        coherent_trigger.snr_gamma = np.sum(coherent_trigger).value
+        coherent_trigger.snrs = [np.sum(ftmap.abs().value**2) for ftmap in new_ftmaps]
+        coherent_trigger.starts = starts
+        coherent_trigger.duration = coherent_trigger.xspan[1] - coherent_trigger.xspan[0]
+        coherent_trigger.fmin = coherent_trigger.yspan[0]
+        coherent_trigger.fmax = coherent_trigger.yspan[1]
+        coherent_trigger.ifos = ifos
+        coherent_trigger.ra = ra
+        coherent_trigger.dec = dec
+        coherent_trigger.snrfracs = snrfracs
+        
+
+        
+        # Check for zeros in other ftmaps
+        for i in range(1, len(new_ftmaps)):
+            snr = np.sum(new_ftmaps[i].abs().value**2) 
+            if snr == 0 or snr < 1e-3:
+                print('No data in ifo ' + str(i) + '. Set null trigger')
+                coherent_trigger.p_lambda = 0
+                coherent_trigger.residual = 0
+                coherent_trigger.L_lambda = 0
+                coherent_trigger.snrs[1] = 0
+
+        return coherent_trigger
+    
+    
     @classmethod
     def build_delay(cls, ftmaps, ifos, n_sky_positions, shift=None, return_all=False):
 
