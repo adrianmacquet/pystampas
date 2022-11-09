@@ -316,6 +316,16 @@ class FTmap(Spectrogram):
         elif filter_function == 'delay':
             tau = filter_params['TAU']
             Q = compute_delay_filter(times, frequencies, tau, ifo1, ifo2, fixed_t0=t0)
+            
+        elif filter_function == 'abs':
+            # To use for coincident but not coherent searches
+            snr = np.abs(self.conjugate() * ftmap2)
+            snr.t0 = self.t0
+            snr.times = self.times
+            snr.f0 = self.f0
+            snr.frequencies = self.frequencies
+            return snr
+
         else:
             Q = 1
         snr = np.real(Q * self.conjugate() * ftmap2)
