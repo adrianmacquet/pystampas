@@ -366,7 +366,7 @@ def check_params(p, analysis_type):
         # STAGE 2
         
         assert 'SEARCH' in p
-        assert p['SEARCH'] in ['allsky', 'targeted']
+        assert p['SEARCH'] in ['allsky', 'targeted', 'coincident']
         
         assert 'USE_POLARIZED_FILTER' in p
         assert type(p['USE_POLARIZED_FILTER']) is bool

@@ -675,7 +675,7 @@ class Trigger(FTmap):
         return coherent_trigger
     
     @classmethod
-    def build_coincident(cls, ftmaps, ifos, ra, dec, t0=None, shift=None):
+    def build_coincident(cls, ftmaps, ifos, shift=None):
         """Build a Trigger from single-detector ft-maps, without assuming
         coherent phase.
         
@@ -732,7 +732,7 @@ class Trigger(FTmap):
 
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2],\
-                            filter_function='abs')
+                                                 filter_function='abs', filter_params={})
             snr_gamma += np.sum(snr.value)
                 
         # Get final trigger ftmap
@@ -742,7 +742,7 @@ class Trigger(FTmap):
         
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = new_ftmaps[i1].cross_correlate(new_ftmaps[i2], ifos[i1],ifos[i2], \
-                            filter_function='abs')
+                                                 filter_function='abs', filter_params={})
             coherent_trigger = coherent_trigger + snr
         # Compute true number of pixels
         pixs = ftmaps[0].abs().value.flatten()
@@ -764,8 +764,8 @@ class Trigger(FTmap):
         coherent_trigger.fmin = coherent_trigger.yspan[0]
         coherent_trigger.fmax = coherent_trigger.yspan[1]
         coherent_trigger.ifos = ifos
-        coherent_trigger.ra = ra
-        coherent_trigger.dec = dec
+        coherent_trigger.ra = 0
+        coherent_trigger.dec = 0
         coherent_trigger.snrfracs = snrfracs
         
 
@@ -889,5 +889,4 @@ class Trigger(FTmap):
                 coherent_trigger.L_lambda = 0
                 coherent_trigger.snrs[1] = 0
 
-        return coherent_trigger
-
+        return coherent_trigg
