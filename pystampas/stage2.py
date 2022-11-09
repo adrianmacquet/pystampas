@@ -382,6 +382,9 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             t0 = p.get('FIXED_T0', None)
             search = 'targeted+polarized'
             
+    elif search == 'coincident':
+        print('Search for coincident signal only')
+            
     else:
         print('Unrecognized type of search.')
         sys.exit(1)
@@ -418,6 +421,8 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
                 trigger = executor.map(partial(Trigger.build_targeted, ftmaps, ifos, ra, dec, t0), pix_shift)
             elif search == 'targeted+polarized':
                 trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
+            elif search == 'coincident':
+                trigger = executor.map(Trigger.build_coincident, repeat(ftmaps), repeat(ifos), pix_shift)
 
 
             # Get triggers from all mini-lags
@@ -436,6 +441,9 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         elif search == 'targeted':
             trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
             
+        elif search == 'coincident':
+            trigger = Trigger.build_coincident(ftmaps, ifos, shift=None)
+ 
         elif search == 'targeted+polarized':
             trigger = Trigger.build_targeted_polarized(ftmaps, ifos, ra, dec, iota, psi, t0=t0, shift=None)
         triggers = [trigger]

@@ -97,7 +97,7 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   L1 : stage1/results/clusters_L1_noCut.npy
   V1 : stage1/results/clusters_V1_noCut.npy
 
-SEARCH : allsky # Type of search: allsky | targeted
+SEARCH : allsky # Type of search (allsky | targeted | coincident)
 USE_POLARIZED_FILTER : true # Assume that the signal is polarized or not (recommended: true)
 
 N_SKY_POSITIONS : 100   # Numner of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
