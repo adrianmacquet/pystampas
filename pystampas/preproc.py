@@ -352,6 +352,42 @@ def load_preproc(det, start, stop, params, idx):
     print('Done getting ft-maps.\n')
     return ft_maps
 
+def load_preproc_coincident(preproc_dir, ifo , start, stop, params, idx):
+    print('Get ft-maps for ' + ifo + ' [' + str(start) + ' ' + str(stop) +']')
+
+    n_res = len(params['DELTA_T'])
+    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+
+    for i in range(n_res):
+        ftmap = load_ftmap(preproc_dir, ifo, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+        ft_maps[i] = ftmap
+
+    # Notch frequencies if requested
+    if params['DO_FREQUENCY_NOTCH'] == True:
+        print('Apply frequency notch...')
+        for i, ft_map in enumerate(ft_maps):
+            freqnotch_file = params['FREQUENCY_NOTCH_FILE']
+            bad_freqs = np.loadtxt(freqnotch_file)
+            if len(bad_freqs) > 0:
+                ft_map.notch_frequencies(bad_freqs)
+                
+    # Notch times if requested
+    if params.get('DO_REMOVE_SEGMENTS', False) == True:
+        timenotch_file = params['TIME_NOTCH_FILE']
+        print('Check for segments to remove in ' + timenotch_file)
+        bad_segments = np.loadtxt(timenotch_file)
+        
+        ftmap_segment = np.array([[start, stop]])
+        segs = intersect_segments(bad_segments, ftmap_segment)
+        
+        if len(segs) > 0:
+            print('Notching segments: ')
+            print(segs)
+            for i, ft_map in enumerate(ft_maps):
+                ft_map.notch_times(segs)
+
+    print('Done getting ft-maps.\n')
+    return ft_maps
 
 
 def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):

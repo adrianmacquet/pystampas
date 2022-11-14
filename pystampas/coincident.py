@@ -20,7 +20,7 @@ from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.params import read_params, read_yaml
 from pystampas.windows import generate_windows_from_segments, compute_total_time
-from pystampas.preproc import load_preproc
+from pystampas.preproc import load_preproc_coincident
 from pystampas.ftmap import FTmap
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
@@ -30,7 +30,7 @@ def make_dag_coincident(params_file='params/coincident.yml'):
     print('Set up dag for coincident analysis...\n')
     
     # Read parameters
-    p = read_params(params_file, analysis_type='bkg')
+    p = read_params(params_file, analysis_type='bkg', check=False)
     ifos = p['IFOS']
 
     # Create subdirectories
@@ -68,26 +68,17 @@ def make_dag_coincident(params_file='params/coincident.yml'):
     assert len(wins1) == len(wins2)
     win_dur = wins1[:,1] - wins1[:,0]
         
-    # Differenciate background from zero-lag analysis
-    if p.get('DO_ZEROLAG', False) == True:
-        dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_ZEROLAG', \
-                                         'pystampas_stage2_zl.dag')
-        sub_file = 'dag/pystampas_stage2_zerolag.sub'
-        p['N_LAG'] = 1
-        p['START_LAG'] = 0
-        p['DO_MINILAGS'] = False
-    else:
-        dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_BKG', \
-                                         'pystampas_stage2.dag')
-        sub_file = 'dag/pystampas_stage2.sub'
 
-        onsource_lifetime = win_dur
-        bkg_lifetime = onsource_lifetime * len(wins1) * (len(wins2) - 1)
-    
-        with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
-            f.write(str(onsource_lifetime) + '\n')
-            f.write(str(bkg_lifetime))
-        print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+    onsource_lifetime = win_dur
+    bkg_lifetime = onsource_lifetime * len(wins1) * (len(wins2) - 1)
+
+    with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
+        f.write(str(onsource_lifetime) + '\n')
+        f.write(str(bkg_lifetime))
+    print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+
+    sub_file = 'dag/pystampas_coincident.sub'
+    dag_file = p.get('DAG_FILE', 'dag/BKG/pystampas_coincident.dag')
 
     # Write dag file
     print('Write dag file')
@@ -144,8 +135,12 @@ def run_job_coincident(win1, win2, jobId, params_file):
     end2 = wins2[win2, 1]
     
     # Load ft-maps
-    ftmaps1 = load_preproc(ifos[0], start1, end1, p, jobId)
-    ftmaps2 = load_preproc(ifos[1], start2, end2, p, jobId)
+    
+    preproc_dir1 = p['PREPROC_DIR_1']
+    preproc_dir2 = p['PREPROC_DIR_2']
+
+    ftmaps1 = load_preproc_coincident(preproc_dir1, ifos[0], start1, end1, p, jobId)
+    ftmaps2 = load_preproc_coincident(preproc_dir2, ifos[1], start2, end2, p, jobId)
      
     # Build ft-map of coincident statistic
     ftmaps_coincident = np.zeros(len(ftmaps1), dtype=FTmap)
