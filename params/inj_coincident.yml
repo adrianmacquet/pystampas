@@ -1,0 +1,90 @@
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+RUN   : O3
+IFOS  : [H1, L1]
+
+## ::: DAG ::: ##
+JOB_SIZE : 10 # Number of injections per job
+DAG_DIR             : dag/INJ           # Directory of Condor dag files
+DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
+INJ_DIR             : inj               # Output directory for Condor jobs
+MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
+INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
+
+# User advice: modify this field so HTML pages are exported in your public_html directory
+HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
+
+## :::::::: PRE-PROCESSING :::::::: ##
+## ::: WINDOWS ::: ##
+
+WINDOWS_FILES  : [offsource_continous_1.txt, offsource_continous_2.txt]    # Path to file containing the list of windows (output file)
+
+## ::: INJECTIONS ::: ##
+DO_INJ    : true # Keep true to actually do injections
+WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file
+INJ:
+  TIMES  : random   
+  N_INJ  : 100       # Number of injections per amplitude factor and waveform
+  RA     : 0    
+  DEC    : 0    
+  IOTA   : random    
+  PSI    : random  
+  MAX_DURATION : 100 # duration of the longest waveform (to ensure segment compatibility)
+  FIXED_T0 : [1272119680, 1349810525]    # inject at fixed antenna pattern for this t0 (for targeted search only)
+
+
+## ::: PRE-PROCESSING ::: ##
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
+DO_MC                : true    # Monte-Carlo simulation / real data
+DO_HP                : true     # Do high-pass filter
+HP_FREQ              : 30       # HP filter cutoff frequency [Hz]
+DO_GATING            : false     # Gate short glitches
+GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
+DO_FREQUENCY_NOTCH   : false     # Notch some frequency bins
+FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
+DO_REMOVE_SEGMENTS   : false    # Notch some time segments
+TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
+DO_HOT_PIXEL_CUT     : false     # Put a threshold on the maximum value of |y(t;f)|
+HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
+FIND_LINES           : false    # Run findlines algorithm to automatically identify problematic frequency bins
+USE_OPEN_DATA : false           # Use open data from GWOSC instead of reading frames
+
+CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
+  H1 : C01
+  L1 : C01
+  V1 : V1Online
+
+RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
+
+PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
+  H1 : psd/psd_ALIGO.dat
+  L1 : psd/psd_ALIGO.dat
+  V1 : psd/O2_V1.dat
+
+# Frequency range of ft-maps
+FMAX    : 2000.0    # [Hz]
+FMIN    :   100.0    # [Hz]
+
+DELTA_F : [1.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [1.0]   # Time resolution of ft-maps [s]
+
+
+# PSD estimation method and window
+PSD_ESTIMATION:
+  METHOD : fullMedian # mmedian = median over adjacent frequency bins | mean = average over adjacent time bins | fullMedian = median over whole time bins of the map
+  WINDOW : 512        # Number of adjacent bins to consider for mmedian and mean
+
+SAVE_FTMAPS : false
+PREPROC_DIR : inj/preproc
+SAVE_PSD : false
+PSD_DIR  : psds
+## ::: STAGE 1 ::: ##
+
+CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
+CLUSTER_PARAMS_FILE : params/burstegard.yml
+
+SAVE_CLUSTERS : false    
+CLUSTERS_DIR  : inj/clusters
+
+## ::: STAGE 2 ::: ##
+
+DETECTION_STATISTIC : Lambda 
