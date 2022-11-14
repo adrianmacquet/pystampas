@@ -240,7 +240,7 @@ def make_dag_inj_coincident(params_file='params/coincident_inj.yml'):
         os.makedirs('logs/inj', exist_ok=True)
         scratchPath = '.'
     # Read windows file 
-    win_files = p['WINDOWS_FILE']
+    win_files = p['WINDOWS_FILES']
     assert len(win_files) == len(ifos)
     print('Read windows files')
     try:
@@ -253,7 +253,7 @@ def make_dag_inj_coincident(params_file='params/coincident_inj.yml'):
 
     assert len(wins1) == len(wins2)
     
-    win_dur = wins1[:,1] - wins1[:,0]
+    win_dur = wins1[0,1] - wins1[0,0]
 
     # Generate injection parameters and save them in a file
     print('Generate random injection times and parameters')
@@ -330,8 +330,8 @@ def run_job_inj_coincident(wvf, alpha, istart, params_file):
     ifos = p['IFOS']
     try:
         inj_params = np.loadtxt(inj_params_file, ndmin=2)
-        w1 = inj_params[:,0]
-        w2 = inj_params[:,1]
+        w1 = inj_params[:,0].astype(int)
+        w2 = inj_params[:,1].astype(int)
         times = inj_params[:,2]
         ra = inj_params[:,3]
         dec = inj_params[:,4]
@@ -344,7 +344,7 @@ def run_job_inj_coincident(wvf, alpha, istart, params_file):
         sys.exit(1)
 
     # Read windows file 
-    win_files = p['WINDOWS_FILE']
+    win_files = p['WINDOWS_FILES']
     assert len(win_files) == len(ifos)
     print('Read windows files')
     try:
@@ -357,7 +357,7 @@ def run_job_inj_coincident(wvf, alpha, istart, params_file):
 
     assert len(wins1) == len(wins2)
     
-    win_dur = wins1[:,1] - wins1[:,0]
+    win_dur = wins1[0,1] - wins1[0,0]
 
     p['INJ']['WVF'] = wvf
     p['INJ']['ALPHA'] = alpha
@@ -379,7 +379,7 @@ def run_job_inj_coincident(wvf, alpha, istart, params_file):
         inj_params = {
                 'WVF': p['INJ']['WVF'],
                 'ALPHA': p['INJ']['ALPHA'],
-                'START': p['INJ']['START'],
+                'START': 0,
                 'RA': ra[i_inj],
                 'DEC': dec[i_inj],
                 'IOTA': iota[i_inj],

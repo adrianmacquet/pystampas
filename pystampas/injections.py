@@ -144,7 +144,10 @@ class Injection:
         print('Localization : ')
         print('RA = ' + format(self.ra, '.2f') + ' Hrs.')
         print('DEC = ' + format(self.dec, '.2f') + ' deg.')
-        time_delay = det.compute_delay(self.realstart, self.ra, self.dec)
+        if event_id == None:
+            time_delay = det.compute_delay(self.realstart, self.ra, self.dec)
+        else:
+            time_delay = det.compute_delay(self.realstart[event_id], self.ra, self.dec)
         start = self.start + time_delay
 
         times = np.linspace(start, start + inj_params['DURATION'], len(h))
