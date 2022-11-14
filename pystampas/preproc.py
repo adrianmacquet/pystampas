@@ -83,7 +83,7 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
                                                   buffer=buffer, exclude=exclude_segments)
     else:
         print('Use windows defined in ' + windows_file + '.')
-        wins = np.loadtxt(windows_file, usecols=(1,2))
+        wins = np.loadtxt(windows_file, usecols=(0,1))
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
@@ -106,7 +106,7 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
                 f.write('JOB '+ str(jobId) + ' dag/pystampas_preproc.sub \n')
                 f.write('RETRY ' + str(jobId) + ' 1 \n')
                 f.write('VARS '+ str(jobId) + ' ')
-                f.write('CMD=\"--job_stage1\" ')
+                f.write('CMD=\"--job_preproc\" ')
                 f.write('IFO= \"' + str(ifo) + '\" ')
                 f.write('START_WIN=\"' + str(wstart) + '\" ')
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')

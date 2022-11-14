@@ -192,7 +192,7 @@ def check_params(p, analysis_type):
     
         assert 'IFOS' in p
         assert type(p['IFOS']) is list
-        assert len(p['IFOS']) >=2
+        #assert len(p['IFOS']) >=2
     
         assert 'SEGMENTS_FILE' in p
         assert type(p['SEGMENTS_FILE']) is str
