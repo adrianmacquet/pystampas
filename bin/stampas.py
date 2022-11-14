@@ -31,8 +31,8 @@ except Exception as e:
 from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
-from pystampas.singlestage import dag_singlestage, job_singlestage
 from pystampas.stage2 import dag_stage2, job_stage2
+from pystampas.coincident import make_dag_coincident, run_job_coincident
 from pystampas.injections import dag_inj, job_inj
 from pystampas import utilities
 from pystampas.segments import generate_intersected_segments
@@ -95,13 +95,14 @@ def parse_command_line():
                         help="generates dag for preprocessing")
     group2.add_argument("--dag_stage1", action='store_true', \
                         help="generates dag for stage 1")
+    
     group2.add_argument("--dag_stage2", action='store_true', \
                         help="generates dag for stage 2")
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group2.add_argument("--dag_inj", action='store_true', help="generates INJ dag")
 
-    group2.add_argument("--dag_singlestage", action='store_true', \
-                        help="generates dag for single stage analysis")
+    group2.add_argument("--dag_coincident", action='store_true', \
+                        help="generates dag for coincident analysis")
 
 
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str,
@@ -129,9 +130,8 @@ def parse_command_line():
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
                             '<paramsFile>'), help="Run stage 2 job")
     
-    group3.add_argument("--job_singlestage", nargs=6, metavar=('<win_start>', \
-                        '<win_stop>', '<lag_start>', '<lag_stop>', '<id>',\
-                            '<paramsFile>'), help="Run single stage job")
+    group3.add_argument("--job_coincident", nargs=4, metavar=('<win1>', \
+                        '<win2>', '<id>', '<paramsFile>'), help="Run coincident job")
 
 
     # Segment commands (deprecated - use generate_segments.py instead)
@@ -209,6 +209,7 @@ if args.dag_stage1:
     else:
         dag_stage1()
 
+
 if args.dag_stage2:
     
     if args.paramsFile is not None:
@@ -223,9 +224,9 @@ if args.dag_inj:
     else:
         dag_inj()
 
-if args.dag_singlestage:
+if args.dag_coincident:
     
-    dag_singlestage(params_file=args.paramsFile, windows_file=args.windowsFile)
+    make_dag_coincident(params_file=args.paramsFile)
 
 #-- JOBS --#
 
@@ -268,16 +269,13 @@ if args.job_inj:
 
     job_inj(wvf, alpha, istart, params_file)
 
-if args.job_singlestage:
-    win_start = int(args.job_singlestage[0])
-    win_stop = int(args.job_singlestage[1])
-    lag_start = int(args.job_singlestage[2])
-    lag_stop = int(args.job_singlestage[3])
-    jobID = int(args.job_singlestage[4])
-    params_file = args.job_singlestage[5]
+if args.job_coincident:
+    w1 = int(args.job_coincident[0])
+    w2 = int(args.job_coincident[1])
+    jobId = int(args.job_coincident[2])
+    params_file = args.job_singlestage[3]
 
-    job_singlestage(win_start, win_stop, lag_start, lag_stop, jobID, params_file)
-
+    run_job_coincident(w1, w2, jobId, params_file)
 
 
 #-- SEGMENTS --#
