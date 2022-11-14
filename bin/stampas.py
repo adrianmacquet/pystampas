@@ -273,7 +273,7 @@ if args.job_coincident:
     w1 = int(args.job_coincident[0])
     w2 = int(args.job_coincident[1])
     jobId = int(args.job_coincident[2])
-    params_file = args.job_singlestage[3]
+    params_file = args.job_coincident[3]
 
     run_job_coincident(w1, w2, jobId, params_file)
 

@@ -356,14 +356,15 @@ def load_preproc_coincident(preproc_dir, ifo , start, stop, params, idx):
     print('Get ft-maps for ' + ifo + ' [' + str(start) + ' ' + str(stop) +']')
 
     n_res = len(params['DELTA_T'])
-    ft_maps = np.zeros(n_res, dtype=Spectrogram)
+    ft_maps = np.zeros(n_res, dtype=FTmap)
 
     for i in range(n_res):
         ftmap = load_ftmap(preproc_dir, ifo, start, stop, params['DELTA_T'][i], params['DELTA_F'][i], idx)
+        #print(type(ftmap))
         ft_maps[i] = ftmap
-
+        
     # Notch frequencies if requested
-    if params['DO_FREQUENCY_NOTCH'] == True:
+    if params.get('DO_FREQUENCY_NOTCH', False) == True:
         print('Apply frequency notch...')
         for i, ft_map in enumerate(ft_maps):
             freqnotch_file = params['FREQUENCY_NOTCH_FILE']
@@ -397,12 +398,13 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
 
     good_files = np.empty(0)
     folder = preproc_dir + '/' + det + '/' + 'RES-' + str(delta_t) + 's-' + str(delta_f) + 'Hz'
-
+    #print(folder)
     files= sorted(glob.glob(folder + '/PREPROC*'))
-    
+    #print(files)
     for f in files:
-        t_1, t_2 = re.findall('[0-9]{9}', f)
-        if float(t_1) < stop and float(t_2) > start:
+        t_1, t_2 = re.findall('[0-9]{10}', f)
+        #print(t_1, t_2)
+        if float(t_1) <= stop and float(t_2) >= start:
             good_files = np.append(good_files,f)
 
     # Remove double  files
@@ -414,7 +416,7 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
 
     for f in good_files[1:]:
         print('Loading ft-map from file ' + f + '...')
-        ftmap = ft_map.load(f)
+        ftmap = FTmap.load(f)
         ft_map = ft_map.append(ftmap, inplace=False)
 
     ft_map = ft_map.crop(start=start, end=stop)
@@ -425,5 +427,5 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
         print(ft_map.xspan[0], start)
         print(ft_map.xspan[1], stop)
 
-    return ft_map
+    return FTmap(ft_map)
 

@@ -54,7 +54,7 @@ def make_dag_coincident(params_file='params/coincident.yml'):
         scratchPath = '.'
         
     # Read windows file 
-    win_files = p['WINDOWS_FILE']
+    win_files = p['WINDOWS_FILES']
     assert len(win_files) == len(ifos)
     print('Read windows files')
     try:
@@ -66,7 +66,7 @@ def make_dag_coincident(params_file='params/coincident.yml'):
         sys.exit(1)
 
     assert len(wins1) == len(wins2)
-    win_dur = wins1[:,1] - wins1[:,0]
+    win_dur = wins1[0,1] - wins1[0,0]
         
 
     onsource_lifetime = win_dur
@@ -114,12 +114,12 @@ def run_job_coincident(win1, win2, jobId, params_file):
     print('Hostname: ' + os.uname()[1] +'\n')
     all_triggers = []
 
-    p = read_params(params_file, analysis_type='bkg')
+    p = read_params(params_file, analysis_type='bkg', check=False)
 
     ifos = p['IFOS']
 
     # Read windows file 
-    win_files = p['WINDOWS_FILE']
+    win_files = p['WINDOWS_FILES']
     print('Read windows files')
     try:
         wins1 = np.loadtxt(win_files[0])
@@ -141,15 +141,18 @@ def run_job_coincident(win1, win2, jobId, params_file):
 
     ftmaps1 = load_preproc_coincident(preproc_dir1, ifos[0], start1, end1, p, jobId)
     ftmaps2 = load_preproc_coincident(preproc_dir2, ifos[1], start2, end2, p, jobId)
-     
+    
+ 
     # Build ft-map of coincident statistic
     ftmaps_coincident = np.zeros(len(ftmaps1), dtype=FTmap)
     
     for i in range(len(ftmaps1)):
-        ftmaps_coincident = ftmaps1[i].cross_correlate(ftmaps2[i], ifos[0], ifos[1],\
+        ftmaps_coincident[i] = ftmaps1[i].cross_correlate(ftmaps2[i], ifos[0], ifos[1],\
         filter_function='abs', filter_params={})
     
+    print(type(ftmaps_coincident[0]))
     # Call clustering algorithm
+    
     clusters = stage1_for_one_window(ftmaps_coincident, ifos[0], start1, end1, p)
 
     # Save triggers found
@@ -162,6 +165,7 @@ def run_job_coincident(win1, win2, jobId, params_file):
             trigger.duration = trigger.xspan[1] - trigger.xspan[0]
             trigger.p_lambda = 0
             trigger.L_lambda = 0
+            trigger.residual = 0
             trigger.snr_gamma = np.sum(trigger.value)
             # Compute true number of pixels
             pixs = trigger.value.flatten()
