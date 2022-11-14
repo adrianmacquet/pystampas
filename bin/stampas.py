@@ -32,7 +32,8 @@ from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
-from pystampas.coincident import make_dag_coincident, run_job_coincident
+from pystampas.coincident import make_dag_coincident, run_job_coincident,\
+make_dag_inj_coincident, run_job_inj_coincident
 from pystampas.injections import dag_inj, job_inj
 from pystampas import utilities
 from pystampas.segments import generate_intersected_segments
@@ -104,6 +105,9 @@ def parse_command_line():
     group2.add_argument("--dag_coincident", action='store_true', \
                         help="generates dag for coincident analysis")
 
+    group2.add_argument("--dag_inj_coincident", action='store_true', \
+                        help="generates dag for coincident analysis")
+
 
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str,
                      help='Path to parameters file', default=None)
@@ -132,6 +136,8 @@ def parse_command_line():
     
     group3.add_argument("--job_coincident", nargs=4, metavar=('<win1>', \
                         '<win2>', '<id>', '<paramsFile>'), help="Run coincident job")
+    group3.add_argument("--job_inj_coincident", nargs=4, metavar=('<waveform>',\
+                        '<alpha>','<istart>', '<paramsFile>'), help="injection job")
 
 
     # Segment commands (deprecated - use generate_segments.py instead)
@@ -228,6 +234,10 @@ if args.dag_coincident:
     
     make_dag_coincident(params_file=args.paramsFile)
 
+if args.dag_inj_coincident:
+    
+    make_dag_inj_coincident(params_file=args.paramsFile)
+
 #-- JOBS --#
 
 if args.job_preproc:
@@ -276,6 +286,15 @@ if args.job_coincident:
     params_file = args.job_coincident[3]
 
     run_job_coincident(w1, w2, jobId, params_file)
+
+if args.job_inj_coincident:
+    
+    wvf = args.job_inj_coincident[0]
+    alpha = float(args.job_inj_coincident[1])
+    istart = int(args.job_inj_coincident[2])
+    params_file = args.job_inj_coincident[3]
+
+    run_job_inj_coincident(wvf, alpha, istart, params_file)
 
 
 #-- SEGMENTS --#
