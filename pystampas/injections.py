@@ -87,7 +87,7 @@ class Injection:
         self.snr = dict()
         self.snr_characteristic = dict()
         
-    def generate_time_series(self, ifo):
+    def generate_time_series(self, ifo, event_id=None):
         """Generate the strain time series injected in the detector data for a given injection.
 
         This function generates the strain time series h(t) injected in the data from a given
@@ -155,9 +155,14 @@ class Injection:
             f_p, f_x = det.compute_antenna_factor(times, self.ra, self.dec)
 
         else:
-            f_p, f_x = det.compute_antenna_factor(self.realstart, self.ra, self.dec)
+            if event_id != None:
+                realstart = self.realstart[event_id]
+            else:
+                realstart = self.realstart
+            f_p, f_x = det.compute_antenna_factor(realstart, self.ra, self.dec)
             f_p = np.repeat(f_p, len(times))
             f_x = np.repeat(f_x, len(times))
+
 
         mean_antenna_factor = np.mean(np.sqrt(f_p**2 + f_x**2))
         print('Average sqrt(f_p^2 + f_x^2) : ' + format(mean_antenna_factor, '.2f'))
