@@ -419,10 +419,10 @@ def inject_coincident(inj, ifos, wins1, win2, w1, w2, t, p):
     stop2 = wins1[w1, 1]
 
     p['INJ']['START'] = start1 + t
-    ftmaps1 = preproc_for_one_window(ifos[0], start1, stop1, p, inj, 0)
+    ftmaps1 = preproc_for_one_window(ifos[0], start1, stop1, p, inj, offset=0, event_id=0)
 
     p['INJ']['START'] = start2 + t
-    ftmaps2 = preproc_for_one_window(ifos[1], start2, stop2, p, inj, 0)
+    ftmaps2 = preproc_for_one_window(ifos[1], start2, stop2, p, inj,  offset=0, event_id=1)
 
 
     # Build ft-map of coincident statistic

@@ -167,7 +167,7 @@ def job_preproc(ifo, wstart, wstop, jobId, params_file):
     print('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
 
 
-def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
+def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_id=None):
     """Build and save ft-maps for one window and multiple resolutions.
 
     Parameters
@@ -204,7 +204,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0):
     n_res = len(dt)
     params['ifo'] = ifo
     # Get time series
-    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset)
+    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset, event_id)
     
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)

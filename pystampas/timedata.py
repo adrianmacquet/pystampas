@@ -18,7 +18,7 @@ from pycbc.filter import matched_filter as mf
 
 from pystampas.params import read_yaml
 
-def get_tsd(det, start, stop, params, inj=None, offset=0):
+def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     """Return a time-series corresponding to the specified parameters.
 
     Parameters
@@ -71,7 +71,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0):
         
     # Do injection
     if params.get('DO_INJ', False) == True:
-        tsd = do_injection(tsd, det, inj)
+        tsd = do_injection(tsd, det, inj, event_id)
 
     return tsd
 
@@ -83,7 +83,7 @@ def read_data_from_file(fname, params, start, stop):
     return tsd
 
 
-def do_injection(tsd, ifo, inj):
+def do_injection(tsd, ifo, inj, event_id=None):
     """Inject a waveform in a time series.
 
     Compute the detector's response to a given injection and inject it in the time series.
@@ -108,7 +108,7 @@ def do_injection(tsd, ifo, inj):
 
 
     # Generate injection strain amplitude in the detector
-    t_inj, h_inj = inj.generate_time_series(ifo)
+    t_inj, h_inj = inj.generate_time_series(ifo, event_id)
     #tsd_temp= TimeSeries(h_inj, t0=t_inj[0], sample_rate=4096)
     #tsd_temp.write('/home/adrian.macquet/public_html/tsd_before_interp.h5', path="ABSOLUTE")
     # Interpolate injection times with tsd times
