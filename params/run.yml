@@ -47,6 +47,13 @@ O2:
       FRAMES  : L1_CLEANED_HOFT_C02
       CHANNEL : L1:DCH-CLEAN_STRAIN_C02
 
+GEO600:
+  G1:
+    C01:
+      FRAMES  : G1_RDS_C01_L3 
+      CHANNEL : G1:DER_DATA_H
+
+
 
 
 
