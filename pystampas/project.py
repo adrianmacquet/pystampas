@@ -33,6 +33,13 @@ def new_project(folder):
         print("Can't move to folder.")
         sys.exit(1)
 
+    try:
+        os.mkdir('DQflags')
+    except OSError:
+        print('folder ({}) already exists.'.format(folder))
+        sys.exit(1)
+
+
     print('Create project directory')
 
     print('Copy parameter files')
