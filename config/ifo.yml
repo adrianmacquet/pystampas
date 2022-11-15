@@ -54,6 +54,18 @@ DETECTORS:
       ALT: 0
     SAMPLE_RATE: 20000
 
+  G1:
+    POSITION:
+      LAT: 0.9118498274833728
+      LON: 0.17116780434996115
+      HEIGHT: 114.425
+    XARM:
+      AZ: 1.1936
+      ALT: 0
+    YARM:
+      AZ: -0.4528
+      ALT: 0
+    SAMPLE_RATE: 16384
 # 3rd generation detectors - Positions and orientation are not accurate  
 
 ## Einstein Telescope
