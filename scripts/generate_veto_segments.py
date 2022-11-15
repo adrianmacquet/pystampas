@@ -37,10 +37,14 @@ print('Read veto definer file...')
 vetos = DataQualityDict.read(veto_def_file)
 
 vetoed_segments = DataQualityFlag()
-for flag in vetos_list:
+
+if vetos_list.size == 1:
+    vetoed_segments = vetos[str(vetos_list)]
+else:
+    for flag in vetos_list:
+        veto = vetos[flag]
     
-    veto = vetos[flag]
-    vetoed_segments = vetoed_segments | veto
+        vetoed_segments = vetoed_segments | veto
     
 print('Total deadtime: ' + str(vetoed_segments.livetime))
 
