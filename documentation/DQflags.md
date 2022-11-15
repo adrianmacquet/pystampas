@@ -72,7 +72,7 @@ Here is an example for the structure of the file DQ_flags_H1.txt:
 It is possible to remove triggers that overlap with a flagged segment in post-processing:
  
 ```plaintext
-python3 postprocessing/run_background_postprocessing.py --DQflags H1 L1
+python3 postprocessing/run_background_postprocessing.py params/bkg.yml --DQflags H1 L1
 ```
 The corresponding segments file should be named `DQflags/vetoed_segments_H1.txt` and`DQflags/vetoed_segments_L1.txt`. The same veto can be applied for injections and zero-lag post-processing.
 
