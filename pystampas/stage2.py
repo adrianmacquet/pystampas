@@ -156,7 +156,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     """Function called by Condor jobs for stage 2.
     
     A STAGE2 Condor job processes a given number of clusters over a given number
-    of big lags.
+    of big lags to generate coherent triggers.
     
     Parameters
     ----------
