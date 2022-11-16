@@ -54,13 +54,16 @@ def dag_stage2(params_file='params/bkg.yml'):
         scratchPath = '.'
     # Read windows file 
     win_file = p['WINDOWS_FILE']
-    print('Read windows file ' + win_file + '...\n')
-    try:
-        wins = np.loadtxt(win_file)
-    except OSError:
-        print('Error : cannot read windows file ' + str(win_file) + '.')
-        sys.exit(1)
+    
+    if type(win_file) is str:   # Case where a single windows file is given
+        wins = np.loadtxt(win_file, ndmin=2)
 
+    else:   # Case where a different windows file is given for each detector
+        wins = {}
+        for k, v in win_file.items():
+            wins[k] = np.loadtxt(v, ndmin=2)
+            wins = np.loadtxt(v, ndmin=2)
+    
     # Check that there are enough windows to perform all the lags
     N_win_tot = len(wins)
     n_ifos = len(ifos)
