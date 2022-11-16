@@ -199,9 +199,17 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     n_trigger_extracted = 0
     
     # Read windows files
+    
     win_file = p['WINDOWS_FILE']
-    wins = np.loadtxt(win_file, ndmin=2)
+    
+    if type(win_file) is str:   # Case where a single windows file is given
+        wins = np.loadtxt(win_file, ndmin=2)
 
+    else:   # Case where a different windows file is given for each detector
+        wins = {}
+        for k, v in win_file.items():
+            wins[k] = np.loadtxt(v, ndmin=2)
+            
     # Read clusters list from ifo1 (reference ifo)
     clusters_ifo0 = np.load(p['CLUSTER_LIST'][ifo1])        
     
@@ -246,12 +254,19 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                 if p.get('DO_ZEROLAG', False) == True:
                     lag_index = (window_index)
                     lag_indexes.append(lag_index)
-                    lag_window = wins[lag_index]
+                    
+                    if type(wins) is not dict:
+                        lag_window = wins[lag_index]
+                    else:
+                        lag_window = wins[ifo][lag_index]
 
                 else:
                     lag_index = (window_index + lag + p['START_LAG'] + i) % len(wins)
                     lag_indexes.append(lag_index)
-                    lag_window = wins[lag_index]
+                    if type(wins) is not dict:
+                        lag_window = wins[lag_index]
+                    else:
+                        lag_window = wins[ifo][lag_index]
                 print(ifo + ' window ' + str(lag_index))
                 
                 maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
