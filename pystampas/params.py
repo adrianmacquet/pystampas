@@ -198,7 +198,7 @@ def check_params(p, analysis_type):
         assert type(p['SEGMENTS_FILE']) is str
     
         assert 'WINDOWS_FILE' in p
-        assert type(p['WINDOWS_FILE']) is str
+        assert type(p['WINDOWS_FILE']) is str or type(p['WINDOWS_FILE']) is dict
     
         assert 'MAP_DUR' in p
         assert type(p['MAP_DUR']) in [int, float]

@@ -59,9 +59,9 @@ def dag_stage2(params_file='params/bkg.yml'):
         wins = np.loadtxt(win_file, ndmin=2)
 
     else:   # Case where a different windows file is given for each detector
-        wins = {}
+        windows = {}
         for k, v in win_file.items():
-            wins[k] = np.loadtxt(v, ndmin=2)
+            windows[k] = np.loadtxt(v, ndmin=2)
             wins = np.loadtxt(v, ndmin=2)
     
     # Check that there are enough windows to perform all the lags

@@ -53,7 +53,10 @@ GEO600:
       FRAMES  : G1_RDS_C01_L3 
       CHANNEL : G1:DER_DATA_H
 
-
+  G2:
+    C01:
+      FRAMES  : G1_RDS_C01_L3
+      CHANNEL : G1:DER_DATA_H
 
 
 
