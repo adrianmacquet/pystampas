@@ -443,6 +443,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('logs/inj', exist_ok=True)
         scratchPath = '.'
+        
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
     if windows_file == None:
@@ -486,7 +487,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
 
     # Generate injection parameters and save them in a file
     if p['INJ'].get('READ_PARAMS_FROM_FILE', False) == False:
-        print('Generate random injection times and parameters')
+        print('Generate injection times and parameters')
         times = generate_injection_times(wins, N_inj, max_duration)
         ra, dec ,iota, psi = generate_injection_parameters_multiple(p)
         
