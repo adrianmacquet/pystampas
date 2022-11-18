@@ -32,9 +32,8 @@ from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
-from pystampas.coincident import make_dag_coincident, run_job_coincident,\
-make_dag_inj_coincident, run_job_inj_coincident
 from pystampas.injections import dag_inj, job_inj
+from pystampas.inj_separate import dag_inj_separate, job_inj_separate
 from pystampas import utilities
 from pystampas.segments import generate_intersected_segments
 print('-- PySTAMPAS -- Long duration GW search pipeline')
@@ -102,8 +101,8 @@ def parse_command_line():
     group2.add_argument("--dag_zerolag", nargs=2, metavar=('<det1>', '<det2>'), help="generates stage 2 ZL dag for zero-lag")
     group2.add_argument("--dag_inj", action='store_true', help="generates INJ dag")
 
-    group2.add_argument("--dag_coincident", action='store_true', \
-                        help="generates dag for coincident analysis")
+    group2.add_argument("--dag_inj_separate", action='store_true', \
+                        help="Generates INJ dag for separated datasets.")
 
     group2.add_argument("--dag_inj_coincident", action='store_true', \
                         help="generates dag for coincident analysis")
@@ -134,10 +133,9 @@ def parse_command_line():
                         '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
                             '<paramsFile>'), help="Run stage 2 job")
     
-    group3.add_argument("--job_coincident", nargs=4, metavar=('<win1>', \
-                        '<win2>', '<id>', '<paramsFile>'), help="Run coincident job")
-    group3.add_argument("--job_inj_coincident", nargs=4, metavar=('<waveform>',\
-                        '<alpha>','<istart>', '<paramsFile>'), help="injection job")
+    group3.add_argument("--job_inj_separate", nargs=4, metavar=('<waveform>',\
+                        '<alpha>','<istart>', '<paramsFile>'), \
+                        help="Run INJ job for separated datasets.")
 
 
     # Segment commands (deprecated - use generate_segments.py instead)
@@ -230,13 +228,10 @@ if args.dag_inj:
     else:
         dag_inj()
 
-if args.dag_coincident:
-    
-    make_dag_coincident(params_file=args.paramsFile)
 
-if args.dag_inj_coincident:
+if args.dag_inj_separate:
     
-    make_dag_inj_coincident(params_file=args.paramsFile)
+    dag_inj_separate(params_file=args.paramsFile)
 
 #-- JOBS --#
 
@@ -279,22 +274,15 @@ if args.job_inj:
 
     job_inj(wvf, alpha, istart, params_file)
 
-if args.job_coincident:
-    w1 = int(args.job_coincident[0])
-    w2 = int(args.job_coincident[1])
-    jobId = int(args.job_coincident[2])
-    params_file = args.job_coincident[3]
 
-    run_job_coincident(w1, w2, jobId, params_file)
-
-if args.job_inj_coincident:
+if args.job_inj_separate:
     
-    wvf = args.job_inj_coincident[0]
-    alpha = float(args.job_inj_coincident[1])
-    istart = int(args.job_inj_coincident[2])
-    params_file = args.job_inj_coincident[3]
+    wvf = args.job_inj_separate[0]
+    alpha = float(args.job_inj_separate[1])
+    istart = int(args.job_inj_separate[2])
+    params_file = args.job_inj_separate[3]
 
-    run_job_inj_coincident(wvf, alpha, istart, params_file)
+    job_inj_separate(wvf, alpha, istart, params_file)
 
 
 #-- SEGMENTS --#
