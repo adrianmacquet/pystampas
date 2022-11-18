@@ -74,7 +74,7 @@ def dag_inj_separate(params_file='params/inj.yml'):
     
     all_params = np.column_stack((times, ra, dec, iota, psi, t0))
     filename = dag_dir + '/injection_parameters.txt'
-    np.savetxt(filename, all_params)
+    np.savetxt(filename, all_params, fmt='%s')
 
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
