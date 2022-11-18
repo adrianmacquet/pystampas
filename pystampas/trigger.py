@@ -859,7 +859,11 @@ class Trigger(FTmap):
                             filter_function='delay', filter_params=filter_params)
             snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
-        
+
+        pixs = ftmaps[0].abs().value.flatten()
+        pixs = pixs[pixs!=0]
+        coherent_trigger.true_npix = len(pixs)
+            
         # Compute detection statistic
         p_lambda = coherent_trigger.compute_plambda(new_ftmaps)
         _ = coherent_trigger.compute_llambda()
@@ -889,4 +893,4 @@ class Trigger(FTmap):
                 coherent_trigger.L_lambda = 0
                 coherent_trigger.snrs[1] = 0
 
-        return coherent_trigg
+        return coherent_trigger
