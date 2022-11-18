@@ -211,7 +211,7 @@ if args.dag_stage1:
     if args.paramsFile is not None:
         dag_stage1(params_file=args.paramsFile, windows_file=args.windowsFile)
     else:
-        dag_stage1()
+        dag_stage1(windows_file=args.windowsFile)
 
 
 if args.dag_stage2:

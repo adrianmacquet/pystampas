@@ -5,7 +5,8 @@ Functions related to stage 1 of the analysis (the clustering step).
 
 Notes
 -----
-New clustering algorithms should be connected to the main pipeline here.
+New clustering algorithms should be connected to the main pipeline here, in
+the function 'stage1_for_one_window'.
 """
 
 import os
@@ -26,11 +27,14 @@ from pystampas.ftmap import FTmap
 def dag_stage1(params_file='params/bkg.yml', windows_file=None):
     """Set up Condor dag for clustering step (stage 1).
 
-    Read parameters file
-    Read coincident segments file.
-    Split segments into windows (with overlap).
-    Group windows into jobs.
-    Write .dag file
+    This will create all the required output directories, split the analysis
+    into jobs and generate the main .dag file to submit to Condor.
+
+    If no windows file if given, it will automatically generate a list of 
+    windows (given segments and windows duration defined in the params file). 
+    If a windows file is given, it will uses this file instead.
+    
+    Each job
     
     Parameters
     ----------
@@ -39,16 +43,23 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
         
     Notes
     -----
-    The windows list generated at this stage will be used for stage 2 for background and zero-lag.
+    18/11/2022: one can now set the flag GENERATE_WINDOWS_FROM_SEGMENTS to 
+    False in the parameters file and give paths to custom windows files for 
+    each detector of the form:
+        WINDOWS_FILE:
+            H1: my_windows_H1.txt
+            L1: my_windows_L1.txt
+    So each detector analyze different windows (this was implemented to analyze
+    2 flares of the same object in coincidence).
     """
 
     print('Set up STAGE1 dag...\n')
 
-    # Read parameters
+    # 1 - Read parameters
     p = read_params(params_file, analysis_type='bkg')
     ifos = p['IFOS']
     
-    # Create subdirectories
+    # 2 - Create subdirectories
     dag_dir = p.get('DAG_DIR', 'dag/BKG')
     os.makedirs(dag_dir, exist_ok=True)
     
@@ -64,13 +75,15 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
         print('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('logs/stage1', exist_ok=True)
         scratchPath = '.'
-    # Create windows file from segments
+        
+    # 3 - Create / read windows file 
     win_file = p['WINDOWS_FILE']
-    if windows_file == None:
-        print('Generate windows from segments...')
+
+    if p.get('GENERATE_WINDOWS_FROM_SEGMENTS', True) == True and windows_file == None:
+    
+        print('Generate windows list from segments...')
         
         segments_file = p.get('SEGMENTS_FILE', None)
-    
         try:
             segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
         except Exception:
@@ -91,23 +104,36 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
             exclude_segments = None
         wins = generate_windows_from_segments(segments, p['MAP_DUR'], start=p['START'],\
                                               stop=p['STOP'], overlap=p['OVERLAP'], \
-                                                  buffer=buffer, exclude=exclude_segments)
-    else:
+                                         buffer=buffer, exclude=exclude_segments)
+        N_win = len(wins)
+
+        np.savetxt(win_file, wins, fmt='%.0f')
+
+    elif windows_file != None:
+        # Use windows file given in command line
         print('Use windows defined in ' + windows_file + '.')
         wins = np.loadtxt(windows_file, usecols=(0,1), ndmin=2)
+        N_win = len(wins)
 
-    np.savetxt(win_file, wins, fmt='%.0f')
+        np.savetxt(win_file, wins, fmt='%.0f')
 
-    N_win = len(wins)
+    else:
+        # Use windows files given in parameters file. One windows file for each detector
+        windows = {}
+        for k, v in win_file.items():
+            windows[k] = np.loadtxt(v, ndmin=2)
+            wins = np.loadtxt(v, ndmin=2)
+            N_win = len(wins)
+
     total_time = compute_total_time(wins)
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
+    print('Total number of windows: ' + str(N_win) + '.')
     print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
     with open(dag_dir + '/observing_time.txt', 'w') as f:
         f.write(str(total_time) + '\n')
         f.write(str(len(wins)) + '\n')
         
-    # Create and write the dag file : 1 job = JOB_SIZE windows to process.
+    # 4 - Create and write the dag file : 1 job = JOB_SIZE windows to process.
     print('\nWrite dag file...')
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
@@ -150,12 +176,14 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
         f.write('CHILD ' + str(int(jobId)))
         
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
-    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
+    print('To run the dag: condor_submit_dag ' + dag_file + '.\n')
 
 def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     """Function called by STAGE1 Condor jobs.
 
-    One job runs a clustering algorithm on a given number of windows from a given detector.
+    One job runs a clustering algorithm on a given number of windows from a 
+    given detector. Clusters are saved in the project directory under the path
+    specified in the parameters file.
 
     Parameters
     ----------
@@ -182,8 +210,8 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     folder = p['CLUSTERS_DIR'] + '/' + ifo
     os.makedirs(folder, exist_ok=True) 
 
-    # Read windows file (generated by dag_bkg)
-    if p.get('USE_SEPARATE_WINDOWS_FILES', False) == True:
+    # Read windows file 
+    if type(p['WINDOWS_FILE']) is dict:
         win_file = p['WINDOWS_FILE'][ifo]
     else:
         win_file = p['WINDOWS_FILE']
@@ -200,19 +228,18 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     for i in range(start_win, stop_win + 1):
         current_win = wins[i]
         
-        # Load list of ft-maps (several resolutions)
+        # Load (or build) list of ft-maps (several resolutions)
         ftmaps = load_preproc(ifo, current_win[0], current_win[1], p, jobId)
         
         # Call clustering algorithm
-        
         clusters = stage1_for_one_window(ftmaps, ifo, current_win[0], current_win[1], p)
 
+        # Save clusters on disk
         if len(clusters) > 0 and p['SAVE_CLUSTERS'] == True:
 
             win_folder = folder + '/' + format(i, '05')
             os.makedirs(win_folder, exist_ok=True)
 
-            # Reconstruct corresponding ft-map for each cluster and save it
             for j, cl in enumerate(clusters):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
@@ -228,15 +255,18 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
 
 
 def stage1_for_one_window(ft_maps, ifo, start, stop, p):
-    """
-    Run a clustering algorithm over a given window.
+    """Run a clustering algorithm over a given window.
 
+    The clustering algorithms currently available are burstegard and seedless.
+    The one to use should be defined in the parameters dictionary 'p'.
+    
     Parameters
     ----------
-    ft_maps : [gwpy.spectrogram.Spectrogram]
-        List / array of gwpy Spectrogram objects representing ft-maps for each resolution.
+    ft_maps : [FTmap]
+        List / array of FTmaps (or gwpy Spectrogram objects). Each ftmap should
+        represent the same time series with different FFT resolution.
     ifo : str
-        Name of the detector
+        Name of the detector.
     start : float
         Window start GPS time.
     stop : float
@@ -326,6 +356,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
                     all_clusters.append(cluster)
                     print(dur)
             
+    print(str(len(all_clusters)) + ' cluster(s) extracted in total.')
     return all_clusters
 
 def apply_cluster_selection(clusters, selection_params):

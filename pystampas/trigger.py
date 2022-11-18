@@ -889,4 +889,4 @@ class Trigger(FTmap):
                 coherent_trigger.L_lambda = 0
                 coherent_trigger.snrs[1] = 0
 
-        return coherent_trigg
+        return coherent_trigger
