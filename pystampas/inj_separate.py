@@ -176,7 +176,7 @@ def job_inj_separate(wvf, alpha, istart, params_file):
     for k, v in win_files.items():
         wins[k] = np.loadtxt(v, ndmin=2)
         print('Read windows file ' + v + ' for detector ' + k + '.')
-        sys.exit(1)
+        
 
     p['INJ']['WVF'] = wvf
     p['INJ']['ALPHA'] = alpha
