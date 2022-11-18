@@ -441,7 +441,7 @@ def generate_injection_parameters_separate(p):
         ra[:,1] = np.repeat(p['INJ']['RA'][ifo2], N_inj)
 
     if p['INJ']['DEC'] == 'random':
-        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_inj)) - np.pi/2)
+        dec = (180 / np.pi) * (np.arccos(1-2*np.random.random(N_inj, 2)) - np.pi/2)
     else:
         dec[:,0] = np.repeat(p['INJ']['DEC'][ifo1], N_inj)
         dec[:,1] = np.repeat(p['INJ']['DEC'][ifo2], N_inj)
