@@ -85,11 +85,13 @@ def dag_inj_separate(params_file='params/inj.yml'):
         for wvf in waveforms:
             
             # Amplitude factors can be specified as a list or with lower and upper values and number
-            if type(wvf_dic[wvf] == list):
+            
+            if type(wvf_dic[wvf]) == list:
+                
                 alphas = wvf_dic[wvf]
                 alphas = np.array(alphas).astype(float)
                 
-            elif type(wvf_dic[wvf] == dict):
+            elif type(wvf_dic[wvf]) == dict:
                 alpha_low = np.log10(wvf_dic[wvf]['LOW'])
                 alpha_up = np.log10(wvf_dic[wvf]['HIGH'])
                 n_alphas = int(wvf_dic[wvf]['N'])
