@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-""""This module contains all the code relative to injections."""
+""""
+This module contains all the code relative to injections: 
+    - the class Injection,
+    - dag and jobs management,
+    - functions to inject into the data and analyze them,
+    - utility functions to generate random parameters with correct distribution.
+"""
 import os
 import sys
 import time 

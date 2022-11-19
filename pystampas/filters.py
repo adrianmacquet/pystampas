@@ -10,8 +10,6 @@ See https://journals.aps.org/prd/abstract/10.1103/PhysRevD.83.083004
 import numpy as np
 from pystampas.detectors import Detector
 
-# STATUS: complete
-
 def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     """Compute coherent filter for unpolarized GW signal.
     
