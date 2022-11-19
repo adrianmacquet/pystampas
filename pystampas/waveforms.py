@@ -5,12 +5,56 @@ Contains function to manage and generate waveforms.
 """
 
 import os
+import sys
 
 import yaml
 import numpy as np
 from gwpy.timeseries import TimeSeries
-from pystampas.params import read_yaml, read_inj_params
+from pystampas.params import read_inj_params
 
+
+def generate_waveform_on_the_fly(params):
+    """Generate ad hoc waveform from parameters.
+    
+    Types of waveform currently implemented:
+        - damped sine
+        - Gaussian sine
+        - half Gaussian sine
+        - white noise burst
+
+    Parameters
+    ----------
+    params : dict
+        Dictionary containing waveform parameters.
+
+    Returns
+    -------
+    h : 2d array of float
+        hp and hx time series.
+
+    """
+    print('Generate waveform on the fly:')
+    implemented_families = ['damped sine']
+    
+    if params['FAMILY'] not in implemented_families:
+        print('ERROR: ' + params['FAMILY'] + ' is not a recognized family of on-the-fly waveforms.')
+        print('Recognized families: ' + str(implemented_families))
+        sys.exit(1)
+        
+    fs = params['FS']
+    print('Type: ' + params['FAMILY'])
+    print('Parameters:')
+    print(params['PARAMETERS'])
+    
+    if params['FAMILY'] == 'damped sine':
+        f0 = float(params['PARAMETERS']['f0'])
+        h0 = float(params['PARAMETERS']['h0'])
+        tau = float(params['PARAMETERS']['tau'])
+    
+        _, hp, hx, _ = generate_damped_sine(tau, f0, h0, fs=fs, save=False)
+        h = np.column_stack((hp, hx))
+        return h
+    
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
     """
     Generate a half sine Gaussian waveform defined by:

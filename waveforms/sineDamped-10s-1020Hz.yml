@@ -9,6 +9,7 @@ FS: 4096
 HRSS: 2.1012149709714865e-20
 NAME: sineDamped-10s-1020Hz
 PARAMETERS:
-  f0: 1020
-  tau: 10
-TYPE: file
+  f0  : 1020
+  tau : 10
+  h0  : 1e-20
+TYPE: onthefly

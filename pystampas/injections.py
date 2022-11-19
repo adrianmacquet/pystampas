@@ -22,6 +22,7 @@ from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_cluster
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
+from pystampas.waveforms import generate_waveform_on_the_fly
 
 class Injection:
     """
@@ -128,8 +129,8 @@ class Injection:
                     h = h[:, 1:3]
             except OSError:
                 print('Error : cannot read injection file ' + data_file + '.')
-        else :
-            sys.exit(1)
+        elif inj_params['TYPE'] == 'onthefly':
+            h = generate_waveform_on_the_fly(inj_params)
         # Compute h_p and h_x in the equatorial basis 
         
         print('Polarization :')
