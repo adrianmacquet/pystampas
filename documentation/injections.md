@@ -2,17 +2,15 @@
 
 An injection campaign consists in injecting waveforms (simulated signals) in the data with different amplitude and counting how many how them are recovered. Hence, for a given waveform, we can estimate the detection efficiency as a function of the amplitude (or equivalently hrss / distance / energy).
 
+Here we describe how injections are implemented in PySTAMPAS.
+
 ## Input files
 
-Within a standard project directory, for example created using
-```
-stampas --new_project my_injections_project
-```
 ### Main parameters file
-This is the parameters file that will be given as an input for each job. It should contains all the information required to analyze the data (pre-processing, PSD estimation, clustering, etc), as well as specific fields to tell the pipeline how to perform the injections. They are the following:
+This is the parameters file that is given as an input for each job. It should contain all information required to analyze the data (pre-processing, PSD estimation, clustering, etc), as well as specific fields to tell the pipeline how to perform the injections. They are the following:
 
 * DO_INJ: set to True to indicate we are going to inject signals in the data.
-* DO_OFFSET: in order not to inject in coincident data, one can set this field to True: the time series between each detectors will be shifted by one window.
+* DO_OFFSET: in order not to inject in coincident data, one can set this field to True: the time series between each detectors will be shifted by one window, so any potential real GW signal present in the data will not appear coherently.
 * WAVEFORM_LIST: path to the file that contains the list of waveforms to inject (described below).
 * INJ: parameters for injections. They consist in sky location, polarization, starting time, etc,
 	* TIMES: starting time of each injection. Either use a fixed GPS value, or use the keyword *random* to generate random starting time within the data that will be analyzed.
@@ -20,23 +18,16 @@ This is the parameters file that will be given as an input for each job. It shou
 	* RA, DEC, IOTA, and PSI: sky localization, polarization and inclination of the source. As TIMES, all these can be fixed numbers or *random* (see section below to learn how random parameters are generated).
 	* MAX_DURATION: maximal duration of an injected signal. This is needed to avoid injecting too close to the end of an analysis segment.
 
-The remaining parameters are common to all types of analyses, they are described more extensively in a dedicated documentation file. The file `params/inj.yml` contains a template of parameters for an injection campaign.
+The remaining parameters are common to all types of analyses, they are described more extensively in a dedicated documentation file. The file `params/inj.yml` contains a template of parameters for an injection campaign that can be customized.
 
 ### Waveforms file
-This file should contain the list of waveforms and amplitude factors to inject (more about waveforms and amplitude factors can be found in *waveforms.md*). It is a YAML file with the following structure:
+This file should contain the list of waveforms and amplitude factors to inject (more detail about waveforms and amplitude factors can be found in *waveforms.md*). It is a YAML file with the following structure:
 * Keys are waveforms' name, e.g *adiA*.
 * Values are either:
 	* a list of amplitude factors, e.g [0.01, 0.1, 1, 10],
 	* a dictionary of the form {LOW: 0.01, HIGH: 10, N: 3}. In this case N amplitude factors will be generated automatically, logarithmically spaced between LOW and HIGH.
 
-Several templates of waveforms file are present in the `params/` directory, e.g *waveforms_O3.yml*, *waveforms_O2.yml*. This is because depending of the sensitivity of the detectors, it may be necessary to tune the amplitude factors. 
-
-
-
-* Waveforms and amplitude factors are defined in `params/waveforms.yml`.
-* For each waveform and each amplitude factor, N_INJ (e.g 100) injections are done with random parameters.
-* For a given amplitude factor, the efficiency is the ratio of recovered injections to N_INJ.
-* Efficiency as function of amplitude is fitted to get value at 50% efficiency. Amplitude is translated into hrss and/or distance to get hrss@50% / distance@50%.
+Several templates of waveforms files are present in the `params/` directory, e.g *waveforms_O3.yml*, or *waveforms_O2.yml*. This is because depending of the sensitivity of the detectors, it may be necessary to tune the amplitude factors. 
 
 ## Workflow of an injection campaign
 
