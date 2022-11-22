@@ -392,27 +392,27 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     p = read_params(params_file, analysis_type='inj')
     ifos = p['IFOS']
     N_inj = p['INJ']['N_INJ']
-    max_duration = p['INJ']['MAX_DURATION']
+    max_duration = 300
     wvf_dic = read_yaml(p.get('WAVEFORM_LIST', 'params/waveforms.yml'))
     
     # If Frequency Notching was selected, assert waveforms chosen will not be affected
-    if p['DO_FREQUENCY_NOTCH']:
-        print('\n')
-        notched_freq = np.loadtxt(p['FREQUENCY_NOTCH_FILE']).tolist()
-        notched_freq_w_margin = []
-        for val in notched_freq:
-            notched_freq_w_margin.append(val-1)
-            notched_freq_w_margin.append(val)
-            notched_freq_w_margin.append(val+1)
+    # if p.get('DO_FREQUENCY_NOTCH', False) == True:
+    #     print('\n')
+    #     notched_freq = np.loadtxt(p['FREQUENCY_NOTCH_FILE']).tolist()
+    #     notched_freq_w_margin = []
+    #     for val in notched_freq:
+    #         notched_freq_w_margin.append(val-1)
+    #         notched_freq_w_margin.append(val)
+    #         notched_freq_w_margin.append(val+1)
             
-        for wvf in list(wvf_dic.keys()):
-            wvf_params = read_inj_params(wvf)
-            Fmin = wvf_params['FMIN']
-            Fmax = wvf_params['FMAX']
-            Fmean = (Fmin + Fmax) / 2
-            Fdelta = abs(Fmin - Fmax)
-            if (Fdelta <= 10) and (Fmean in notched_freq_w_margin):
-                print('WARNING: Waveform <' + wvf + "> might be affected by the frequency notch.")
+    #     for wvf in list(wvf_dic.keys()):
+    #         wvf_params = read_inj_params(wvf)
+    #         Fmin = wvf_params['FMIN']
+    #         Fmax = wvf_params['FMAX']
+    #         Fmean = (Fmin + Fmax) / 2
+    #         Fdelta = abs(Fmin - Fmax)
+    #         if (Fdelta <= 10) and (Fmean in notched_freq_w_margin):
+    #             print('WARNING: Waveform <' + wvf + "> might be affected by the frequency notch.")
         #         while True:
         #             try: 
         #                 assert choice in ['yes', 'no']
@@ -505,6 +505,12 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
     print('Write dag file...')
+    job_size = 1
+    if 'JOB_SIZE' in p:
+        job_size = p['JOB_SIZE']
+    if 'JOB_SIZE_INJ' in p:
+        job_size = p['JOB_SIZE_INJ']
+
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
     with open(dag_file,'w') as f:
@@ -542,7 +548,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                     f.write('\n \n')
 
                     jobId = jobId + 1
-                    istart = istart + p['JOB_SIZE']
+                    istart = istart + job_size
 
     print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
     print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
@@ -575,8 +581,13 @@ def job_inj(wvf, alpha, istart, params_file):
 
     # Read parameter files
     p = read_params(params_file, analysis_type='inj')
+
+    p['SAVE_FTMAPS'] = False
+    p['SAVE_FTMAPS_PNG'] = False
+    p['DO_MINILAGS'] = False
+    
     p_inj = read_inj_params(wvf)
-    inj_params_file = p['DAG_DIR'] + '/injection_parameters.txt'
+    inj_params_file = p.get('DAG_DIR', 'dag/INJ') + '/injection_parameters.txt'
     ifos = p['IFOS']
     try:
         inj_params = np.loadtxt(inj_params_file, ndmin=2)
@@ -621,7 +632,14 @@ def job_inj(wvf, alpha, istart, params_file):
         
     # -- MAIN LOOP OVER INJECTIONS -- #
     # One iteration = one injection
-    for i_inj in range(istart, min(istart + p['JOB_SIZE'], p['INJ']['N_INJ'])):
+    job_size = 1
+    if 'JOB_SIZE' in p:
+        job_size = p['JOB_SIZE']
+    if 'JOB_SIZE_INJ' in p:
+        job_size = p['JOB_SIZE_INJ']
+
+    
+    for i_inj in range(istart, min(istart + job_size, p['INJ']['N_INJ'])):
         print('Perform injection number ' + str(i_inj) + ' ...\n')
         all_triggers = np.empty(0, dtype=trigger_dtype)
 
@@ -640,6 +658,9 @@ def job_inj(wvf, alpha, istart, params_file):
                 'PSI': psi[i_inj]
                 }
 
+        if p['INJ'].get('FIXED_T0', 'None') != 'None':
+            inj_params['FIXED_T0'] == p['INJ']['FIXED_T0']
+
         # Instanciate Injection object
         inj = Injection(inj_params)
         # Select window(s) that overlap the injection (between 2 and 3)
@@ -655,7 +676,7 @@ def job_inj(wvf, alpha, istart, params_file):
             all_triggers = np.append(all_triggers, triggers)
         # Save triggers and injection parameters
         alpha = p['INJ']['ALPHA']
-        output_dir = p['INJ_DIR'] + '/' + p['INJ']['WVF'] + '/' + format(alpha, '.2e')
+        output_dir = p.get('INJ_DIR', 'inj') + '/' + p['INJ']['WVF'] + '/' + format(alpha, '.2e')
         os.makedirs(output_dir, exist_ok=True)
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)
@@ -729,7 +750,7 @@ window ' + str(window_index))
         ifo_ftmaps = preproc_for_one_window(ifos[i], start, stop, p, inj, offset)
     
         # Apply frequency notch
-        if p['DO_FREQUENCY_NOTCH'] == True:
+        if p.get('DO_FREQUENCY_NOTCH', False) == True:
             for j, ft_map in enumerate(ifo_ftmaps):
                 freqnotch_file = p['FREQUENCY_NOTCH_FILE']
                 suspicious_freqs = np.loadtxt(freqnotch_file)

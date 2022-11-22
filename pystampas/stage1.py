@@ -96,7 +96,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
                 print('A segments file is mandatory to analyze real data.')
                 sys.exit(1)
                 
-        buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+        buffer = p.get('TIME_BUFFER', 0) * np.max(p['DELTA_T'])
         
         if 'EXCLUDE_SEGMENTS' in p:
             exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])
@@ -207,7 +207,7 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
 
     print('Parameters file: ' + params_file)
     p = read_params(params_file, analysis_type='bkg')
-    folder = p['CLUSTERS_DIR'] + '/' + ifo
+    folder = p.get('CLUSTERS_DIR', 'stage1/clusters') +  '/' + ifo
     os.makedirs(folder, exist_ok=True) 
 
     # Read windows file 
@@ -235,7 +235,7 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
         clusters = stage1_for_one_window(ftmaps, ifo, current_win[0], current_win[1], p)
 
         # Save clusters on disk
-        if len(clusters) > 0 and p['SAVE_CLUSTERS'] == True:
+        if len(clusters) > 0 and p.get('SAVE_CLUSTERS', True) == True:
 
             win_folder = folder + '/' + format(i, '05')
             os.makedirs(win_folder, exist_ok=True)

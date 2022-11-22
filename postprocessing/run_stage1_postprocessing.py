@@ -108,13 +108,13 @@ report_dir = p.get('STAGE1_REPORT_DIR', 'report/stage1')
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-print('Output of STAGE1 jobs: ' + p['CLUSTERS_DIR'])
+print('Output of STAGE1 jobs: ' + p.get('CLUSTERS_DIR', 'stage1/clusters'))
 print('Path to merged clusters: ' + save_dir)
 print('Report directory: ' + report_dir)
 
 # Check DAG completion
 print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE1']
+dag_file = p.get('DAG_DIR', 'dag/BKG') + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
 
 metrics = check_dag_metrics(dag_file) 
 
@@ -147,7 +147,7 @@ for ifo in ifos:
         clusters = np.load(filename)
     else:
         print('Merge clusters from detector ' + ifo + '...')    
-        clusters = merge_stage1_clusters(p['CLUSTERS_DIR'], ifo)
+        clusters = merge_stage1_clusters(p.get('CLUSTERS_DIR', 'stage1/clusters'), ifo)
         print(str(len(clusters)) + ' clusters extracted. \n') 
         print('Remove double...')
         clusters = remove_double_clusters(clusters)

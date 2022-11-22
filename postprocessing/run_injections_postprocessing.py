@@ -158,14 +158,14 @@ if withXGBoost: report_dir = report_dir + '_p_chi'
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-print('Output of INJ jobs: ' + p['INJ_DIR'])
+print('Output of INJ jobs: ' + p.get('INJ_DIR', 'inj'))
 print('Merged triggers and injections will be saved in: ' + save_dir)
 print('Report directory: ' + report_dir)
 
 
 # Check DAG completion
 print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_INJ']
+dag_file = p.get('DAG_DIR', 'dag/INJ') + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
 
 metrics = check_dag_metrics(dag_file) 
 
@@ -209,7 +209,7 @@ vetos = {'noCut': 'default'}
 n_inj = p['INJ']['N_INJ']
 
 # Read list of injections parameters created by the DAG
-inj_params_file = p['DAG_DIR'] + '/injection_parameters.txt'
+inj_params_file = p.get('DAG_DIR', 'dag/INJ') + '/injection_parameters.txt'
 try:
     injections = np.genfromtxt(inj_params_file)
 except Exception as e:
@@ -225,7 +225,7 @@ if args.skip_associate == False:
     for wvf in waveforms:
         print('Waveform : ' + wvf)
     
-        wvf_dir = p['INJ_DIR'] + '/' +  wvf
+        wvf_dir = p.get('INJ_DIR', 'inj') + '/' +  wvf
         wvf_params = read_inj_params(wvf)
         alphas = os.listdir(wvf_dir)
         n_alphas = len(alphas)
@@ -329,8 +329,8 @@ if args.skip_associate == False:
         # End loop over amplitude factors
     
         injections_list = np.array(injections_list, dtype=inj_type)
-        filename_triggers = p['MERGED_TRIGGERS_DIR'] + '/triggers_' + wvf + '_allCut'
-        filename_injections = p['MERGED_TRIGGERS_DIR'] + '/injections_' + wvf
+        filename_triggers = p.get('MERGED_TRIGGERS_DIR', 'inj/results') + '/triggers_' + wvf + '_allCut'
+        filename_injections = p.get('MERGED_TRIGGERS_DIR', 'inj/results') + '/injections_' + wvf
         np.save(filename_triggers, all_triggers)
         np.save(filename_injections, injections_list)
 

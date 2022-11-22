@@ -47,8 +47,6 @@ def dag_stage2(params_file='params/bkg.yml'):
     dag_dir = p.get('DAG_DIR', 'dag/BKG')
     os.makedirs(dag_dir, exist_ok=True)
     
-    output_dir = p.get('TRIGGERS_DIR', 'stage2/triggers')
-    os.makedirs(output_dir, exist_ok=True)
     project_dir = os.path.split(os.getcwd())[-1]
     scratchPath = '/scratch/' + os.environ.get('USER') + '/' + project_dir
     
@@ -74,14 +72,8 @@ def dag_stage2(params_file='params/bkg.yml'):
             windows[k] = np.loadtxt(v, ndmin=2)
             wins = np.loadtxt(v, ndmin=2)
     
-    # Check that there are enough windows to perform all the lags
     N_win_tot = len(wins)
     n_ifos = len(ifos)
-    
-    if p['N_LAG'] > N_win_tot:
-        print('Not enough windows to make all the lags. Maximum number of lags is '\
-              + format(N_win_tot, '.0f') + '.')
-        sys.exit(1)
     
     # Differenciate background from zero-lag analysis
     if p.get('DO_ZEROLAG', False) == True:
@@ -92,13 +84,23 @@ def dag_stage2(params_file='params/bkg.yml'):
         p['N_LAG'] = 1
         p['START_LAG'] = 0
         p['DO_MINILAGS'] = False
-        
+        output_dir = p.get('TRIGGERS_DIR', 'stage2_zl/triggers')
+        os.makedirs(output_dir, exist_ok=True)
+
     else:
         print('This is a background dag.')
+        # Check that there are enough windows to perform all the lags
+        
+        if p['N_LAG'] > N_win_tot:
+            print('Not enough windows to make all the lags. Maximum number of lags is '\
+                  + format(N_win_tot, '.0f') + '.')
+            sys.exit(1)
+
         dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_BKG', \
                                          'pystampas_stage2.dag')
         sub_file = 'dag/pystampas_stage2.sub'
 
+        # Compute and save background livetime
         real_lifetime = compute_total_time(wins)
         if p['DO_MINILAGS'] == True:
             n_minilag = int(p['MAP_DUR'] / p['MINILAG_DT'])
@@ -111,6 +113,9 @@ def dag_stage2(params_file='params/bkg.yml'):
             f.write(str(bkg_lifetime))
         print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
         print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+        
+        output_dir = p.get('TRIGGERS_DIR', 'stage2/triggers')
+        os.makedirs(output_dir, exist_ok=True)
 
     # 4 - Write dag file
     with open(dag_file,'w') as f:
@@ -247,7 +252,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         # Get cluster ft-map
         cluster_file = clusters_ifo0[i]['file']
         ftmap0 = FTmap.load(cluster_file)
-        print('Successfuly read ft-map ' + ftmap0 + '.')
+        print('Successfuly read ft-map ' + cluster_file + '.')
         
         # Get id of window of origin of the cluster
         window_index = re.findall('[0-9]{5}', cluster_file)[0]
@@ -314,20 +319,21 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                     continue
 
                 # Save coherent ftmap of the trigger if requested
-                if p['COHERENT_FTMAPS']['SAVE'] == True and \
-                    statistic >= p['COHERENT_FTMAPS']['STAT_THR']:
-                    os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
-                    filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
-                    format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\
-                    ''.join(trigger.ifos) + '_lag' + format(lag, '.0f') + \
-                    '_' + format(statistic, '.2f') + '.png'
-                    trigger.coherent_ftmap = filename
-            
-                    fig, ax = np.real(trigger).plot()
-                    fig.savefig(filename)
-                    plt.close()
-                else:
-                    trigger.coherent_ftmap = 'unsaved'
+                trigger.coherent_ftmap = 'unsaved'
+
+                if 'COHERENT_FTMAPS' in p:
+                    if p['COHERENT_FTMAPS']['SAVE'] == True and \
+                        statistic >= p['COHERENT_FTMAPS']['STAT_THR']:
+                        os.makedirs(p['COHERENT_FTMAPS']['SAVE_DIR'], exist_ok=True)
+                        filename = p['COHERENT_FTMAPS']['SAVE_DIR'] + '/ftmap_' + \
+                        format(trigger.starts[0] ,'0f') + '_' + format(trigger.duration, '.0f') + '_' +\
+                        ''.join(trigger.ifos) + '_lag' + format(lag, '.0f') + \
+                        '_' + format(statistic, '.2f') + '.png'
+                        trigger.coherent_ftmap = filename
+                
+                        fig, ax = np.real(trigger).plot()
+                        fig.savefig(filename)
+                        plt.close()
                 
                 trigger_characs = trigger.to_tuple(n_ifos)                 
                 all_triggers.append(trigger_characs)
@@ -341,7 +347,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
             gc.collect() 
         
     # Save triggers
-    if p['SAVE_TRIGGERS'] == True:
+    if p.get('SAVE_TRIGGERS', True) == True:
         save_dir = p['TRIGGERS_DIR'] 
         os.makedirs(save_dir, exist_ok=True)
         saved_triggers = np.array(all_triggers, dtype=trigger_dtype)

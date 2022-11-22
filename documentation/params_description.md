@@ -2,7 +2,7 @@
 # Description of parameters
 ## Introduction 
 
-PySTAMPAS can be configured to run a specific analysis using parameter files. These files are written in the YAML format, and they are parsed as python dictionaries by the pipeline.
+PySTAMPAS can be configured to run a specific analysis using parameter files. These files are written in YAML format, and they are parsed as python dictionaries by the pipeline.
 
 A lot of parameters can be specified and modified in a parameter file. Some of them are mandatory - the pipeline will output an error if they are not correctly defined, and some are optional. 
 
@@ -12,9 +12,9 @@ Configuration files are stored in the main PySTAMPAS repository, in the *config*
 For the moment, the only relevant configuration file is `ifo.yml`. It contains the localization and geometry of the detectors in order to compute antenna factors and time delay.
 
 
-## Parameter files
+## Parameters files
 
-Parameters that are specific to each project and should be customized by the user are stored in parameter files in the *params* subfolder. Contrary to configuration files, these are copied in a project directory when it is created and should be modified from there (and not directly from the PySTAMPAS repository). 
+Parameters that are specific to each project and should be customized by the user are defined in parameter files in the *params* subfolder. Contrary to configuration files, these are copied in a project directory when it is created and should be modified from there (and not directly from the PySTAMPAS repository). 
 
 A few templates of parameter files are defined that correspond to different pieces of the analysis:
 * bkg.yml - parameters for a background analysis;
@@ -23,12 +23,12 @@ A few templates of parameter files are defined that correspond to different piec
 * waveforms.yml - list of waveforms and amplitude factors to inject during an injection campaign.
 * burstegard.yml - parameters specific to the *burstegard* clustering algorithm;
 * seedless.yml - parameter for seedless clustering;
-* frequencies_notched.txt - list of frequency bins to notch.
+* params_universal.yml - a basic template of parameters file that can be used for any type of search.
 
-These files are templates intended to guide the user through the many fields that can be customized. It is also possible not to use them and create a custom parameter file. When parsing parameters, all fields are checked for missing or inconsistent values, and an error is raised in such case. Besides, in order to decrease the risk of misunderstanding, we avoid using default value for parameters when they are not defined and require the user to explicitly define all required fields in the parameters file.
+These files are just templates intended to guide the user through the many parameters that can be customized. It is also possible not to use them and create a custom parameter file. When parsing parameters, all fields are checked for missing or inconsistent values, and an error is raised in such case.
 
 ### Main parameter file
-The main commands of the pipeline - that are used to set up and run the analyses (e.g `stampas --dag_stage1`, `stampas --job_inj`, etc) - take as an argument the path to a parameter file that should contain all information needed to run the analysis. Templates for such files are for example `bkg.yml`, `inj.yml`, and `zerolag.yml`. Depending of the type of analysis (background estimation, injections...), different fields are required, but most of them are common to all types of analyses. In the following we give a description of them, section by section.
+The main commands of the pipeline - that are used to set up and run the analyses (e.g `stampas --dag_stage1`, `stampas --job_inj`, etc) - take as an argument the path to a parameters file that should contain all information needed to run the analysis. Templates for such files are for example `bkg.yml`, `inj.yml`, and `zerolag.yml`. Depending of the type of analysis (background estimation, injections...), different fields are required, but most of them are common to all types of analyses. In the following we give a description of them, section by section.
 
 #### Analysis configuration
 *Mandatory fields:*
@@ -164,7 +164,7 @@ They are specific to *inj.yml*.
   * DEC \[str/float\] : declination of injections ("random" or value in degrees)
   * IOTA \[str/float\] : inclination of injections ("random" or value in radians)
   * PSI \[str/float\] : polarization angle of injections ("random" or value in radians)
-  * MAX_DURATION \[float\]: duration of the longest waveform (s)
+  * FIXED_T0 \[str/float\]: GPS time of the event targeted ("None to use the actual time of the injection)
 
 
 

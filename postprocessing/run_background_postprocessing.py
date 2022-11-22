@@ -146,7 +146,7 @@ displayed.')
 
 # Check DAG completion
 print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_BKG']
+dag_file = p.get('DAG_DIR', 'dag/BKG') + '/' + p.get('DAG_FILE_STAGE2_BKG', 'pystampas_stage2.dag')
 
 metrics = check_dag_metrics(dag_file) 
 
@@ -179,7 +179,7 @@ if args.skip_merge == True:
     print(str(len(triggers)) + ' read.')
 else:
     print('\nMerge background triggers from ' + p['TRIGGERS_DIR'])    
-    triggers = merge_triggers(p['TRIGGERS_DIR'], n_dets=n_ifos,\
+    triggers = merge_triggers(p.get('TRIGGERS_DIR', 'stage2/triggers'), n_dets=n_ifos,\
                               thr=args.threshold)
     if withXGBoost:
         chi = xgb_cl.predict_proba(xgb_format(triggers, xgb_p))[:, 1]

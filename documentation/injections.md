@@ -16,7 +16,7 @@ This is the parameters file that is given as an input for each job. It should co
 	* TIMES: starting time of each injection. Either use a fixed GPS value, or use the keyword *random* to generate random starting time within the data that will be analyzed.
 	* N_INJ: the number of injections to perform for a given waveform and amplitude factor. It should be high enough to be able to estimate the detection efficiency (typically 100).
 	* RA, DEC, IOTA, and PSI: sky localization, polarization and inclination of the source. As TIMES, all these can be fixed numbers or *random* (see section below to learn how random parameters are generated).
-	* MAX_DURATION: maximal duration of an injected signal. This is needed to avoid injecting too close to the end of an analysis segment.
+	* FIXED_T0: if this parameter is set to a given GPS time (instead of "None" by default), the antenna factors and time delay for all injections will be computed for this time. This is useful for targeted search, when we want to study the detectors' response to a given event.
 
 The remaining parameters are common to all types of analyses, they are described more extensively in a dedicated documentation file. The file `params/inj.yml` contains a template of parameters for an injection campaign that can be customized.
 

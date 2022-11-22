@@ -2,7 +2,7 @@
 
 This tutorial is meant to guide the user through running a targeted search with PySTAMPAS, i.e a search for GW signal around a specific event whose sky location and time are known.
 
-As an example, we will consider an event targeted by the O3 search for GW around magnetar bursts (see [paper](https://dcc.ligo.org/LIGO-P2100387) in LIGO DCC) that corresponds to SGR 1935 + 2154 on 2019-11-04 at 10:44:26 UTC.
+As an example, we will consider an event targeted by the O3 search for GW around magnetar bursts (see [paper](https://arxiv.org/abs/2210.10931) in arXiv) that corresponds to SGR 1935+2154 on 2019-11-04 at 10:44:26 UTC.
 
 ## Setting up the search
 ### Create a project directory
@@ -21,7 +21,7 @@ The first thing to do is therefore to define the on-source and off-source window
 ```
 This will generate a file containing the lists of intersected H1 and L1 active segments between GPS times 1256601618 (Nov 1 2019) 1257206418 (Nov 8 2019).
 
-**Note:** if you are not able to query the LIGO segments database, you can copy the pre-made list of segments for O3 H1L1 in `runs/O3/segments-H1L1-O3-C01.txt` into `segments/segments-H1L1.txt` instead.
+**Note:** if you are not able to query the LIGO segments database, you can also copy the pre-made list of segments for O3 H1L1 in `runs/O3/segments-H1L1-O3-C01.txt` into `segments/segments-H1L1.txt` instead.
 
 #### On-source window
 The GPS time of the trigger for SGR 1935 + 2154 is T0=1256899484. Looking into the segments file, we can see that it is within an active segment that runs from 1256891012 to 1256902656. You can choose the on-source window at your convenience, depending on the type of signal targeted. In this example, we will take a 1640s-long window between T0 - 16s and T0 + 1624 s, therefore [1256899468 - 1256901108].
