@@ -63,6 +63,7 @@ import sys
 import argparse
 import numpy as np
 import yaml
+from tqdm import tqdm
 
 from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
@@ -235,8 +236,7 @@ if args.skip_associate == False:
         injections_list = []
         
         # Loop over amplitude factors and merge triggers
-        for j, alpha in enumerate(alphas):
-            print('Amplitude factor ' + str(j) + '/' + str(len(alphas)), end='\r')
+        for j, alpha in tqdm(enumerate(alphas)):
 
             good_triggers_noCut =  np.empty(0, dtype=trigger_dtype) # Without post-processing vetos
             good_triggers_allCut =  np.empty(0, dtype=trigger_dtype) # After post-processing vetos

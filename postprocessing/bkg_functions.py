@@ -6,6 +6,7 @@ import os
 import glob
 
 import numpy as np
+from tqdm import tqdm
 
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
@@ -41,11 +42,7 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     all_triggers = np.empty(0, dtype=trigger_dtype)
     trigger_files = glob.glob(triggers_dir + '/trigger*')
 
-    i = 0
-    n = len(trigger_files)
-    for f in trigger_files:
-        i = i + 1
-        print('File ' + str(i) + '/' + str(n), end='\r')
+    for f in tqdm(trigger_files):
         try:
             triggers = np.load(f)
         except Exception as e:
