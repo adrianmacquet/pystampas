@@ -64,6 +64,7 @@ import argparse
 import numpy as np
 import yaml
 from tqdm import tqdm
+from loguru import logger
 
 from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
@@ -126,7 +127,7 @@ def parse_input():
 args = parse_input()
 
 if args.xgbModel is not None:
-    print('\n----\nRun postprocessing for INJ dag << with XGBoost >>')
+    logger.info('\n----\nRun postprocessing for INJ dag << with XGBoost >>')
     withXGBoost = True
     
     import warnings
@@ -137,19 +138,18 @@ if args.xgbModel is not None:
     
     warnings.simplefilter(action='ignore', category=FutureWarning)
 
-    print('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
+    logger.debug('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
     xgb_p = read_params('params/xgb.yml', analysis_type='xgb')
     xgb_dir = xgb_p.get('XGB_DIR', 'xgboost')
     
-    print('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
+    logger.debug('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
     xgb_cl = xgb.XGBClassifier()
     xgb_cl.load_model('Phase1/' + xgb_dir + '/' + args.xgbModel + '/XGBClassifier.json')   
 else:
-    print('\nRun postprocessing for INJ dag\n')
+    logger.info('\nRun postprocessing for INJ dag\n')
     withXGBoost = False
     
 # Read parameters and prepare output directories
-print('Read parameters file ' + args.params_file)
 p = read_params(args.params_file, analysis_type='inj')
 
 save_dir = p.get('MERGED_TRIGGERS_DIR', 'inj/results')
@@ -159,13 +159,12 @@ if withXGBoost: report_dir = report_dir + '_p_chi'
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-print('Output of INJ jobs: ' + p.get('INJ_DIR', 'inj'))
-print('Merged triggers and injections will be saved in: ' + save_dir)
-print('Report directory: ' + report_dir)
-
+logger.debug('Output of INJ jobs: ' + p.get('INJ_DIR', 'inj'))
+logger.debug('Merged triggers and injections will be saved in: ' + save_dir)
+logger.debug('Report directory: ' + report_dir)
 
 # Check DAG completion
-print('\nCheck DAG output files...')
+logger.info('Check that Condor DAG has completed successfuly...')
 dag_file = p.get('DAG_DIR', 'dag/INJ') + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
 
 metrics = check_dag_metrics(dag_file) 
@@ -186,12 +185,11 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
 os.popen('cp -r params ' + report_dir)
 
 # Check output of background DAG 
-print('\nCheck that all required injections have been performed..')
+logger.info('\Check that all required injections have been performed..')
 check_inj_output(p)
 
 ####----- MAIN SCRIPT ----- ####
 
-print('\nRead DAG output..')
 waveforms_dic = read_yaml(p['WAVEFORM_LIST'])
 waveforms = list(waveforms_dic.keys())
 #waveforms = os.listdir(p['INJ_DIR'])
@@ -215,16 +213,16 @@ try:
     injections = np.genfromtxt(inj_params_file)
 except Exception as e:
     print(e)
-    print('Error: could not read file ' + inj_params_file + '.')
+    logger.error('Error: could not read file ' + inj_params_file + '.')
     sys.exit(1)
 
 ## STEP 1 - Associate injections with triggers ##
 if args.skip_associate == False:
-    print('\nAssociate injections with triggers (1 to 1 correspondence)...')
+    logger.info('Associate injections with triggers (1 to 1 correspondence)...')
 
     # Loop over each waveform
     for wvf in waveforms:
-        print('Waveform : ' + wvf)
+        logger.debug('Waveform : ' + wvf)
     
         wvf_dir = p.get('INJ_DIR', 'inj') + '/' +  wvf
         wvf_params = read_inj_params(wvf)
@@ -247,7 +245,7 @@ if args.skip_associate == False:
             triggers_allCut = triggers_noCut.copy()
             
             if float(alpha) == 0:
-                print('Number of triggers in dry run: ' + str(len(triggers_noCut)))
+                logger.debug('Number of triggers in dry run: ' + str(len(triggers_noCut)))
                 continue
             
             # Apply post-processing vetos to the triggers
@@ -284,7 +282,7 @@ if args.skip_associate == False:
                     triggers_allCut = remove_bkg_triggers(triggers_allCut, triggers_dry)
                     vetos['Dry run'] = True
                 else:
-                    print('Warning: cannot found dry run directory ' + dry_dir + '.')
+                    logger.warning('Cannot found dry run directory ' + dry_dir + '.')
                     
             # Match each injection with the corresponding trigger
             for i in range(len(injections)):
@@ -334,27 +332,27 @@ if args.skip_associate == False:
         np.save(filename_triggers, all_triggers)
         np.save(filename_injections, injections_list)
 
-        print('Save triggers in ' + filename_triggers)
-        print('Save injections in' + filename_injections)
+        logger.debug('Save triggers in ' + filename_triggers)
+        logger.debug('Save injections in' + filename_injections)
 
-    print('Done associate injections.\n')
+    logger.success('Done associate injections.\n')
 
 else:
-   print('\nSkip associate injections. Go directly to next step.') 
+   logger.info('Skip associate injections. Go directly to next step.') 
    
 ## STEP 2 - Compute detection efficiencies and make diagnostic plots ##
 
-print('\nCompute detection efficiency for each waveform...')
+logger.info('Compute detection efficiency for each waveform...')
 
 if withXGBoost: statistic = 'p_chi'
 
 if args.threshold is not None:
     threshold = float(args.threshold)
     vetos['Threshold'] = args.threshold
-    print('Threshold on ' + statistic + ' to consider an injection recovered: ' + \
+    logger.debug('Threshold on ' + statistic + ' to consider an injection recovered: ' + \
           format(threshold, '.2f'))
 else:
-    print('No threshold applied on ' + statistic)
+    logger.warning('No threshold applied on ' + statistic)
     threshold = 0.001
 with open(report_dir + '/vetos.yml', 'w') as f:
     yaml.dump(vetos, f, sort_keys=False)
@@ -372,7 +370,7 @@ durations = []
 # LOOP OVER WAVEFORMS
 for wvf in waveforms:
 
-    print('Waveform: ' + wvf)
+    logger.debug('Waveform: ' + wvf)
     
     # Prepare report directory (e.g report/adiA/)
     os.makedirs(report_dir + '/' + wvf, exist_ok=True)
@@ -448,14 +446,14 @@ statistic=statistic, threshold=threshold)
 
     hrss_0.append(format(hrss0, '.2e'))
     dist_0.append(format(distance0, '.2f'))
-    print('hrss @50% : ' + format(hrss50, '.3e') + '.')
-    print('distance @50% : ' + format(distance50, '.3e') + ' Mpc.\n')
+    logger.debug('hrss @50% : ' + format(hrss50, '.3e') + '.')
+    logger.debug('distance @50% : ' + format(distance50, '.3e') + ' Mpc.\n')
     data = np.column_stack((alphas, efficiency, errors))
     np.savetxt(report_dir + '/' + wvf + '/eff_' + str(threshold) + '.txt', data, \
                fmt='%.3e %.3f %.5f', header='ALPHA \t Efficiency \t Error')
 
     # Make plots
-    print('Make efficiency and diagnostic plots...')
+    logger.debug('Make efficiency and diagnostic plots...')
     eff_dir = report_dir + '/' + wvf + '/efficiency'
     os.makedirs(eff_dir, exist_ok=True)
     
@@ -469,7 +467,6 @@ statistic=statistic, threshold=threshold)
 
     # End loop over waveforms
     
-print('\n Post-processing complete. Save results and generate HTML report pages...')
 # Save summary of results for each waveform
 results = np.array([waveforms, hrss_0, dist_0, hrss_50, dist_50,\
                     hrss_90, dist_90, mean_freqs, durations])
@@ -481,4 +478,4 @@ if withXGBoost: html_dir = p['HTML_DIR'] + '/injections_p_chi'
 else          : html_dir = p['HTML_DIR'] + '/injections'
 make_inj_html(html_dir, report_dir)
 
-print('HTML report pages in: ' + html_dir + '.')
+logger.success('Post-processing done. HTML report pages in: ' + html_dir + '.')

@@ -9,6 +9,8 @@ import sys
 
 import yaml
 import numpy as np
+from loguru import logger
+
 from gwpy.timeseries import TimeSeries
 from pystampas.params import read_inj_params
 
@@ -33,18 +35,16 @@ def generate_waveform_on_the_fly(params):
         hp and hx time series.
 
     """
-    print('Generate waveform on the fly:')
     implemented_families = ['damped sine']
     
     if params['FAMILY'] not in implemented_families:
-        print('ERROR: ' + params['FAMILY'] + ' is not a recognized family of on-the-fly waveforms.')
-        print('Recognized families: ' + str(implemented_families))
+        logger.error(params['FAMILY'] + ' is not a recognized family of on-the-fly waveforms.')
+        logger.ingo('Recognized families: ' + str(implemented_families))
         sys.exit(1)
         
     fs = params['FS']
-    print('Type: ' + params['FAMILY'])
-    print('Parameters:')
-    print(params['PARAMETERS'])
+    logger.debug('Type: ' + params['FAMILY'])
+    logger.debug(params['PARAMETERS'])
     
     if params['FAMILY'] == 'damped sine':
         f0 = float(params['PARAMETERS']['f0'])
@@ -142,12 +142,12 @@ def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=
         dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
         
         np.savetxt(data_file, np.column_stack((hp, hx)))
-        print('Data saved in ' + data_file + '.')
+        logger.debug('Data saved in ' + data_file + '.')
                 
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
-        print('Waveform dictionary saved with name ' + name + '.')
+        logger.debug('Waveform dictionary saved with name ' + name + '.')
 
     return t, hp, hx, dic
 
@@ -242,12 +242,12 @@ def generate_damped_sine(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
         dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
         
         np.savetxt(data_file, np.column_stack((hp, hx)))
-        print('Data saved in ' + data_file + '.')
+        logger.debug('Data saved in ' + data_file + '.')
                 
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
-        print('Waveform dictionary saved with name ' + name + '.')
+        logger.debug('Waveform dictionary saved with name ' + name + '.')
 
     return t, hp, hx, dic
     
@@ -346,12 +346,12 @@ def generate_white_noise_burst(duration, fmin, fmax, sigma, fs=4096, taper=1.0, 
         dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
         
         np.savetxt(data_file, np.column_stack((hp, hx)))
-        print('Data saved in ' + data_file + '.')
+        logger.debug('Data saved in ' + data_file + '.')
                 
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
-        print('Waveform dictionary saved with name ' + name + '.')
+        logger.debug('Waveform dictionary saved with name ' + name + '.')
 
     return t, hp, hx, dic
     
@@ -402,7 +402,7 @@ def compute_waveform_hrss(waveform):
     try:
         h = np.loadtxt(fname, comments='%')
     except Exception as e:
-        print('Error : impossible to read file ' + fname + ' : ')
+        logger.error('Error : impossible to read file ' + fname + ' : ')
         print(e)
         return 0
     
@@ -471,9 +471,9 @@ def compute_waveform_energy(waveform, distance):
     wvf_params = read_inj_params(waveform)
     fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
     try:
-        h = np.loadtxt(fname, comments='%')
+        h = np.loadtxt(fname)
     except Exception as e:
-        print('Error : impossible to read file ' + fname + ' : ')
+        logger.error('Error : impossible to read file ' + fname + ' : ')
         print(e)
         return 0
     if h.shape[1] == 3:

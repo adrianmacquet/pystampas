@@ -60,6 +60,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import yaml
 from scipy.interpolate import interp1d
+from loguru import logger
 
 from pystampas.params import read_params
 
@@ -109,7 +110,7 @@ def parse_input():
 args = parse_input()
 
 if args.xgbModel is not None:
-    print('\nRun postprocessing for ZL dag << with XGBoost >>')
+    logger.info('\nRun postprocessing for ZL dag << with XGBoost >>')
     withXGBoost = True
     
     import warnings
@@ -119,19 +120,18 @@ if args.xgbModel is not None:
     
     warnings.simplefilter(action='ignore', category=FutureWarning)
     
-    print('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
+    logger.debug('\n>>Read xgboost parameter file ' + 'params/xgb.yml')
     xgb_p = read_params('params/xgb.yml', analysis_type='xgb')
     xgb_dir = xgb_p.get('XGB_DIR', 'xgboost')
     
-    print('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
+    logger.debug('\nRead XGBoost Model from < ' + args.xgbModel + ' > Phase 1 training project.')
     xgb_cl = xgb.XGBClassifier()
     xgb_cl.load_model('Phase1/' + xgb_dir + '/' + args.xgbModel + '/XGBClassifier.json')
 else:
-    print('\nRun postprocessing for ZL dag\n')
+    logger.info('Run postprocessing for ZL dag\n')
     withXGBoost = False
 
 # Read parameters and prepare output directories
-print('Read parameter file ' + args.params_file)
 p = read_params(args.params_file, analysis_type='bkg')
 if withXGBoost: p['DETECTION_STATISTIC'] = 'p_chi'
 
@@ -142,21 +142,21 @@ if withXGBoost: report_dir = report_dir + '_p_chi'
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-print('Output of STAGE2 (ZL) jobs: ' + p['TRIGGERS_DIR'])
-print('Path to merged clusters: ' + save_dir)
-print('Report directory: ' + report_dir)
+logger.debug('Output of STAGE2 (ZL) jobs: ' + p['TRIGGERS_DIR'])
+logger.debug('Path to merged clusters: ' + save_dir)
+logger.debug('Report directory: ' + report_dir)
 
 if 'COHERENT_FTMAPS' in p:
     ftmaps_dir = p['COHERENT_FTMAPS']['SAVE_DIR']
-    print('FT-maps of loudest triggers in ' + ftmaps_dir)
+    logger.debug('FT-maps of loudest triggers in ' + ftmaps_dir)
 
 else:
-    print('Could not find ft-maps of loudest triggers. They will not be \
+    logger.warning('Could not find ft-maps of loudest triggers. They will not be \
 displayed.')
 
 # Check DAG completion
-print('\nCheck DAG output files...')
-dag_file = p['DAG_DIR'] + '/' + p['DAG_FILE_STAGE2_ZEROLAG']
+logger.info('\nCheck DAG output files...')
+dag_file = p.get('DAG_DIR', 'dag/BKG') + '/' + p.get('DAG_FILE_STAGE2_ZEROLAG', 'pystampas_stage2_zl.dag')
 
 metrics = check_dag_metrics(dag_file) 
 
@@ -173,7 +173,7 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
 os.popen('cp -r params ' + report_dir)
 
 # Check output of background DAG and get lifetime
-print('\nCheck output of STAGE2 (ZL) dag..')
+logger.info('Check output of STAGE2 (ZL) dag..')
 
 t_obs, t_bkg, n_slides = check_stage2_output(p)
 
@@ -183,11 +183,11 @@ triggers_file = save_dir + '/triggers_noCut'
 ifos = p['IFOS']
 n_ifos = len(ifos)
 if args.skip_merge == True:
-    print('\nRead merged triggers file ' + triggers_file)
+    logger.info('Read merged triggers file ' + triggers_file)
     triggers = np.load(triggers_file + '.npy')
     print(str(len(triggers)) + ' read.')
 else:
-    print('\nMerge background triggers from ' + p['TRIGGERS_DIR'])    
+    logger.info('Merge background triggers from ' + p['TRIGGERS_DIR'])    
     triggers = merge_triggers(p['TRIGGERS_DIR'], n_dets=n_ifos,\
                               thr=args.threshold)
     if withXGBoost:
@@ -196,7 +196,7 @@ else:
         triggers = rfn.rec_append_fields(triggers, 'chi', chi, dtypes='float64')
         triggers = rfn.rec_append_fields(triggers, 'p_chi', p_chi, dtypes='float64')
         
-    print(str(len(triggers)) + ' merged.')
+    logger.info(str(len(triggers)) + ' trigger(s) merged.')
 np.save(triggers_file, triggers)
 
 # Summarize basic results
@@ -209,7 +209,7 @@ results['Main detection statistic'] = statistic
 results['Statistic of loudest trigger before cuts'] = float(loudest)
 
 ## -- VETOS --##
-print('\nApply post-processing vetos if requested...')
+logger.info('Apply post-processing vetos if requested...')
 
 triggers_allCut = triggers.copy()
 vetos = {'noCut': 'default'}
@@ -217,7 +217,7 @@ vetos = {'noCut': 'default'}
 # Notch triggers at specific frequency
 # (Not recommended to use, prefer re-run analysis with freq notch)
 if args.notch is not None:
-    print('Remove triggers located at the following frequencies')
+    logger.info('Remove triggers located at the following frequencies')
     triggers_notch = triggers.copy()
     for f in args.notch:
         print(str(f) + ' Hz')
@@ -231,7 +231,7 @@ if args.notch is not None:
 
 # Apply DQ flags
 if args.DQflags is not None:
-    print('Remove triggers that correspond to DQ flags')
+    logger.info('Remove triggers that correspond to DQ flags')
     triggers_DQ = triggers.copy()
 
     for ifo in args.DQflags:
@@ -274,7 +274,7 @@ results['Statistic of loudest trigger after all cuts'] = float(loudest)
 
 
 # Save triggers that pass all vetos in triggers_allCut.npy
-print(str(len(triggers_allCut)) + ' triggers remaining after all vetos.')
+logger.info(str(len(triggers_allCut)) + ' triggers remaining after all vetos.')
 filename = save_dir + '/triggers_allCut'
 np.save(filename, triggers_allCut)
 vetos['allCut'] = 'default'
@@ -291,7 +291,7 @@ with open(filename, 'w') as f:
 # Start analysis of triggers #
     #########################################################
 
-print('Done extracting triggers and applying vetos. Start analyzing zero-lag curves...\n')
+logger.success('Done extracting triggers and applying vetos.')
 
 # FAR plots(ZL triggers on top of FAR)
 os.makedirs(report_dir + '/FAR', exist_ok=True)
@@ -299,7 +299,7 @@ os.makedirs(report_dir + '/FAR', exist_ok=True)
 if withXGBoost: far_file = 'report/bkg_p_chi/FAR_allCut_' + statistic + '.npy'
 else          : far_file = args.bkg_report_dir + '/FAR_allCut_' + statistic + '.npy'
 if not os.path.exists(far_file):
-    print('ERROR - Cannot find FAR file ' + far_file + '. Please check that\
+    logger.error('ERROR - Cannot find FAR file ' + far_file + '. Please check that\
 background post-processing has been run correctly.')
     sys.exit(1)
 else:
@@ -327,14 +327,13 @@ plt.close()
 
 
     
-print('Done plotting FAR. Start making diagnostic plots...\n')
-
+logger.success('Done computing FAR.')
+logger.info('Make diagnostic plots...')
 # Make comparative plots for each veto vs noCut
 triggers_noCut = np.load(save_dir + '/triggers_noCut.npy')
 for veto in vetos.keys():
     if veto == 'noCut':
         continue
-    print('Make comparative plots for veto ' + veto)
     veto_dir = report_dir + '/' + veto
     os.makedirs(veto_dir, exist_ok=True)
     triggers_veto = np.load(save_dir + '/triggers_' + veto + '.npy')
@@ -344,7 +343,6 @@ for veto in vetos.keys():
         
 # Main plots for remaining triggers (allCut)
 # 4 categories: detection statistics, morphology, time-frequency, and sky pos
-print('\nMake plots for final triggers (allCut)...')
 triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
 plots_dir = report_dir + '/main_plots'
 os.makedirs(plots_dir, exist_ok=True)
@@ -366,7 +364,7 @@ os.makedirs(tf_dir, exist_ok=True)
 make_tf_plots(triggers_allCut, tf_dir, p)
 
 # Plot loudest triggers
-print('\nSave loudest triggers...')
+logger.info('Get and save loudest triggers...')
 
 loudest_dir = report_dir + '/loudest'
 os.makedirs(loudest_dir, exist_ok=True)
@@ -382,12 +380,12 @@ np.save(loudest_dir + '/loudest_triggers_allCut', loudest_triggers)
 
 
 # Make HTML pages
-print('\nGenerate HTML report pages...')
+logger.info('Generate HTML report pages...')
 if withXGBoost: html_dir = p['HTML_DIR'] + '/zerolag_p_chi'
 else:           html_dir = p['HTML_DIR'] + '/zerolag'
 make_background_html(html_dir, report_dir)
 
-print('Post-processing done. See HTML report pages in ' + p['HTML_DIR'] + '.')
+logger.success('Post-processing done. See HTML report pages in ' + p['HTML_DIR'] + '.')
 
 
 

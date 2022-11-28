@@ -6,6 +6,8 @@ Created on Thu May 23 13:38:17 2019
 @author: amacquet
 """
 import numpy as np
+from loguru import logger
+from tqdm import tqdm
 from pystampas.cluster import Cluster
 import time
 
@@ -100,6 +102,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
     clusters : [Cluster]
         Array of clusters extracted from the maps
     """
+    
     n = 0
     max_pix = 0
     total_time = time.time()
@@ -111,16 +114,14 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
     y_metric = np.min(list(f.df.value for f in ft_maps)) # 0.0625
 
     seeds = select_pixels_above_threshold(ft_maps, thr) # PixelMap
-
+    logger.info('Run burstegard over ' + str(len(seeds)) + ' seeds...')
     if context == True:
         x_metric = x_metric_1 * 2
         seeds[:,2]*=2
 
     # Select pixels above threshold
 
-    for i in range(len(seeds)):
-        if i % 10000 == 0:
-            print(i, len(seeds))
+    for i in tqdm(range(len(seeds))):
 
         if seeds[i,6] == 1 or seeds[i,0] ==0:
             continue
@@ -156,12 +157,7 @@ def burstegard(ft_maps, thr,  x_r, y_r,  min_pix, context=True):
 
 
     total_time = time.time() - total_time
-    print(total_time, cluster_time, )
-    print('cluster_time : ')
-    print(cluster_time)
-    print(n)
-    print('Number of pixels in largest cluster:')
-    print(max_pix)
+    logger.debug('Number of pixels in largest cluster: ' + str(max_pix))
     return clusters
 
 

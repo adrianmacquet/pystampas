@@ -6,8 +6,11 @@ This module contains functions to manage parameters files.
 """
 
 import os
+
+from loguru import logger
 import numpy as np
 import yaml
+
 
 def read_yaml(fname):
     """Read a yaml file and parse it into a dictionary.
@@ -61,11 +64,9 @@ def read_params(params_file, analysis_type='bkg', check=True):
         elif analysis_type == 'xgb':
             check_params(p, 'xgb')
         
-        elif analysis_type == 'singlestage':
-            print('Check params not implemented for single stage')
         else:
-            print('Warning: analysis type ' + analysis_type + ' not recognized.')
-            print('Parameters will not be checked')
+            logger.waring('Analysis type ' + analysis_type + ' not recognized. \
+Parameters will not be checked.')
 
     if 'HTML_DIR' in p:
         if p['HTML_DIR'] == 'CIT_default':
@@ -75,10 +76,10 @@ def read_params(params_file, analysis_type='bkg', check=True):
                 html_dir = '/home/' + username + '/public_html/PySTAMPAS/' + project
                 p['HTML_DIR'] = html_dir
                 
-                print('Set HTML directory to ' + html_dir)
+                logger.debug('Set HTML directory to ' + html_dir)
             except Exception as err:
                 print(err)
-                print('WARNING - HTML directory could not be set.')
+                logger.warning('WARNING - HTML directory could not be set.')
 
     return p
 
@@ -177,7 +178,7 @@ def check_params(p, analysis_type):
 
     """
     
-    print('Check parameters...')
+    logger.info('Check parameters...')
     
     if analysis_type != 'xgb':      
         # Analysis configuration
@@ -186,14 +187,14 @@ def check_params(p, analysis_type):
             assert p['START'] > 0 
         
         else:
-            print('WARNING: START parameter not defined. It is ok if you are \
+            logger.warning('START parameter not defined. It is ok if you are \
 using a custom windows file.')
         
         if 'STOP' in p:
             assert type(p['STOP']) in [int, float]
             assert p['STOP'] > p['START']
         else:
-            print('WARNING: STOP parameter not defined. It is ok if you are \
+            logger.warning('STOP parameter not defined. It is ok if you are \
 using a custom windows file.')
 
         assert 'RUN' in p
@@ -205,7 +206,7 @@ using a custom windows file.')
         if 'SEGMENTS_FILE' in p:
             assert type(p['SEGMENTS_FILE']) is str
         else:
-            print('WARNING: SEGMENTS_FILE parameter not defined. It is ok if you are \
+            logger.warning('SEGMENTS_FILE parameter not defined. It is ok if you are \
 using a custom windows file or running a MC analysis.')
 
         assert 'WINDOWS_FILE' in p
@@ -215,7 +216,7 @@ using a custom windows file or running a MC analysis.')
             assert type(p['MAP_DUR']) in [int, float]
             assert p['MAP_DUR'] > 0
         else:
-            print('WARNING: MAP_DUR parameter not defined. It is ok if you are \
+            logger.warning('MAP_DUR parameter not defined. It is ok if you are \
 using a custom windows file.')
        
         if 'OVERLAP' in p:
@@ -223,7 +224,7 @@ using a custom windows file.')
             assert p['OVERLAP'] >= 0
             assert p['OVERLAP'] < p['MAP_DUR']
         else:
-            print('WARNING: OVERLAP parameter not defined. It is ok if you are \
+            logger.warning('OVERLAP parameter not defined. It is ok if you are \
 using a custom windows file.')
 
         # PRE-PROCESSING
@@ -443,7 +444,7 @@ using a custom windows file.')
         assert 'SAVE_XGBOOST_TREE' in p
         assert type(p['SAVE_XGBOOST_TREE']) is bool
 
-    print('Parameters checked OK.')
+    logger.success('Parameters checked OK.')
     return
 
 

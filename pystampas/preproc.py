@@ -12,6 +12,8 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
+from loguru import logger
+
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.params import read_params
@@ -31,9 +33,10 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
     ----------
     ifo : str
         Detector name (H1, L1, V1...)
+        
     """
 
-    print('Set up PREPROC dag... \n')
+    logger.info('Set up PREPROC dag... \n')
     
     p = read_params(params_file, analysis_type='bkg')
     ifos = p['IFOS']
@@ -52,26 +55,26 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
     try:
         os.makedirs(scratchPath + '/logs/preproc', exist_ok=True)
     except PermissionError:
-        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        logger.warning('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('log/preproc', exist_ok=True)
 
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
     if windows_file == None:
-        print('Generate windows from segments...')
+        logger.info('Generate windows from segments...')
         
         segments_file = p.get('SEGMENTS_FILE', None)
     
         try:
             segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
         except Exception:
-            print('Error : segments file ' + str(segments_file) + ' not found.')
+            logger.warning('Segments file ' + str(segments_file) + ' not found.')
             
             if p['DO_MC'] == True:
-                print('A continuous data segment will be taken for Monte Carlo analysis.')
+                logger.info('A continuous data segment will be taken for Monte Carlo analysis.')
                 segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
             else:
-                print('A segments file is mandatory to analyze real data.')
+                logger.error('A segments file is mandatory to analyze real data.')
                 sys.exit(1)
                 
         buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
@@ -84,17 +87,16 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
                                               stop=p['STOP'], overlap=p['OVERLAP'], \
                                                   buffer=buffer, exclude=exclude_segments)
     else:
-        print('Use windows defined in ' + windows_file + '.')
+        logger.info('Use windows defined in ' + windows_file + '.')
         wins = np.loadtxt(windows_file, usecols=(0,1))
     np.savetxt(win_file, wins, fmt='%.0f')
 
     N_win = len(wins)
     total_time = compute_total_time(wins)
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
-    print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
+    logger.info('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
+    logger.info('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
     # Create and write the dag file : 1 job = JOB_SIZE windows to preprocess
-    print('\nWrite dag file...')
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_PREPROC', 'pystampas_preproc.dag')
     with open(dag_file,'w') as f:
@@ -120,8 +122,8 @@ def dag_preproc(params_file='params/bkg.yml', windows_file=None):
                 f.write('\n \n')
                 jobId = jobId + 1
                 wstart = wstop + 1
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.')
-    print('Run dag : condor_submit_dag ' + dag_file + '.\n')
+    logger.success('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n\
+Run dag with condor_submit_dag ' + dag_file + '.\n')
 
 def job_preproc(ifo, wstart, wstop, jobId, params_file):
     """Function called by PREPROC HTCondor jobs.
@@ -143,10 +145,9 @@ def job_preproc(ifo, wstart, wstop, jobId, params_file):
     """
 
     t0 = time.time()
-    print('Start PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
+    logger.info('Start PREPROC job for detector ' + ifo + ' and windows ' + str(wstart) + ' to ' + \
           str(wstop) + '...')
 
-    print('Parameters file: ' + params_file)
     p = read_params(params_file, analysis_type='bkg')
     folder = p.get('PREPROC_DIR', 'preproc') + '/' + ifo
     os.makedirs(folder, exist_ok=True) 
@@ -157,7 +158,7 @@ def job_preproc(ifo, wstart, wstop, jobId, params_file):
         wins = np.loadtxt(win_file, ndmin=2)
     except OSError as error:
         print(error)
-        print('Error : impossible to read windows file ' + win_file + '.')
+        logger.error('Error : impossible to read windows file ' + win_file + '.')
         sys.exit(1)
 
 
@@ -166,7 +167,7 @@ def job_preproc(ifo, wstart, wstop, jobId, params_file):
         preproc_for_one_window(ifo, start, stop, p)
 
     t1 = time.time()
-    print('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
+    logger.success('Job done in ' + format((t1 - t0) / 60, '.0f') + ' min.')
 
 
 def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_id=None):
@@ -192,10 +193,10 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
 
     """
 
-    print('Run preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
+    logger.info('Run preprocessing for window ' + ifo + ' [' + str(int(start)) +' '\
           + str(int(stop)) + ']...\n')
     if offset !=0:
-        print('Offset required: will use data from ' + str(start + offset) +\
+        logger.debug('Offset required: will use data from ' + str(start + offset) +\
               ' to ' + str(stop + offset))
 
     dt = params['DELTA_T']
@@ -212,6 +213,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
     method = params['PSD_ESTIMATION']['METHOD']
     window = params['PSD_ESTIMATION']['WINDOW']
+    
+    logger.info('Build ft-map for each requested resolution...')
     with ProcessPoolExecutor() as executor: #Parallel processing
         res = executor.map(FTmap.build, repeat(tsd), repeat(start), repeat(stop), dt, df, \
                            repeat(fmin), repeat(fmax), repeat('SNR'), repeat(method), repeat(window))
@@ -222,6 +225,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             
     # Apply frequency notch if requested
     if params.get('DO_FREQUENCY_NOTCH', False) == True:
+        logger.debug('Apply frequency notch')
         freqnotch_file = params['FREQUENCY_NOTCH_FILE']
         bad_freqs = np.loadtxt(freqnotch_file)
 
@@ -231,6 +235,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
 
     # Apply hot pixel cut if requested
     if params.get('DO_HOT_PIXEL_CUT', False) == True:
+        logger.debug('Apply hot pixel cut')
         thr = params['HOT_PIXEL_THR']
         for ftmap in ft_maps:
             ftmap.apply_hot_pixel_cut(thr)
@@ -249,10 +254,9 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             try:
                 ft_maps[i].write(filename, path='ABSOLUTE')
             except Exception as e:
-                print('Error occured when trying to save FTmap on the disk :')
                 print(e)
-                print('FTmap not saved.')
-                        
+                logger.error('Error occured when trying to save FTmap on the disk :')
+
 
     # Save png image of ft-maps (optional but sometimes useful feature)
     if params.get('SAVE_FTMAPS_PNG', False) == True:
@@ -269,7 +273,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get('FIND_LINES', False) == True:
-        print('Analyze ft-map for instrumental lines...')
+        logger.info('Analyze ft-map for instrumental lines...')
          
         for i, ftmap in enumerate(ft_maps):
             freqs = ftmap.frequencies.value
@@ -283,6 +287,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
 
+    logger.success('Pre-processing done.')
     return ft_maps
 
 # Main function to get single-detector ft-maps
@@ -313,7 +318,7 @@ def load_preproc(det, start, stop, params, idx):
         
     """
 
-    print('Get ft-maps for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
+    logger.info('Get ft-maps for ' + det + ' [' + str(start) + ' ' + str(stop) +']')
 
     n_res = len(params['DELTA_T'])
     delta_f = [1 / dt for dt in params['DELTA_T']]
@@ -323,13 +328,13 @@ def load_preproc(det, start, stop, params, idx):
     if params.get('PREPROC_DIR', 'preproc') == 'onthefly' or \
         params.get('RUN_PREPROC_ONTHEFLY', False) == True:
             
-        print('Run preprocessing on-the-fly...')
+        logger.debug('Run preprocessing on-the-fly...')
         preproc_params = params
         preproc_params['SAVE_FTMAPS'] = False
         ft_maps = preproc_for_one_window(det, start, stop, preproc_params)
         
     else:
-        print('Read ft-maps from disk...')
+        logger.debug('Read ft-maps from disk...')
         for i in range(n_res):
             ftmap = load_ftmap(params.get('PREPROC_DIR', 'preproc'), det, \
                                start, stop, params['DELTA_T'][i], delta_f[i], idx)
@@ -337,7 +342,7 @@ def load_preproc(det, start, stop, params, idx):
 
     # Notch frequencies if requested
     if params.get('DO_FREQUENCY_NOTCH', False) == True:
-        print('Apply frequency notch...')
+        logger.debug('Apply frequency notch...')
         for i, ft_map in enumerate(ft_maps):
             freqnotch_file = params['FREQUENCY_NOTCH_FILE']
             bad_freqs = np.loadtxt(freqnotch_file)
@@ -347,19 +352,19 @@ def load_preproc(det, start, stop, params, idx):
     # Notch times if requested
     if params.get('DO_REMOVE_SEGMENTS', False) == True:
         timenotch_file = params['TIME_NOTCH_FILE']
-        print('Check for segments to remove in ' + timenotch_file)
+        logger.debug('Check for segments to remove in ' + timenotch_file)
         bad_segments = np.loadtxt(timenotch_file)
         
         ftmap_segment = np.array([[start, stop]])
         segs = intersect_segments(bad_segments, ftmap_segment)
         
         if len(segs) > 0:
-            print('Notching segments: ')
+            logger.debug('Notching segments: ')
             print(segs)
             for i, ft_map in enumerate(ft_maps):
                 ft_map.notch_times(segs)
 
-    print('Done getting ft-maps.\n')
+    logger.success('Done getting ft-maps.\n')
     return ft_maps
 
 def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
@@ -399,20 +404,20 @@ def load_ftmap(preproc_dir, det, start, stop, delta_t, delta_f, idx):
     # Remove double  files
     good_files = np.unique(good_files)
     if len(good_files) == 0:
-        print('Error : could not find files')
+        logger.error('Error : could not find files')
 
     ft_map = FTmap.load(good_files[0])
 
     for f in good_files[1:]:
-        print('Loading ft-map from file ' + f + '...')
+        logger.debug('Loading ft-map from file ' + f + '...')
         ftmap = FTmap.load(f)
         ft_map = ft_map.append(ftmap, inplace=False)
 
     ft_map = ft_map.crop(start=start, end=stop)
     if ft_map.xspan[0] == start and ft_map.xspan[1] == stop:
-        print('Ftmap read correctly.')
+        logger.debug('Ftmap read correctly.')
     else:
-        print('Warning : ftmap start and end do not correspond to requested start and end :')
+        logger.warning('Ftmap start and end do not correspond to requested start and end :')
         print(ft_map.xspan[0], start)
         print(ft_map.xspan[1], stop)
 

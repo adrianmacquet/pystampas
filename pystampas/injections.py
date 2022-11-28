@@ -10,8 +10,10 @@ This module contains all the code relative to injections:
 import os
 import sys
 import time 
+
 import yaml
 import numpy as np
+from loguru import logger
 
 from pystampas.detectors import Detector
 from pystampas.params import read_inj_params, read_yaml
@@ -91,6 +93,8 @@ class Injection:
         # realstart : if 'FIXED_T0' is set antenna pattern and delay are fixed to what they would
         # be for this specific time (useful for targeted searches).
         self.realstart = params.get('FIXED_T0', self.start)
+        if self.realstart == 'None':
+            self.realstart = self.start
         self.snr = dict()
         self.snr_characteristic = dict()
         
@@ -116,7 +120,7 @@ class Injection:
         inj_params = read_inj_params(self.waveform)
 
 
-        print('Compute ' + ifo + ' response to ' + self.waveform + '...\n')
+        logger.info('Compute ' + ifo + ' response to ' + self.waveform + '...\n')
 
         det = Detector(ifo)
 
@@ -128,14 +132,17 @@ class Injection:
                 if h.shape[1] == 3: # Some wvf files have a time column
                     h = h[:, 1:3]
             except OSError:
-                print('Error : cannot read injection file ' + data_file + '.')
+                logger.error('Error : cannot read injection file ' + data_file + '.')
+                sys.exit(1)
+                
         elif inj_params['TYPE'] == 'onthefly':
+            logger.debug('Generate waveform on the fly')
             h = generate_waveform_on_the_fly(inj_params)
         # Compute h_p and h_x in the equatorial basis 
         
-        print('Polarization :')
-        print('Inclination (iota) = ' + str(self.iota))
-        print('Polarization angle (psi) = ' + str(self.psi))
+        logger.debug('Polarization :')
+        logger.debug('Inclination (iota) = ' + str(self.iota))
+        logger.debug('Polarization angle (psi) = ' + str(self.psi))
         
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
@@ -146,11 +153,11 @@ class Injection:
         h_x = a_p * s_psi * h[:,0] + a_x * c_psi * h[:,1]
         hrss_nominal = compute_hrss(h, 4096)
         hrss_polar = compute_hrss(np.column_stack((h_p, h_x)), 4096)
-        print('Factor hrss due to inclination : ' + format(hrss_polar/hrss_nominal, '.2f'))
+        logger.info('Factor hrss due to inclination : ' + format(hrss_polar/hrss_nominal, '.2f'))
         # Compute time delay and set time vector
-        print('Localization : ')
-        print('RA = ' + format(self.ra, '.2f') + ' Hrs.')
-        print('DEC = ' + format(self.dec, '.2f') + ' deg.')
+        logger.debug('Localization : ')
+        logger.debug('RA = ' + format(self.ra, '.2f') + ' Hrs.')
+        logger.debug('DEC = ' + format(self.dec, '.2f') + ' deg.')
         if event_id == None:
             time_delay = det.compute_delay(self.realstart, self.ra, self.dec)
         else:
@@ -158,7 +165,7 @@ class Injection:
         start = self.start + time_delay
 
         times = np.linspace(start, start + inj_params['DURATION'], len(h))
-        print('Time delay : ' + str(time_delay) + ' s.')
+        logger.info('Time delay : ' + str(time_delay) + ' s.')
 
         # Compute antenna factors
         if self.start == self.realstart:
@@ -169,22 +176,23 @@ class Injection:
                 realstart = self.realstart[event_id]
             else:
                 realstart = self.realstart
+            logger.debug('Assume GPS time ' + str(realstart) + 'vfor the injection.')
             f_p, f_x = det.compute_antenna_factor(realstart, self.ra, self.dec)
             f_p = np.repeat(f_p, len(times))
             f_x = np.repeat(f_x, len(times))
 
 
         mean_antenna_factor = np.mean(np.sqrt(f_p**2 + f_x**2))
-        print('Average sqrt(f_p^2 + f_x^2) : ' + format(mean_antenna_factor, '.2f'))
+        logger.info('Average sqrt(f_p^2 + f_x^2) : ' + format(mean_antenna_factor, '.2f'))
         self.f_p[ifo] = f_p[0]
         self.f_x[ifo] = f_x[0]
         self.time_delay[ifo] = time_delay
         # Compute the strain amplitude expected in the detector
-        print('Rescale amplitude by factor ' + format(self.alpha, '.2e'))
+        logger.debug('Rescale amplitude by factor ' + format(self.alpha, '.2e'))
         h_strain = np.sqrt(self.alpha) * (h_p * f_p + h_x * f_x)
 
         hrss = np.sqrt(np.sum(h_strain**2)) * 1/4096
-        print('Injected hrss in ' + ifo + ' : ' + format(hrss, '.2e'))
+        logger.info('Injected hrss in ' + ifo + ' : ' + format(hrss, '.2e'))
         self.injected_hrss[ifo] = hrss
 
         return times, h_strain
@@ -386,12 +394,16 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     None.
 
     """
-    print('\nSet up INJ dag...\n')
+    logger.info('\nSet up INJ dag...\n')
 
     # Read parameters and waveform dictionnary
     p = read_params(params_file, analysis_type='inj')
     ifos = p['IFOS']
     N_inj = p['INJ']['N_INJ']
+    
+    if p.get('DO_INJ', True) == False:
+        logger.warning('DO_INJ is set to False: no injection will be performed.')
+    
     max_duration = 300
     wvf_dic = read_yaml(p.get('WAVEFORM_LIST', 'params/waveforms.yml'))
     
@@ -447,27 +459,27 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     try:
         os.makedirs(scratchPath + '/logs/inj', exist_ok=True)
     except (PermissionError, FileNotFoundError):
-        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        logger.warning('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('logs/inj', exist_ok=True)
         scratchPath = '.'
         
     # Create windows file from segments
     win_file = p['WINDOWS_FILE']
     if windows_file == None:
-        print('Generate windows from segments...')
+        logger.debug('Generate windows from segments...')
         
         segments_file = p.get('SEGMENTS_FILE', None)
     
         try:
             segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
         except Exception:
-            print('Error : segments file ' + str(segments_file) + ' not found.')
+            logger.warning('Segments file ' + str(segments_file) + ' not found.')
             
             if p['DO_MC'] == True:
-                print('A continuous data segment will be taken for Monte Carlo analysis.')
+                logger.debug('A continuous data segment will be taken for Monte Carlo analysis.')
                 segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
             else:
-                print('A segments file is mandatory to analyze real data.')
+                logger.error('A segments file is mandatory to analyze real data.')
                 sys.exit(1)
                 
         buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
@@ -480,7 +492,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                                               stop=p['STOP'], overlap=p['OVERLAP'], \
                                                   buffer=buffer, exclude=exclude_segments)
     else:
-        print('Use windows defined in ' + windows_file + '.')
+        logger.debug('Use windows defined in ' + windows_file + '.')
         wins = np.loadtxt(windows_file, usecols=(1,2))
 
     np.savetxt(win_file, wins, fmt='%.0f')
@@ -489,22 +501,21 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
 
     total_time = compute_total_time(wins)
 
-    print('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
-    print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
+    logger.info('Windows file created : ' + win_file + ' contains ' + str(len(wins)) + ' windows.')
+    logger.info('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
     # Generate injection parameters and save them in a file
     if p['INJ'].get('READ_PARAMS_FROM_FILE', False) == False:
-        print('Generate injection times and parameters')
+        logger.info('Generate injection times and parameters')
         times = generate_injection_times(wins, N_inj, max_duration)
         ra, dec ,iota, psi = generate_injection_parameters_multiple(p)
         
         all_params = np.column_stack((times, ra, dec, iota, psi))
         filename = dag_dir + '/injection_parameters.txt'
         np.savetxt(filename, all_params)
-
+        logger.info('Saved injections parameters in ' + filename + '.')
     # Create and write the dag file
     # 1 JOB = 1 Waveform, 1 Alpha factor and JOB_SIZE injections to perform
-    print('Write dag file...')
     job_size = 1
     if 'JOB_SIZE' in p:
         job_size = p['JOB_SIZE']
@@ -550,8 +561,8 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                     jobId = jobId + 1
                     istart = istart + job_size
 
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
-    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
+    logger.success('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' jobs.\n')
+    logger.info('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 
 def job_inj(wvf, alpha, istart, params_file):
@@ -574,10 +585,10 @@ def job_inj(wvf, alpha, istart, params_file):
     Windows index refer to a windows list located in dag/INJ.
     The detectors 'ifo1' and 'ifo2' are treated symmetrically.
     """
-    print('Hostname: ' + os.uname()[1] +'\n')
+    logger.debug('Hostname: ' + os.uname()[1] +'\n')
 
     t0 = time.time()
-    print('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
+    logger.info('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
 
     # Read parameter files
     p = read_params(params_file, analysis_type='inj')
@@ -598,7 +609,7 @@ def job_inj(wvf, alpha, istart, params_file):
         psi = inj_params[:,4]
 
     except OSError as error:
-        print('Error : impossible to read injection parameters file ' + inj_params_file + '.')
+        logger.error('Error : impossible to read injection parameters file ' + inj_params_file + '.')
         print(error)
         sys.exit(1)
 
@@ -606,7 +617,7 @@ def job_inj(wvf, alpha, istart, params_file):
     try:
         wins = np.loadtxt(win_file)
     except OSError as error:
-        print('Error : impossible to read windows file ' + win_file + '.')
+        logger.error('Error : impossible to read windows file ' + win_file + '.')
         print(error)
         sys.exit(1)
 
@@ -640,12 +651,12 @@ def job_inj(wvf, alpha, istart, params_file):
 
     
     for i_inj in range(istart, min(istart + job_size, p['INJ']['N_INJ'])):
-        print('Perform injection number ' + str(i_inj) + ' ...\n')
+        logger.info('Perform injection number ' + str(i_inj) + ' ...\n')
         all_triggers = np.empty(0, dtype=trigger_dtype)
 
         start = times[i_inj]
         p['INJ']['START'] = start
-        print('Start time: ' + str(start))
+        logger.debug('Start time: ' + str(start))
 
         # Set injection parameters
         inj_params = {
@@ -665,7 +676,7 @@ def job_inj(wvf, alpha, istart, params_file):
         inj = Injection(inj_params)
         # Select window(s) that overlap the injection (between 2 and 3)
         i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])[0]
-        print('Indexes of windows that overlap the injection: ')
+        logger.debug('Indexes of windows that overlap the injection: ')
         print(i_good_wins)
 
         # Perform analysis on these windows only
@@ -680,18 +691,19 @@ def job_inj(wvf, alpha, istart, params_file):
         os.makedirs(output_dir, exist_ok=True)
         fname_trig = output_dir + '/triggers_' + str(i_inj)
         np.save(fname_trig, all_triggers)
+        logger.info(str(len(all_triggers)) + ' saved in ' + fname_trig + '.')
+        
         
         fname_snr = output_dir + '/snr_' + str(i_inj) + '.txt'
         with open(fname_snr, 'w') as f:
             for ifo in ifos:
                 f.write(ifo + '\t' + format(inj.snr_characteristic[ifo], '.2f') + '\n')
         
-
-        # with open(fname_snr, 'w') as f:
-        #     yaml.dump(inj.snr_characteristic, f)
+        logger.success('Done injection number ' + str(i_inj) +'. Triggers saved in '\
++ fname_trig + '.\n')
         
     t1 = time.time()
-    print('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
+    logger.success('Job done in ' + format((t1 - t0) / 60, '.0f') +' min.')
 
 def inject_in_one_window(ifos, windows_list, window_index, p, inj):
     """Perform an injection in a single window and try to recover it.
@@ -718,9 +730,6 @@ def inject_in_one_window(ifos, windows_list, window_index, p, inj):
 
     start = windows_list[window_index, 0]
     stop= windows_list [window_index, 1]
-    print(start)
-    print('Process window number ' + str(window_index) + 'that corresponds \
-to times ' + format(start, '.0f') + ' to ' + format(stop, '.0f'))
 
     if n_ifos == 2:
         trigger_dtype = trigger_2det_type
@@ -736,13 +745,13 @@ to times ' + format(start, '.0f') + ' to ' + format(stop, '.0f'))
     # STAGE 1 - Injection and clustering in each detector
     for i in range(n_ifos):
         
-        print('Run stage 1 for ifo ' + ifos[i] + ' (index ' + str(i) + ')')
+        logger.info('Run stage 1 for ifo ' + ifos[i] + ' (index ' + str(i) + ')')
         
         if p.get('DO_OFFSET', True) == False:
             j = window_index
         else:
             j = (window_index + i) % len(windows_list)
-            print('Offset: will take data from window ' + str(j) + ' instead of \
+            logger.debug('Offset: will take data from window ' + str(j) + ' instead of \
 window ' + str(window_index))
 
         start_offset = windows_list[j, 0]
@@ -801,6 +810,9 @@ window ' + str(window_index))
     del ftmaps
 
     all_triggers = np.array(all_triggers, dtype=trigger_dtype)
+    logger.success('Done processing this window. ' + str(len(all_triggers)) + \
+' triggers extracted.\n') 
+    
     return all_triggers
 
 def compute_hrss(h, fs):

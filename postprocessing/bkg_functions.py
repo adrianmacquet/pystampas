@@ -7,6 +7,7 @@ import glob
 
 import numpy as np
 from tqdm import tqdm
+from loguru import logger
 
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
@@ -46,7 +47,7 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
         try:
             triggers = np.load(f)
         except Exception as e:
-            print('Error occured when reading file ' + f + ' :')
+            logger.error('Error occured when reading file ' + f + ' :')
             print(e)
     
         # Select only triggers with p_lambda above threshold
@@ -67,10 +68,9 @@ def merge_stage1_clusters(stage1_dir, ifo):
 
     # Loop over all reconstructed clusters
     windows = os.listdir(cluster_dir)
-    print(str(len(windows)) + ' windows contain at least one cluster.')
+    logger.info(str(len(windows)) + ' windows contain at least one cluster.')
     
-    for i, w in enumerate(windows):
-        print('Window ' + str(i) + '/' + str(len(windows)), end='\r')
+    for i, w in tqdm(enumerate(windows)):
 
         cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
 
@@ -99,7 +99,7 @@ def merge_stage1_clusters(stage1_dir, ifo):
 
                 all_clusters = np.append(all_clusters, cl)
             except Exception as e:
-                print('error when reading file ' + f)
+                logger.error('error when reading file ' + f)
                 print(e)
                 continue
 

@@ -15,6 +15,7 @@ import sys
 import gc 
 
 import numpy as np
+from loguru import logger
 
 from pystampas.algorithms import burstegard
 from pystampas.algorithms.seedless_multires import SeedlessMultires
@@ -53,7 +54,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
     2 flares of the same object in coincidence).
     """
 
-    print('Set up STAGE1 dag...\n')
+    logger.info('Set up STAGE1 dag...\n')
 
     # 1 - Read parameters
     p = read_params(params_file, analysis_type='bkg')
@@ -72,7 +73,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
     try:
         os.makedirs(scratchPath + '/logs/stage1', exist_ok=True)
     except (PermissionError, FileNotFoundError):
-        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        logger.warning('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('logs/stage1', exist_ok=True)
         scratchPath = '.'
         
@@ -81,7 +82,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
 
     if p.get('GENERATE_WINDOWS_FROM_SEGMENTS', True) == True and windows_file == None:
     
-        print('Generate windows list from segments...')
+        logger.debug('Generate windows list from segments...')
         
         segments_file = p.get('SEGMENTS_FILE', None)
         try:
@@ -90,10 +91,10 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
             print('Error : segments file ' + str(segments_file) + ' not found.')
             
             if p['DO_MC'] == True:
-                print('A continuous data segment will be taken for Monte Carlo analysis.')
+                logger.debug('A continuous data segment will be taken for Monte Carlo analysis.')
                 segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
             else:
-                print('A segments file is mandatory to analyze real data.')
+                logger.error('A segments file is mandatory to analyze real data.')
                 sys.exit(1)
                 
         buffer = p.get('TIME_BUFFER', 0) * np.max(p['DELTA_T'])
@@ -111,7 +112,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
 
     elif windows_file != None:
         # Use windows file given in command line
-        print('Use windows defined in ' + windows_file + '.')
+        logger.debug('Use windows defined in ' + windows_file + '.')
         wins = np.loadtxt(windows_file, usecols=(0,1), ndmin=2)
         N_win = len(wins)
 
@@ -126,15 +127,14 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
             N_win = len(wins)
 
     total_time = compute_total_time(wins)
-    print('Total number of windows: ' + str(N_win) + '.')
-    print('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
+    logger.info('Total number of windows: ' + str(N_win) + '.')
+    logger.info('Duration of data processed : ' + format(total_time / 86400, '.2f') + ' day(s).')
 
     with open(dag_dir + '/observing_time.txt', 'w') as f:
         f.write(str(total_time) + '\n')
         f.write(str(len(wins)) + '\n')
         
     # 4 - Create and write the dag file : 1 job = JOB_SIZE windows to process.
-    print('\nWrite dag file...')
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
     with open(dag_file,'w') as f:
@@ -175,8 +175,8 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
             f.write(str(int(iD)) + ' ')
         f.write('CHILD ' + str(int(jobId)))
         
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
-    print('To run the dag: condor_submit_dag ' + dag_file + '.\n')
+    logger.success('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+    logger.info('To run the dag: condor_submit_dag ' + dag_file + '.\n')
 
 def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     """Function called by STAGE1 Condor jobs.
@@ -199,13 +199,12 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
         Path to parameters file to use.
     """
 
-    print('Hostname: ' + os.uname()[1] +'\n')
+    logger.debug('Hostname: ' + os.uname()[1] +'\n')
 
     t0 = time.time()
-    print('Run STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
+    logger.info('Run STAGE1 job for detector ' + ifo + ' and windows ' + str(start_win) + ' to ' + \
           str(stop_win) + '...\n')
 
-    print('Parameters file: ' + params_file)
     p = read_params(params_file, analysis_type='bkg')
     folder = p.get('CLUSTERS_DIR', 'stage1/clusters') +  '/' + ifo
     os.makedirs(folder, exist_ok=True) 
@@ -216,12 +215,12 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     else:
         win_file = p['WINDOWS_FILE']
         
-    print('Windows file: ' + win_file)
+    logger.debug('Windows file: ' + win_file)
     try:
         wins = np.loadtxt(win_file, ndmin=2)
     except OSError as error:
         print(error)
-        print('Error : impossible to read windows file ' + win_file + '.')
+        logger.error('Error : impossible to read windows file ' + win_file + '.')
         sys.exit(1)
 
     # Loop over windows to analyze
@@ -244,15 +243,13 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
                 fname = win_folder + '/cluster_' + str(i) + '_' + str(j) + '.h5'
                 if not os.path.exists(fname):
                     cl.save(fname)
-            print(str(len(clusters)) + ' saved.')
+            logger.info(str(len(clusters)) + ' saved.')
             
         del ftmaps, clusters
         gc.collect()
 
     t1 = time.time()
-    print('Job done in ' + str((t1 - t0) / 60) +' min.')
-
-
+    logger.success('Job done in ' + str((t1 - t0) / 60) +' min.')
 
 def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     """Run a clustering algorithm over a given window.
@@ -280,12 +277,12 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         Array of clusters extracted (under the form of ftmaps).
     """
 
-    print('Stage 1 (clustering) for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
+    logger.info('Stage 1 (clustering) for window '+ ifo + ' [' + str(start) + ' ' + str(stop) + ']')
 
     # Call clustering algorithm
     cluster_method = p['CLUSTERING_ALGORITHM']
 
-    print('Clustering algorithm: ' + cluster_method)
+    logger.info('Clustering algorithm: ' + cluster_method)
 
     # Read clustering parameters file
     cluster_params = read_yaml(p['CLUSTER_PARAMS_FILE'])
@@ -320,7 +317,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             all_clusters.append(cl_ftmap)
 
 
-        print(str(len(clusters)) + ' cluster(s) found by burstegard.')
+        logger.info(str(len(clusters)) + ' cluster(s) found by burstegard.')
         
     #-- SEEDLESS --#
     elif cluster_method == 'seedless':
@@ -338,10 +335,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         loudest_snrs, loudest_B1, loudest_B2 = seedless.bezier_clusters(ftmap.abs().value**2)
         clusters = seedless.reconstruct_bezier_clusters(ftmap.value)
         n_clusters = clusters.shape[0]
-        
-        print('Weighted SNR of loudest clusters: ')
-        print(loudest_snrs)
-        
+                
         for i in range(n_clusters):
             
             if loudest_snrs[i] > settings.get('save_threshold', 0):    
@@ -356,7 +350,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
                     all_clusters.append(cluster)
                     print(dur)
             
-    print(str(len(all_clusters)) + ' cluster(s) extracted in total.')
+    logger.info(str(len(all_clusters)) + ' cluster(s) extracted in total.')
     return all_clusters
 
 def apply_cluster_selection(clusters, selection_params):

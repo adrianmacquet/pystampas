@@ -6,6 +6,7 @@ Trigger class represents a coherent trigger.
 
 from itertools import combinations
 import numpy as np
+from loguru import logger
 
 from pystampas.ftmap import FTmap
 
@@ -199,8 +200,8 @@ class Trigger(FTmap):
             Coherent trigger
         """
         n_ifos = len(ifos)
-        print('Trigger build function: targeted')
-        print('Minilag shift: ' + str(shift))
+        logger.debug('Trigger build function: targeted')
+        logger.debug('Minilag shift: ' + str(shift))
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
         starts = np.zeros(len(ifos))
         snrfracs = np.zeros(len(ifos))
@@ -210,7 +211,7 @@ class Trigger(FTmap):
         
         # Do mini-lag if requested
         if shift != None:
-            print('Run minilag with shift ' + str(shift))
+            logger.debug('Run minilag with shift ' + str(shift))
             
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy()
@@ -221,7 +222,7 @@ class Trigger(FTmap):
                 new_ftmaps[i] = new_ftmaps[i].crop(new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1])
 
         else:
-            print('No minilags')
+            logger.debug('No minilags')
 
             new_ftmaps = ftmaps
             for i in range(1, n_ifos):
@@ -281,7 +282,7 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             snr = np.sum(new_ftmaps[i].abs().value**2) 
             if snr == 0 or snr < 1e-3:
-                print('No data in ifo ' + str(i) + '. Set null trigger')
+                logger.warning('No data in ifo ' + str(i) + '. Set null trigger')
                 coherent_trigger.p_lambda = 0
                 coherent_trigger.residual = 0
                 coherent_trigger.L_lambda = 0
@@ -419,7 +420,7 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             snr = np.sum(new_ftmaps[i].abs().value**2) 
             if snr == 0 or snr < 1e-3:
-                print('No data in ifo ' + str(i) + '. Set null trigger')
+                logger.warning('No data in ifo ' + str(i) + '. Set null trigger')
                 coherent_trigger.p_lambda = 0
                 coherent_trigger.residual = 0
                 coherent_trigger.L_lambda = 0
@@ -527,7 +528,7 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             snr = np.sum(new_ftmaps[i].abs().value**2) 
             if snr == 0 or snr < 1e-3:
-                print('No data in ifo ' + str(i) + '. Set null trigger')
+                logger.debug('No data in ifo ' + str(i) + '. Set null trigger')
                 coherent_trigger.p_lambda = 0
                 coherent_trigger.residual = 0
                 coherent_trigger.L_lambda = 0
@@ -666,7 +667,7 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             snr = np.sum(new_ftmaps[i].abs().value**2) 
             if snr == 0 or snr < 1e-3:
-                print('No data in ifo ' + str(i) + '. Set null trigger')
+                logger.warning('No data in ifo ' + str(i) + '. Set null trigger')
                 coherent_trigger.p_lambda = 0
                 coherent_trigger.residual = 0
                 coherent_trigger.L_lambda = 0
@@ -786,8 +787,8 @@ class Trigger(FTmap):
     @classmethod
     def build_delay(cls, ftmaps, ifos, n_sky_positions, shift=None, return_all=False):
 
-        print('Test only time delays')
-        print('Minilag shift: ' + str(shift))
+        logger.debug('Test only time delays')
+        logger.debug('Minilag shift: ' + str(shift))
         n_ifos = len(ifos)
         
         #  Save starting time / SNRfrac in each detector (SNRfrac computed with 1Hz bins)
@@ -887,7 +888,7 @@ class Trigger(FTmap):
         for i in range(1, len(new_ftmaps)):
             snr = np.sum(new_ftmaps[i].abs().value**2) 
             if snr == 0 or snr < 1e-3:
-                print('No data in ifo ' + str(i) + '. Set null trigger')
+                logger.warning('No data in ifo ' + str(i) + '. Set null trigger')
                 coherent_trigger.p_lambda = 0
                 coherent_trigger.residual = 0
                 coherent_trigger.L_lambda = 0

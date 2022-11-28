@@ -11,6 +11,8 @@ import gc
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 from functools import partial
+
+from loguru import logger
 import numpy as np
 import matplotlib.pyplot as plt
 from pystampas.params import read_params
@@ -37,7 +39,7 @@ def dag_stage2(params_file='params/bkg.yml'):
         Path to parameters file. Default is 'params/bkg.yml'.
     """
     
-    print('Set up STAGE2 dag...\n')
+    logger.info('Set up STAGE2 dag...\n')
     
     # 1 - Read parameters
     p = read_params(params_file, analysis_type='bkg')
@@ -55,7 +57,7 @@ def dag_stage2(params_file='params/bkg.yml'):
         os.makedirs(scratchPath + '/logs/stage2_zerolag', exist_ok=True)
 
     except (PermissionError, FileNotFoundError):
-        print('Cannot access /scratch directory. Logs will be written in the current directory.')
+        logger.warning('Cannot access /scratch directory. Logs will be written in the current directory.')
         os.makedirs('logs/stage2', exist_ok=True)
         os.makedirs('logs/stage2_zerolag', exist_ok=True)
         scratchPath = '.'
@@ -77,7 +79,7 @@ def dag_stage2(params_file='params/bkg.yml'):
     
     # Differenciate background from zero-lag analysis
     if p.get('DO_ZEROLAG', False) == True:
-        print('This is a zero-lag dag.')
+        logger.info('This is a zero-lag dag.')
         dag_file = dag_dir + '/' + p.get('DAG_FILE_STAGE2_ZEROLAG', \
                                          'pystampas_stage2_zl.dag')
         sub_file = 'dag/pystampas_stage2_zerolag.sub'
@@ -88,7 +90,7 @@ def dag_stage2(params_file='params/bkg.yml'):
         os.makedirs(output_dir, exist_ok=True)
 
     else:
-        print('This is a background dag.')
+        logger.info('This is a background dag.')
         # Check that there are enough windows to perform all the lags
         
         if p['N_LAG'] > N_win_tot:
@@ -111,8 +113,8 @@ def dag_stage2(params_file='params/bkg.yml'):
         with open('dag/BKG/lifetime_' + ''.join(ifos) + '.txt', 'w') as f:
             f.write(str(real_lifetime) + '\n')
             f.write(str(bkg_lifetime))
-        print(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
-        print('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
+        logger.info(str(n_minilag * p['N_LAG']) + ' time-slides will be performed.')
+        logger.info('Background lifetime : ' + format(bkg_lifetime /(86400*365.25), '.2f') + ' years.')
         
         output_dir = p.get('TRIGGERS_DIR', 'stage2/triggers')
         os.makedirs(output_dir, exist_ok=True)
@@ -129,7 +131,6 @@ def dag_stage2(params_file='params/bkg.yml'):
             clusters = np.load(p['CLUSTER_LIST'][ifo_ref])    
     
             # Create and write the dag file : 1 job = N1 clusters * N2 big lags
-            print('Write dag file for detectors order ' + ' '.join(other_ifos))
             #jobId = 1
                             
             cl_start = 0
@@ -164,9 +165,8 @@ def dag_stage2(params_file='params/bkg.yml'):
                 cl_start = cl_stop + 1
 
 
-    print('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
-    print('To run the dag : condor_submit_dag ' + dag_file + '.\n')
-
+    logger.success('Dag file created : ' + dag_file + ' contains ' + str(jobId - 1) + ' job(s).\n')
+    logger.info('To run the dag : condor_submit_dag ' + dag_file + '.\n')
 
 def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file):
     """Function called by Condor jobs for stage 2.
@@ -194,9 +194,9 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         Path to parameters file.
     """
     
-    print('Hostname: ' + os.uname()[1] +'\n')
+    logger.debug('Hostname: ' + os.uname()[1] +'\n')
 
-    print('Run STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
+    logger.info('Run STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
           + str(cl_stop) + ' from ifo ' + ifo1 + ' and do big lags number '\
               + str(lag_start) + ' to ' + str(lag_stop) + '...')
     
@@ -209,7 +209,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     for ifo in non_ordered_ifos:
         if ifo != ifo1:
             ifos.append(ifo)
-    print('Ordered ifos list: ' + ' '.join(ifos))
+    logger.debug('Ordered ifos list: ' + ' '.join(ifos))
     n_ifos = len(ifos)
     if n_ifos == 2:
         trigger_dtype = trigger_2det_type
@@ -246,28 +246,28 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
         
-        print('\nProcess' + ifo1 + ' cluster number ' + str(i) + '...\n')
+        logger.info('Process ' + ifo1 + ' cluster number ' + str(i) + '...')
         n_cluster_processed = n_cluster_processed + 1
 
         # Get cluster ft-map
         cluster_file = clusters_ifo0[i]['file']
         ftmap0 = FTmap.load(cluster_file)
-        print('Successfuly read ft-map ' + cluster_file + '.')
+        logger.success('Successfuly read ft-map ' + cluster_file + '.')
         
         # Get id of window of origin of the cluster
         window_index = re.findall('[0-9]{5}', cluster_file)[0]
         
-        print('This cluster has been matched with window number ' \
+        logger.debug('This cluster has been matched with window number ' \
 + window_index + '.')
         window_index = int(window_index)
         
         # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
         for lag in range(lag_start, lag_stop + 1, 1):
+            
+            logger.info('Process big lag number ' + str(lag) + '...')
             # Get and prepare ftmaps from other detectors
             ftmaps = np.zeros(len(ifos), dtype=FTmap)
             ftmaps[0] = ftmap0
-
-            print('Load ft-maps from other detectors.')
             
             lag_indexes = [0]
             # Load and prepare corresponding tf-maps from other detectors
@@ -294,9 +294,9 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
                 ftmaps[i+1] = FTmap.concatenate(maps)
                 ftmaps[i+1] = ftmaps[i+1].crop_frequencies(ftmap0.yspan[0], ftmap0.yspan[1])
             
-            print('Windows used for this lag:')
+            logger.debug('Windows used for this lag:')
             for i, ifo in enumerate(ifos):
-                print(ifo + ': ' + str(lag_indexes[i]))
+                logger.debug(ifo + ': ' + str(lag_indexes[i]))
                 
             # BUILD TRIGGERS
             triggers = stage2_for_one_cluster(ftmaps, ifos, p)
@@ -362,7 +362,8 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
             f.write('# Number of triggers extracted\n')
             f.write(str(n_trigger_extracted))
         
-    print('Job done. Triggers saved in ' + filename + '.')
+    logger.success('Job done. '  + str(len(saved_triggers))  + ' triggers saved in ' \
++ filename + '.')
 
 def stage2_for_one_cluster(ftmaps, ifos, p):
     """Run stage 2 (coherent analysis) for one cluster..
@@ -387,8 +388,6 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         List of coherent Triggers (one per minilag).
     """
 
-    print('Run stage 2 for one cluster...')
-
     # Get type of search (allsky or targeted, with or without polarization)
     search = p['SEARCH']
     
@@ -405,10 +404,10 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             fmin = ftmaps[0].yspan[0]
             fmax = ftmaps[0].yspan[1]
             n_sky_positions = int(max(100, 2 * np.pi * fmax / (fmin * np.arccos(p['EPSILON']))))
-
+            logger.debug(str(n_sky_positions) + ' to be tried.')
 
         if p.get('USE_POLARIZED_FILTER', False) == True:
-            print('Use polarized filter (try random values of iota and psi)')
+            logger.debug('Use polarized filter (try random values of iota and psi)')
             search = 'allsky+polarized'
             
         # In this case, scan linearly spaced values of tau instead of random sky positions.
@@ -429,20 +428,20 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             search = 'targeted+polarized'
                         
     else:
-        print('Unrecognized type of search.')
+        logger.error('Unrecognized type of search.')
         sys.exit(1)
         
-    print('Type of search: ' + search)
+    logger.info('Type of search: ' + search)
     
     # Manage minilags
     # 1 minilag consists in shifting the time axis of the second ft-map by a small amount of time.
     if p.get('DO_MINILAGS', False) == True:
-        print('Do minilags:')
-        print('Time interval between mini-lags: ' + str(p['MINILAG_DT']) + 's...')
+        logger.debug('Do minilags:')
+        logger.debug('Time interval between mini-lags: ' + str(p['MINILAG_DT']) + 's...')
         n_pix = int(p['MINILAG_DT'] / ftmaps[0].dt.value)    # Number of pixels to shift for one minilag
         n_minilags = int(p['MAP_DUR'] / p['MINILAG_DT'])
-        print('... corresponding to ' + str(n_pix) + ' pixels.')
-        print(str(n_minilags) + ' mini-lags done per big lag.')
+        logger.debug('... corresponding to ' + str(n_pix) + ' pixels.')
+        logger.debug(str(n_minilags) + ' mini-lags done per big lag.')
         
         # Prepare storage of output triggers
         triggers = [Trigger]*n_minilags

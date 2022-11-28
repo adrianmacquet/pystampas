@@ -5,6 +5,8 @@ Functions that manage windows and segments algebra.
 """
 
 import numpy as np
+from loguru import logger
+
 from gwpy.segments import Segment, SegmentList
 def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
                                    stop=np.inf, overlap=0.0, buffer=0.0, \
@@ -55,8 +57,8 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     
         segment_list = segment_list - exclude_list
     
-        print('The following segments have been excluded from the analysis: ')
-        print(exclude_list)
+        logger.debug('The following segments have been excluded from the analysis: ')
+        logger.debug(exclude_list)
     
     for segment in segment_list:
         seg_start = segment[0]
@@ -80,7 +82,7 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     
     
     if np.any(duration != win_dur):
-        print('Warning : some windows do not have the correct duration.')
+        logger.warning('Some windows do not have the correct duration.')
 
     return windows
 

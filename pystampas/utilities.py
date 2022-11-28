@@ -5,8 +5,7 @@
 import os
 
 import numpy as np
-#from matplotlib import warnings
-#warnings.filterwarnings('ignore')
+from loguru import logger
 
 from pystampas.ftmap import FTmap
 from pystampas.preproc import preproc_for_one_window
@@ -40,17 +39,20 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
     output : str, optional
         Path to output files. Default is 'ftmap/ifo_tstart_tend...'
     """
-    print('Build ft-map for detector ' + ifo + ' and times ' + str(t_start) + \
+    logger.info('Build ft-map for detector ' + ifo + ' and times ' + str(t_start) + \
           ' to ' + str(t_end) + '...')
     params = read_yaml(params_file) 
     params['SAVE_FTMAPS'] = False
     
     if wvf !=None:
+        params['DO_INJ'] = True
         params['INJ']['START'] = t_start + 10
         params['INJ']['WVF'] = wvf
         if alpha != None:
             params['INJ']['ALPHA'] = alpha
-        print('Inject waveform ' + wvf + ' at amplitude ' + str(alpha))
+        else:
+            params['INJ']['ALPHA'] = 1
+        logger.info('Requested injection: ' + wvf)
         inj_params = generate_injection_parameters(params)
         inj = Injection(inj_params)
     
@@ -67,12 +69,13 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
     else:
         filename = output
 
-    # Save in npz format
-    ftmap.save(filename)
-    print('Saved ft-map in ' + filename + '.')
     if plot == True:
         plot_ftmap(ftmap, filename + '.png')
-        print('Saved ft-map png in ' + filename + '.png.')    
+        logger.info('Saved ft-map png in ' + filename + '.png.')    
+
+    # Save in npz format
+    ftmap.save(filename)
+    logger.success('Done building ft-map. Saved ft-map in ' + filename + '.')
 
     return ftmaps
 
@@ -101,17 +104,18 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
     output : str, optional
         Path to output files. Default is 'ftmap/ifo_tstart_tend...'
     """
-    print('Build ft-map for detectors ' + ifo1 + ' ' + ifo2  +' and times ' + str(t_start) + \
+    logger.info('Build ft-map for detectors ' + ifo1 + ' ' + ifo2  +' and times ' + str(t_start) + \
           ' to ' + str(t_end) + '...')
     params = read_yaml(params_file) 
     params['SAVE_FTMAPS'] = False
     
     if wvf !=None:
+        params['DO_INJ'] = True
         params['INJ']['START'] = t_start + 10
         params['INJ']['WVF'] = wvf
         if alpha != None:
             params['INJ']['ALPHA'] = alpha
-        print('Inject waveform ' + wvf + ' at amplitude ' + str(alpha))
+        logger.info('Requested injection: ' + wvf)
         inj_params = generate_injection_parameters(params)
         inj = Injection(inj_params)
     
@@ -127,6 +131,7 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
     filter_params = {'RA': ra, 'DEC': dec}
     filter_function = 'unpolarized'
     if do_polar == True:
+        logger.debug('Use poloarized filter.')
         filter_function = 'polarized'
         filter_params['IOTA'] = iota
         filter_params['PSI'] = psi
@@ -138,12 +143,13 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
     else:
         filename = output
 
-    # Save in npz format
-    coherent_ftmap.save(filename)
-    print('Saved ft-map in ' + filename + '.h5.')
     if plot == True:
         plot_ftmap(coherent_ftmap, filename + '.png')
-        print('Saved ft-map png in ' + filename + '.png.')    
+        logger.info('Saved ft-map png in ' + filename + '.png.')    
+
+    # Save in npz format
+    coherent_ftmap.save(filename)
+    logger.success('Done building coherent ft-map.Saved ft-map in ' + filename + '.h5.')
 
     return coherent_ftmap
 
@@ -158,8 +164,6 @@ def plot_ftmap(ftmap, filename):
         fig, ax = ftmap.plot(vmin=-2, vmax=2)
     #fig.colorbar()
     fig.savefig(filename)
-
-
 
 ##### NOT UP TO DATE ######
 # def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):

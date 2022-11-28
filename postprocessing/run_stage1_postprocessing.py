@@ -12,8 +12,8 @@ The following steps are performed:
 - Plot ft-maps of loudest clusters
 - Generate HTML report pages
 
-Arguments
----------
+Parameters
+----------
 params_file : str
     Path to parameters file used for the STAGE1 dag (e.g params/bkg.yml).
 
@@ -22,13 +22,20 @@ params_file : str
     
 --skip_merge : None, optional
     Do not make diagnostic plots.
+    
+Notes
+-----
+This script is automatically run by Condor at the end of a STAGE1 dag.
+
 """
+
 import os
 import argparse
 
 import yaml
 import numpy as np
 import matplotlib.pyplot as plt
+from loguru import logger
 
 from gwpy.segments import Segment
 
@@ -55,13 +62,18 @@ def parse_input():
     """
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
-                        used by stage 1 jobs')
+used by stage 1 jobs')
+
     parser.add_argument('--skip_plots', action='store_true', \
                         help='Skip making diagnostic plots')
+        
     parser.add_argument('--skip_merge', action='store_true', \
                         help='Skip merging triggers')
+        
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
+    
     parser.add_argument('--DQvetos', type=str, help='Vetoed segments file')
+    
     args=parser.parse_args()
 
     return args
@@ -94,13 +106,12 @@ def remove_coincident_clusters(clusters, segments):
     return non_coincident_clusters
 
 
-print("\nRun post-processing for STAGE1 dag...\n")
+logger.info("Run post-processing for STAGE1 dag...")
 
 args = parse_input()
 
 # Read parameters and prepare output directories
-print('Read parameter file ' + args.params_file)
-p = read_params(args.params_file, analysis_type='bkg')
+p = read_params(args.params_file, analysis_type='bkg', check=False)
 
 save_dir = p.get('MERGED_CLUSTERS_DIR', 'stage1/results')
 report_dir = p.get('STAGE1_REPORT_DIR', 'report/stage1')
@@ -108,14 +119,13 @@ report_dir = p.get('STAGE1_REPORT_DIR', 'report/stage1')
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-print('Output of STAGE1 jobs: ' + p.get('CLUSTERS_DIR', 'stage1/clusters'))
-print('Path to merged clusters: ' + save_dir)
-print('Report directory: ' + report_dir)
+logger.debug('Output of STAGE1 jobs: ' + p.get('CLUSTERS_DIR', 'stage1/clusters'))
+logger.debug('Path to merged clusters: ' + save_dir)
+logger.debug('Report directory: ' + report_dir)
 
 # Check DAG completion
-print('\nCheck DAG output files...')
+logger.info('Check that Condor DAG has completed successfuly...')
 dag_file = p.get('DAG_DIR', 'dag/BKG') + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
-
 metrics = check_dag_metrics(dag_file) 
 
 with open(report_dir + '/dag_metric.yml', 'w') as f:
@@ -139,45 +149,27 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
 
 # Merge clusters and plot distributions for each detector
 for ifo in ifos:
-    print('\nRun post-processing for ifo ' + ifo + '...')
+    logger.info('Analyze clusters for ifo ' + ifo + '...')
     
     # Skip merge clusters if it has already been done
     if args.skip_merge == True:
         filename = save_dir + '/clusters_' + ifo + '_noCut.npy'
         clusters = np.load(filename)
+        logger.info('Read merger clusters from ' + filename + '.')
     else:
-        print('Merge clusters from detector ' + ifo + '...')    
+        logger.info('Merge clusters...')    
         clusters = merge_stage1_clusters(p.get('CLUSTERS_DIR', 'stage1/clusters'), ifo)
-        print(str(len(clusters)) + ' clusters extracted. \n') 
-        print('Remove double...')
+        logger.info(str(len(clusters)) + ' clusters extracted. \n') 
+        logger.info('Remove double...')
         clusters = remove_double_clusters(clusters)
-        print(str(len(clusters)) + ' clusters remaining. \n') 
+        logger.info(str(len(clusters)) + ' clusters remaining. \n') 
     
         filename = save_dir + '/clusters_' + ifo + '_noCut'
         np.save(filename, clusters)
-        print('Clusters saved in ' + filename + '.npy' )
+        logger.success('Clusters saved in ' + filename + '.npy' )
 
     n_clusters_noCut = len(clusters)
 
-    # Apply vetos if requested (Do not do that at stage 1)
-    # vetos = {'NoCut': 'default'}
-    # if args.SNRfrac is not None:
-    #     print('Apply SNRfrac veto')
-    #     thr = float(args.SNRfrac)
-    #     snrfrac = clusters['snrfrac1']
-    #     clusters = clusters[snrfrac <= thr]
-    
-    #     vetos['SNRfrac'] = thr
-    
-    # if args.DQvetos is not None:
-    #     print('Apply DQvetos')
-    #     segments = SegmentList.read(args.DQvetos)
-    #     clusters = remove_coincident_clusters(clusters, segments)
-    #     vetos['DQflags'] = args.DQvetos
-
-    filename = save_dir + '/clusters_' + ifo + '_allCut'
-    print('Save final clusters list in ' + filename + '.npy')
-    np.save(filename, clusters)
 
     # Save summary of results
     results = {'Number of clusters extracted' : n_clusters_noCut,
@@ -189,12 +181,12 @@ for ifo in ifos:
 
     if args.skip_plots == False:
 
-        print('Generate diagnostic plots...')
+        logger.info('Generate diagnostic plots...')
         diag_dir = report_dir + '/' + ifo + '/diagnostic'
         os.makedirs(diag_dir, exist_ok=True)
         make_stage1_diag_plots(clusters, diag_dir)
         
-        print('Plot ft-map of loudest clusters...')
+        logger.info('Plot ft-map of loudest clusters...')
         foldername = report_dir + '/' + ifo + '/loudest'
         os.makedirs(foldername, exist_ok=True)
         i_sort = np.argsort(clusters['energy'])
@@ -211,9 +203,9 @@ for ifo in ifos:
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)
             plt.close()
-        print('Generate html pages...')
+        logger.info('Generate html pages...')
         html_dir = p['HTML_DIR'] + '/stage1'
         make_stage1_html(html_dir, report_dir, ifo)
-        print('HTML pages in ' + html_dir + '.')        
+        logger.info('HTML pages in ' + html_dir + '.')        
         
-print('Done running post-processing for STAGE 1.')
+logger.success('Done running post-processing for STAGE 1.')

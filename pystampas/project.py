@@ -8,7 +8,7 @@ import sys
 import os, datetime
 import pathlib
 import glob
-
+from loguru import logger
 def new_project(folder):
     """
     Create a directory for a new project. Several subdirectories and default
@@ -24,36 +24,36 @@ def new_project(folder):
     try:
         os.mkdir(folder)
     except OSError:
-        print('folder ({}) already exists.'.format(folder))
+        logger.error('folder ({}) already exists.'.format(folder))
         sys.exit(1)
 
     try:
         os.chdir(folder)
     except OSError:
-        print("Can't move to folder.")
+        logger.error("Can't move to folder.")
         sys.exit(1)
 
     try:
         os.mkdir('DQflags')
     except OSError:
-        print('folder ({}) already exists.'.format(folder))
+        logger.error('folder ({}) already exists.'.format(folder))
         sys.exit(1)
 
 
-    print('Create project directory')
+    logger.info('Create project directory')
 
-    print('Copy parameter files')
+    logger.debug('Copy parameter files')
     src = os.environ['STAMPASDIR'] + '/params'
     os.popen('cp -r ' + src + ' ./')
 
 
     # Copy dag .sub files
-    print('Copy Condor related files')
+    logger.debug('Copy Condor related files')
     src = os.environ['STAMPASDIR'] + '/dag'
     os.popen('cp -r ' + src + ' ./')
 
     # Copy post-processing and scripts
-    print('Copy post-processing scripts')
+    logger.debug('Copy post-processing scripts')
     src = os.environ["STAMPASDIR"] + '/postprocessing'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
@@ -63,17 +63,17 @@ def new_project(folder):
         print(script)
         os.popen('chmod +x ' + script)
 
-    print('Copy HTML templates')
+    logger.debug('Copy HTML templates')
     src = os.environ["STAMPASDIR"] + '/postprocessing/templates'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
     
-    print('Copy standalone scripts')
+    logger.debug('Copy standalone scripts')
     src = os.environ["STAMPASDIR"] + '/scripts'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
 
-    print('Copy run informations')
+    logger.debug('Copy run informations')
     src = os.environ["STAMPASDIR"] + '/runs'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
@@ -96,7 +96,7 @@ def new_project(folder):
         os.popen('ln -s ' + log_dir + ' logs')
     except (PermissionError, FileNotFoundError) as err:
         print(err)
-        print('No scratch directory found. Logs will be writeen in the main directory instead.')
+        logger.warning('No scratch directory found. Logs will be writeen in the main directory instead.')
         os.makedirs('logs', exist_ok=True)
     os.makedirs('segments', exist_ok=True)
     #print ('ANALYSIS file created.')
@@ -112,9 +112,9 @@ def new_project(folder):
         f.write("DATE : {}\n".format(datetime.datetime.now()))
         f.write("PIPELINE VERSION : {}\m".format(get_git_revision(os.environ['STAMPASDIR'])))
 
-    print ('META file created.\n')
+    logger.info ('META file created.\n')
 
-    print ("Please check all created files. Remember to change the accounting group in Condor \
+    logger.success("Please check all created files. Remember to change the accounting group in Condor \
 sub files depending on the type of analysis you plan to run.")
 
 

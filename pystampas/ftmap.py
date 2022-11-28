@@ -7,7 +7,7 @@ time-frequency maps.
 
 
 import numpy as np
-
+from loguru import logger
 try:
     import matplotlib.pyplot as plt  # Sometimes bug at CIT
 except:
@@ -56,9 +56,9 @@ class FTmap(Spectrogram):
         t_end = min(t_end, self.xspan[1])
         
         if t_end < t_start or t_start < self.t0.value or t_end > self.xspan[1]:
-            print('Crop : times given outside the ftmap. No effect.')
-            print('Segment of time required : [' + str(t_start) + ' ' + str(t_end) + ']')
-            print('FT-map time segment : [' + str(self.xspan) + ']')
+            logger.warning('Crop : times given outside the ftmap. No effect.')
+            logger.debug('Segment of time required : [' + str(t_start) + ' ' + str(t_end) + ']')
+            logger.debug('FT-map time segment : [' + str(self.xspan) + ']')
             return self
         
         
@@ -97,8 +97,8 @@ class FTmap(Spectrogram):
         """
         
         if high < low or low < self.f0.value or high > self.yspan[1]:
-            print('Crop : frequencies given outside the ftmap. No effect.')
-            print(low, high)
+            logger.warning('Crop : frequencies given outside the ftmap. No effect.')
+            logger.debug(low, high)
             return self
         
         if low != None:
@@ -402,23 +402,22 @@ class FTmap(Spectrogram):
     
         # Coarse grain frequency bins if required
         if df != ftmap.df.value:
-            print('DEBUG:')
-            print('FTmap df = ' + str(ftmap.df.value))
-            print('Required df = ' + str(df))
+            logger.info('Coarse grain ft-map')
+            logger.debug('FTmap df = ' + str(ftmap.df.value))
+            logger.debug('Required df = ' + str(df))
     
             if df < ftmap.df.value:
-                print('Warning: impossible to build ft-map with frequency\
+                logger.warning('Impossible to build ft-map with frequency\
 resolution lower than the inverse of its time resolution.')
 
             elif df % ftmap.df.value != 0:
-                print('Warning: impossible to coarse grain with a new frequency\
+                logger.warning('Impossible to coarse grain with a new frequency\
 resolution that is not a multiple of the old one.')
     
             else:
-                print('Coarse grain frequencies...')
+                logger.debug('Coarse grain frequencies...')
                 ftmap = ftmap.coarse_grain_frequencies(df)
-                print('DEBUG:')
-                print('new df = ' + str(ftmap.df.value))
+                logger.debug('new df = ' + str(ftmap.df.value))
                 
         # Estimate PSD
         
@@ -451,6 +450,8 @@ resolution that is not a multiple of the old one.')
         -----
         This function calls pystampas.supermap.merge_ftmaps() which is written in Cython.
         """
+        
+        logger.info('Build multi-resolution ft-map from single resolutions...')
         if len(ftmaps) == 1:
             return ftmaps[0]
     
@@ -465,7 +466,6 @@ resolution that is not a multiple of the old one.')
         supermap = FTmap(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
         return supermap
     
-
 
 def coarse_grain_exact(data, coarsening_factor):
     """

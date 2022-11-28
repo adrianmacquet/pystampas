@@ -8,9 +8,9 @@ Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
-import yaml
 
 import numpy as np
+from loguru import logger
 from scipy.interpolate import interp1d
 from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
@@ -40,20 +40,32 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
         Requested time-series.
     """
 
+    logger.info('Get time series for ifo ' + det + ' and times [' + str(start) + ' '\
++ str(stop) + '...')
     # Get raw data
     if params.get('DO_MC', False) == True:
+        logger.debug('Generate simulated Gaussian noise...')
         tsd = get_simulated_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
 
     else:
+        logger.debug('Read real data')
         tsd = get_real_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
+        
+    # Do injection
+    if params.get('DO_INJ', False) == True:
+        tsd = do_injection(tsd, det, inj, event_id)
+
+        
     # Do HP filter
     if params.get('DO_HP', False) == True:
+        logger.debug('Apply high pass filter')
         tsd = tsd.highpass(params['HP_FREQ'])
 
     # Do Gating (remove peaks in timeseries)
     if params.get('DO_GATING', False) == True:
+        logger.debug('Apply gating')
         for _ in range(params.get('GATING_N', 1)):
             tsd = tsd.gate(threshold=params['GATING_THR'])
 
@@ -69,9 +81,6 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
         except:
             pass
         
-    # Do injection
-    if params.get('DO_INJ', False) == True:
-        tsd = do_injection(tsd, det, inj, event_id)
 
     return tsd
 
@@ -118,7 +127,7 @@ def do_injection(tsd, ifo, inj, event_id=None):
     tsd_inj.override_unit(tsd.unit)
     #tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
     tsd = tsd.inject(tsd_inj)
-    print('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
+    logger.success('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
 
     # Compute matched filter SNR
     psd = psd.interpolate(tsd.sample_rate.value/tsd.size)
@@ -128,8 +137,8 @@ def do_injection(tsd, ifo, inj, event_id=None):
     snr_carac = mf(tsd_inj.to_pycbc(), tsd_inj.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
     snr_max_carac = np.abs(snr_carac.data)[0]
 
-    print('Nominal matched filter SNR: ' + format(snr_max_carac, '.2f'))
-    print('Effective matched filter SNR: ' + format(snr_max, '.2f'))
+    logger.info('Nominal matched filter SNR: ' + format(snr_max_carac, '.2f'))
+    logger.info('Effective matched filter SNR: ' + format(snr_max, '.2f'))
     inj.snr[ifo] = snr_max
     inj.snr_characteristic[ifo] = snr_max_carac
 
@@ -173,9 +182,10 @@ def get_real_data(ifo, start, stop, p):
                              allow_tape=True, frametype=frames_type)
         except:
             tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
+        logger.success('Retrieved time series from frames.')
     else:
         tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-        
+        logger.success('Retrieved time series from GWOSC.')
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
@@ -199,8 +209,6 @@ def get_simulated_data(det, start, stop, p):
         TimeSeries object containing the simulated data
     """
 
-    print('Generate gaussian data...')
-
     T = stop - start
     fs = p['SAMPLE_RATE']
     psd_file = os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][det]
@@ -209,6 +217,7 @@ def get_simulated_data(det, start, stop, p):
     h_t = generate_gaussian_noise(psd, T, fs)
 
     tsd = TimeSeries(h_t, t0=start, sample_rate=fs)
+    logger.success('Generated Gaussian noise time series.')
     return tsd
 
 def generate_gaussian_noise(psd, duration, sample_rate):
