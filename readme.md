@@ -4,17 +4,40 @@ PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform u
 
 ## Installation
 
-As of now, the pipeline works within the IGWN conda distribution (see documentation here : https://computing.docs.ligo.org/conda/).
+### Create a `conda` environment
+It is recommended to create a dedicated conda environment to use PySTAMPAS. To do so, run:
+```
+conda create --name pystampas --python=3.9
+```
+Activate the environment with
 
-To install PySTAMPAS, first clone this git repository in a machine where the IGWN conda distribution is installed:
+    conda activate pystampas
+
+**Note:** *pystampas* can be replaced by any name you prefer for the environment.
+
+### Clone the git repository
+
+Clone the PySTAMPAS git repository somewhere in your home with
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
+### Install the pipeline
+From the `pystampas/` directory, run the following command to install PySTAMPAS and the required dependencies in your conda environment:
+```
+pip install .
+```
 
+### Activate the pipeline
+To activate the pipeline, source the script `init2.sh` within the main `pystampas` repository:
+```
+source init2.sh
+```
+This will add the main executable `pystampas/bin/stampas` to your PATH and instantiate some environment variables that are needed by the pipeline. This needs to be done each time you want to use PySTAMPAS.
 
 ## Quick start
-To start using PySTAMPAS, source the following script:
+To start using PySTAMPAS, activate your dedicated conda environment and source the init script from the main `pystampas` directory:
 ```
+conda activate pystampas
 source init.sh
 ```
 
@@ -53,6 +76,7 @@ The supermap module is using Cython that generate a .C file that needs to be com
 
 ## Accounting group
 When running jobs with Condor on the LIGO Data Grid, a tag named _accounting_group_ must be defined in the _.sub_ file to account for the computing resources used. By default this tag is set to _ligo.dev.o3.burst.allsky.stamp_, but it needs to be changed according to the type of analysis you plan to run. See the page <https://ldas-gridmon.ligo.caltech.edu/accounting/condor_groups/determine_condor_account_group.html> to select the correct accounting group.
+
 
 
 

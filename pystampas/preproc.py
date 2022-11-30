@@ -13,7 +13,6 @@ from itertools import repeat
 
 import numpy as np
 from loguru import logger
-
 from gwpy.spectrogram import Spectrogram
 
 from pystampas.params import read_params
