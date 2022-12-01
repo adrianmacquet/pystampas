@@ -202,7 +202,7 @@ def check_inj_output(p):
         
         alphas_requested = waveforms_dic[wvf]
         
-        if type(alphas_requested == dict):
+        if type(alphas_requested) == dict:
             alpha_low = np.log10(alphas_requested['LOW'])
             alpha_up = np.log10(alphas_requested['HIGH'])
             n_alphas = int(alphas_requested['N'])
