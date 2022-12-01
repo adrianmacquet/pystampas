@@ -36,7 +36,7 @@ INJ:
   IOTA   : random    
   PSI    : random  
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
-#  FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
+  FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
 
 
 ## ::: PRE-PROCESSING ::: ##
