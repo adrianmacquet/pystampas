@@ -6,7 +6,7 @@ Y_RADIUS       : 2
 THR            : 2
 
 # Meta-clustering step: group clusters that are close to each others
-DO_MERGE_CLUSTERS : false
+DO_MERGE_CLUSTERS : true
 MERGE_CLUSTERS:
   MAX_DT        : 20
   MAX_DF        : 20
