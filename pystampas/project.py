@@ -77,6 +77,11 @@ def new_project(folder):
     src = os.environ["STAMPASDIR"] + '/runs'
     dest = '.'
     os.popen('cp -r ' + src + ' ' + dest)
+    
+    logger.debug('Copy PSD files')
+    src = os.environ["STAMPASDIR"] + '/psd'
+    dest = '.'
+    os.popen('cp -r ' + src + ' ' + dest)
 
     # Create ANALYSIS file
     #with open('analysis.yml','w') as f :
