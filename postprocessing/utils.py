@@ -194,7 +194,7 @@ def check_inj_output(p):
     waveforms = waveforms_dic.keys()
     
     for wvf in waveforms:
-        output_path = p['INJ_DIR'] + '/' + wvf
+        output_path = p.get('INJ_DIR', 'inj') + '/' + wvf
         if not os.path.exists(output_path):
             logger.warning('Results for waveform ' + wvf + 'not found!')
             all_ok = 0
@@ -211,7 +211,7 @@ def check_inj_output(p):
         for alpha in alphas_requested:
             alpha_str = format(alpha, '.2e')
             
-            output_path = output_path = p['INJ_DIR'] + '/' + wvf + '/' + alpha_str
+            output_path = output_path = p.get('INJ_DIR', 'inj') + '/' + wvf + '/' + alpha_str
             if not os.path.exists(output_path):
                 logger.warning('Results for waveform ' + wvf + ' and alpha \
 = ' + str(alpha) + ' not found!')
@@ -232,15 +232,37 @@ def check_inj_output(p):
     
     return
     
-    
-    
-    
-    
-    
-    
-    
-    
-    
+def copy_parameter_files(main_params, report_dir):
+
+    if 'SEGMENTS_FILE' in main_params:
+        os.popen('cp ' + main_params['SEGMENTS_FILE'] + ' ' + report_dir)
+        logger.debug('Segments file copied')
+        
+    if 'WINDOWS_FILE' in main_params:
+        os.popen('cp ' + main_params['WINDOWS_FILE'] + ' ' + report_dir)
+        logger.debug('Windows file copied')
+
+    if 'WAVEFORMS_FILE' in main_params:
+        os.popen('cp ' + main_params['WAVEFORMS_FILE'] + ' ' + report_dir)
+        logger.debug('Waveforms file copied')
+
+    if main_params.get('DO_FREQUENCY_NOTCH', False) == True:
+        os.popen('cp ' + main_params['FREQUENCY_NOTCH_FILE'] + ' ' + report_dir)
+        logger.debug('Frequency notch list copied')
+
+    if 'RUN_PARAMS_FILE' in main_params:
+        os.popen('cp ' + main_params['RUN_PARAMS_FILE'] + ' ' + report_dir)
+        logger.debug('Run file copied')
+
+    if main_params.get('DO_MC', False) == True:
+        for ifo in main_params['IFOS']:
+            os.popen('cp ' + main_params['PSD_FILES'][ifo] + ' ' + report_dir)
+        logger.debug('PSD files copied')
+
+    if 'CLUSTER_PARAMS_FILE' in main_params:
+        os.popen('cp ' + main_params['CLUSTER_PARAMS_FILE'] + ' ' + report_dir)
+        logger.debug('Clustering parameters file copied')
+
     
     
     

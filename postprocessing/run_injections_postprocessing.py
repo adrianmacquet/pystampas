@@ -73,7 +73,8 @@ from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
     apply_CutLowFreq, remove_bkg_triggers
 from inj_functions import match_injection, compute_efficiency, \
     update_injections, compute_hrss50, compute_hrss_at_eff
-from utils import check_dag_metrics, get_analysis_params, check_inj_output
+from utils import check_dag_metrics, get_analysis_params, check_inj_output,\
+    copy_parameter_files
 from bkg_functions import merge_triggers
 from inj_plots import plot_efficiency, make_diagnostic_plots_inj
 from generate_html import make_inj_html
@@ -182,7 +183,10 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
     yaml.dump(analysis_params, f)
     
 # Copy all parameter files into the report directory
-os.popen('cp -r params ' + report_dir)
+os.makedirs(report_dir + '/params', exist_ok=True)
+logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
+os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
+copy_parameter_files(p, report_dir + '/params')
 
 # Check output of background DAG 
 logger.info('\Check that all required injections have been performed..')

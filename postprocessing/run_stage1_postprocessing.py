@@ -45,7 +45,7 @@ from pystampas.params import read_params
 from generate_html import make_stage1_html
 from stage1_plots import make_stage1_diag_plots
 from bkg_functions import remove_double_clusters, merge_stage1_clusters
-from utils import check_dag_metrics, get_analysis_params
+from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
 
 cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
                          ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
@@ -132,7 +132,10 @@ with open(report_dir + '/dag_metric.yml', 'w') as f:
     yaml.dump(metrics, f)
 
 # Copy parameter files into the report directory
-os.popen('cp -r params ' + report_dir)
+os.makedirs(report_dir + '/params', exist_ok=True)
+logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
+os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
+copy_parameter_files(p, report_dir + '/params')
 
 ifos = p['IFOS']
 with open('dag/BKG/observing_time.txt', 'r') as f:
