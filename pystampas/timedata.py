@@ -43,7 +43,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     logger.info('Get time series for ifo ' + det + ' and times [' + str(start) + ' '\
 + str(stop) + '...')
     # Get raw data
-    if params.get('DO_MC', False) == True:
+    if params.get('DO_MC', False) == True or params.get('DATA_TYPE', None) == 'MC':
         logger.debug('Generate simulated Gaussian noise...')
         tsd = get_simulated_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
@@ -147,8 +147,8 @@ def do_injection(tsd, ifo, inj, event_id=None):
 def get_real_data(ifo, start, stop, p):
     """Read time domain data from frames or from GWOSC.
     
-    Read data using the gwpy 'get' and 'fetch_open_data' methods and resample
-    the time series to the requested sample rate.
+    Read data using the gwpy 'get', 'fetch_open_data' or 'read' methods and 
+    resample the time series to the requested sample rate.
     
     Parameters
     ----------
@@ -167,7 +167,7 @@ def get_real_data(ifo, start, stop, p):
         TimeSeries object containing the data resampled at required sample rate
     """
 
-    if p.get('USE_OPEN_DATA', False) == False:
+    if p.get('USE_OPEN_DATA', False) == False or p.get('DATA_TYPE', None) == 'private':
         # Get frames and channel name
         run_config = read_yaml(p['RUN_PARAMS_FILE'])
         run_config = run_config
@@ -183,9 +183,19 @@ def get_real_data(ifo, start, stop, p):
         except:
             tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
         logger.success('Retrieved time series from frames.')
-    else:
+        
+    elif p.get('USE_OPEN_DATA', False) == False or p.get('DATA_TYPE', None) == 'public':
+        # Get public data from GWOSC
         tsd = TimeSeries.fetch_open_data(ifo, start, stop)
         logger.success('Retrieved time series from GWOSC.')
+        
+    elif p.get('DATA_TYPE', None) == 'local':
+        logger.debug('Attempt to read local data...')
+        cache_file = p['LOCAL_DATA'][ifo]['CACHE_FILE']
+        channel = p['LOCAL_DATA'][ifo]['CACHE_FILE']
+        tsd = TimeSeries.read(cache_file, channel=channel, start=start, end=stop)    
+        logger.success('Read local data from cache file ' + cache_file + ' and \
+channel ' + channel + '.')
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
