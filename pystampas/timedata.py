@@ -8,6 +8,7 @@ Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
+import sys
 
 import numpy as np
 from loguru import logger
@@ -167,7 +168,7 @@ def get_real_data(ifo, start, stop, p):
         TimeSeries object containing the data resampled at required sample rate
     """
 
-    if p.get('USE_OPEN_DATA', False) == False or p.get('DATA_TYPE', None) == 'private':
+    if p.get('DATA_TYPE', None) == 'private':
         # Get frames and channel name
         run_config = read_yaml(p['RUN_PARAMS_FILE'])
         run_config = run_config
@@ -184,7 +185,7 @@ def get_real_data(ifo, start, stop, p):
             tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
         logger.success('Retrieved time series from frames.')
         
-    elif p.get('USE_OPEN_DATA', False) == False or p.get('DATA_TYPE', None) == 'public':
+    elif p.get('DATA_TYPE', None) == 'public':
         # Get public data from GWOSC
         tsd = TimeSeries.fetch_open_data(ifo, start, stop)
         logger.success('Retrieved time series from GWOSC.')
@@ -196,6 +197,10 @@ def get_real_data(ifo, start, stop, p):
         tsd = TimeSeries.read(cache_file, channel=channel, start=start, end=stop)    
         logger.success('Read local data from cache file ' + cache_file + ' and \
 channel ' + channel + '.')
+
+    else:
+        logger.error('DATA_TYPE must be MC, public, private or local.')
+        sys.exit(1)
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 
