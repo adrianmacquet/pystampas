@@ -254,7 +254,7 @@ def copy_parameter_files(main_params, report_dir):
         os.popen('cp ' + main_params['RUN_PARAMS_FILE'] + ' ' + report_dir)
         logger.debug('Run file copied')
 
-    if main_params.get('DO_MC', False) == True:
+    if main_params.get('DO_MC', False) == True or main_params.get('DATA_TYPE', None) == 'MC':
         for ifo in main_params['IFOS']:
             os.popen('cp ' + main_params['PSD_FILES'][ifo] + ' ' + report_dir)
         logger.debug('PSD files copied')
