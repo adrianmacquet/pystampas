@@ -67,13 +67,13 @@ PSD_FILES: # Set paths to PSD files to use for each detector (to generate colore
 LOCAL_DATA:
   H1:
     CACHE_FILE : H1.cache
-    CHANNEL    : H1_STRAIN_BURST_0
+    CHANNEL    : H1:STRAIN_BURST_0
   L1:
     CACHE_FILE : L1.cache
-    CHANNEL    : L1_STRAIN_BURST_0
+    CHANNEL    : L1:STRAIN_BURST_0
   V1:
     CACHE_FILE : V1.cache
-    CHANNEL    : V1_STRAIN_BURST_0
+    CHANNEL    : V1:STRAIN_BURST_0
     
 # Frequency range of ft-maps
 FMAX    : 2000.0    # [Hz]
