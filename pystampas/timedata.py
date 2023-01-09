@@ -8,6 +8,7 @@ Time-Series are represented in PySTAMPAS by gwpy.timeseries.TimeSeries objects.
 """
 
 import os
+import sys
 
 import numpy as np
 from loguru import logger
@@ -43,7 +44,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     logger.info('Get time series for ifo ' + det + ' and times [' + str(start) + ' '\
 + str(stop) + '...')
     # Get raw data
-    if params.get('DO_MC', False) == True:
+    if params.get('DO_MC', False) == True or params.get('DATA_TYPE', None) == 'MC':
         logger.debug('Generate simulated Gaussian noise...')
         tsd = get_simulated_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
@@ -147,8 +148,8 @@ def do_injection(tsd, ifo, inj, event_id=None):
 def get_real_data(ifo, start, stop, p):
     """Read time domain data from frames or from GWOSC.
     
-    Read data using the gwpy 'get' and 'fetch_open_data' methods and resample
-    the time series to the requested sample rate.
+    Read data using the gwpy 'get', 'fetch_open_data' or 'read' methods and 
+    resample the time series to the requested sample rate.
     
     Parameters
     ----------
@@ -167,25 +168,68 @@ def get_real_data(ifo, start, stop, p):
         TimeSeries object containing the data resampled at required sample rate
     """
 
-    if p.get('USE_OPEN_DATA', False) == False:
-        # Get frames and channel name
-        run_config = read_yaml(p['RUN_PARAMS_FILE'])
-        run_config = run_config
-        
-        run = p['RUN']
-        calib = p['CALIBRATION'][ifo]
-        frames_type = run_config[run][ifo][calib]['FRAMES']
-        channel = run_config[run][ifo][calib]['CHANNEL']
-
-        try:
-            tsd = TimeSeries.get(channel, start, stop, verbose=True, \
-                             allow_tape=True, frametype=frames_type)
-        except:
-            tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
-        logger.success('Retrieved time series from frames.')
+    # Standard way to specify data type to use
+    if 'DATA_TYPE' in p:
+        data_type = p['DATA_TYPE']
+        if data_type == 'private':
+            # Get frames and channel name
+            run_config = read_yaml(p['RUN_PARAMS_FILE'])
+            run_config = run_config
+            
+            run = p['RUN']
+            calib = p['CALIBRATION'][ifo]
+            frames_type = run_config[run][ifo][calib]['FRAMES']
+            channel = run_config[run][ifo][calib]['CHANNEL']
+    
+            try:
+                tsd = TimeSeries.get(channel, start, stop, verbose=True, \
+                                 allow_tape=True, frametype=frames_type)
+            except:
+                tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
+            logger.success('Retrieved time series from frames.')
+            
+        elif data_type == 'public':
+            # Get public data from GWOSC
+            tsd = TimeSeries.fetch_open_data(ifo, start, stop)
+            logger.success('Retrieved time series from GWOSC.')
+            
+        elif data_type == 'local':
+            logger.debug('Attempt to read local data...')
+            cache_file = p['LOCAL_DATA'][ifo]['CACHE_FILE']
+            channel = p['LOCAL_DATA'][ifo]['CHANNEL']
+            tsd = TimeSeries.read(cache_file, channel=channel, start=start, end=stop)    
+            logger.success('Read local data from cache file ' + cache_file + ' and \
+    channel ' + channel + '.')
+    
+        else:
+            logger.error('DATA_TYPE must be MC, public, private or local.')
+            sys.exit(1)
+            
     else:
-        tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-        logger.success('Retrieved time series from GWOSC.')
+        if p.get('USE_PUBLIC_DATA', False) == True:
+            logger.warning('The field USE_PUBLIC_DATA is deprecated. You should \
+define DATA_TYPE to public in your parameters file instead.')
+            tsd = TimeSeries.fetch_open_data(ifo, start, stop)
+            logger.success('Retrieved time series from GWOSC.')
+        else:
+            logger.warning('DATA_TYPE is not defined in the parameters file.\
+The pipeline will attempt to read frame files specified in the run config file.')
+            # Get frames and channel name
+            run_config = read_yaml(p['RUN_PARAMS_FILE'])
+            run_config = run_config
+            
+            run = p['RUN']
+            calib = p['CALIBRATION'][ifo]
+            frames_type = run_config[run][ifo][calib]['FRAMES']
+            channel = run_config[run][ifo][calib]['CHANNEL']
+    
+            try:
+                tsd = TimeSeries.get(channel, start, stop, verbose=True, \
+                                 allow_tape=True, frametype=frames_type)
+            except:
+                tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
+            logger.success('Retrieved time series from frames.')
+
     # Resample data to the required sample rate
     resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
 

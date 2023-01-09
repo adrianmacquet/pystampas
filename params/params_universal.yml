@@ -35,16 +35,34 @@ DO_HOT_PIXEL_CUT     : false                          # Put a threshold on the m
 HOT_PIXEL_THR        : 5                              # Value of the hot pixel threshold
 
 ## :::::::: DATA :::::::: ##
-USE_OPEN_DATA   : false          # True to use public data from GWOSC / False to read private data from frames [true/false]
-RUN_PARAMS_FILE : params/run.yml # Path to file containing frame types and channels in this file for this run
+DATA_TYPE : public              # Type of data to use [MC/public/private/local]
 
-CALIBRATION : # Calibration to use for each detector (relevant only when reading private data from frames)
+# Define run parameters file if DATA_TYPE is 'private' or 'public'
+RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
+
+# Define calibration if DATA_TYPE is 'private'
+CALIBRATION: # Set calibration to use for each detector
   H1 : C01
   L1 : C01
+  V1 : V1Online
 
-PSD_FILES : # Paths to PSD files to use for each detector (relevant only for Monte Carlo analysis)
+# Define psd files if DATA_TYPE is 'MC'
+PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
+# Define cache files and channels to use if DATA_TYPE is 'local'
+LOCAL_DATA:
+  H1:
+    CACHE_FILE : H1.cache
+    CHANNEL    : H1_STRAIN_BURST_0
+  L1:
+    CACHE_FILE : L1.cache
+    CHANNEL    : L1_STRAIN_BURST_0
+  V1:
+    CACHE_FILE : V1.cache
+    CHANNEL    : V1_STRAIN_BURST_0
 
 ## :::::::: TIME-FREQUENCY MAPS :::::::: ##
 FMAX : 2000.0  # Maximal frequency [Hz]

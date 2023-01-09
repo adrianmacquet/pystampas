@@ -71,7 +71,8 @@ from bkg_functions import merge_triggers, compute_fap, get_loudest_triggers
 from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
     make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
     
-from utils import check_dag_metrics, get_analysis_params, check_stage2_output
+from utils import check_dag_metrics, get_analysis_params, check_stage2_output,\
+    copy_parameter_files
 from generate_html import make_background_html
 
 def parse_input():
@@ -170,7 +171,10 @@ with open(report_dir + '/analysis_params.yml', 'w') as f:
     yaml.dump(analysis_params, f)
 
 # Copy parameter files into the report directory
-os.popen('cp -r params ' + report_dir)
+os.makedirs(report_dir + '/params', exist_ok=True)
+logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
+os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
+copy_parameter_files(p, report_dir + '/params')
 
 # Check output of background DAG and get lifetime
 logger.info('Check output of STAGE2 (ZL) dag..')

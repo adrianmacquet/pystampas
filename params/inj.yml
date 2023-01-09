@@ -1,32 +1,26 @@
+# Configuration file for injections campaign (INJ)
+
 ## :::::::: ANALYSIS CONFIGURATION :::::::: ##
-START : 1261872018
-STOP  : 1262476818
-RUN   : O3
-IFOS  : [H1, L1]
+START : 1261872018   # GPS start time of analysis
+STOP  : 1262476818   # GPS end time of analysis
+RUN   : O3           # Run corresponding to these times
+IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
 
-## ::: DAG ::: ##
-JOB_SIZE : 10 # Number of injections per job
-DAG_DIR             : dag/INJ           # Directory of Condor dag files
-DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
-INJ_DIR             : inj               # Output directory for Condor jobs
-MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
-INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
-
-# User advice: modify this field so HTML pages are exported in your public_html directory
-HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
-
-## :::::::: PRE-PROCESSING :::::::: ##
-## ::: WINDOWS ::: ##
-MAP_DUR  : 512.0 # Window duration
-OVERLAP  : 256.0 # Overlap between windows
-SEGMENTS_FILE : segments/segments-H1L1.txt
-WINDOWS_FILE : dag/INJ/windows.txt
+MAP_DUR       : 512  # Duration of a window [s]
+OVERLAP       : 256  # Overlap between consecutive windows [s]
+WINDOWS_FILE  : dag/INJ/windows-H1L1.txt          # Path to file containing the list of windows (output file)
+SEGMENTS_FILE : runs/O3/segments-H1L1-O3-C01.txt  # Path to file containing the list of segments (input file)
 #EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
 
-## ::: INJECTIONS ::: ##
+
+## :::::::: JOB LENGTH :::::::: ##
+# Define the size of each Condor job
+JOB_SIZE : 10 # Number of injections per job
+
+## :::::::: INJECTIONS :::::::: ##
 DO_INJ    : true # Keep true to actually do injections
-DO_OFFSET : true # Inject in time shifted data or not
-WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file
+DO_OFFSET : true # Inject in time shifted data or not (recommended: true)
+WAVEFORM_LIST : params/waveforms.yml # Path to waveforms file. The user should copy a default waveforms file from the runs/ directory and customize it.
 INJ:
   READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
   TIMES  : random   
@@ -38,10 +32,8 @@ INJ:
   MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
   FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
 
-
-## ::: PRE-PROCESSING ::: ##
+## :::::::: PRE-PROCESSING :::::::: ##
 SAMPLE_RATE          : 4096     # Resample time series to this frequency 
-DO_MC                : false    # Monte-Carlo simulation / real data
 DO_HP                : true     # Do high-pass filter
 HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
 DO_GATING            : true     # Gate short glitches
@@ -52,21 +44,36 @@ DO_REMOVE_SEGMENTS   : false    # Notch some time segments
 TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
 HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
-FIND_LINES           : false    # Run findlines algorithm to automatically identify problematic frequency bins
-USE_OPEN_DATA : false           # Use open data from GWOSC instead of reading frames
 
-CALIBRATION: # Set calibration to use for each detector (for real data analysis only, without using open data)
+DATA_TYPE : public              # Type of data to use [MC/public/private/local]
+
+# Define run parameters file if DATA_TYPE is 'private' or 'public'
+RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
+
+# Define calibration if DATA_TYPE is 'private'
+CALIBRATION: # Set calibration to use for each detector
   H1 : C01
   L1 : C01
   V1 : V1Online
 
-RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
-
+# Define psd files if DATA_TYPE is 'MC'
 PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
   H1 : psd/O2_H1.dat
   L1 : psd/O2_L1.dat
   V1 : psd/O2_V1.dat
 
+# Define cache files and channels to use if DATA_TYPE is 'local'
+LOCAL_DATA:
+  H1:
+    CACHE_FILE : H1.cache
+    CHANNEL    : H1:STRAIN_BURST_0
+  L1:
+    CACHE_FILE : L1.cache
+    CHANNEL    : L1:STRAIN_BURST_0
+  V1:
+    CACHE_FILE : V1.cache
+    CHANNEL    : V1:STRAIN_BURST_0
+    
 # Frequency range of ft-maps
 FMAX    : 2000.0    # [Hz]
 FMIN    :   22.0    # [Hz]
@@ -81,30 +88,41 @@ PSD_ESTIMATION:
   METHOD : fullMedian # mmedian = median over adjacent frequency bins | mean = average over adjacent time bins | fullMedian = median over whole time bins of the map
   WINDOW : 512        # Number of adjacent bins to consider for mmedian and mean
 
+## :::::::: STAGE 1 :::::::: ##
+CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
+CLUSTER_PARAMS_FILE : params/burstegard.yml
+
+## ::: STAGE 2 ::: ##
+SEARCH : allsky              # Type of search (allsky | targeted | coincident)
+USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: false)
+
+
+
+## ::: TARGETED SEARCH PARAMS ::: ##
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+FIXED_T0  : 1000000000  # GPS time of the event 
+
+IOTA : random # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+
+## ::: ALL-SKY SEARCH PARAMS ::: ##
+
+N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+
+DETECTION_STATISTIC : p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+
+## :::::::: OUTPUT :::::::: ##
+# Define paths to output files and directory. User is unlikely to need to change the default values.
+HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
+DAG_DIR             : dag/INJ           # Directory of Condor dag files
+DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
+INJ_DIR             : inj               # Output directory for Condor jobs
+MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
+INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
 SAVE_FTMAPS : false
 PREPROC_DIR : inj/preproc
 SAVE_PSD : false
 PSD_DIR  : psds
-## ::: STAGE 1 ::: ##
-
-CLUSTERING_ALGORITHM : burstegard # burstegard | seedless
-CLUSTER_PARAMS_FILE : params/burstegard.yml
-
 SAVE_CLUSTERS : false    
 CLUSTERS_DIR  : inj/clusters
-
-## ::: STAGE 2 ::: ##
-SEARCH : allsky # Type of search (allsky | targeted | coincident)
-USE_POLARIZED_FILTER : true
-
-N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
-
-# targeted search parameters
-RA        : random      # Right ascension [hrs]
-DEC       : random      # Declination [deg]
-EVENT_T0  : 1000000000  # GPS time of the event
-
-IOTA : random   # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
-PSI  : random   # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
-
-DETECTION_STATISTIC : p_lambda 
