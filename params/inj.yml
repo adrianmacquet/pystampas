@@ -34,7 +34,6 @@ INJ:
 
 ## :::::::: PRE-PROCESSING :::::::: ##
 SAMPLE_RATE          : 4096     # Resample time series to this frequency 
-DO_MC                : false    # Monte-Carlo simulation / real data
 DO_HP                : true     # Do high-pass filter
 HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
 DO_GATING            : true     # Gate short glitches

@@ -219,7 +219,16 @@ def gps_to_sidereal(gps):
 
     return sT
 
+def compute_omega_from_sky_pos(time, ra, dec):
+    psi = np.pi/12*(gps_to_sidereal(time) - ra)
+    theta = -np.pi/2 + (np.pi/180)*dec
+    Omega1 = -np.cos(psi) * np.sin(theta)
+    Omega2 = np.sin(psi) * np.sin(theta)
+    Omega3 = np.cos(theta)
 
+    Omega = np.array([Omega1, Omega2, Omega3])
+
+    return Omega
 
 ## ANNEX - MATLAB CODE
 

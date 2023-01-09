@@ -177,6 +177,34 @@ def compute_delay_filter(t, f, tau, ifo1, ifo2, fixed_t0=None):
 
 
 
+def get_dephasing(t0, ra, dec, iota, psi, ifo1, ifo2):
+
+    det1 = Detector(ifo1)
+    det2 = Detector(ifo2)
+    # Compute the polarized filter function Q
+    ap = 0.5 * (1 + np.cos(iota)**2)
+    ax = np.cos(iota)
+    
+    cpsi = np.cos(2 * psi)
+    spsi = np.sin(2 * psi)
+    
+    # Compute antenna factors and delay
+    Tau = det2.compute_delay(t0, ra, dec)\
+        - det1.compute_delay(t0,ra,dec)
+    F1p, F1x = det1.compute_antenna_factor(t0, ra, dec)
+    F2p, F2x = det2.compute_antenna_factor(t0, ra, dec)
+        
+
+    # Compute filter
+    epsilon = F1p * F2p * (ap**2 * cpsi**2 + ax**2 * spsi**2) + \
+                 F1x * F2x * (ap**2 * spsi**2 + ax**2 * cpsi**2) + \
+                 (F1p * F2x + F1x * F2p) * (ap**2 - ax**2) * (cpsi * spsi) + \
+                 (F1x * F2p - F1p * F2x) * ap * ax * 1j
+    epsilon = epsilon / (ap**2 + ax**2)
+        
+    
+    eta = -np.angle(epsilon)
+    return Tau, eta    
 
 
 
