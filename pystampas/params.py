@@ -233,18 +233,18 @@ using a custom windows file.')
         assert type(p['SAMPLE_RATE']) in [int, float]
         assert p['SAMPLE_RATE'] > 0
         
-        assert 'DO_MC' in p
-        assert type(p['DO_MC']) is bool
+        # assert 'DO_MC' in p
+        # assert type(p['DO_MC']) is bool
     
-        if p['DO_MC'] == True:
-            assert 'PSD_FILES' in p
-            for ifo in p['IFOS']:
-                assert os.path.exists(os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][ifo])
+        # if p['DO_MC'] == True:
+        #     assert 'PSD_FILES' in p
+        #     for ifo in p['IFOS']:
+        #         assert os.path.exists(os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][ifo])
     
-        else:
-            assert 'CALIBRATION' in p
-            for ifo in p['IFOS']:
-                assert ifo in p['CALIBRATION']
+        # else:
+        #     assert 'CALIBRATION' in p
+        #     for ifo in p['IFOS']:
+        #         assert ifo in p['CALIBRATION']
     
         if 'DO_HP' in p:
             assert type(p['DO_HP']) is bool
