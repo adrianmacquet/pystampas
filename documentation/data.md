@@ -48,7 +48,7 @@ lal_cache /home/florent.robinet/BurstBenchmark/H-H1*.gwf > V1.cache
 **Note:** it sometimes happen that the 2 first lines of a cache file are identical. If it is the case, you need to edit it and remove one of them.
 
  ### Edit the parameters file
- To tell the pipeline to use local data, set the field DATA_TYPE to *local*, and give the path to cache files and channels to use the following way:
+ You need tell the pipeline to use local data in the main parameters file (usually bkg.yml, inj.yml or zerolag.yml depending on the type of analysis to run). Set the field DATA_TYPE to *local*, and give the path to cache files and channels to use the following way:
 
      LOCAL_DATA:
       H1:
