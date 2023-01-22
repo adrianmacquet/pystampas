@@ -42,8 +42,8 @@ It is also possible to analyze custom data frames that are stored locally (for e
 First, generate cache files that will tell the pipeline where the data are stored. You can use the `lal_cache` command for that. In the following example, we assume that the data are stored in `/home/florent.robinet/BurstBenchmark/` in gwf file with format `ifo_start_duration.gwf`. You can generate cache files for each detector by running:
 ```
 lal_cache /home/florent.robinet/BurstBenchmark/H-H1*.gwf > H1.cache
-lal_cache /home/florent.robinet/BurstBenchmark/H-H1*.gwf > L1.cache
-lal_cache /home/florent.robinet/BurstBenchmark/H-H1*.gwf > V1.cache
+lal_cache /home/florent.robinet/BurstBenchmark/L-L1*.gwf > L1.cache
+lal_cache /home/florent.robinet/BurstBenchmark/V-V1*.gwf > V1.cache
 ```
 **Note:** it sometimes happen that the 2 first lines of a cache file are identical. If it is the case, you need to edit it and remove one of them.
 
