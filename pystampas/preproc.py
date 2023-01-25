@@ -199,7 +199,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
               ' to ' + str(stop + offset))
 
     dt = params['DELTA_T']
-    df = [1 / delta_t for delta_t in dt]
+    df = params['DELTA_F']
     fmin = params['FMIN']
     fmax = params['FMAX']
     buffer = params.get('TIME_BUFFER', 0) * np.max(dt)
