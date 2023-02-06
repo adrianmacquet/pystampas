@@ -243,7 +243,7 @@ if args.DQflags is not None:
         triggers_DG = apply_DQveto(triggers_DQ, ifo, filename)
         triggers_allCut= apply_DQveto(triggers_allCut, ifo, filename)
 
-    np.save(save_dir + '/triggers_DQveto', triggers)
+    np.save(save_dir + '/triggers_DQflags', triggers)
     vetos['DQflags'] = args.DQflags
 
 # SNRfrac
