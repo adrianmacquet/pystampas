@@ -375,7 +375,7 @@ os.makedirs(loudest_dir, exist_ok=True)
 
 
 n_loudest = 50
-loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
+loudest_triggers = get_loudest_triggers(triggers_allCut, n_loudest, triggers_allCut[statistic])
 plot_loudest_triggers(loudest_triggers, loudest_dir)
 loudest_falsealarm = compute_fap(loudest_triggers, far_of_stat, t_obs, \
                                  statistic=statistic)
