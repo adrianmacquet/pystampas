@@ -196,12 +196,19 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
     
     logger.debug('Hostname: ' + os.uname()[1] +'\n')
 
-    logger.info('Run STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
-          + str(cl_stop) + ' from ifo ' + ifo1 + ' and do big lags number '\
-              + str(lag_start) + ' to ' + str(lag_stop) + '...')
     
     # Read parameters file - place ifo1 at beginning of ifos array
     p = read_params(params_file, analysis_type='bkg')
+
+    logger.info('Run STAGE2 job: process clusters number ' + str(cl_start) + ' to '\
+          + str(cl_stop) + ' from ifo ' + ifo1 + '.')
+    
+    if p.get('DO_ZEROLAG', False) == True:
+        logger.info('This is a zero-lag analysis.')
+    else:
+         logger.info('This is a background analysis:  do big lags number '\
+              + str(lag_start) + ' to ' + str(lag_stop) + '...')
+
 
     non_ordered_ifos = p['IFOS']
     ifos = [ifo1]
@@ -252,7 +259,16 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         # Get cluster ft-map
         cluster_file = clusters_ifo0[i]['file']
         ftmap0 = FTmap.load(cluster_file)
-        logger.success('Successfuly read ft-map ' + cluster_file + '.')
+        
+        # Check that cluster start and end times are correct
+        t_start = clusters_ifo0[i]['t_start']
+        t_end = clusters_ifo0[i]['t_end']
+
+        if t_start != ftmap0.xspan[0] or t_end != ftmap0.xspan[1]:
+            logger.error('Start or end time of the ft-map of the cluster  \
+do not correspond to times specified in the cluster list file.')
+        else:
+            logger.success('Successfuly read ft-map ' + cluster_file + '.')
         
         # Get id of window of origin of the cluster
         window_index = re.findall('[0-9]{5}', cluster_file)[0]
@@ -269,7 +285,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
             ftmaps = np.zeros(len(ifos), dtype=FTmap)
             ftmaps[0] = ftmap0
             
-            lag_indexes = [0]
+            lag_indexes = [window_index]
             # Load and prepare corresponding tf-maps from other detectors
             for i, ifo in enumerate(ifos[1:]):
                 
@@ -391,6 +407,11 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     # Get type of search (allsky or targeted, with or without polarization)
     search = p['SEARCH']
     
+    logger.debug('Ftmap 1 times:' + format(ftmaps[0].xspan[0], '.0f') + ' ' + \
+                 format(ftmaps[0].xspan[1], '.0f'))
+    logger.debug('Ftmap 2 times:' + format(ftmaps[1].xspan[0], '.0f') + ' ' + \
+                 format(ftmaps[1].xspan[1], '.0f'))
+
     if search == 'allsky':
         # All-sky search tests several sky positions or time delays and keep
         # the one that gives the highest SNR.
@@ -474,12 +495,16 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
 
     # No minilags case
     else:
+        logger.debug('Do not do minilags.')
+        for i in range(1, len(ifos)):
+            ftmaps[i] = ftmaps[i].crop(ftmaps[0].xspan[0], ftmaps[0].xspan[1])
 
+        
         if search == 'allsky':
             trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
             
         elif search == 'allsky+polarized':
-                trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
+                trigger = Trigger.build_allsky_polarized(ftmaps, ifos, n_sky_positions, shift=None)
 
         elif search == 'targeted':
             trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
