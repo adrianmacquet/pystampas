@@ -15,7 +15,7 @@ from pystampas.injections import Injection, generate_injection_parameters
 from pystampas.timedata import get_tsd
 
 def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
-                plot=True, output=None):
+                plot=True, output=None, freqs=None):
     """Build and plot a single-detector multi-resolution ft-map.
     
     A valid parameter file must be used. A waveform can be injected in the data.
@@ -70,6 +70,8 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
         filename = output
 
     if plot == True:
+        if freqs != None:
+            ftmap = ftmap.crop_frequencies(freqs[0], freqs[1])
         plot_ftmap(ftmap, filename + '.png')
         logger.info('Saved ft-map png in ' + filename + '.png.')    
 
@@ -80,7 +82,8 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
     return ftmaps
 
 def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_polar=False,\
-                         iota=None, psi=None, wvf=None, alpha=None, plot=True, output=None):
+                         iota=None, psi=None, wvf=None, alpha=None, plot=True, output=None,\
+                         freqs=None):
     """Build and plot a coherent multi-resolution ft-map.
     
     A valid parameter file must be used. A waveform can be injected in the data.
@@ -144,6 +147,8 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
         filename = output
 
     if plot == True:
+        if freqs != None:
+            coherent_ftmap = coherent_ftmap.crop_frequencies(freqs[0], freqs[1])
         plot_ftmap(coherent_ftmap, filename + '.png')
         logger.info('Saved ft-map png in ' + filename + '.png.')    
 

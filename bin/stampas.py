@@ -71,6 +71,9 @@ def parse_command_line():
         
     ftmap_cmd.add_argument('--output', type=str, help='Output file', default=None)
 
+    ftmap_cmd.add_argument('--freq_crop', type=float, 
+                             help='Crop the frequencies', default=None, nargs='+')
+    
     # Dag commands: to set up an analysis
     dag_cmd = parser.add_argument_group('Condor dag commands')
     
@@ -136,20 +139,20 @@ if args.new_project:
 if args.build_ftmap:
     ifo, t_start, t_end, params_file = args.build_ftmap
     utilities.build_ftmap(ifo , float(t_start), float(t_end), params_file, wvf=args.wvf, \
-                          alpha=args.alpha, output=args.output)
+                          alpha=args.alpha, output=args.output, freqs=args.freq_crop)
     
 if args.build_coherent_ftmap:
     ifo1, ifo2, t_start, t_end, ra, dec, params_file = args.build_coherent_ftmap
     utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
                                    float(ra), float(dec), params_file,wvf=args.wvf, \
-                                    alpha=args.alpha, output=args.output)
+                                    alpha=args.alpha, output=args.output, freqs=args.freq_crop)
 
 if args.build_coherent_ftmap_polarized:
     ifo1, ifo2, t_start, t_end, ra, dec, iota, psi, params_file = args.build_coherent_ftmap_polarized
     utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
                                    float(ra), float(dec), params_file,wvf=args.wvf, \
                                     alpha=args.alpha, output=args.output, do_polar=True,\
-                                    iota=float(iota), psi=float(psi))
+                                    iota=float(iota), psi=float(psi), freqs=args.freq_crop)
 
 if args.psd:
     ifo, t_start, t_end = args.psd   
