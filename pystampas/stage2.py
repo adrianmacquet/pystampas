@@ -276,7 +276,10 @@ do not correspond to times specified in the cluster list file.')
         logger.debug('This cluster has been matched with window number ' \
 + window_index + '.')
         window_index = int(window_index)
-        
+        t_start_window = wins[window_index, 0]
+        offset = t_start - t_start_window
+        logger.debug('Offset: ' + str(offset) + 's')
+
         # LOOP OVER BIG LAGS (REMINDER : 1 BIG LAG = 2 WINDOWS)
         for lag in range(lag_start, lag_stop + 1, 1):
             
@@ -315,7 +318,7 @@ do not correspond to times specified in the cluster list file.')
                 logger.debug(ifo + ': ' + str(lag_indexes[i]))
                 
             # BUILD TRIGGERS
-            triggers = stage2_for_one_cluster(ftmaps, ifos, p)
+            triggers = stage2_for_one_cluster(ftmaps, ifos, p, offset)
             
             # SAVE TRIGGERS
             for trigger in triggers:
@@ -381,7 +384,7 @@ do not correspond to times specified in the cluster list file.')
     logger.success('Job done. '  + str(len(saved_triggers))  + ' triggers saved in ' \
 + filename + '.')
 
-def stage2_for_one_cluster(ftmaps, ifos, p):
+def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
     """Run stage 2 (coherent analysis) for one cluster..
     
     Cluster's pixels are cross-correlated with counterparts in other detectors to produce a
@@ -431,6 +434,8 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
             logger.debug('Use polarized filter (try random values of iota and psi)')
             search = 'allsky+polarized'
             
+        search_params = {'N_TRIES': n_sky_positions}
+            
         # In this case, scan linearly spaced values of tau instead of random sky positions.
         if p.get('USE_TIME_DELAY', False) == True:
             search = 'allsky+delay'
@@ -441,13 +446,19 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         dec = p['DEC']
         t0 = p.get('FIXED_T0', None)
         
+        search_params = {'RA' : ra,
+                         'DEC' : dec,
+                         'T0' : t0}
+        
         if p.get('USE_POLARIZED_FILTER', False) == True:
             # One can also imposes a prefered polarization state for the signal.
             iota = p['IOTA']
             psi = p['PSI']
             t0 = p.get('FIXED_T0', None)
             search = 'targeted+polarized'
-                        
+            
+            search_params['IOTA'] = iota
+            search_params['PSI'] = psi
     else:
         logger.error('Unrecognized type of search.')
         sys.exit(1)
@@ -474,20 +485,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
     
         # Use parallel processing to perform mini-lags more efficiently
         with ProcessPoolExecutor() as executor:
-            if search == 'allsky':
-                trigger = executor.map(partial(Trigger.build_allsky, ftmaps, ifos, n_sky_positions), pix_shift)
-            elif search == 'allsky+polarized':
-                trigger = executor.map(partial(Trigger.build_allsky_polarized, ftmaps, ifos, n_sky_positions), pix_shift)
-            elif search == 'allsky+delay':
-                trigger = executor.map(partial(Trigger.build_delay, ftmaps, ifos, n_sky_positions), pix_shift)
-
-            elif search == 'targeted':
-                trigger = executor.map(partial(Trigger.build_targeted, ftmaps, ifos, ra, dec, t0), pix_shift)
-            elif search == 'targeted+polarized':
-                trigger = executor.map(Trigger.build_targeted_polarized, repeat(ftmaps), repeat(ifos), repeat(ra), repeat(dec), repeat(iota), repeat(psi), pix_shift)
-            elif search == 'coincident':
-                trigger = executor.map(Trigger.build_coincident, repeat(ftmaps), repeat(ifos), pix_shift)
-
+            trigger = executor.map(partial(Trigger.build, ftmaps, ifos, search, search_params, offset), pix_shift)
 
             # Get triggers from all mini-lags
         for i, tr in enumerate(trigger):
@@ -498,25 +496,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p):
         logger.debug('Do not do minilags.')
         for i in range(1, len(ifos)):
             ftmaps[i] = ftmaps[i].crop(ftmaps[0].xspan[0], ftmaps[0].xspan[1])
-
-        
-        if search == 'allsky':
-            trigger = Trigger.build_allsky(ftmaps, ifos, n_sky_positions, shift=None)
-            
-        elif search == 'allsky+polarized':
-                trigger = Trigger.build_allsky_polarized(ftmaps, ifos, n_sky_positions, shift=None)
-
-        elif search == 'targeted':
-            trigger = Trigger.build_targeted(ftmaps, ifos, ra, dec, t0=t0, shift=None)
-            
-        # elif search == 'coincident':
-        #     trigger = Trigger.build_coincident(ftmaps, ifos, shift=None)
- 
-        elif search == 'targeted+polarized':
-            trigger = Trigger.build_targeted_polarized(ftmaps, ifos, ra, dec, iota, psi, t0=t0, shift=None)
-        elif search == 'allsky+delay':
-            trigger = Trigger.build_delay(ftmaps, ifos, n_sky_positions, shift=None)
-
+        trigger = Trigger.build(ftmaps, ifos, search, search_params, offset)         
         triggers = [trigger]
         
     return triggers
