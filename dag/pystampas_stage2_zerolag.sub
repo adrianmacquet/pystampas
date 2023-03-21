@@ -5,7 +5,7 @@ arguments = $(CMD) $(IFO1) $(CL_START) $(CL_STOP) $(LAG_START) $(LAG_STOP) $(JOB
 requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
 request_memory = 4000
 request_disk = 10 MB
-accounting_group = ligo.dev.o3.burst.allsky.stamp
+accounting_group = ligo.dev.o4.burst.allsky.stamp
 notification = never
 getenv = true
 +MaxHours = 24
