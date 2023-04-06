@@ -134,7 +134,7 @@ performed.')
         logger.warning('The total number of triggers extracted is incompatible \
 with the number of clusters and time-slides requested.')
 
-    windows = np.loadtxt(p['WINDOWS_FILE'])
+    windows = np.loadtxt(p['WINDOWS_FILE'], ndmin=2)
     t_obs = compute_total_time(windows)
     t_bkg = t_obs * n_timeslides
 

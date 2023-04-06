@@ -164,6 +164,7 @@ def compute_total_time(windows):
     '''Compute total time of analysis given overlap.'''
 
     total_time = 0
+        
     t_start = windows[0,0]
     for i in range(len(windows) - 1):
 
