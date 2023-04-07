@@ -100,7 +100,12 @@ condor_submit_dag dag/ZL/pystampas_stage2_zl.dag
 #### Post-processing
 The post-processing script will compute the FAR of triggers found in the on-source window using the results of background estimation:
 
-    ./postprocessing/run_zerolag_postprocessing params/zerolag_targeted.yml
+    ./postprocessing/run_zerolag_postprocessing params/zerolag_targeted.yml 1640 16400
+    
+**Arguments:**
+* Path to parameter file.
+* Total observing time (duration of the on-source window, here 1640 s).
+* Background livetime (here 16400 s).
 
 ### Efficiency estimation (injections)
 We can estimate the efficiency of the search and set upper limits on the GW energy emitted (or other parameters such as hrss, distance...) by injecting simulated GW signals in the data and study their recovery.

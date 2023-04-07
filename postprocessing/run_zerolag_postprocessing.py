@@ -16,6 +16,12 @@ Arguments
 ---------
 params_file : str
     Path to parameters file used for the STAGE2 dag (e.g params/zerolag.yml).
+    
+t_obs : float
+    Total observing time [s]
+    
+t_bkg : float
+    Background livetime [s]
 
 --threshold : float, optional
     Remove triggers with detection statistic lower than threshold
@@ -86,7 +92,11 @@ def parse_input():
     parser = argparse.ArgumentParser()
     parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by stage 1 jobs')
-                        
+
+    parser.add_argument('t_obs', type=str, help='Total observing time')
+
+    parser.add_argument('t_bkg', type=str, help='Background livetime')
+
     parser.add_argument('--bkg_report_dir', type=str, \
                         help='Path to background report directory', \
                         default='report/bkg')
@@ -133,6 +143,10 @@ else:
     withXGBoost = False
 
 # Read parameters and prepare output directories
+
+t_obs = args.t_obs
+t_bkg = args.t_bkg
+
 p = read_params(args.params_file, analysis_type='bkg')
 if withXGBoost: p['DETECTION_STATISTIC'] = 'p_chi'
 
@@ -175,11 +189,6 @@ os.makedirs(report_dir + '/params', exist_ok=True)
 logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
 os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
 copy_parameter_files(p, report_dir + '/params')
-
-# Check output of background DAG and get lifetime
-logger.info('Check output of STAGE2 (ZL) dag..')
-
-t_obs, t_bkg, n_slides = check_stage2_output(p)
 
 
 # Merge all triggers extracted and save them in a single file

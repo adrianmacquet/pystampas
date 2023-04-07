@@ -222,9 +222,9 @@ you need to pass the path to the parameter file as an argument. Make sure that i
 ### Post-processing for zero-lag
 Similarly, run:
 ```
-python postprocessing/run_zerolag_postprocessing.py params/zerolag.yml
+python postprocessing/run_zerolag_postprocessing.py params/zerolag.yml $t_obs $t_bkg
 ```
-Do not forget to pass the parameter file used for the zero-lag dag.
+Do not forget to pass the parameter file used for the zero-lag dag. In addition, one needs to pass the total observing time and the background livetime to compute the FAR of triggers.
 
 
 **Caution:** it is important to run postprocessing for background estimation before than for zero-lag, as *run_zerolag_postprocessing.py* uses the output of *run_background_postprocessing* to compute the FAR of coincident triggers.
