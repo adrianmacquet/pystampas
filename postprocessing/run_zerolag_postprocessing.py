@@ -93,9 +93,9 @@ def parse_input():
     parser.add_argument('params_file', type=str, help='Path to parameters file\
                         used by stage 1 jobs')
 
-    parser.add_argument('t_obs', type=str, help='Total observing time')
+    parser.add_argument('t_obs', type=float, help='Total observing time')
 
-    parser.add_argument('t_bkg', type=str, help='Background livetime')
+    parser.add_argument('t_bkg', type=float, help='Background livetime')
 
     parser.add_argument('--bkg_report_dir', type=str, \
                         help='Path to background report directory', \
