@@ -10,4 +10,4 @@ export STAMPASDIR=$(pwd)
 export PATH=$PATH:$(pwd)/bin
 
 # activate conda virtual environment
-conda activate igwn-testing
+#conda activate igwn-testing

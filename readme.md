@@ -7,7 +7,7 @@ PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform u
 ### Create a `conda` environment
 It is recommended to create a dedicated conda environment to use PySTAMPAS. To do so, run:
 ```
-conda create --name pystampas --python=3.9
+conda create --name pystampas python=3.9
 ```
 Activate the environment with
 
@@ -21,6 +21,10 @@ Clone the PySTAMPAS git repository somewhere in your home with
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
+or
+```
+git clone https://git.ligo.org/adrian.macquet/pystampas.git
+```
 ### Install the pipeline
 From the `pystampas/` directory, run the following command to install PySTAMPAS and the required dependencies in your conda environment:
 ```
@@ -30,7 +34,7 @@ pip install .
 ### Activate the pipeline
 To activate the pipeline, source the script `init2.sh` within the main `pystampas` repository:
 ```
-source init2.sh
+source init.sh
 ```
 This will add the main executable `pystampas/bin/stampas` to your PATH and instantiate some environment variables that are needed by the pipeline. This needs to be done each time you want to use PySTAMPAS.
 
