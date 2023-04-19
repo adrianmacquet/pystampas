@@ -88,14 +88,9 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
         try:
             segments = np.loadtxt(segments_file, ndmin=2, usecols=(1,2))
         except Exception:
-            print('Error : segments file ' + str(segments_file) + ' not found.')
-            
-            if p['DO_MC'] == True:
-                logger.debug('A continuous data segment will be taken for Monte Carlo analysis.')
-                segments = np.array([[p['START'] - 16.0, p['STOP'] + 16.0]])
-            else:
-                logger.error('A segments file is mandatory to analyze real data.')
-                sys.exit(1)
+            logger.warning('Segments file ' + str(segments_file) + ' not found')
+            logger.info('A continuous data segment will be taken.')
+            segments = np.array([[p['START'] , p['STOP']]])
                 
         buffer = p.get('TIME_BUFFER', 0) * np.max(p['DELTA_T'])
         

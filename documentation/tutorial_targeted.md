@@ -33,91 +33,66 @@ The off-source window should be longer than the on-source window, in order to an
 
 PySTAMPAS uses a main parameter file (in the YAML format) to run a given analysis. The `params/`
  directory contains various templates of such files that are adapted for different kind of analyses (background, injections...). They should be tuned according to the search you wants to run.
- 
-The files `params/bkg_targeted.yml`, `params/inj_targeted.yml`, and `params/zerolag_targeted.yml` are templates of parameter files that are pre-configured for a targeted search.  For this example, it is sufficient to keep the default values, but in a real search,  there are many parameter that can be tuned (see other tutorials for more details).
+Default values of the parameters are set for an all-sky search and therefore they need to be changed. For this tutorial, you can copy the parameter files from this location:
+```
+cp -r /home/adrian.macquet/test_pystampas/tutorial_targeted/params ./
+```
+
+In these files, the GPS time and sky position of the event targeted are specified to compute the corresponding antenna factors and time delay between detectors.
 
 ## Running the analyses
 Analyses are split into several jobs that are submitted using Condor. PySTAMPAS provides functions to set up a Condor DAG from a given parameter file, that can then be submitted to the computing grid.
 
 ### Background estimation
-We will start with background estimation, i.e estimating the rate of background triggers due to noise in the detectors. For that, we will use the off-source window and the parameters file `bkg_targeted.yml`.
+We will start with background estimation, i.e estimating the rate of background triggers due to noise in the detectors. For that, we will use the off-source window and the parameters file `bkg`.
 
 The analysis is split into two steps, STAGE 1 and STAGE 2. The first stage consists in running a clustering algorithm over time-frequency maps of single detector data to extract clusters of pixels that will form candidate GW events.
 
 You can set up the dag for STAGE 1 with the following command:
-
-    stampas --dag_stage1 --paramsFile params/bkg_targeted.yml
-The file `dag/BKG/windows-H1L1.txt` contains the list of windows that will be analyzed. You can check that the on-source window is not present in this list. In this example, the 175 windows have been generated, corresponding to 3.32 days of data.
+```
+stampas --dag_stage1 --paramsFile params/bkg.yml
+```
+The file `dag/BKG/windows-H1L1.txt` contains the list of windows that will be analyzed. You can check that the on-source window is not excluded in this list. In this example, 175 windows have been generated, corresponding to 3.32 days of data.
 
 You can now submit the dag to Condor:
-
-    condor_submit_dag dag/BKG/pystampas_stage1.dag
-
-The progression of the dag can be monitored via the file
-
-    dag/BKG/pystampas_stage1.dag.dagman.out
+```
+condor_submit_dag dag/BKG/pystampas_stage1.dag
+```
+The progression of the dag can be monitored via the file `dag/BKG/pystampas_stage1.dag.dagman.out`.
 The output of STAGE 1 is a list of clusters that have been extracted from the time-frequency maps of H1 and L1 data (they are stored in `stage1/clusters/`).
 
 The next step, STAGE 2, consists in cross-correlating these clusters with the data from the other detector to build coherent triggers.
-In order to exclude any potential coherent GW signal, the data will be time-shifted. This also allows to artificially increase the amount of background estimated. In this example, 10 time shifts will be performed so that the total background livetime is 33.2 days.
+In order to exclude any potential coherent GW signal, the data will be time-shifted. This also allows to artificially increase the amount of background estimated. In this example, 10 time shifts will be performed so that the total background livetime is increased to 33.2 days.
 
 Set up the dag for STAGE 2 with
-
-    stampas --dag_stage2 --paramsFile params/bkg_targeted.yml
+```
+stampas --dag_stage2 --paramsFile params/bkg_targeted.yml
+```
 and run it:
-
-    condor_submit_dag dag/BKG/pystampas_stage2.dag
+```
+condor_submit_dag dag/BKG/pystampas_stage2.dag
+```
 The output is a list of coherent triggers that can be found in `stage2/triggers`.
 #### Post-processing
 
 The following script merges the triggers and compute the false-alarm rate (FAR) as a function of the detection statistic:
-
-    ./postprocessing/run_background_postprocessing.py params/bkg_targeted.yml
-    
+```
+./postprocessing/run_background_postprocessing.py params/bkg.yml 
+```
 It takes the path to the parameters file used for the search as an argument. The list of triggers, FAR curve and several diagnostic plots are placed in an HTML page placed in your `public_html/` directory.
 
-### On-source analysis (zero-lag)
-Once the background has been estimated, you can run the actual analysis of the on-source window (often referred to as zero-lag). 
-To do that, we will use a different parameter file, `params/zerolag_targeted.yml`. All parameters are the same than the ones used for background estimation, excepted the windows to run on. Since there is only one window to run, we will not use the automatic function that generates windows from segment, but create a custom windows file instead.
-Create the file `window_onsource.txt` and write the times of the on-source window in it:
-
-    1256899468 - 1256901108
-Then, generate the STAGE 1 dag as usual, but specifying that this windows file should be used:
-
-    stampas --dag_stage1 --paramsFile params/zerolag_targeted.yml --windowsFile dag/ZL/windows-H1L1.txt
-
-You can check that the windows file created in `dag/ZL/windows-H1L1.txt` contains only the on-source window.
-The rest follows as usual: 
-* run the STAGE 1 dag with Condor:
-```
-condor_submit_dag dag/ZL/pystampas_stage1_zl.dag
-```
-* set up the STAGE 2 dag and run it:
-```
-stampas --dag_stage2 --paramsFile params/zerolag_targeted.yml
-condor_submit_dag dag/ZL/pystampas_stage2_zl.dag
-```
-#### Post-processing
-The post-processing script will compute the FAR of triggers found in the on-source window using the results of background estimation:
-
-    ./postprocessing/run_zerolag_postprocessing params/zerolag_targeted.yml 1640 16400
-    
-**Arguments:**
-* Path to parameter file.
-* Total observing time (duration of the on-source window, here 1640 s).
-* Background livetime (here 16400 s).
 
 ### Efficiency estimation (injections)
 We can estimate the efficiency of the search and set upper limits on the GW energy emitted (or other parameters such as hrss, distance...) by injecting simulated GW signals in the data and study their recovery.
 
-The relevant parameters file for this analysis is `params/inj_targeted.yml`. Like the others, it is already configured to run this tutorial so it does not have to be modified. 
-The file `params/waveforms.yml` contains the list of waveforms to be injected and the amplitude factors to use. You can uncomment the lines corresponding to the waveforms you want to inject, for example magnetarD (a model of GW emission from a new-born magnetar).
+The relevant parameters file for this analysis is `params/inj.yml`. Like the others, it is already configured to run this tutorial so it does not have to be modified. 
+The file `params/waveforms.yml` contains the list of waveforms to be injected and the amplitude factors to use. You can uncomment the lines corresponding to the waveforms you want to inject, for example adiA.
 
 Set up and submit the dag:
-
-    stampas --dag_inj --paramsFile params/inj_targeted.yml
-    condor_submit_dag dag/INJ/pystampas_inj.dag
-
+```
+stampas --dag_inj --paramsFile params/inj.yml
+condor_submit_dag dag/INJ/pystampas_inj.dag
+```
 For each waveform and each amplitude factors, 100 injections are performed at random times in the off-source window. The data are then analyzed the same way they are for background and zero-lag, and a list of triggers overlapping each injection is produced in `inj/`.
 
 #### Post-processing
@@ -126,7 +101,22 @@ The post-processing consists in trying to associate each injection with a trigge
 An injection is considered to be recovered if a trigger is present within its time and frequency boundaries, and if this trigger has a detection statistic larger than a given threshold. To fix a threshold, use the results from the background estimation.
 
 Run the post-processing script:
-
-    ./postprocessing/run_inj_postprocessing.py params/inj_targeted.yml --threshold 1.5
+```
+    ./postprocessing/run_inj_postprocessing.py params/inj_targeted.yml --threshold 3.5
+```
 HTML pages will be generated that contain efficiency curves and diagnostic plots for each waveform.
+
+### On-source analysis
+
+Once the background and the efficiency of the search have been estimated using the off-source window, we can analyze the on-source window to search for an actual GW signal.
+Contrary to all-sky/all-time searches, where we analyze all the data available in a given run, here the data analyzed in the on-source window are different than the off-source window.
+Hence, it is recommended to run the on-source analysis in a different project in order not to mix the data.
+
+```
+stampas --new_project SGR1935+2154_onsource
+```
+
+
+
+
 
