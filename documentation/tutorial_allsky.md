@@ -158,20 +158,19 @@ In addition, check these fields too:
 * MERGED_TRIGGERS_DIR : zerolag/results  # Output directory of merged triggers
 * STAGE2_REPORT_DIR  : report/zerolag # Report directory for STAGE2
 
-Do not forget to change HTML_DIR too.
 **The output directories must be different than the ones used for background estimation.**
 The rest is as usual:
 ```
 stampas --dag_stage2 --paramsFile params/zerolag.yml
 ```
-the dag file is now named *pystampas_stage2_ZL.dag*. Do not forget to pass the new parameter file as an argument and not the one used for background. You can then submit it to condor:
+the dag file is now named *pystampas_stage2_zl.dag*. Do not forget to pass the new parameter file as an argument and not the one used for background. You can then submit it to condor:
 ```
-condor_submit_dag dag/BKG/pystampas_stage2_ZL_H1L1.dag
+condor_submit_dag dag/BKG/pystampas_stage2_zl.dag
 ```
 
 #### Injections
 
-The injection campaign is a separate part of the analysis that aims to estimate the detection efficiency of the search. The relevant parameter files are *params/inj.yml*, which describes the parameters of the analysis, and *params/waveforms.yml*, which contains the list of waveforms and amplitude factors to inject.
+The injection campaign is a separate part of the analysis that aims to estimate the detection efficiency of the search. The relevant parameter file id *params/inj.yml*.
 
 Open the parameter file *params/inj.yml* and check the following fields:
 * START : 1261872018 
@@ -182,7 +181,12 @@ Open the parameter file *params/inj.yml* and check the following fields:
 
 The rest of the parameters is very similar to the ones used for background and zero-lag, excepted for the field INJ which controls the way injections are done.
 
-Now, open the file *params/waveforms.yml* and un-comment some waveforms: these will be the waveforms injected during the dag. The waveform *adiA* is a good example.
+Now, we need to tell the pipeline which waveforms to inject and at which amplitude. To do that, copy the following file into your *params* directory:
+```
+cp runs/O3/waveforms_O3_commented.yml params/waveforms.yml
+```
+This file contains the list of available waveforms and amplitude factors suited for the O3 sensitivity of H1 and L1 detectors. You need to uncomment the waveforms you want to inject, for example the first one, adiA.
+
 
 As usual, set up the dag with
 ```
@@ -192,7 +196,7 @@ In *dag/INJ*, you will find the *.dag* file as well as a file *injection_paramet
 
 Submit the dag to condor :
 ```
-condor_submit_dag dag/INJ/pystampas_inj_H1L1.dag
+condor_submit_dag dag/INJ/pystampas_inj.dag
 ```
 
 The output of the dag is a list of files that contain the characteristic of the triggers found for each injection performed, e.g *inj/adiA/alpha=0.1/triggers_inj_1.npy*.
@@ -203,7 +207,9 @@ The output of the dag is a list of files that contain the characteristic of the 
 
 Post-processing consists in merging the output of each job to produce the final results of the search: FAR curves, detection efficiencies, list of triggers with their significance, etc. In this tutorial we will describe the basics steps of post-processing for each type of analysis (BKG, ZL, INJ). More advanced features such as vetoes or data quality flags will be described in another tutorial.
 
-The output of post-processing are summarized into HTML pages that are automatically copied into the user's *public_html* directory. The directory can be modified via the field HTML_DIR in the parameters file.
+The output of post-processing is summarized into HTML pages that are automatically copied into the user's *public_html* directory. The directory can be modified via the field HTML_DIR in the parameters file. An example of HTML report pages for this tutorial can be found at
+
+[https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/tutorial_allsky/](https://ldas-jobs.ligo.caltech.edu/~adrian.macquet/PySTAMPAS/tutorial_allsky/)
 
 ### Post-processing for background estimation
 Simply run the following script:
@@ -220,7 +226,7 @@ Similarly, run:
 ```
 python postprocessing/run_zerolag_postprocessing.py params/zerolag.yml $t_obs $t_bkg
 ```
-Do not forget to pass the parameter file used for the zero-lag dag. In addition, one needs to pass the total observing time and the background livetime to compute the FAR of triggers.
+Do not forget to pass the parameter file used for the zero-lag dag. In addition, one needs to pass the total observing time and the background livetime to compute the FAP of triggers. The background livetime is the observing time multiplied by the number of time-slides performed. These two values can be found in the file *dag/BKG/livetime_H1L1.txt*.
 
 
 **Caution:** it is important to run postprocessing for background estimation before than for zero-lag, as *run_zerolag_postprocessing.py* uses the output of *run_background_postprocessing* to compute the FAR of coincident triggers.
