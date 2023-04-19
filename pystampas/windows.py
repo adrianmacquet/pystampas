@@ -45,6 +45,9 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     win_stops = []
     i = 0
     
+    if len(segments) == 1:
+        buffer = 0
+    
     segments_gwpy = [Segment(t_i, t_e) for (t_i, t_e) in zip(segments[:,0], segments[:,1])]
     segment_list = SegmentList(segments_gwpy)
     segment_list.coalesce()

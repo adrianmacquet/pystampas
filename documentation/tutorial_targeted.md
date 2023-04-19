@@ -102,7 +102,7 @@ An injection is considered to be recovered if a trigger is present within its ti
 
 Run the post-processing script:
 ```
-    ./postprocessing/run_inj_postprocessing.py params/inj_targeted.yml --threshold 3.5
+./postprocessing/run_inj_postprocessing.py params/inj_targeted.yml --threshold 3.5
 ```
 HTML pages will be generated that contain efficiency curves and diagnostic plots for each waveform.
 
@@ -116,6 +116,28 @@ Hence, it is recommended to run the on-source analysis in a different project in
 stampas --new_project SGR1935+2154_onsource
 ```
 
+For the on-source analysis, we will only run the zero-lag part of the search. Copy the parameter files from this directory:
+```
+cp -r /home/adrian.macquet/test_pystampas/tutorial_targeted_onsource/params ./
+```
+We will use the file *zerolag.yml* that is already configured for this tutorial.
+Set up and submit the STAGE1 dag as usual. It should be fast as there is only one window to analyze.
+```
+stampas --dag_stage1 --paramsFile params/zerolag.yml
+condor_submit_dag dag/BKG/pystampas_stage1.dag
+```
+
+Once it is done, do the same for STAGE2:
+```
+stampas --dag_stage2 --paramsFile params/zerolag.yml
+condor_submit_dag dag/BKG/pystampas_stage2.dag
+```
+
+Finally, run the postprocessing script.
+```
+./run_zerolag_postprocessing params/zerolag.yml 1640 xx --bkg_report_dir path_to_offsource_project/report/bkg
+```
+We indicate the observing time of 1640 s as well as the background livetime of 2870000 s. The path to the report directory of the background study allows to compute the FAR of triggers found in the on-source window.
 
 
 
