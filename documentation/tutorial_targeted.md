@@ -1,4 +1,4 @@
-# Targeted search with PySTAMPAS
+# Targeted search tutorial
 
 This tutorial is meant to guide the user through running a targeted search with PySTAMPAS, i.e a search for GW signal around a specific event whose sky location and time are known.
 
@@ -6,7 +6,7 @@ As an example, we will consider an event targeted by the O3 search for GW around
 
 ## Setting up the search
 ### Create a project directory
-Assuming that you already installed PySTAMPAS and set up a conda environment to run it (if it is not the case, please refer to the main readme.md for installation instructions), create a new search project, e.g:
+Assuming that you have already installed PySTAMPAS and set up a conda environment to run it (if it is not the case, please refer to the main readme.md for installation instructions), create a new search project, e.g:
 ```
 stampas --new_project SGR1935+2154
 ```
@@ -39,6 +39,12 @@ cp -r /home/adrian.macquet/test_pystampas/tutorial_targeted/params ./
 ```
 
 In these files, the GPS time and sky position of the event targeted are specified to compute the corresponding antenna factors and time delay between detectors.
+
+**Main differences between targeted and all-sky searches:**
+* We use the parameter *EXCLUDE SEGMENTS* that allow to exclude specific time segments when analysis windows are generated. This allows to exclude the on-source window from the data analyzed.
+* We define the sky position (ra and dec) and GPS time of the event targeted. Therefore, instead of scanning many different sky positions when computing the cross-correlation, the pipeline takes the antenna factors and time delay corresponding to the event. 
+* For efficiency estimation, signals are injected at random times inside the off-source window, but always with fixed antenna factors and time delay that correspond to the event.
+
 
 ## Running the analyses
 Analyses are split into several jobs that are submitted using Condor. PySTAMPAS provides functions to set up a Condor DAG from a given parameter file, that can then be submitted to the computing grid.
@@ -138,6 +144,7 @@ Finally, run the postprocessing script.
 ./run_zerolag_postprocessing params/zerolag.yml 1640 xx --bkg_report_dir path_to_offsource_project/report/bkg
 ```
 We indicate the observing time of 1640 s as well as the background livetime of 2870000 s. The path to the report directory of the background study allows to compute the FAR of triggers found in the on-source window.
+
 
 
 

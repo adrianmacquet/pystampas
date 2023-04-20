@@ -670,7 +670,7 @@ def job_inj(wvf, alpha, istart, params_file):
                 }
 
         if p['INJ'].get('FIXED_T0', 'None') != 'None':
-            inj_params['FIXED_T0'] == p['INJ']['FIXED_T0']
+            inj_params['FIXED_T0'] = p['INJ']['FIXED_T0']
 
         # Instanciate Injection object
         inj = Injection(inj_params)
