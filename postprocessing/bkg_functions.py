@@ -79,7 +79,7 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 cluster = FTmap.load(f)
                 seeds = cluster.abs().value.flatten()
                 
-                npix = min(len(seeds[seeds > 0]), 1)
+                npix = max(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
                 Lambda = energy / np.sqrt(npix)
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
