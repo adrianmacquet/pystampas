@@ -145,6 +145,6 @@ STAGE2_REPORT_DIR   : report/zl      # Report directory for STAGE2
 
 COHERENT_FTMAPS:
   SAVE : true              # Save ft-maps of triggers (besides their main characteristics)
-  STAT_THR : -1000         # Save ft-maps of triggers whose detection statistic is above this threshold
+  STAT_THR : 2.5         # Save ft-maps of triggers whose detection statistic is above this threshold
   SAVE_DIR : stage2_zl/ftmaps # Path to output directory for ft-maps
 
