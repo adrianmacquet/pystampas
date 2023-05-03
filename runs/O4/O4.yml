@@ -1,0 +1,62 @@
+# Information needed to generate analysis segments and read data from frames.
+# Structure: run -> ifo -> calibration -> science flag, frames, channel...
+
+# O4 start : 
+# O4 end   : 
+
+VETO_DEFINER_REPO : https://git.ligo.org/detchar/veto-definitions.git
+VETO_DEFINER_DIR  : vetos
+
+H1:
+  C00:
+    SCIENCE_FLAG       : H1:DMT-ANALYSIS_READY:1
+    VETO_DEFINER_FILES : []
+    CAT     : []
+    FRAMES  : H1_HOFT_C00
+    CHANNEL : H1:GDS-CALIB_STRAIN_CLEAN
+L1:
+  C00:
+    SCIENCE_FLAG      : L1:DMT-ANALYSIS_READY:1
+    VETO_DEFINER_FILES : []
+    CAT     : [] 
+    FRAMES  : L1_HOFT_C00
+    CHANNEL : L1:GDS-CALIB_STRAIN_CLEAN
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    
