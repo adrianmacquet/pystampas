@@ -1,8 +1,8 @@
 # Information needed to generate analysis segments and read data from frames.
 # Structure: run -> ifo -> calibration -> science flag, frames, channel...
 
-# O4 start : 
-# O4 end   : 
+# O4 start : 1366675218 
+# O4 end   : 1419724818
 
 VETO_DEFINER_REPO : https://git.ligo.org/detchar/veto-definitions.git
 VETO_DEFINER_DIR  : vetos
