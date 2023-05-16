@@ -494,9 +494,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
     # No minilags case
     else:
         logger.debug('Do not do minilags.')
-        for i in range(1, len(ifos)):
-            ftmaps[i] = ftmaps[i].crop(ftmaps[0].xspan[0], ftmaps[0].xspan[1])
-        trigger = Trigger.build(ftmaps, ifos, search, search_params, offset=0)         
+        trigger = Trigger.build(ftmaps, ifos, search, search_params, offset=offset)         
         triggers = [trigger]
         
     return triggers
