@@ -319,7 +319,7 @@ else:
     data = np.load(far_file)
     stat = data[:,0]
     far = data[:,1]
-far_of_stat = interp1d(stat, far, bounds_error=False, fill_value=(np.min(far), np.max(far)))
+far_of_stat = interp1d(stat, far, bounds_error=False, fill_value=(np.max(far), np.min(far)))
 
 significance = np.sort(triggers[statistic])
 fig = plt.figure(figsize=(10,6))

@@ -208,7 +208,7 @@ def get_loudest_triggers(triggers, n, statistic):
         loudest_triggers = triggers[idx]
     else:
         idx = (-statistic).argsort()
-        loudest_triggers = triggers
+        loudest_triggers = triggers[idx]
 
     idx2 = np.argsort(-statistic)
     #loudest_triggers.reset_index(drop=True, inplace=True)
