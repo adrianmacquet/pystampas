@@ -245,6 +245,7 @@ def make_stage1_html(html_dir, report_dir, ifo):
     # Generate html page from template
     with app.app_context():
         rendered = render_template('stage1.html', \
+            report_dir = report_dir,
             det = ifo,
             dag_infos = dag_infos, \
             stage1_infos = stage1_infos,

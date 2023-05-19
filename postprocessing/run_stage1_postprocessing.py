@@ -47,11 +47,6 @@ from stage1_plots import make_stage1_diag_plots
 from bkg_functions import remove_double_clusters, merge_stage1_clusters
 from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
 
-cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
-                         ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
-                         ('snrfrac1', np.float64), ('tf_ratio', np.float64), \
-                         ('file', 'U60'), ('SNR', np.float64), ('Lambda', np.float64)])
-
 def parse_input():
     """Parse user arguments.
     
@@ -69,11 +64,9 @@ used by stage 1 jobs')
         
     parser.add_argument('--skip_merge', action='store_true', \
                         help='Skip merging triggers')
-        
-    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
-    
-    parser.add_argument('--DQvetos', type=str, help='Vetoed segments file')
-    
+    parser.add_argument('--n_loudest', type=int, \
+                        help='Maximal number of clusters to display', default=20)
+     
     args=parser.parse_args()
 
     return args
@@ -143,7 +136,6 @@ with open('dag/BKG/observing_time.txt', 'r') as f:
     obs_time = float(data[0])
     n_wins = int(data[1])
 
-
 # Create and save a summary of the analysis
 analysis_params = get_analysis_params(p)
 
@@ -192,9 +184,12 @@ for ifo in ifos:
         logger.info('Plot ft-map of loudest clusters...')
         foldername = report_dir + '/' + ifo + '/loudest'
         os.makedirs(foldername, exist_ok=True)
-        i_sort = np.argsort(clusters['energy'])
+        i_sort = np.argsort(clusters['SNR'])
         clusters_sorted = clusters[i_sort]
-        n_loudest = int(min(20, len(clusters)))
+        n_loudest = args.n_loudest
+        if n_loudest == 0:
+            n_loudest = len(clusters)
+        n_loudest = int(min(n_loudest, len(clusters)))
         loudest_clusters = clusters_sorted[-n_loudest:]
         loudest_clusters = np.flip(loudest_clusters)
         np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)

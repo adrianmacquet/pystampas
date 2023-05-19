@@ -62,6 +62,22 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     return all_triggers
 
 def merge_stage1_clusters(stage1_dir, ifo):
+    """
+    Locate clusters extracted during STAGE 1 for a given detector
+    and compute their main characteristics.
+
+    Parameters
+    ----------
+    stage1_dir : str
+        Path to directory containing the output of the STAGE1 dag.
+    ifo : str
+        Name of the detector.
+
+    Returns
+    -------
+    all_clusters : numpy structured array
+        Array containing the characteristics of each cluster extracted.
+    """
     
     cluster_dir = stage1_dir + '/' + ifo
     all_clusters = np.empty(0, dtype=cluster_type)
@@ -82,11 +98,13 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 npix = max(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
                 Lambda = energy / np.sqrt(npix)
+                
+                # Compute SNRfrac
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
                 frac = np.sort(frac)
-                snrfrac = np.sum(frac[-4:])
+                snrfrac = np.sum(frac[-1:])
                 
-                # Compute half duration
+                # Compute half duration (duration that contains 50% of the total energy)
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
                 pix50 = np.argmin(0.5 - np.cumsum(frac))
                 pix50 = len(cluster.times.value) - pix50
