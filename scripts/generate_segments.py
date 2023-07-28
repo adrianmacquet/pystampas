@@ -14,7 +14,7 @@ t_start : float
     GPS start time.
 t_end : float
     GPS end time.
-paramsFile : str
+runFile : str
     Path to run parameters file (e.g params/run.yml).
 --ifos : [str]
     List of detectors to ude (e.g --ifos H1 L1). Segments for from each detector are intersected.
