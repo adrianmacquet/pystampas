@@ -1,10 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Created on Mon Aug 21 14:20:52 2023
-
-@author: amacquet
-"""
 
 import unittest
 
