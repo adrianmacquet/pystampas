@@ -23,6 +23,7 @@ N_LAG_JOB        : 1    # Number of lags performed per STAGE2 job
 SAMPLE_RATE          : 4096     # Resample time series to this frequency 
 DO_HP                : true     # Do high-pass filter
 HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
+HP_BUFFER            : 2        # Number of seconds cropped at the beginning of the time series after HP filtering - to avoid border effects
 DO_GATING            : true     # Gate short glitches
 GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
 DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins

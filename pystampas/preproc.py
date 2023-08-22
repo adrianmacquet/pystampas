@@ -203,10 +203,11 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     fmin = params['FMIN']
     fmax = params['FMAX']
     buffer = params.get('TIME_BUFFER', 0) * np.max(dt)
+    buffer_beginning = params.get('HP_BUFFER', 2)
     n_res = len(dt)
     params['ifo'] = ifo
     # Get time series
-    tsd = get_tsd(ifo, start - buffer, stop + buffer, params, inj, offset, event_id)
+    tsd = get_tsd(ifo, start - buffer - buffer_beginning, stop + buffer, params, inj, offset, event_id)
     
     # Build and save ft-maps of autopower SNR (FFT/sqrt(2*PSD**2))
     ft_maps = np.zeros(n_res, dtype=Spectrogram)
