@@ -61,7 +61,7 @@ def parse_command_line():
                                  '<iota>', '<psi>', '<ParamsFile>'), \
                             help='Build and save a coherent polarized time-frequency map')
     
-    group_ftmap.add_argument("--psd", nargs=3, metavar=('<Det>','<Start>','<Stop>'), \
+    group_ftmap.add_argument("--psd", nargs=4, metavar=('<Det>','<Start>','<Stop>','<ParamsFile>'), \
                             help="Generate a psd using Welch's method")
     
     ftmap_cmd.add_argument('--wvf', type=str, help='Waveform', default=None)
@@ -155,8 +155,8 @@ if args.build_coherent_ftmap_polarized:
                                     iota=float(iota), psi=float(psi), freqs=args.freq_crop)
 
 if args.psd:
-    ifo, t_start, t_end = args.psd   
-    utilities.estimate_psd(ifo, float(t_start), float(t_end))
+    ifo, t_start, t_end, params_file = args.psd   
+    utilities.estimate_psd(ifo, float(t_start), float(t_end), params_file)
 
 # Dag
 if args.dag_preproc:
