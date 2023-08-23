@@ -171,6 +171,26 @@ class FTmap(Spectrogram):
         frac = np.sort(frac)
         snrfrac = np.sum(frac[-nbins:])
         return snrfrac
+
+
+    def compute_fpeak(self):
+        """Compute the statistic SNRfrac that is the maximal fraction of
+        power contained in a single time bin. Used to identify glitches.
+
+        Parameters
+        ----------
+        nbins : int, optional
+            Number of adjacent time bins to coarse grain. The default is 4.
+
+        Returns
+        -------
+        snrfrac : float
+        """
+        
+        norm = np.sum(self.abs().value)
+        fpeak = np.sum(np.dot(self.abs().value, self.frequencies.value)) / norm
+
+        return fpeak
     
     
     def plot(self, figsize=(12,6), **kwargs):
@@ -193,6 +213,7 @@ class FTmap(Spectrogram):
         above_thr = np.where(abs_ftmap>=threshold)
         try:
             self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
+            print('Nb of hot pixels: ', format(len(above_thr),'d'))
         except:
             pass
     def notch_frequencies(self, freqs, fill_value=0):
