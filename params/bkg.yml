@@ -9,7 +9,7 @@ IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
 MAP_DUR       : 512  # Duration of a window [s]
 OVERLAP       : 256  # Overlap between consecutive windows [s]
 WINDOWS_FILE  : dag/BKG/windows-H1L1.txt          # Path to file containing the list of windows (output file)
-SEGMENTS_FILE : segments.txt  # Path to file containing the list of segments (input file)
+SEGMENTS_FILE : params/segments.txt  # Path to file containing the list of segments (input file)
 #EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
 
 ## :::::::: JOB LENGTH :::::::: ##
@@ -27,7 +27,7 @@ HP_BUFFER            : 2        # Number of seconds cropped at the beginning of 
 DO_GATING            : true     # Gate short glitches
 GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
 DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
-FREQUENCY_NOTCH_FILE : frequencies_notched.txt # Path to file containing list of frequencies to notch
+FREQUENCY_NOTCH_FILE : params/frequencies_notched.txt # Path to file containing list of frequencies to notch
 DO_REMOVE_SEGMENTS   : false    # Notch some time segments
 TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
