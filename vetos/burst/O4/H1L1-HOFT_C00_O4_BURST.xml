@@ -18,21 +18,22 @@
 		<Column Name="username" Type="lstring"/>
 		<Column Name="version" Type="lstring"/>
 		<Stream Name="process:table" Delimiter="," Type="Local">
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:0","ligolw-vetodef-create",1372110191,1896696,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:1","ligolw-vetodef-append",1372110193,1896704,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:2","ligolw-vetodef-append",1372110193,1896712,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:3","ligolw-vetodef-append",1372110194,1896720,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:4","ligolw-vetodef-append",1372110198,1896779,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:5","ligolw-vetodef-append",1372110203,1896868,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:6","ligolw-vetodef-append",1372110207,1896900,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:7","ligolw-vetodef-append",1372110213,1896927,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:8","ligolw-vetodef-append",1372110214,1896940,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:9","ligolw-vetodef-append",1372110216,1896948,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:10","ligolw-vetodef-append",1372110217,1896968,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:11","ligolw-vetodef-append",1372110222,1896991,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:12","ligolw-vetodef-append",1372110227,1897013,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:13","ligolw-vetodef-append",1372110228,1897061,"amber.stuver","0.1",
-			,,,,,,0,0,"ldas-pcdev1","process:process_id:14","ligolw-vetodef-append",1372110229,1897069,"amber.stuver","0.1"
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:0","ligolw-vetodef-create",1376782006,920414,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:1","ligolw-vetodef-append",1376782006,920564,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:2","ligolw-vetodef-append",1376782007,920628,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:3","ligolw-vetodef-append",1376782007,920692,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:4","ligolw-vetodef-append",1376782019,920946,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:5","ligolw-vetodef-append",1376782028,921104,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:6","ligolw-vetodef-append",1376782033,921265,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:7","ligolw-vetodef-append",1376782039,921446,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:8","ligolw-vetodef-append",1376782039,921510,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:9","ligolw-vetodef-append",1376782039,921593,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:10","ligolw-vetodef-append",1376782040,921657,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:11","ligolw-vetodef-append",1376782047,921905,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:12","ligolw-vetodef-append",1376782061,922182,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:13","ligolw-vetodef-append",1376782061,922246,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:14","ligolw-vetodef-append",1376782061,922311,"derek.davis","0.1",
+			,,,,,,0,0,"ldas-pcdev2","process:process_id:15","ligolw-vetodef-append",1376782062,922375,"derek.davis","0.1"
 		</Stream>
 	</Table>
 	<Table Name="process_params:table">
@@ -109,10 +110,10 @@
 			"--flag","process:process_id:7","ligolw-vetodef-append","lstring","H1:DCH-80KHZ_PI_MODE_29_HIGH:1",
 			"--category","process:process_id:7","ligolw-vetodef-append","int_8s","1",
 			"--start-time","process:process_id:7","ligolw-vetodef-append","int_8s","1369771903",
-			"--end-time","process:process_id:7","ligolw-vetodef-append","int_8s","1369772023",
+			"--end-time","process:process_id:7","ligolw-vetodef-append","int_8s","1370772948",
 			"--start-pad","process:process_id:7","ligolw-vetodef-append","int_8s","0",
 			"--end-pad","process:process_id:7","ligolw-vetodef-append","int_8s","0",
-			"--comment","process:process_id:7","ligolw-vetodef-append","lstring","Ring-up of PI mode 29, located near 80 kHz",
+			"--comment","process:process_id:7","ligolw-vetodef-append","lstring","Ring-up of PI mode 29 located near 80 kHz",
 			"--segment-url","process:process_id:7","ligolw-vetodef-append","lstring","https://segments.ligo.org",
 			"--veto-definer-file","process:process_id:8","ligolw-vetodef-append","lstring","H1L1-HOFT_C00_O4_BURST.xml",
 			"--skip-process-tables","process:process_id:8","ligolw-vetodef-append",,,
@@ -183,7 +184,17 @@
 			"--start-pad","process:process_id:14","ligolw-vetodef-append","int_8s","0",
 			"--end-pad","process:process_id:14","ligolw-vetodef-append","int_8s","0",
 			"--comment","process:process_id:14","ligolw-vetodef-append","lstring","Loud glitches witnessed in ASC-X_TR",
-			"--segment-url","process:process_id:14","ligolw-vetodef-append","lstring","https://segments.ligo.org"
+			"--segment-url","process:process_id:14","ligolw-vetodef-append","lstring","https://segments.ligo.org",
+			"--veto-definer-file","process:process_id:15","ligolw-vetodef-append","lstring","H1L1-HOFT_C00_O4_BURST.xml",
+			"--skip-process-tables","process:process_id:15","ligolw-vetodef-append",,,
+			"--flag","process:process_id:15","ligolw-vetodef-append","lstring","H1:DCH-CAL_LINES_NOT_SUBTRACTED:1",
+			"--category","process:process_id:15","ligolw-vetodef-append","int_8s","1",
+			"--start-time","process:process_id:15","ligolw-vetodef-append","int_8s","1370044818",
+			"--end-time","process:process_id:15","ligolw-vetodef-append","int_8s","1376092818",
+			"--start-pad","process:process_id:15","ligolw-vetodef-append","int_8s","0",
+			"--end-pad","process:process_id:15","ligolw-vetodef-append","int_8s","0",
+			"--comment","process:process_id:15","ligolw-vetodef-append","lstring","Times where the calibration lines are not correctly subtracted by the subtraction pipeline",
+			"--segment-url","process:process_id:15","ligolw-vetodef-append","lstring","http://segments.ldas.cit"
 		</Stream>
 	</Table>
 	<Table Name="veto_definer:table">
@@ -204,14 +215,15 @@
 			1,"Stochastic hardware injections",0,0,"L1","DMT-INJECTION_STOCHASTIC","process:process_id:4",0,1366556418,1,
 			1,"DetChar hardware injections",0,0,"H1","DMT-INJECTION_DETCHAR","process:process_id:5",0,1366556418,1,
 			1,"DetChar hardware injections",0,0,"L1","DMT-INJECTION_DETCHAR","process:process_id:6",0,1366556418,1,
-			1,"Ring-up of PI mode 29, located near 80 kHz",0,1369772023,"H1","DCH-80KHZ_PI_MODE_29_HIGH","process:process_id:7",0,1369771903,1,
+			1,"Ring-up of PI mode 29 located near 80 kHz",0,1370772948,"H1","DCH-80KHZ_PI_MODE_29_HIGH","process:process_id:7",0,1369771903,1,
 			1,"Segments when DMT-OBS_INTENT not defined May 10",0,1367798418,"H1","DCH-OBS_INCORRECTLY_DEFINED","process:process_id:8",0,1367712018,1,
 			1,"Segments when DMT-OBS_INTENT not defined May 11",0,1367884818,"L1","DCH-OBS_INCORRECTLY_DEFINED","process:process_id:9",0,1367798418,1,
 			2,"Online ETMX ESD DAC Overflow monitor",1,0,"H1","DMT-DQ_VECTOR_BIT4_VETO","process:process_id:10",-1,1368144018,1,
 			2,"Online ETMX ESD DAC Overflow monitor",1,0,"L1","DMT-DQ_VECTOR_BIT4_VETO","process:process_id:11",-1,1368144018,1,
-			2,"Persistent high SNR glitches assoicated with light intensity dips",0,0,"H1","DCH-POP_LOUD_GLITCH_O4","process:process_id:12",0,1368144018,1,
+			2,"Persistent high SNR glitches assoicated with light intensity dips",1,0,"H1","DCH-POP_LOUD_GLITCH_O4","process:process_id:12",-1,1368144018,2,
 			2,"Electrical glitches between 40-100 Hz",0,1371306087,"L1","DCH-ESD24_EX_GLITCHES","process:process_id:13",0,1368144018,1,
-			2,"Loud glitches witnessed in ASC-X_TR",0,1371306087,"L1","DCH-TR_X_LOUD_GLITCH_O4","process:process_id:14",0,1368144018,1
+			2,"Loud glitches witnessed in ASC-X_TR",0,1371306087,"L1","DCH-TR_X_LOUD_GLITCH_O4","process:process_id:14",0,1368144018,1,
+			1,"Times where the calibration lines are not correctly subtracted by the subtraction pipeline",0,1376092818,"H1","DCH-CAL_LINES_NOT_SUBTRACTED","process:process_id:15",0,1370044818,1
 		</Stream>
 	</Table>
 </LIGO_LW>
