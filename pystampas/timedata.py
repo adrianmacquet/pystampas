@@ -58,12 +58,15 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     if params.get('DO_INJ', False) == True:
         tsd = do_injection(tsd, det, inj, event_id)
 
-        
     # Do HP filter
     if params.get('DO_HP', False) == True:
         logger.debug('Apply high pass filter')
         tsd = tsd.highpass(params['HP_FREQ'])
 
+        hp_buffer = params.get('HP_BUFFER', 2)
+        if params.get('HP_BUFFER', 2) > 0:
+            tsd = tsd.crop(tsd.t0.value + hp_buffer)
+            logger.debug('Removed first ' + format(hp_buffer, '.1f') + 's of the time series.')
     # Do Gating (remove peaks in timeseries)
     if params.get('DO_GATING', False) == True:
         logger.debug('Apply gating')

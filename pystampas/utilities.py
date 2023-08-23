@@ -169,6 +169,45 @@ def plot_ftmap(ftmap, filename):
         fig, ax = ftmap.plot(vmin=-2, vmax=2)
     #fig.colorbar()
     fig.savefig(filename)
+    
+    
+def estimate_psd(ifo, t_start, t_end, params_file):
+    """Estimate the one sided power spectral density over a chunk of data.
+
+    Parameters
+    ----------
+    ifo : str
+        Detector name
+    t_start : float
+        GPS start time
+    t_end : float
+        GPS end time
+    params_file : str
+        Path to parameter file
+     
+    Notes
+    -----
+    The PSD is estimated using Welch's method with 1.0s time-segments and 50% overlap.
+     """
+
+    logger.info('Build PSD for detector ' + ifo + ' and times ' + str(t_start) + \
+      ' to ' + str(t_end) + '...')
+    params = read_yaml(params_file) 
+    params['SAVE_FTMAPS'] = False
+    
+    tsd = get_tsd(ifo, t_start, t_end, params)
+    psd = tsd.psd(fftlength=1.0)
+    
+    os.makedirs('psds', exist_ok=True)
+    filename = 'psds/ftmap_' + ifo + '_' + str(t_start) + '_' + str(t_end) 
+    
+    
+    fig = psd.plot(xlim=(20,2000))
+    fig.savefig(filename + '.png')
+    logger.info('Saved PSD plot in ' + filename + '.png.')    
+        
+    psd.write(filename + '.txt')
+    logger.info('Saved PSD data in ' + filename + '.txt.')    
 
 ##### NOT UP TO DATE ######
 # def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
@@ -207,34 +246,7 @@ def plot_ftmap(ftmap, filename):
 #     ftmap_coherent.save(filename)
 
 
-# def estimate_psd(ifo, t_start, t_end):
-#     """Estimate the one sided power spectral density over a chunk of data.
-    
-#     Parameters
-#     ----------
-#     ifo : str
-#         Detector name
-#     t_start : float
-#         GPS start time
-#     t_end : float
-#         GPS end time
-        
-#     Notes
-#     -----
-#     The PSD is estimated using Welch's method with 1.0s time-segments and 50% overlap.
-#     """
 
-#     params = read_params('preproc')
-#     tsd = get_tsd(ifo, t_start, t_end, params)
-#     psd = tsd.psd(fftlength=1.0)
-    
-#     os.makedirs('psds', exist_ok=True)
-#     filename = 'psds/' + ifo + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.png'
-#     fig = psd.plot(xlim=(20,2000))
-#     fig.savefig(filename)
-    
-#     filename2  =filename + '.txt'
-#     psd.write(filename2)
 # def inject(wvf, alpha, ifo, t_start):
 #     """Visualize quickly an injection in a standard parameters ft-map.
 #     Parameters

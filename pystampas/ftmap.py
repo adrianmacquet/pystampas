@@ -98,7 +98,7 @@ class FTmap(Spectrogram):
         
         if high < low or low < self.f0.value or high > self.yspan[1]:
             logger.warning('Crop : frequencies given outside the ftmap. No effect.')
-            logger.debug(low, high)
+            logger.debug(str(low), str(high))
             return self
         
         if low != None:
@@ -416,7 +416,6 @@ class FTmap(Spectrogram):
         'dt' is the length of the time segments over which the FFT is computed. Because of the 50 %
         overlap, 'ftmap' has in fact a time resolution of dt/2.
         """
-                
         # Compute spectrogram (FFT) with hann windowing and 50% overlap
         
         ftmap = FTmap(tsd.fftgram(dt, overlap=dt/2)[:])
