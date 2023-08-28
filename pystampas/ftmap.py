@@ -266,7 +266,7 @@ class FTmap(Spectrogram):
             2-D array containing the value of the PSD for each pixel.
         """
         if method == 'null' :
-            return self
+            return self * 0 + 1
         
         elif method == 'mmedian' :
             return median_over_freqs(self.value, window, self.df.value)

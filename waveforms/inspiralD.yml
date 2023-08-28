@@ -1,0 +1,11 @@
+FILE: inspiralD.yml
+FMIN: 10
+FMAX: 2198
+FS: 4096
+DISTANCE: 1.0
+HRSS: 1.599e-20
+DURATION: 322.0
+TYPE: file
+DATA: data/inspiralD.dat
+ENERGY: 8.506e-3
+
