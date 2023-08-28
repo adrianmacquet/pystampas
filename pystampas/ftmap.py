@@ -213,7 +213,7 @@ class FTmap(Spectrogram):
         above_thr = np.where(abs_ftmap>=threshold)
         try:
             self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
-            print('Nb of hot pixels: ', format(len(above_thr),'d'))
+            print('Nb of hot pixels: ', format(len(above_thr[0]),'d'))
         except:
             pass
     def notch_frequencies(self, freqs, fill_value=0):
