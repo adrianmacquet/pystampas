@@ -71,6 +71,8 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     if params.get('DO_GATING', False) == True:
         logger.debug('Apply gating')
         for _ in range(params.get('GATING_N', 1)):
+            gates = tsd.find_gates(threshold=params['GATING_THR'])
+            print('Number of gates: ' + format(len(gates),'d'))
             tsd = tsd.gate(threshold=params['GATING_THR'])
 
     # Save PSD if requested
