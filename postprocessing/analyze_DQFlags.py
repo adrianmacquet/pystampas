@@ -11,7 +11,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from gwpy.segments import DataQualityDict, Segment
 from pystampas.ftmap import FTmap
-from pystampas.params import read_yaml
+from pystampas.params import read_params
 from generate_html import make_dq_html
 # Args: ifo - clusters - veto file
 
@@ -29,7 +29,7 @@ used to generate clusters')
 
     return args
 args = parse_input()
-p = read_yaml(args.paramsFile)
+p = read_params(args.paramsFile, check=False)
 ifos = p['IFOS']
 DQ = DataQualityDict.read(args.vetoDefinerFile)
 
