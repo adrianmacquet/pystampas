@@ -16,6 +16,7 @@ saveFile : str
 import argparse
 import numpy as np
 from gwpy.segments import DataQualityDict, DataQualityFlag
+from datetime import datetime
 
 def parse_input():
     parser = argparse.ArgumentParser()
@@ -26,8 +27,6 @@ def parse_input():
 
     return args
 args = parse_input()
-
-
 
 vetos_list = np.genfromtxt(args.vetos, dtype=str)
 veto_def_file = args.vetoDefFile
@@ -50,4 +49,8 @@ print('Total deadtime: ' + str(vetoed_segments.livetime))
 
 segments = vetoed_segments.active
 segments.write(filename)
+
+with open(filename, 'a') as f:
+    f.write("# generated with scripts/generate_veto_segments.py on " + str(datetime.now()))
+    
 print('Done. Segments written in ' + filename + '.')
