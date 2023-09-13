@@ -138,7 +138,7 @@ class SeedlessMultires:
         # Generate 'n_parallel' Bezier curves
         B1, B2 = self.bezier_curve_mat(n_parallel)
         # Manage weigths for non-integer values
-        B1 = B1.astype(np.int)
+        B1 = B1.astype(np.int64)
         
         B2_up, B2_down, B2_weight_up, B2_weight_down, n_pix = \
             self.b2_cluster_indices_and_weights(B2)
@@ -292,13 +292,13 @@ class SeedlessMultires:
         f_mid = (f_stop - f_start - 1) * np.random.rand(n_parallel) + f_start + 1
         t_mid = (durs_in_pixels - 1) * np.random.rand(n_parallel) + t_start + 1
 
-        t_start = t_start.astype(np.int)
-        t_mid = t_mid.astype(np.int)
-        t_stop = t_stop.astype(np.int)
+        t_start = t_start.astype(np.int64)
+        t_mid = t_mid.astype(np.int64)
+        t_stop = t_stop.astype(np.int64)
 
-        f_start = f_start.astype(np.int)
-        f_mid = f_mid.astype(np.int)
-        f_stop = f_stop.astype(np.int)
+        f_start = f_start.astype(np.int64)
+        f_mid = f_mid.astype(np.int64)
+        f_stop = f_stop.astype(np.int64)
 
         if verbose == True:
             df = (f_stop - f_start) * self.df
@@ -327,7 +327,7 @@ class SeedlessMultires:
         c = p0 - B1
 
         radicand = b**2 - 4*a*c
-        radicand = radicand.astype(np.complex)
+        radicand = radicand.astype(np.complex128)
         parametric_t = (-b + np.sqrt(radicand))/(2*a)
         nan_cases = np.isnan(parametric_t[0])
         if any(nan_cases):
@@ -376,9 +376,9 @@ class SeedlessMultires:
         B2_isnan = np.isnan(B2)
         B2_real = np.real(B2)
         B2_up = np.ceil(B2_real)
-        B2_up = B2_up.astype(np.int)
+        B2_up = B2_up.astype(np.int64)
         B2_down = np.floor(B2_real)
-        B2_down = B2_down.astype(np.int)
+        B2_down = B2_down.astype(np.int64)
         B2_weight_up = np.mod(B2_real, 1)
         B2_weight_down = 1 - B2_weight_up
 
@@ -500,7 +500,7 @@ class SeedlessMultires:
     #     b = 2*(p1-p0)
     #     c = p0 - B1
     #     radicand = b**2 - 4*a*c
-    #     radicand = radicand.astype(np.complex)
+    #     radicand = radicand.astype(np.complex128)
     #     parametric_t = (-b + np.sqrt(radicand))/(2*a)
 
     #     p0 = f_start
@@ -521,12 +521,12 @@ class SeedlessMultires:
     # def bezier(self):
     #     """Create a mask with the shape of a Bezier curve"""
     #     B1, B2 = self.bezier_curve()    # Get a random Bezier curve (t, f(t))
-    #     B1 = B1.astype(np.int)
+    #     B1 = B1.astype(np.int64)
     #     B2_real = np.real(B2)
     #     B2_up = np.ceil(B2_real)
-    #     B2_up = B2_up.astype(np.int)
+    #     B2_up = B2_up.astype(np.int64)
     #     B2_down = np.floor(B2_real)
-    #     B2_down = B2_down.astype(np.int)
+    #     B2_down = B2_down.astype(np.int64)
     #     B2_weight_up = np.mod(B2_real, 1)
     #     B2_weight_down = 1 - B2_weight_up
     #     b_cluster = np.zeros([self.n_freq, self.n_time]) # Create an array with ft-map shape
