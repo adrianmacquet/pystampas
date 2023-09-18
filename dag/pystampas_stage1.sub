@@ -9,5 +9,6 @@ request_disk = 10 MB
 accounting_group = ligo.dev.o4.burst.allsky.stamp
 notification = never
 getenv = true
+environment = "GWDATAFIND_SERVER=datafind.ldas.cit:80"
 +MaxHours = 24
 queue 1
