@@ -553,6 +553,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                     f.write('ISTART=\"' + str(istart) + '\" ')
                     f.write('JOB_ID=\"' + str(jobId) + '\" ')
                     f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+                    f.write('STAMPASDIR=\"' + str(os.environ['STAMPASDIR']) + '\" ')
 
                     f.write('scratchPath=\"' + scratchPath + '\" ')
 

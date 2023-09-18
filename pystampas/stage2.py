@@ -155,6 +155,7 @@ def dag_stage2(params_file='params/bkg.yml'):
                     f.write('LAG_STOP=\"' + str(lag_stop) + '\" ')
                     f.write('JOB_ID=\"' + str(jobId) + '\" ')
                     f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
+                    f.write('STAMPASDIR=\"' + str(os.environ['STAMPASDIR']) + '\" ')
 
                     f.write('scratchPath=\"' + scratchPath + '\" ')
     

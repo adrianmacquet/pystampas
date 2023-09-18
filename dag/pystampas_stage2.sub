@@ -1,4 +1,4 @@
-executable = $ENV(STAMPASDIR)/bin/stampas
+executable = $(STAMPASDIR)/bin/stampas
 output = $(scratchPath)/logs/stage2/out.$(JOB_ID)
 error = $(scratchPath)/logs/stage2/err.$(JOB_ID)
 arguments = $(CMD) $(IFO1) $(CL_START) $(CL_STOP) $(LAG_START) $(LAG_STOP) $(JOB_ID) $(PARAMS_FILE)
@@ -8,6 +8,6 @@ request_disk = 10 MB
 accounting_group = ligo.dev.o4.burst.allsky.stamp
 notification = never
 getenv = true
-environment = "GWDATAFIND_SERVER=datafind.ldas.cit:80"
+environment = "GWDATAFIND_SERVER=datafind.ldas.cit:80 STAMPASDIR=$(STAMPASDIR)"
 +MaxHours = 24
 queue 1

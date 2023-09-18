@@ -149,7 +149,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
                 f.write('STOP_WIN=\"' + str(wstop) + '\" ')
                 f.write('JOB_ID=\"' + str(jobId) + '\" ')
                 f.write('PARAMS_FILE=\"' + str(params_file) + '\" ')
-
+                f.write('STAMPASDIR=\"' + str(os.environ['STAMPASDIR']) + '\" ')
                 f.write('scratchPath=\"' + scratchPath + '\" ')
 
                 f.write('\n \n')
