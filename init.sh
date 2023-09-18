@@ -9,5 +9,3 @@ export STAMPASDIR=$(pwd)
 # add bin/ to the PATH
 export PATH=$PATH:$(pwd)/bin
 
-# activate conda virtual environment
-conda activate igwn-py39-testing
