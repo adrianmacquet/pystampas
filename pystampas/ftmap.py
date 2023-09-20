@@ -429,10 +429,6 @@ class FTmap(Spectrogram):
             if df < ftmap.df.value:
                 logger.warning('Impossible to build ft-map with frequency\
 resolution lower than the inverse of its time resolution.')
-
-            elif df % ftmap.df.value != 0:
-                logger.warning('Impossible to coarse grain with a new frequency\
-resolution that is not a multiple of the old one.')
     
             else:
                 logger.debug('Coarse grain frequencies...')
