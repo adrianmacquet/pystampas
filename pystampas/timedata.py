@@ -61,7 +61,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     # Do HP filter
     if params.get('DO_HP', False) == True:
         logger.debug('Apply high pass filter')
-        tsd = tsd.highpass(params['HP_FREQ'])
+        tsd = tsd.highpass(params['HP_FREQ'], gpass=0.1)
 
         hp_buffer = params.get('HP_BUFFER', 2)
         if params.get('HP_BUFFER', 2) > 0:
