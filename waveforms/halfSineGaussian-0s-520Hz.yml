@@ -1,0 +1,14 @@
+DATA: data/halfSineGaussian-0s-520Hz.txt
+DISTANCE: 1
+DURATION: 1.0
+ENERGY: 0.003800610174679612
+FAMILY: half sine Gaussian
+FMAX: 525.0
+FMIN: 515.0
+FS: 4096
+HRSS: 1.1481773575389261e-21
+NAME: halfSineGaussian-0s-520Hz
+PARAMETERS:
+  f0: 520.0
+  tau: 0.2
+TYPE: file
