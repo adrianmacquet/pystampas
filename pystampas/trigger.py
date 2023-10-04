@@ -275,7 +275,7 @@ class Trigger(FTmap):
             psi = search_params['PSI']
             t0 = search_params['T0']
             
-            trigger = Trigger.build_targeted(new_ftmaps, ifos, ra, dec, iota, psi,t0)
+            trigger = Trigger.build_targeted_polarized(new_ftmaps, ifos, ra, dec, iota, psi,t0)
 
         else:
             logger.error('Type of search unrecognized: ' + search)
