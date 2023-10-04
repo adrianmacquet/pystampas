@@ -275,7 +275,7 @@ class Trigger(FTmap):
             psi = search_params['PSI']
             t0 = search_params['T0']
             
-            trigger = Trigger.build_targeted(new_ftmaps, ifos, ra, dec, iota, psi,t0)
+            trigger = Trigger.build_targeted_polarized(new_ftmaps, ifos, ra, dec, iota, psi,t0)
 
         else:
             logger.error('Type of search unrecognized: ' + search)
@@ -360,6 +360,7 @@ class Trigger(FTmap):
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = ftmaps[i1].cross_correlate(ftmaps[i2], ifos[i1],ifos[i2], \
                             filter_function='unpolarized', filter_params=filter_params)
+            snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
          
         coherent_trigger.ra = ra
@@ -490,6 +491,7 @@ class Trigger(FTmap):
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = ftmaps[i1].cross_correlate(ftmaps[i2], ifos[i1], ifos[i2], \
                             filter_function='polarized', filter_params=filter_params)
+            snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
         coherent_trigger.ra = ra
         coherent_trigger.dec = dec
@@ -565,6 +567,7 @@ class Trigger(FTmap):
         for i1, i2 in combinations(range(n_ifos), 2):
             snr = ftmaps[i1].cross_correlate(ftmaps[i2], ifos[i1], ifos[i2], \
                             filter_function='polarized', filter_params=filter_params)
+            snr.override_unit(coherent_trigger.unit)
             coherent_trigger = coherent_trigger + snr
         
         coherent_trigger.ra = ra_max
