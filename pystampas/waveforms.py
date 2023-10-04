@@ -35,7 +35,7 @@ def generate_waveform_on_the_fly(params):
         hp and hx time series.
 
     """
-    implemented_families = ['damped sine']
+    implemented_families = ['damped sine', 'half sine Gaussian']
     
     if params['FAMILY'] not in implemented_families:
         logger.error(params['FAMILY'] + ' is not a recognized family of on-the-fly waveforms.')
@@ -53,6 +53,15 @@ def generate_waveform_on_the_fly(params):
     
         _, hp, hx, _ = generate_damped_sine(tau, f0, h0, fs=fs, save=False)
         h = np.column_stack((hp, hx))
+        
+    elif params['FAMILY'] == 'half sine Gaussian':
+        f0 = float(params['PARAMETERS']['f0'])
+        h0 = float(params['PARAMETERS']['h0'])
+        tau = float(params['PARAMETERS']['tau'])
+        
+        _, hp, hx, _ = generate_half_sine_Gaussian(tau, f0, h0, fs=fs, save=False)
+        h = np.column_stack((hp, hx))
+
         return h
     
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
@@ -131,122 +140,20 @@ def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=
            'DURATION' : dur,
            'FAMILY' : 'half sine Gaussian',
            'FS' : fs,
-           'DATA' : 'data/' + name + '.txt',
-           'TYPE' : 'file',
-           'PARAMETERS' : {'f0' : f0, 'tau': tau}
+           'TYPE' : 'onthefly',
+           'PARAMETERS' : {'f0' : f0, 'tau': tau, 'h0': h0}
            }
 
     if save == True:
         # Save waveform dic and data in pystampas/waveforms
-        data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
         dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
-        
-        np.savetxt(data_file, np.column_stack((hp, hx)))
-        logger.debug('Data saved in ' + data_file + '.')
-                
+                        
         with open(dic_file, 'w') as f:
             yaml.dump(dic, f)
         
         logger.debug('Waveform dictionary saved with name ' + name + '.')
 
     return t, hp, hx, dic
-
-def generate_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
-    """
-    Generate a sine Gaussian waveform defined by:
-        h_+(t) = h0 cos(2 pi f0 t) exp(-(t / tau)^2)
-        h_x(t) = h0 sin(2 pi f0 t) exp(-(t / tau)^2)
-        
-    Parameters
-    ----------
-    tau : float
-        Characteristic duration.
-    f0 : float
-        Central frequency.
-    h0 : float
-        Amplitude.
-    fs : int, optional
-        Sample rate. The default is 4096.
-    dur: float, optional
-        Duration. The default is 5 tau.
-        
-    Returns
-    -------
-    t : [float]
-        Time array.
-    hp : [float]
-        Plus polarization.
-    hx : [float]
-        Cross polarization.
-
-    Notes
-    -----
-    - Based on STAMP function "half_sg_injection" by R. Quitzow-James.
-    """
-    
-    if dur == None:
-        dur = 5 * tau
-        
-    t = np.arange(-dur / 2, dur / 2, 1 / fs)
-    
-    # Generate sinusoid
-    hp = np.cos(2 * np.pi * f0 * t)
-    hx = np.sin(2 * np.pi * f0 * t)
-
-    # Generate exponential enveloppe
-    env = h0 * np.exp(-(t / tau)**2)
-    hp *= env
-    hx *= env
-
-    # Taper first and last second with hann window
-    n_pts = fs * 2 * taper
-    if n_pts > 0:
-        hann = np.hanning(n_pts)
-        
-        hp[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
-        hx[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
-        
-        hp[-int(n_pts/2):] *= hann[-int(n_pts/2):]
-        hx[-int(n_pts/2):] *= hann[-int(n_pts/2):]
-
-    # Compute hrss and energy
-    h = np.column_stack((hp, hx))
-    hrss = compute_hrss(h, fs=fs)
-        
-    E_1Mpc = compute_energy(h, fs=fs, distance=1)
-    
-    # Save waveform data and dictionary
-    name = 'sineGaussian-' + format(tau, '.1f') + 's-' + format(f0, '.0f') + 'Hz'
-
-    dic = {'NAME' : name,
-           'DISTANCE' : 1,
-           'HRSS' : float(hrss),
-           'ENERGY' : float(E_1Mpc),
-           'FMIN' : f0 - 5,
-           'FMAX' : f0 + 5,
-           'DURATION' : dur,
-           'FAMILY' : 'half sine Gaussian',
-           'FS' : fs,
-           'DATA' : 'data/' + name + '.txt',
-           'TYPE' : 'file',
-           'PARAMETERS' : {'f0' : f0, 'tau': tau}
-           }
-
-    if save == True:
-        # Save waveform dic and data in pystampas/waveforms
-        data_file = os.environ['STAMPASDIR'] + '/waveforms/data/' + name + '.txt'
-        dic_file =  os.environ['STAMPASDIR'] + '/waveforms/' + name + '.yml'
-        
-        np.savetxt(data_file, np.column_stack((hp, hx)))
-        logger.debug('Data saved in ' + data_file + '.')
-                
-        with open(dic_file, 'w') as f:
-            yaml.dump(dic, f)
-        
-        logger.debug('Waveform dictionary saved with name ' + name + '.')
-
-    return t, hp, hx, dic
-
 
 def generate_damped_sine(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
     """
@@ -327,9 +234,8 @@ def generate_damped_sine(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=True):
            'DURATION' : dur,
            'FAMILY' : 'damped sine',
            'FS' : fs,
-           'DATA' : 'data/' + name + '.txt',
-           'TYPE' : 'file',
-           'PARAMETERS' : {'f0' : f0, 'tau': tau}
+           'TYPE' : 'onthefly',
+           'PARAMETERS' : {'f0' : f0, 'tau': tau, 'h0': h0}
            }
 
     if save == True:

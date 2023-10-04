@@ -533,10 +533,15 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                 alphas = np.array(alphas).astype(float)
                 
             elif type(wvf_dic[wvf]) == dict:
+<<<<<<< HEAD
                 low = float(wvf_dic[wvf]['LOW'])
                 alpha_low = np.log10(low)
                 high = float(wvf_dic[wvf]['HIGH'])
                 alpha_up = np.log10(high)
+=======
+                alpha_low = np.log10(wvf_dic[wvf]['LOW'])
+                alpha_up = np.log10(wvf_dic[wvf]['HIGH'])
+>>>>>>> 583fd09bbffe141983589b6eb3f56f1427da9354
                 n_alphas = int(wvf_dic[wvf]['N'])
                 alphas = 10**np.linspace(alpha_low, alpha_up, n_alphas)
 
