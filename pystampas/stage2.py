@@ -250,7 +250,12 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         p['START_LAG'] = 0
         p['DO_MINILAGS'] = False
 
-    
+    elif p.get('DO_FAKE_ZEROLAG', False) == True:
+        p['N_LAG'] = 1
+        p['START_LAG'] = 1
+        p['DO_MINILAGS'] = False
+
+        
     # LOOP OVER CLUSTERS
     for i in range(cl_start, cl_stop + 1):
         
