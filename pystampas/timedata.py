@@ -145,8 +145,11 @@ def do_injection(tsd, ifo, inj, event_id=None):
 
     logger.info('Nominal matched filter SNR: ' + format(snr_max_carac, '.2f'))
     logger.info('Effective matched filter SNR: ' + format(snr_max, '.2f'))
-    inj.snr[ifo] = snr_max
-    inj.snr_characteristic[ifo] = snr_max_carac
+    
+    # Update SNR of injection 
+    if snr_max > inj.snr.get(ifo, 0):
+        inj.snr[ifo] = snr_max
+        inj.snr_characteristic[ifo] = snr_max_carac
 
     return tsd
 

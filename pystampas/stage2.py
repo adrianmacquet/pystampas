@@ -313,7 +313,7 @@ do not correspond to times specified in the cluster list file.')
                 maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
                 ftmaps[i+1] = FTmap.concatenate(maps)
                 ftmaps[i+1] = ftmaps[i+1].crop_frequencies(ftmap0.yspan[0], ftmap0.yspan[1])
-            
+         
             logger.debug('Windows used for this lag:')
             for i, ifo in enumerate(ifos):
                 logger.debug(ifo + ': ' + str(lag_indexes[i]))
