@@ -356,6 +356,8 @@ using a custom windows file.')
                     assert p['MINILAG_DT'] > 0
                     assert p['MAP_DUR'] % p['MINILAG_DT'] == 0
                     assert p['MINILAG_DT'] > np.max(p['DELTA_T'])
+            if p['DO_ZEROLAG'] == True and p.get('DO_FAKE_ZEROLAG', False) == True:
+                logger.warning('Both DO_ZEROLAG and DO_FAKE_ZEROLAG set to True. DO_ZEROLAG will override DO_FAKE_ZEROLAG.')
                     
     
         # Injections
