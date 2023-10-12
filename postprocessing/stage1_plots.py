@@ -1,20 +1,35 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Wed Aug  5 14:33:21 2020
-
-@author: amacquet
+This module contains functions to generate diagnostic plots for Stage 1. 
+These functions are called by the script "run_stage1_postprocessing.py".
 """
-
 
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
 
-
-# STAGE 1 plots
-
+# Generic plots
 def plot_distribution_sns(variable, name, filename, log=False):
+    """
+    Generate and save histogram of a given variable.
+
+    Parameters
+    ----------
+    variable : [float]
+        Array containing the variable to plot.
+    name : str 
+        Name of the variable.
+    filename : str
+        Path to output png file.
+    log : bool, optional
+        Plot in log scale. The default is False.
+
+    Returns
+    -------
+    None.
+    """
+    
     plt.figure(figsize=(16,9))
     ax = plt.gca()
     sns.histplot(variable, ax=ax)
@@ -27,6 +42,30 @@ def plot_distribution_sns(variable, name, filename, log=False):
     plt.close()
 
 def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
+    """
+    Generate and save a scatter plot comparing two variables.
+
+    Parameters
+    ----------
+    var1 : [float]
+        Array containing the variable to plot in x-axis.
+    var1 : [float]
+        Array containing the variable to plot in y-axis.
+    name1 : str 
+        Name of the x-axis variable.
+    name2 : str 
+        Name of the y-axis variable.
+    filename : str
+        Path to output png file.
+    xlog : bool, optional
+        Set log scale for x-axis. The default is False.
+    ylog : bool, optional
+        Set log scale for y-axis. The default is False.
+
+    Returns
+    -------
+    None.
+    """
     
     plt.figure()
     ax = plt.gca()
@@ -44,11 +83,26 @@ def plot_vs(var1, var2, name1, name2, filename, xlog=False, ylog=False):
     plt.close()
 
 def make_stage1_diag_plots(clusters, diagnostic_dir):
-    """Generate diagnostic plot for stage 1."""
+    """
+    Generate diagnostic plots for stage 1.
+    
+    Parameters
+    ----------
+    clusters: [cluster_dtype]
+        Numpy structured array containing the list of clusters.
+    diagnostic_dir : str
+        Path to output directory.
+        
+    Returns
+    -------
+    None.
+    """
     
     dur = clusters['t_end'] - clusters['t_start']
     fmean = 0.5 * (clusters['fmin'] + clusters['fmax'])
     df = clusters['fmax'] - clusters['fmin']
+    
+    # Interesting variables to visualize
     variables = ['energy',
                  't_start',
                  'fmin',
@@ -59,7 +113,7 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
                  'frequency_range',
                  'fmean']
 
-    # Plot distributions   
+    # Plot histogram of each variable   
     for var in variables:
         if var == 'duration':
             values = dur
@@ -76,7 +130,7 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
         else:
             plot_distribution_sns(values, name, filename, log=False)
 
-    # Quantities vs autopower ('energy')
+    # Plot each variable vs autopower ('energy')
     varY = clusters['energy']
     nameY = 'Autopower'
     for var in variables:
@@ -90,13 +144,12 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
             values = fmean
         else:
             values = clusters[var]
-        
-            
+                    
         filename = diagnostic_dir + '/vs_autopower_' + var + '.png'
         plot_vs(values, varY, var, nameY, filename, ylog=True)
 
 
-    # Time-frequency
+    # Plot Time-frequency distribution of clusters
     plt.figure()
     fmean =  (clusters['fmin'] + clusters['fmax']) / 2
     tmean = (clusters['t_start'] + clusters['t_end']) / 2
@@ -109,6 +162,7 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
     plt.savefig(fname)
     plt.close()
 
+    # Additional plots
     plt.figure()
     plt.scatter(dur, fmean, marker='x', s=0.5)
     plt.yscale('log')
@@ -124,7 +178,7 @@ def make_stage1_diag_plots(clusters, diagnostic_dir):
     plt.savefig(diagnostic_dir + '/df_vs_dur.png')
 
 def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
-    
+
     mf_good = 0.5 * (good_clusters['fmin'] + good_clusters['fmax'])
     mf_bad = 0.5 * (bad_clusters['fmin'] + bad_clusters['fmax'])
     
