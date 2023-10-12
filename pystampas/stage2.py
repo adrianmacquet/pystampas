@@ -95,7 +95,7 @@ def dag_stage2(params_file='params/bkg.yml'):
                                          'pystampas_stage2_zl_fake.dag')
         sub_file = 'dag/pystampas_stage2_zerolag.sub'
         p['N_LAG'] = 1
-        p['START_LAG'] = 1
+        p['START_LAG'] = 2
         p['DO_MINILAGS'] = False
         output_dir = p.get('TRIGGERS_DIR', 'stage2_zl_fake/triggers')
         os.makedirs(output_dir, exist_ok=True)
@@ -263,7 +263,7 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
 
     elif p.get('DO_FAKE_ZEROLAG', False) == True:
         p['N_LAG'] = 1
-        p['START_LAG'] = 1
+        p['START_LAG'] = 2
         p['DO_MINILAGS'] = False
 
         
