@@ -482,7 +482,7 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
                 logger.error('A segments file is mandatory to analyze real data.')
                 sys.exit(1)
                 
-        buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])
+        buffer = p['TIME_BUFFER'] * np.max(p['DELTA_T'])  + p.get('HP_BUFFER', 2)
         
         if 'EXCLUDE_SEGMENTS' in p:
             exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])
