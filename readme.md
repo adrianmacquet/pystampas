@@ -1,10 +1,22 @@
+
 # PySTAMPAS - Long transient GW pipeline
 
 PySTAMPAS is a Python implementation of the STAMP pipeline intended to perform unmodelled searches for long-duration transient gravitational-wave signals in LIGO and Virgo data, and optimized for all-sky/all-time analyzes.
 
-## Installation
+## Local installation
+Follow these steps to install the pipeline on your own computer. If you intend to run at CIT, you should follow instructions from the paragraph "Installation at CIT" below instead.
+### 1 - Clone the git repository
 
-### Create a `conda` environment
+Clone the PySTAMPAS git repository somewhere in your home with
+```
+git clone git@git.ligo.org:adrian.macquet/pystampas.git
+```
+or
+```
+git clone https://git.ligo.org/adrian.macquet/pystampas.git
+```
+
+### 2 - Create a `conda` environment
 It is recommended to create a dedicated conda environment to use PySTAMPAS. To do so, run:
 ```
 conda create --name pystampas python=3.9
@@ -15,7 +27,24 @@ Activate the environment with
 
 **Note:** *pystampas* can be replaced by any name you prefer for the environment.
 
-### Clone the git repository
+
+### 3 - Install the dependencies 
+From the `pystampas/` directory, run the following command to install PySTAMPAS and the required dependencies in your conda environment:
+```
+pip install .
+```
+
+### 4 - Activate the pipeline
+To activate the pipeline, source the script `init.sh` within the main `pystampas` repository:
+```
+source init.sh
+```
+This will add the main executable `pystampas/bin/stampas` to your PATH and instantiate some environment variables that are needed by the pipeline. This needs to be done each time you want to use PySTAMPAS.
+
+## Installation at  CIT
+This is the recommanded way to install PySTAMPAS at CIT. Indeed, reading GWF frames at CIT requires the additional dependencies _python-ldas-tools-framecpp_ and _python-lalframe_ that cannot be installed via _pip_. Therefore, a working conda environment for PySTAMPAS can be configured directly using the file `env.yml`.
+
+### 1 - Clone the git repository
 
 Clone the PySTAMPAS git repository somewhere in your home with
 ```
@@ -25,21 +54,29 @@ or
 ```
 git clone https://git.ligo.org/adrian.macquet/pystampas.git
 ```
-### Install the pipeline
-From the `pystampas/` directory, run the following command to install PySTAMPAS and the required dependencies in your conda environment:
+
+### 2 - Create a `conda` environment from env.yml
+
+Run the following command to create a working conda environment for PySTAMPAS:
 ```
-pip install .
+conda env create -f env.yml 
+```
+The environment is called _pystampas_conda_ by default and should contain all the required dependencies to run at CIT.
+
+Activate the environment with
+```
+    conda activate pystampas
 ```
 
-### Activate the pipeline
-To activate the pipeline, source the script `init2.sh` within the main `pystampas` repository:
+### 4 - Activate the pipeline
+To activate the pipeline, source the script `init.sh` within the main `pystampas` repository:
 ```
 source init.sh
 ```
 This will add the main executable `pystampas/bin/stampas` to your PATH and instantiate some environment variables that are needed by the pipeline. This needs to be done each time you want to use PySTAMPAS.
 
 ## Quick start
-To start using PySTAMPAS, activate your dedicated conda environment and source the init script from the main `pystampas` directory:
+To start using PySTAMPAS, activate your dedicated conda environment (here called _pystampas_) and source the init script from the main `pystampas` directory:
 ```
 conda activate pystampas
 source init.sh
@@ -80,6 +117,7 @@ The supermap module is using Cython that generate a .C file that needs to be com
 
 ## Accounting group
 When running jobs with Condor on the LIGO Data Grid, a tag named _accounting_group_ must be defined in the _.sub_ file to account for the computing resources used. By default this tag is set to _ligo.dev.o3.burst.allsky.stamp_, but it needs to be changed according to the type of analysis you plan to run. See the page <https://ldas-gridmon.ligo.caltech.edu/accounting/condor_groups/determine_condor_account_group.html> to select the correct accounting group.
+
 
 
 
