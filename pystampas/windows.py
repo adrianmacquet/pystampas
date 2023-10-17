@@ -39,7 +39,7 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     windows : [float]
         2d array containing windows GPS times.
     '''
-
+    
     # Divide each segment into windows of duration 'win_dur'
     win_starts = []
     win_stops = []
@@ -75,7 +75,7 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
         win_stops = np.append(win_stops, stops)
 
     windows = np.column_stack((win_starts, win_stops))
-
+    
     # Select windows that overlap the analysis
     overlap = np.where((win_starts >= start) & (win_stops <= stop))
     windows = windows[overlap]
