@@ -92,7 +92,7 @@ def dag_stage1(params_file='params/bkg.yml', windows_file=None):
             logger.info('A continuous data segment will be taken.')
             segments = np.array([[p['START'] , p['STOP']]])
                 
-        buffer = p.get('TIME_BUFFER', 0) * np.max(p['DELTA_T'])
+        buffer = p.get('TIME_BUFFER', 0) * np.max(p['DELTA_T']) + p.get('HP_BUFFER', 2)
         
         if 'EXCLUDE_SEGMENTS' in p:
             exclude_segments = np.array(p['EXCLUDE_SEGMENTS'])

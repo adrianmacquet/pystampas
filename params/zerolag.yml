@@ -104,6 +104,7 @@ N_SKY_POSITIONS      : 100        # Number of sky positions to test (and polariz
 ## ::: BKG / ZERO-LAG PARAMS ::: ##
 
 DO_ZEROLAG : true # True : do zero-lag (coincident) analysis
+DO_FAKE_ZEROLAG : false # Run pseudo zero-lag with one window of time-shift
 
 # Manage time-slides (unrelevant for zero-lag)
 DO_MINILAGS : false   
