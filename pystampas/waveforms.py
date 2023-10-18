@@ -473,7 +473,7 @@ def compute_waveform_energy(waveform, distance):
     wvf_params = read_inj_params(waveform)
     fname = os.environ['STAMPASDIR'] + '/waveforms/' + wvf_params['DATA']
     try:
-        h = np.loadtxt(fname)
+        h = np.loadtxt(fname, comments='#')
     except Exception as e:
         logger.error('Error : impossible to read file ' + fname + ' : ')
         print(e)
