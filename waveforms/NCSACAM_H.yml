@@ -1,6 +1,4 @@
 FILE: NCSACAM_H.dat
-XLABEL: distance
-LEGEND: NCSACAM H
 FMIN: 8
 FMAX: 150
 FS: 4096
@@ -9,3 +7,7 @@ HRSS: 7.318e-22
 DURATION: 63.3633
 TYPE: file
 DATA: data/NCSACAM_H.dat
+PARAMETERS:
+  M1:  5.0
+  M2:  5.0
+  ECC: 0.4

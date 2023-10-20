@@ -1,6 +1,4 @@
 FILE: NCSACAM_A.yml
-XLABEL: distance
-LEGEND: NCSACAM A
 FMIN: 10
 FMAX: 300
 FS: 4096
@@ -9,4 +7,7 @@ HRSS: 2.3759e-22
 DURATION: 296.7655
 TYPE: file
 DATA: data/NCSACAM_A.dat
-#ENERGY : adhoc
+PARAMETERS:
+  M1:  1.4
+  M2:  1.4
+  ECC: 0.2

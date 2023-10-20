@@ -1,6 +1,4 @@
 FILE: NCSACAM_I.yml
-XLABEL: distance
-LEGEND: NCSACAM I
 FMIN: 8
 FMAX: 200
 FS: 4096
@@ -9,4 +7,8 @@ HRSS: 4.6332e-22
 DURATION: 18.8682
 TYPE: file
 DATA: data/NCSACAM_I.dat
+PARAMETERS:
+  M1:  5.0
+  M2:  5.0
+  ECC: 0.6
 
