@@ -1,6 +1,4 @@
 FILE: GRBplateauShort.yml
-XLABEL: distance
-LEGEND: CM09short
 FMIN: 79
 FMAX: 251
 FS: 4096
@@ -9,4 +7,8 @@ HRSS: 3.5749e-23
 DURATION: 470.39575
 TYPE: file
 DATA: data/CM09short.dat
-
+PARAMETERS:
+  MASS  : 1.4
+  RADIUS: 20
+  B     : 1e14
+  n     : 1
