@@ -1,6 +1,4 @@
 FILE: ISCOchirpB.yml
-XLABEL: distance
-LEGEND: ISCO chirp B
 FMIN: 705.0
 FMAX: 2048.0
 FS: 4096
@@ -10,3 +8,6 @@ DURATION: 238.615
 TYPE: file
 DATA: data/ISCOchirpB.dat
 ENERGY : 2.1437
+PARAMETERS:
+  FEEDBACK_SCALE: 0.5
+  MASS: 10
