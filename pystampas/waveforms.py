@@ -34,7 +34,7 @@ def generate_waveform_on_the_fly(params):
         hp and hx time series.
 
     """
-    implemented_families = ['damped sine', 'half sine Gaussian']
+    implemented_families = ['damped sine', 'half sine Gaussian', 'sine Gaussian', 'msmagnetar']
     
     if params['FAMILY'] not in implemented_families:
         logger.error(params['FAMILY'] + ' is not a recognized family of on-the-fly waveforms.')
@@ -69,6 +69,15 @@ def generate_waveform_on_the_fly(params):
         _, hp, hx, _ = generate_sine_Gaussian(tau, f0, h0, fs=fs, save=False)
         h = np.column_stack((hp, hx))
 
+    elif params['FAMILY'] == 'msmagnetar':
+        f0 = float(params['PARAMETERS']['f0'])
+        epsilon = float(params['PARAMETERS']['epsilon'])
+        tau = float(params['PARAMETERS']['tau'])
+        nn = float(params['PARAMETERS']['n'])
+        d = float(params['PARAMETERS']['d'])
+        duration = params['DURATION']
+        _, hp, hx = generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=fs)
+        h = np.column_stack((hp, hx))
 
         return h
     
@@ -457,9 +466,71 @@ def generate_white_noise_burst(duration, fmin, fmax, sigma, fs=4096, taper=1.0, 
 
     return t, hp, hx, dic
     
+def generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=4096):
+    """
+    Generate millisecond magnetar waveform.
+    
+    Source: https://arxiv.org/abs/1805.01481
+    STAMP code: https://git.ligo.org/stochastic-public/stochastic/-/blob/master/stamp2/src/inj/msmagnetar.m
+    
+    Parameters
+    ----------
+    duration : float
+        Signal duration [s].
+    f0 : float
+        Initial GW frequency [Hz].
+    tau : float
+        Decay time [s].
+    nn : int
+        braking index.
+    epsilon : float
+        Ellipticity of the NS.
+    d : float
+        Distance [Mpc].
+    fs : int, optional
+        Sampling rate [Hz]. The default is 4096.
+
+    Returns
+    -------
+    t : [float]
+        Time array.
+    hp : [float]
+        Plus polarization.
+    hx : [float]
+        Cross polarization.
+    """
+    
+    dt = 1 / fs
+    t = np.arange(0, duration, dt)
+    
+    f = f0 * (1 + t / tau)**(1 / (1 - nn))
+
+    Izz = 1e45
+    
+    G = 6.67408e-8
+    c = 3e10
+    d = 40 * 3.08e24
+    
+    const = 4 * np.pi **2 * G / c**4
+    h0 = const * Izz * epsilon * f**2 / d
+    
+    phi = 2 * np.pi * tau * f0 * (1 - nn) / (2 - nn) * ((1 + t / tau)**((2 - nn) / (1 - nn)) - 1)
+
+    hp = h0 * np.cos(phi)
+    hx = h0 * np.sin(phi)
+
+    # Taper first and last second with hann window
+    n_pts = fs * 2.0
+    hann = np.hanning(n_pts)
+
+    hp[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
+    hx[0:int(n_pts/2)] *= hann[0:int(n_pts/2)]
+
+    hp[-int(n_pts/2):] *= hann[-int(n_pts/2):]
+    hx[-int(n_pts/2):] *= hann[-int(n_pts/2):]
 
 
-
+    return t, hp, hx
 
 def compute_hrss(h, fs):
     """Compute the hrss of a signal.

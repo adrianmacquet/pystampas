@@ -22,3 +22,7 @@ class TestAdhocWaveform(unittest.TestCase):
         inj = Injection(self.inj_params)
         h = inj.generate_time_series('H1')    
         
+    def testMSMagnetar(self):
+        self.inj_params['WVF'] = 'msmagnetar_a'
+        inj = Injection(self.inj_params)
+        h = inj.generate_time_series('H1')    

@@ -1,0 +1,15 @@
+DATA: data/msmagnetar_a.dat
+DISTANCE: 40
+DURATION: 1000
+FMAX: 1000
+FMIN: 301
+HRSS: 1.234e-23
+FAMILY: msmagnetar
+FS: 4096
+PARAMETERS:
+  epsilon: 0.0492
+  f0  : 1000
+  tau : 1000
+  n   : 3
+  d   : 40
+TYPE: onthefly
