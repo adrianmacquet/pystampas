@@ -41,7 +41,7 @@ def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
         sys.exit(1)
     print('Livetime of science segments: ' + format(float(science_segments.livetime)/86400, '.2f') + \
         ' days.')
-
+    science_segments.active.write('science_segments.txt')
 
     # Get veto definer file
     print('Read veto definer files...')
@@ -87,14 +87,17 @@ time...')
         if len(cats) > 0:
             for v in vetos:
                 if vetos[v].ifo == ifo and vetos[v].category in cats:
+                    
                     my_vetos = my_vetos | vetos[v]
 
+            segments.known.write('before.txt')        
             segments = segments - my_vetos
-    
+            segments.known.write('after.txt')
         # End loop over veto definer files
     print('Livetime after veto removal: ' + format(float(segments.livetime)/86400, '.2f') + \
         ' days.')
-
+    
+    my_vetos.known.write('vetos.txt')
     return segments
 
 def generate_intersected_segments(params_file, run, ifos, calibration, t_start, t_end, \
