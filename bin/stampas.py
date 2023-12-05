@@ -23,8 +23,7 @@ from pystampas import project
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
-from pystampas.injections import dag_inj, job_inj
-from pystampas.inj_separate import dag_inj_separate, job_inj_separate
+from pystampas.injections import dag_inj, job_inj, job_inj_single_det
 from pystampas import utilities
 
 print('-- PySTAMPAS -- Long duration GW search pipeline')
@@ -91,8 +90,8 @@ def parse_command_line():
     group2.add_argument("--dag_inj", action='store_true', \
                         help="Set up injections campaign.")
 
-    group2.add_argument("--dag_inj_separate", action='store_true', \
-                        help="Set up injections campaign for separate data sets.")
+    group2.add_argument("--dag_inj_single_det", action='store_true', \
+                        help="Set up injections campaign for single detector search.")
 
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str,
                      help='Path to parameters file', default=None)
@@ -120,9 +119,9 @@ def parse_command_line():
                         '<alpha>','<istart>', '<paramsFile>'), \
                         help="Run INJ job")
 
-    group3.add_argument("--job_inj_separate", nargs=4, metavar=('<waveform>',\
+    group3.add_argument("--job_inj_single_det", nargs=4, metavar=('<waveform>',\
                         '<alpha>','<istart>', '<paramsFile>'), \
-                        help="Run INJ job for separate data sets.")
+                        help="Run INJ job for single detector search.")
 
     args = parser.parse_args()
     
@@ -183,8 +182,11 @@ if args.dag_inj:
     else:
         dag_inj()
 
-if args.dag_inj_separate:
-    dag_inj_separate(params_file=args.paramsFile)
+if args.dag_inj_single_det:
+    if args.paramsFile is not None:
+        dag_inj(params_file=args.paramsFile, single_det=True, windows_file=args.windowsFile)
+    else:
+        dag_inj(single_det=True)
 
 # Jobs
 
@@ -222,9 +224,9 @@ if args.job_inj:
     job_inj(wvf, alpha, istart, params_file)
 
 
-if args.job_inj_separate:
-    wvf = args.job_inj_separate[0]
-    alpha = float(args.job_inj_separate[1])
-    istart = int(args.job_inj_separate[2])
-    params_file = args.job_inj_separate[3]
-    job_inj_separate(wvf, alpha, istart, params_file)
+if args.job_inj_single_det:
+    wvf = args.job_inj_single_det[0]
+    alpha = float(args.job_inj_single_det[1])
+    istart = int(args.job_inj_single_det[2])
+    params_file = args.job_inj_single_det[3]
+    job_inj_single_det(wvf, alpha, istart, params_file)

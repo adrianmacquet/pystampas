@@ -380,7 +380,7 @@ def generate_injection_parameters_multiple(p):
     return ra, dec, iota, psi
 
 ## -- MAIN PROCESSING --#
-def dag_inj(params_file='params/inj.yml', windows_file=None):
+def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
     """Set up Condor dag for injections campaign (INJ)
 
 
@@ -388,7 +388,11 @@ def dag_inj(params_file='params/inj.yml', windows_file=None):
     ----------
     params_file : str, optional
         Path to parameters file to be used. The default is 'params/inj.yml'.
-
+    single_det : bool, optional
+        Run single detector analysis if true. Default is false.
+    windows_file : str, optional
+        Path to custom windows file to use. If None, the pipeline creates one
+        from the list of segments. Default is None.
     Returns
     -------
     None.
@@ -842,3 +846,185 @@ def compute_hrss(h, fs):
     hrss = np.sqrt(np.sum(hh) * 1/fs)
 
     return hrss
+
+## Single-detector injections workflow
+
+def job_inj_single_det(wvf, alpha, istart, params_file):
+    """Function called by INJ HTCondor jobs for single detector search.
+
+    One job performs a given number of injections for a given waveform and amplitude factor.
+
+    Parameters
+    ----------
+    wvf : str
+        Name of the waveform.
+    alpha : float
+        Amplitude factor.
+    istart : int
+        Index of the first window to process.
+    -----
+    """
+    logger.debug('Hostname: ' + os.uname()[1] +'\n')
+    logger.info('Starting INJ job for waveform ' + wvf + ' and alpha = ' + str(alpha) + '...')
+
+    # Read parameter files
+    p = read_params(params_file, analysis_type='inj')
+
+    p['SAVE_FTMAPS'] = False
+    p['SAVE_FTMAPS_PNG'] = False
+    p['DO_MINILAGS'] = False
+    
+    p_inj = read_inj_params(wvf)
+    inj_params_file = p.get('DAG_DIR', 'dag/INJ') + '/injection_parameters.txt'
+    
+    ifo = p['IFOS'] # Should contain only one ifo
+    assert type(ifo) is str
+    
+    try:
+        inj_params = np.loadtxt(inj_params_file, ndmin=2)
+        times = inj_params[:,0]
+        ra = inj_params[:,1]
+        dec = inj_params[:,2]
+        iota = inj_params[:,3]
+        psi = inj_params[:,4]
+
+    except OSError as error:
+        logger.error('Error : impossible to read injection parameters file ' + inj_params_file + '.')
+        print(error)
+        sys.exit(1)
+
+    win_file = p['WINDOWS_FILE']
+    try:
+        wins = np.loadtxt(win_file)
+    except OSError as error:
+        logger.error('Error : impossible to read windows file ' + win_file + '.')
+        print(error)
+        sys.exit(1)
+
+    p['INJ']['WVF'] = wvf
+    p['INJ']['ALPHA'] = alpha
+
+
+    # -- MAIN LOOP OVER INJECTIONS -- #
+    # One iteration = one injection
+    job_size = 1
+    if 'JOB_SIZE' in p:
+        job_size = p['JOB_SIZE']
+    if 'JOB_SIZE_INJ' in p:
+        job_size = p['JOB_SIZE_INJ']
+
+    
+    for i_inj in range(istart, min(istart + job_size, p['INJ']['N_INJ'])):
+        logger.info('Perform injection number ' + str(i_inj) + ' ...\n')
+        all_clusters = []
+
+        start = times[i_inj]
+        p['INJ']['START'] = start
+        logger.debug('Start time: ' + str(start))
+
+        # Set injection parameters
+        inj_params = {
+                'WVF': p['INJ']['WVF'],
+                'ALPHA': p['INJ']['ALPHA'],
+                'START': p['INJ']['START'],
+                'RA': ra[i_inj],
+                'DEC': dec[i_inj],
+                'IOTA': iota[i_inj],
+                'PSI': psi[i_inj]
+                }
+
+        if p['INJ'].get('FIXED_T0', 'None') != 'None':
+            inj_params['FIXED_T0'] = p['INJ']['FIXED_T0']
+
+        # Instanciate Injection object
+        inj = Injection(inj_params)
+        # Select window(s) that overlap the injection (between 2 and 3)
+        i_good_wins = select_windows(wins, start, start + p_inj['DURATION'])[0]
+
+        # Perform analysis on these windows only
+        for i in (i_good_wins):
+            clusters = inject_in_one_window_and_one_det(ifo, wins, i, p, inj)
+            # Array of FTmaps representing clusters extracted
+            all_clusters.extend(clusters)
+            print(type(all_clusters))
+            print(type(all_clusters[0]))
+        # Save clusters for this injectoin
+        alpha = p['INJ']['ALPHA']
+        output_dir = p.get('INJ_DIR', 'inj') + '/' + p['INJ']['WVF'] + '/' + format(alpha, '.2e') + \
+'/' + 'inj_' + str(i_inj)
+        os.makedirs(output_dir, exist_ok=True)
+
+        for j, cl in enumerate(all_clusters):
+            fname = output_dir + '/cluster_' + str(j) + '.h5'
+            if not os.path.exists(fname):
+                cl.save(fname)
+        logger.info(str(len(clusters)) + ' saved.')
+
+
+        logger.debug('Save clusters in ' + output_dir)        
+        
+        fname_snr = output_dir + '/snr_' + str(i_inj) + '.txt'
+        with open(fname_snr, 'w') as f:
+            f.write(ifo + '\t' + format(inj.snr_characteristic[ifo], '.2f') + '\n')
+        
+        logger.success('Injection number ' + str(i_inj) + ' done.')
+        
+    logger.success('Job done.')
+
+
+def inject_in_one_window_and_one_det(ifo, windows_list, window_index, p, inj):
+    """Perform an injection in a single window and try to recover it.
+
+    Parameters
+    ----------
+    ifo : str
+        Detector name.
+    windows_list : 2d array of float
+        List of windows
+    windows_index: int
+        Index of window to process in the list.
+    p : Dict
+        Parameters dictionary.
+    inj : Injection
+        Injection object.
+
+    Returns
+    -------
+    all_clusters: [FTmap]
+        Array of FTmap objects containing all the clusters extracted in this window.
+    """
+
+    start = windows_list[window_index, 0]
+    stop = windows_list[window_index, 1]
+    
+    # Manage windows
+    # STAGE 1 - Injection and clustering in each detector
+        
+    logger.info('Running stage 1 for ifo ' + ifo + '...')
+    
+    ftmaps = preproc_for_one_window(ifo, start, stop, p, inj)
+    clusters = stage1_for_one_window(ftmaps, ifo, start, stop, p)
+    
+    logger.success('Done processing this window. ' + str(len(clusters)) + \
+' clusters extracted.\n') 
+
+    
+    return clusters
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
