@@ -21,6 +21,10 @@ T_offsource : float
 --remove_freq : [float], optional
     Remove triggers with mean frequency around one of the values given 
     (e.g --notch 500 501 502). 
+    
+--SNRfrac : float, optional
+    Remove triggers with SNRfrac higher than threshold (e.g --SNRfrac 0.5).
+
 """
 
 import os
@@ -41,7 +45,7 @@ from generate_html import make_background_single_det_html
 from stage1_plots import make_stage1_diag_plots
 from bkg_functions import compute_far
 from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
-from vetos import remove_frequency
+from vetos import remove_frequency, apply_SNRfrac
 
 def parse_input():
     """Parse user arguments.
@@ -59,6 +63,7 @@ def parse_input():
 
     parser.add_argument('--remove_freq', nargs='+', type=float, help=\
                         'Remove triggers at specific frequencies')
+    parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
 
     args=parser.parse_args()
 
@@ -93,12 +98,16 @@ if args.remove_freq is not None:
         clusters_allCut = remove_frequency(clusters_allCut, f)
 
     logger.info(str(len(clusters_allCut)) + ' triggers remaining.')
-    filename = save_dir + '/clusters_' + ifo + 'allCut'
-    np.save(filename, clusters_allCut)
     vetos['frequencies'] = args.remove_freq
+
+if args.SNRfrac is not None:
+    clusters_allCut = apply_SNRfrac(clusters_allCut, args.SNRfrac)
     
-else:
-    logger.info('No post-processing veto applied.')
+    filename = save_dir + '/triggers_SNRfrac'
+    vetos['SNRfrac'] = args.SNRfrac
+    
+filename = save_dir + '/clusters_' + ifo + 'allCut'
+np.save(filename, clusters_allCut)
 
 # Compute and plot FAR curve
 logger.info('Compute FAR...')
