@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Post-processing script for background estimation in single-detector 
+configuration.
+
+The following steps are performed:
+- Read the list of clusters extracted
+- Apply vetos if requested
+- Compute and plot false-alarm rate curve
+- Generate HTML report pages
+
+Arguments
+---------
+params_file : str
+    Path to parameters file used for the STAGE2 dag (e.g params/bkg.yml).
+
+T_offsource : float
+    Duration of the off-source window [s].
+    
+--remove_freq : [float], optional
+    Remove triggers with mean frequency around one of the values given 
+    (e.g --notch 500 501 502). 
+"""
+
+import os
+import argparse
+
+import yaml
+import numpy as np
+import matplotlib.pyplot as plt
+from loguru import logger
+
+from gwpy.segments import Segment
+
+from pystampas.ftmap import FTmap
+from pystampas.params import read_params
+
+from generate_html import make_stage1_html
+from stage1_plots import make_stage1_diag_plots
+from bkg_functions import compute_far
+from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
+from vetos import remove_frequency
+
+def parse_input():
+    """Parse user arguments.
+
+    Returns
+    -------
+    args : argparse.Namespace
+        Object that contains arguments.
+    """
+    parser = argparse.ArgumentParser()
+    parser.add_argument('params_file', type=str, help='Path to parameters file\
+                        used by stage 1 jobs')
+                        
+    parser.add_argument('T_offsource', type=float, help='Background livetime')
+
+    parser.add_argument('--remove_freq', nargs='+', type=float, help=\
+                        'Remove triggers at specific frequencies')
+
+    args=parser.parse_args()
+
+    return args
+
+args = parse_input()
+
+logger.info('Run background postprocessing for single-detector search...\n')
+
+# Read parameters and prepare output directories
+p = read_params(args.params_file, analysis_type='bkg', check=False)
+report_dir = p.get('STAGE1_REPORT_DIR', 'report/stage1')
+os.makedirs(report_dir, exist_ok=True)
+
+# Read clusters list
+ifo = p['IFOS'][0]
+save_dir = p.get('MERGED_CLUSTERS_DIR', 'stage1/results') 
+clusters_list = save_dir + '/clusters_' + ifo + '.npy'
+clusters = np.load(clusters_list)
+
+logger.info('Read clusters from: ' + clusters_list + '.')
+logger.info(str(len(clusters)) + ' found.')
+
+# Apply vetos
+clusters_allCut = clusters.copy()
+vetos = {}
+
+if args.remove_freq is not None:
+    logger.info('Remove triggers located at the following frequencies:')
+    for f in args.notch:
+        logger.info(str(f) + ' Hz')
+        clusters_allCut = remove_frequency(clusters_allCut, f)
+
+    logger.info(str(len(clusters_allCut)) + ' triggers remaining.')
+    filename = save_dir + '/clusters_' + ifo + 'allCut'
+    np.save(filename, clusters_allCut)
+    vetos['frequencies'] = args.remove_freq
+    
+else:
+    logger.info('No post-processing veto applied.')
+
+# Compute and plot FAR curve
+logger.info('Compute FAR...')
+os.makedirs(report_dir + '/FAR')
+Lambda, far = compute_far(clusters_allCut, args.T_offsource)
+
+plt.figure(figsize=(8,6))
+ax = plt.gca()
+ax.plot(Lambda, far, lw=1)
+ax.set_yscale('log')
+ax.set_ylabel(r'False-alarm rate ($\rm{s}^{-1}$)')
+
+ax.set_xlabel(r'$\Lambda$')
+
+ax.set_title('False-alarm rate')
+filename = report_dir + '/FAR/far.png'
+plt.savefig(filename)
+
+# Save values of FAR
+data = np.column_stack((Lambda, far))
+filename = report_dir + '/FAR/far.txt'  
+np.savetxt(filename, data)
+

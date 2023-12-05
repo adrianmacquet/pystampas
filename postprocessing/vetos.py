@@ -85,7 +85,7 @@ def apply_Rveto(triggers, thr):
     
     return surviving_triggers
 
-def remove_frequency(triggers, freq):
+def remove_frequency(triggers, freq, df=5):
     """
     Remove triggers with a given mean frequency.
 
@@ -98,6 +98,8 @@ def remove_frequency(triggers, freq):
         List of triggers.
     freq : float
         Frequency to remove.
+    df : float, optional
+        Remove triggers with central freqbetween (freq - df) and (freq + df).
 
     Returns
     -------
@@ -105,7 +107,7 @@ def remove_frequency(triggers, freq):
         List of surviving triggers.
     """
     fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
-    mask = (fmean <= freq - 5)|(fmean >= freq + 5)
+    mask = (fmean <= freq - df)|(fmean >= freq + df)
     surviving_triggers = triggers[mask]
 
     return surviving_triggers
