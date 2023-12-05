@@ -150,5 +150,5 @@ for i in tqdm(range(n_loudest)):
     
 logger.info('Generate html pages...')
 html_dir = p['HTML_DIR'] + '/background_single_det'
-make_background_single_det_html(html_dir, report_dir, ifo)
+make_background_single_det_html(html_dir, 'report/stage1', ifo)
 logger.success('HTML pages in ' + html_dir + '.')        

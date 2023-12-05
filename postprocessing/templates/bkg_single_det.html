@@ -65,7 +65,7 @@
             <table class=tablestage1>
                 <tr><th>Index</th><th>Energy</th><th>Lambda</th><th>GPS Start</th><th>Duration</th><th>Fmin</th><th>Fmax</th> <th>SNRfrac</th> <th>ft-map</th</tr>
             {% for i in range(0, n_loudest) %}
-                <tr></td><td>{{i}}</td><td>{{clusters[i]['energy']}}</td><td>{{clusters[i]['SNR']}}</td><td>{{clusters[i]['t_start']}}</td><td>{{clusters[i]['t_end'] - clusters[i]['t_start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td><a href="{{report_dir}}/{{det}}/loudest/cluster_{{i}}.png">ftmap</td></tr>
+                <tr></td><td>{{i}}</td><td>{{clusters[i]['energy']}}</td><td>{{clusters[i]['SNR']}}</td><td>{{clusters[i]['t_start']}}</td><td>{{clusters[i]['t_end'] - clusters[i]['t_start']}}</td><td>{{clusters[i]['fmin']}}</td><td>{{clusters[i]['fmax']}}</td><td>{{clusters[i]['snrfrac1']}}</td><td><a href="{{report_dir}}/single_det_bkg/loudest/cluster_{{i}}.png">ftmap</td></tr>
             {% endfor %}
             </table>
 
