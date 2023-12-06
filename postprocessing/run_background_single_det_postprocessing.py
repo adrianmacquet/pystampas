@@ -95,7 +95,7 @@ if args.remove_freq is not None:
     logger.info('Remove triggers located at the following frequencies:')
     for f in args.remove_freq:
         logger.info(str(f) + ' Hz')
-        clusters_allCut = remove_frequency(clusters_allCut, f)
+        clusters_allCut = remove_frequency(clusters_allCut, f, df=10)
 
     logger.info(str(len(clusters_allCut)) + ' triggers remaining.')
     vetos['frequencies'] = args.remove_freq

@@ -140,9 +140,10 @@ def apply_SNRfrac(triggers, thr):
     if 'snrfrac3' in triggers.dtype.fields:
         pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr)\
                      &(triggers['snrfrac3'] <= thr))
-    else:
+    elif 'snrfrac2' in triggers.dtype.fields:
         pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr))
-
+    else:
+        pass_veto = triggers['snrfrac'] <= thr
     surviving_triggers = triggers[pass_veto]
 
     return surviving_triggers

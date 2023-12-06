@@ -528,6 +528,9 @@ def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
 
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
+    job_cmd = '--job_inj'
+    if single_det == True:
+        job_cmd == '--job_inj_single_det'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             
@@ -554,7 +557,7 @@ def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
                     f.write('JOB '+ str(jobId) + ' dag/pystampas_inj.sub \n')
                     f.write('RETRY ' + str(jobId) + ' 1 \n')
                     f.write('VARS '+ str(jobId) + ' ')
-                    f.write('CMD=\"--job_inj\" ')
+                    f.write('CMD=\"' + job_cmd + '\" ')
                     f.write('WVF=\"' + wvf + '\" ')
                     f.write('ALPHA=\"' + str(alpha) + '\" ')
                     f.write('ISTART=\"' + str(istart) + '\" ')
@@ -877,7 +880,7 @@ def job_inj_single_det(wvf, alpha, istart, params_file):
     p_inj = read_inj_params(wvf)
     inj_params_file = p.get('DAG_DIR', 'dag/INJ') + '/injection_parameters.txt'
     
-    ifo = p['IFOS'] # Should contain only one ifo
+    ifo = p['IFOS'][0] # Should contain only one ifo
     assert type(ifo) is str
     
     try:
