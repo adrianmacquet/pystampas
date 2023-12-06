@@ -180,13 +180,13 @@ if args.dag_inj:
     if args.paramsFile is not None:
         dag_inj(params_file=args.paramsFile, windows_file=args.windowsFile)
     else:
-        dag_inj()
+        dag_inj(windows_file=args.windowsFile)
 
 if args.dag_inj_single_det:
     if args.paramsFile is not None:
         dag_inj(params_file=args.paramsFile, single_det=True, windows_file=args.windowsFile)
     else:
-        dag_inj(single_det=True)
+        dag_inj(single_det=True, windows_file=args.windowsFile)
 
 # Jobs
 
