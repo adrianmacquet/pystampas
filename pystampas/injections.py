@@ -532,7 +532,7 @@ def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
     dag_file = dag_dir + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
     job_cmd = '--job_inj'
     if single_det == True:
-        job_cmd == '--job_inj_single_det'
+        job_cmd = '--job_inj_single_det'
     with open(dag_file,'w') as f:
         for wvf in waveforms:
             
