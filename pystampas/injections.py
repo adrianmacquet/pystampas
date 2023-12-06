@@ -525,7 +525,9 @@ def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
         job_size = p['JOB_SIZE']
     if 'JOB_SIZE_INJ' in p:
         job_size = p['JOB_SIZE_INJ']
-
+    job_cmd = '--job_inj'
+    if single_det == True:
+        job_cmd = '--job_inj_single_det'
     jobId = 1
     dag_file = dag_dir + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
     job_cmd = '--job_inj'
@@ -949,8 +951,7 @@ def job_inj_single_det(wvf, alpha, istart, params_file):
             clusters = inject_in_one_window_and_one_det(ifo, wins, i, p, inj)
             # Array of FTmaps representing clusters extracted
             all_clusters.extend(clusters)
-            print(type(all_clusters))
-            print(type(all_clusters[0]))
+            
         # Save clusters for this injectoin
         alpha = p['INJ']['ALPHA']
         output_dir = p.get('INJ_DIR', 'inj') + '/' + p['INJ']['WVF'] + '/' + format(alpha, '.2e') + \
