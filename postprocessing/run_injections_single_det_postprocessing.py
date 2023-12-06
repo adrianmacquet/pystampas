@@ -12,13 +12,16 @@ import numpy as np
 import glob
 from tqdm import tqdm
 from loguru import logger
+import yaml
 
 from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.ftmap import FTmap
 
 from inj_functions import  compute_hrss50, compute_errorbar, compute_hrss_at_eff
+from inj_plots import plot_efficiency
 from vetos import remove_frequency, apply_SNRfrac
-
+from generate_html import make_inj_html
+from utils import get_analysis_params, copy_parameter_files, check_dag_metrics
 # Custom numpy type to store characteristics of injections
 inj_type = np.dtype([('alpha', float), ('start', float), ('ra', float), ('dec', float), \
                      ('iota', float), ('psi', float), ('found', bool), ('snr', float)])
@@ -129,14 +132,40 @@ logger.info('Run injections post-processing for single-detector search...')
 p = read_params(args.params_file, analysis_type='inj')
 
 report_dir = p.get('INJ_REPORT_DIR', 'report/inj')
-
+save_dir = p.get('MERGED_TRIGGERS_DIR', 'inj/results')
 os.makedirs(report_dir, exist_ok=True)
+os.makedirs(save_dir, exist_ok=True)
 
 logger.debug('Output of INJ jobs: ' + p.get('INJ_DIR', 'inj'))
 logger.debug('Report directory: ' + report_dir)
 
 inj_params_file = p.get('DAG_DIR', 'dag/INJ') + '/injection_parameters.txt'
 injections = np.genfromtxt(inj_params_file)
+
+# Create and save a summary of the analysis
+analysis_params = get_analysis_params(p)
+
+with open(report_dir + '/analysis_params.yml', 'w') as f:
+    yaml.dump(analysis_params, f)
+
+# Create summary of vetos applied
+vetos = {'noCut': 'default'}
+
+# Copy all parameter files into the report directory
+os.makedirs(report_dir + '/params', exist_ok=True)
+logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
+os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
+copy_parameter_files(p, report_dir + '/params')
+
+# Check DAG completion
+logger.info('Check that Condor DAG has completed successfuly...')
+dag_file = p.get('DAG_DIR', 'dag/INJ') + '/' + p.get('DAG_FILE_INJ', 'pystampas_inj.dag')
+
+metrics = check_dag_metrics(dag_file) 
+
+with open(report_dir + '/dag_metric.yml', 'w') as f:
+    yaml.dump(metrics, f)
+
 
 # 1 - Extract clusters
 
@@ -236,14 +265,19 @@ if args.skip_associate == False:
 
     
         injections_list = np.array(injections_list, dtype=inj_type)
-        filename_clusters = 'inj/results/clusters_' + wvf
-        filename_injections = 'inj/results/injections_' + wvf
+        filename_clusters = save_dir + '/clusters_' + wvf
+        filename_injections = save_dir +'/injections_' + wvf
         np.save(filename_clusters, clusters_allCut)
         np.save(filename_injections, injections_list)
     
         logger.debug('Saved clusters in ' + filename_clusters + '.')
         logger.debug('Saved injections in' + filename_injections + '.')
     
+# Save summary of vetos used
+with open(report_dir + '/vetos.yml', 'w') as f:
+    yaml.dump(vetos, f, sort_keys=False)
+
+
 # Output: for each waveform, one file containing all injections and one file
 # containing all associated clusters (1 to 1 correspondance)
 
@@ -316,6 +350,13 @@ for wvf in waveforms:
     distance50  = distance0 / np.sqrt(alpha50)
     distance90  = distance0 / np.sqrt(alpha90)
 
+    # Make plots
+    logger.debug('Make efficiency plots...')
+    eff_dir = report_dir + '/' + wvf + '/efficiency'
+    os.makedirs(eff_dir, exist_ok=True)
+    
+    plot_efficiency(hrss, efficiency, errors, 'hrss', hrss50, eff_dir + '/efficiency_hrss_' + str(threshold) + '.png')
+    plot_efficiency(distances, efficiency, errors, 'distance', distance50, eff_dir + '/efficiency_dist_' + str(threshold) + '.png')
 
     # Display and save results
     mf = 0.5 * (inj_params['FMIN'] + inj_params['FMAX'])
@@ -346,7 +387,11 @@ header = 'Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 d
 np.savetxt(report_dir + '/results.txt', np.transpose(results), \
        fmt='%s', header=header)
 
-logger.success('Post-processing done.')
+logger.info('Generate HTML pages...')
+html_dir = p['HTML_DIR'] + '/injections'
+make_inj_html(html_dir, report_dir)
+    
+logger.success('Post-processing done. See report pages in ' + html_dir + '.')
 
 
 

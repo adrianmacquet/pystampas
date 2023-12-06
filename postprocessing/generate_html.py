@@ -388,6 +388,7 @@ def make_inj_html(html_dir, report_dir):
 
     print('html pages generated.')
 
+
 def make_waveform_html(html_dir, report_dir, waveform):
     '''Generates html report page for a specific waveform.'''
 
