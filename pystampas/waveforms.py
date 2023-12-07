@@ -586,7 +586,7 @@ def compute_waveform_hrss(waveform):
     return hrss
 
 
-def compute_energy(h, fs, distance):
+def compute_energy(h, fs, distance, inclination='isotropic'):
     """Compute the GW energy of a signal.
 
     Parameters
@@ -597,7 +597,9 @@ def compute_energy(h, fs, distance):
         sample rate
     distance : float
         Distance from the source [Mpc]
-    
+    inclination : float
+        Inclination angle [rad]. If 'isotropic', integrates over all values.
+        Default is 'isotropic'.
     Return
     ------
     energy : float
@@ -608,10 +610,15 @@ def compute_energy(h, fs, distance):
     hp = h[:,0]
     hx = h[:,1]
 
-    dhp = np.diff(hp)*4096
-    dhx = np.diff(hx)*4096
+    dhp = np.diff(hp) * fs
+    dhx = np.diff(hx) * fs
 
-    h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/fs)
+    if inclination == 'isotropic':
+        h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/fs)
+    else:
+        h_dot = np.trapz(((1 + np.cos(inclination)**2)**2 / 4) * dhp**2 + \
+                         np.cos(inclination)**2 * dhx**2, dx=1 / fs)
+
     #return hp, dhp
 
     c = 299792458
@@ -653,7 +660,8 @@ def compute_waveform_energy(waveform, distance):
         h = h[:, 1:]
 
     fs = wvf_params.get('FS', 4096)
-    energy = compute_energy(h, fs, distance)
+    inclination = wvf_params.get('INCLINATION', 'isotropic')
+    energy = compute_energy(h, fs, distance, inclination)
 
     return energy 
 
