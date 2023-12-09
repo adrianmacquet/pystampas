@@ -45,8 +45,9 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     win_stops = []
     i = 0
     
-    if len(segments) == 1:
-        buffer = 0
+    logger.debug('Buffer: ' + str(buffer ) + 's')
+    # if len(segments) == 1:
+    #     buffer = 0
     
     segments_gwpy = [Segment(t_i, t_e) for (t_i, t_e) in zip(segments[:,0], segments[:,1])]
     segment_list = SegmentList(segments_gwpy)
@@ -66,6 +67,12 @@ def generate_windows_from_segments(segments, win_dur, start=np.NINF, \
     for segment in segment_list:
         seg_start = segment[0]
         seg_stop = segment[1]
+        
+        # Restrict segment duration to the times of the analysis
+        seg_start = max(seg_start, start - buffer)
+        seg_stop = min(seg_stop, stop + buffer)
+
+        
         #print(format((100 * i / n), '.1f') + '%', end='\r')
         i = i + 1
         if seg_stop - seg_start < win_dur + 2 * buffer:
