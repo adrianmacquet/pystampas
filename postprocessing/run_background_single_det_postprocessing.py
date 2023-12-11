@@ -30,13 +30,11 @@ T_offsource : float
 import os
 import argparse
 
-import yaml
 import numpy as np
 import matplotlib.pyplot as plt
 from loguru import logger
 from tqdm import tqdm
 
-from gwpy.segments import Segment
 
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
@@ -44,7 +42,6 @@ from pystampas.params import read_params
 from generate_html import make_background_single_det_html
 from stage1_plots import make_stage1_diag_plots
 from bkg_functions import compute_far
-from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
 from vetos import remove_frequency, apply_SNRfrac
 
 def parse_input():
