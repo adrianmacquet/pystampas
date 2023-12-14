@@ -1,10 +1,11 @@
 DATA: data/sineDamped-1s-250Hz.txt
-DISTANCE: adhoc
+DISTANCE: 1
 DURATION: 1.0
+ENERGY: 0.05227500719469994
 FAMILY: damped sine
 FMAX: 255.0
 FMIN: 245.0
 FS: 4096
 HRSS: 1.0e-20
 NAME: sineDamped-1s-250Hz
-TYPE : file
+TYPE: file

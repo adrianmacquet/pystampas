@@ -1,18 +1,17 @@
-FILE: adiB.yml
-XLABEL: distance
-LEGEND: ADI B
-FMIN: 110.0
-FMAX: 209.0
-FS: 4096
+DATA: data/adiB.dat
 DISTANCE: 1.0
-HRSS: 2.998E-20
 DURATION: 9.43481445312
-TYPE: file
-ENERGY: 0.219504
+ENERGY: 0.16527390836955536
+FILE: adiB.yml
+FMAX: 209.0
+FMIN: 110.0
+FS: 4096
+HRSS: 2.998e-20
+LEGEND: ADI B
 PARAMETERS:
   M: 10
   a: 0.95
   eps: 0.2
   mdisk: 1.5
-DATA: data/adiB.dat
-
+TYPE: file
+XLABEL: distance

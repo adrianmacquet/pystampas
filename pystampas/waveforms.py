@@ -614,7 +614,7 @@ def compute_energy(h, fs, distance, inclination='isotropic'):
     dhx = np.diff(hx) * fs
 
     if inclination == 'isotropic':
-        h_dot = np.trapz((9/16)*dhp**2 + (1/2)*dhx**2, dx=1/fs)
+        h_dot = np.trapz((14/15)*dhp**2 + (2/3)*dhx**2, dx=1/fs)
     else:
         h_dot = np.trapz(((1 + np.cos(inclination)**2)**2 / 4) * dhp**2 + \
                          np.cos(inclination)**2 * dhx**2, dx=1 / fs)
@@ -624,9 +624,7 @@ def compute_energy(h, fs, distance, inclination='isotropic'):
     c = 299792458
     G = 6.67e-11
 
-    flux = r**2 * (c**3 / (16 * np.pi * G)) * h_dot
-
-    energy = flux * 4 * np.pi
+    energy = r**2 * (c**3 / (8 * G)) * h_dot
 
     M_sun = 1.988e30
 

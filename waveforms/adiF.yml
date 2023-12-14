@@ -1,18 +1,17 @@
-FILE: adiF.yml
-XLABEL: distance
-LEGEND: ADI E
-FMIN: 65.0
-FMAX: 185.0
-FS: 4096
+DATA: data/adiF.dat
 DISTANCE: 1.0
-HRSS: 1.0277E-19
 DURATION: 326.6982
-TYPE: file
-ENERGY: 1.27104
+ENERGY: 0.9570169262455622
+FILE: adiF.yml
+FMAX: 185.0
+FMIN: 65.0
+FS: 4096
+HRSS: 1.0277e-19
+LEGEND: ADI E
 PARAMETERS:
   M: 30
   a: 0.8
   eps: 0.07
   mdisk: 1.5
-DATA: data/adiF.dat
-
+TYPE: file
+XLABEL: distance
