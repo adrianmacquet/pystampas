@@ -49,7 +49,9 @@ def parse_input():
         
     parser.add_argument('--remove_freq', nargs='+', type=float, help=\
                         'Remove triggers at specific frequencies')
-        
+    parser.add_argument('--df', type=float, default=10, help=\
+                           'Frequency range for remove_freq veto')
+     
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
 
     args=parser.parse_args()
@@ -253,14 +255,14 @@ if args.skip_associate == False:
             logger.info('Remove triggers located at the following frequencies:')
             for f in args.remove_freq:
                 logger.info(str(f) + ' Hz')
-                clusters_allCut = remove_frequency(clusters_allCut, f, df=10)
-
-            logger.info(str(len(clusters_allCut)) + ' triggers remaining.')
-            vetos['frequencies'] = args.remove_freq
+                fmean = 0.5 * (clusters_allCut['fmin'] + clusters_allCut['fmax'])
+                mask = (fmean >= f - args.df)|(fmean <= f + args.df)
+                clusters_allCut[mask]['Lambda'] = 0
+                vetos['frequencies'] = args.remove_freq
 
         if args.SNRfrac is not None:
-            clusters_allCut = apply_SNRfrac(clusters_allCut, args.SNRfrac)
-            
+            mask = clusters_allCut['snrfrac1'] >= args.SNRfrac
+            clusters_allCut[mask]['Lambda'] = 0
             vetos['SNRfrac'] = args.SNRfrac
 
     
