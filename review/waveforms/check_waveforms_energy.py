@@ -17,6 +17,11 @@ from tabulate import tabulate
 
 from pystampas.waveforms import compute_waveform_energy
 
+c = 3e8
+G = 6.67e-11
+Mpc = 3.08e22
+Msun = 1.988e30
+
 wvf_yaml_files = sorted(glob.glob('../../waveforms/*.yml'))
 n_wvf = len(wvf_yaml_files)
 
@@ -48,9 +53,7 @@ for file in wvf_yaml_files:
             distance[i] = 0
         print(name)
         names[i] = name
-        energy[i] = dic.get('ENERGY', 0)
-        if energy[i] == 0 or distance[i] == 'adhoc':
-            continue
+        energy[i] = format(dic.get('ENERGY', 0), '.3e')
         fmin[i] = dic.get('FMIN', 'missing')
         fmax[i] = dic.get('FMAX', 'missing')
         duration[i] = dic.get('DURATION', 'missing')
@@ -59,11 +62,13 @@ for file in wvf_yaml_files:
         energy_computed[i] = format(energy_compute, '.3e')
         err = (energy_compute - float(energy[i])) / float(energy[i])
         error[i] = format(err, '.3e')
+        
+        
     i = i + 1
         
         
-table = np.column_stack((names, duration, fmin, fmax, energy, energy_computed, error))
-T = tabulate(table, headers=['name', 'duration [s]', 'fmin [Hz]', 'fmax [Hz]', 'reference energy', \
+table = np.column_stack((names, duration, distance,  fmin, fmax, energy, energy_computed, error))
+T = tabulate(table, headers=['name', 'duration [s]', 'fmin [Hz]', 'fmax [Hz]', 'distance', 'reference energy', \
                              'computed energy', 'relative difference'], tablefmt='github')      
         
 with open('waveforms_energy.txt', 'w') as f:
