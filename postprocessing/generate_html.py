@@ -6,7 +6,6 @@ import os
 import glob
 import itertools
 from flask import render_template
-from loguru import logger
 from pystampas.params import read_yaml
 import flask
 import yaml
@@ -24,6 +23,20 @@ import numpy as np
         # INJ/ + waveforms.html
         # ZEROLAG/ + vetos.html
         # report/ + all plots and data
+
+def set_format_triggers(triggers):
+    for i in range(0,len(triggers)):
+        for key in triggers.dtype.fields:
+            if (key != "ifo1") and (key != "ifo2") and (key != "ftmap"):
+                triggers[key][i]=np.round(triggers[key][i], decimals=2)
+
+    return triggers
+
+def set_format_far(far):
+    for i in range(0,len(far)):
+        far[i]="%.3e" % far[i]
+    return far
+
 
 def set_html_dir(html_dir):
     """Set-up html directory: create directory and copy report folder in it."""
@@ -114,11 +127,11 @@ def make_background_html(html_dir, report_dir):
     stage2_infos = read_yaml(report_dir + '/results_stage2.yml')
     vetos = read_yaml(report_dir + '/vetos.yml')
     
-    far_plots = glob.glob(report_dir + '/FAR/*.png')
-    plots_stats = glob.glob(report_dir + '/main_plots/statistics/*.png')
-    plots_morpho = glob.glob(report_dir + '/main_plots/morphology/*.png')
-    plots_tf = glob.glob(report_dir + '/main_plots/timefrequency/*.png')
-    plots_sky = glob.glob(report_dir + '/main_plots/sky/*.png')
+    far_plots = sorted(glob.glob(report_dir + '/FAR/*.png'))
+    plots_stats = sorted(glob.glob(report_dir + '/main_plots/statistics/*.png'))
+    plots_morpho = sorted(glob.glob(report_dir + '/main_plots/morphology/*.png'))
+    plots_tf = sorted(glob.glob(report_dir + '/main_plots/timefrequency/*.png'))
+    plots_sky = sorted(glob.glob(report_dir + '/main_plots/sky/*.png'))
 
     params_dir = report_dir + '/params' #e.g report/stage1/params
     dag_metrics_file = report_dir + '/dag_metric.yml'
@@ -149,12 +162,11 @@ def make_background_html(html_dir, report_dir):
             params_dir = params_dir,
             metrics_file = dag_metrics_file,
             n_loudest = len(loudest_triggers),
-            clusters = loudest_triggers,
-            far = far,
-            fap = fap,
+            clusters = set_format_triggers(loudest_triggers),
+            far = set_format_far(far),
+            fap = set_format_far(fap),
             ftmaps = ftmaps,
             vetos = vetos_plots)
-                                   
         os.makedirs(html_dir, exist_ok=True)
         html_page = html_dir + '/background.html'
         with open(html_page, 'w') as f:
@@ -179,12 +191,12 @@ def make_zerolag_html(html_dir, report_dir, ifos):
 
     # Generate main report page
     far_plot = 'report/zerolag/FARs/far_zerolag.png'
-    diagnostic_plots = glob.glob(report_dir + '/diagnostic/*.png')
+    diagnostic_plots = sorted(glob.glob(report_dir + '/diagnostic/*.png'))
     loudest_triggers = np.load(report_dir + '/loudest/loudest_triggers_allCut.npy')
     falsealarm = np.load(report_dir + '/loudest/falsealarm.npy')
     far = falsealarm[:,0]
     fap = falsealarm[:,1]
-    ftmaps = glob.glob(report_dir + '/loudest/trigger*.png')
+    ftmaps = sorted(glob.glob(report_dir + '/loudest/trigger*.png'))
     # Generate a html page from a template
     with app.app_context():
         rendered = render_template('zerolag.html', \
@@ -239,7 +251,7 @@ def make_stage1_html(html_dir, report_dir, ifo):
     # Read stage 1 results and plots
     stage1_infos = read_yaml(report_dir + '/results_stage1_' + ifo + '.yml')
 
-    diagnostic_plots = glob.glob(report_dir + '/' + ifo + '/diagnostic/*.png')
+    diagnostic_plots = sorted(glob.glob(report_dir + '/' + ifo + '/diagnostic/*.png'))
     loudest_clusters = np.load(report_dir + '/' + ifo + '/loudest/loudest_clusters_allCut.npy')
 
     params_dir = report_dir + '/params' #e.g report/stage1/params
@@ -260,130 +272,6 @@ def make_stage1_html(html_dir, report_dir, ifo):
             f.write(rendered)
 
     print('html pages generated.')
-
-def make_background_single_det_html(html_dir, report_dir, ifo):
-    """
-    Generate HTML report page for a single-detector background analysis. 
-
-    Parameters
-    ----------
-    html_dir : str
-        Path to output html directory (e.g ../public_html/MyProject).
-    report_dir : str
-        Path to input report directory.
-    ifo : str
-        Detector name.
-
-    Returns
-    -------
-    None.
-
-    """
-
-    # Initiate html directory
-    os.makedirs(html_dir, exist_ok=True)
-    os.popen('cp templates/style.css ' + html_dir)
-    os.popen('cp -r report/ ' + html_dir)
-    os.makedirs(html_dir + '/background_single_det', exist_ok=True)
-
-    # Initiate Flask instance to generate html page from a template
-    app = flask.Flask('my app')
-
-    # Get basic info about the project
-    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
-
-    # Read stage 1 results and plots
-    stage1_infos = read_yaml(report_dir + '/results_stage1_' + ifo + '.yml')
-
-    diagnostic_plots = glob.glob(report_dir + '/single_det_bkg/diagnostic/*.png')
-    loudest_clusters = np.load(report_dir + '/single_det_bkg/loudest/loudest_clusters_allCut.npy')
-    far_plot = report_dir + '/single_det_bkg/FAR/far.png'
-
-    params_dir = report_dir + '/params' #e.g report/stage1/params
-    # Generate html page from template
-    with app.app_context():
-        rendered = render_template('bkg_single_det.html', \
-            report_dir = report_dir,
-            analysis_type = 'Background - Single detector',
-            det = ifo,
-            dag_infos = dag_infos, \
-            stage1_infos = stage1_infos,
-            far_plot = far_plot,
-            diagnostic_plots = diagnostic_plots,
-            n_loudest = len(loudest_clusters),
-            clusters = loudest_clusters,
-            params_dir = params_dir)
-                                   
-        os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/stage1_' + ifo + '.html', 'w') as f:
-            f.write(rendered)
-
-    logger.success('HTML pages generated.')
-
-def make_zerolag_single_det_html(html_dir, report_dir, ifo):
-    """
-    Generate HTML report page for a single-detector background analysis. 
-
-    Parameters
-    ----------
-    html_dir : str
-        Path to output html directory (e.g ../public_html/MyProject).
-    report_dir : str
-        Path to input report directory.
-    ifo : str
-        Detector name.
-
-    Returns
-    -------
-    None.
-
-    """
-
-    # Initiate html directory
-    os.makedirs(html_dir, exist_ok=True)
-    os.popen('cp templates/style.css ' + html_dir)
-    os.popen('cp -r report/ ' + html_dir)
-    os.makedirs(html_dir + '/background_single_det', exist_ok=True)
-
-    # Initiate Flask instance to generate html page from a template
-    app = flask.Flask('my app')
-
-    # Get basic info about the project
-    dag_infos = read_yaml(report_dir + '/analysis_params.yml')
-
-    # Read stage 1 results and plots
-    stage1_infos = read_yaml(report_dir + '/results_stage1_' + ifo + '.yml')
-
-    diagnostic_plots = glob.glob(report_dir + '/single_det_bkg/diagnostic/*.png')
-    loudest_clusters = np.load(report_dir + '/single_det_bkg/loudest/loudest_clusters_allCut.npy')
-    far_plot = report_dir + '/single_det_bkg/FAR/far_zerolag.png'
-    falsealarm = np.load(report_dir + '/single_det_bkg/loudest/falsealarm.npy')
-    far = falsealarm[:,0]
-    fap = falsealarm[:,1]
-
-    params_dir = report_dir + '/params' #e.g report/stage1/params
-    # Generate html page from template
-    with app.app_context():
-        rendered = render_template('zerolag_single_det.html', \
-            report_dir = report_dir,
-            analysis_type = 'Zero-lag - Single detector',
-            det = ifo,
-            dag_infos = dag_infos, \
-            stage1_infos = stage1_infos,
-            far_plot = far_plot,
-            diagnostic_plots = diagnostic_plots,
-            n_loudest = len(loudest_clusters),
-            clusters = loudest_clusters,
-            far = far,
-            fap = fap,
-            params_dir = params_dir)
-                                   
-        os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + '/stage1_zl_' + ifo + '.html', 'w') as f:
-            f.write(rendered)
-
-    logger.success('HTML pages generated.')
-
 
 def make_inj_html(html_dir, report_dir):
 
@@ -454,7 +342,6 @@ def make_inj_html(html_dir, report_dir):
 
     print('html pages generated.')
 
-
 def make_waveform_html(html_dir, report_dir, waveform):
     '''Generates html report page for a specific waveform.'''
 
@@ -476,8 +363,8 @@ def make_waveform_html(html_dir, report_dir, waveform):
                   'hrss @50%' : hrss50[i],
                   'Distance @50% (Mpc)' : dist50[i],
                   }
-    diagnostic_plots = glob.glob(report_dir + '/' + waveform + '/diagnostic/*')
-    efficiency_plots = glob.glob(report_dir + '/'  + waveform + '/efficiency/*')
+    diagnostic_plots = sorted(glob.glob(report_dir + '/' + waveform + '/diagnostic/*'))
+    efficiency_plots = sorted(glob.glob(report_dir + '/'  + waveform + '/efficiency/*'))
     diagnostic_plots = ['../' + path for path in diagnostic_plots]
     efficiency_plots = ['../' + path for path in efficiency_plots]
     with app.app_context():
@@ -496,7 +383,7 @@ def make_bkg_cut_html(html_dir, cut, ifos):
 
     app = flask.Flask('my app')
 
-    diagnostic_plots = glob.glob('report/stage2/diagnostic/' + cut + '/*.png')
+    diagnostic_plots = sorted(glob.glob('report/stage2/diagnostic/' + cut + '/*.png'))
     far_plot = '../report/stage2/FARs/far_' + ifos + '_' + cut + '.png'
     diagnostic_plots = ['../' + path for path in diagnostic_plots]
     with app.app_context():
@@ -513,7 +400,7 @@ def make_stage1_cut_html(html_dir, cut, ifo):
 
     app = flask.Flask('my app')
 
-    diagnostic_plots = glob.glob('report/stage1/' + ifo + '/diagnostic/' + cut + '/*.png')
+    diagnostic_plots = sorted(glob.glob('report/stage1/' + ifo + '/diagnostic/' + cut + '/*.png'))
     diagnostic_plots = ['../../' + path for path in diagnostic_plots]
     with app.app_context():
 

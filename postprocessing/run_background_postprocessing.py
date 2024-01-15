@@ -55,6 +55,7 @@ import argparse
 import numpy as np
 import matplotlib.pyplot as plt
 import yaml
+import glob
 from scipy.interpolate import interp1d
 from loguru import logger
 
@@ -88,7 +89,7 @@ def parse_input():
     parser.add_argument('--notch', nargs='+', type=float, help='Remove triggers at specific frequencies')
     parser.add_argument('--SNRfrac', type=float, help='Apply SNRfrac veto')
     parser.add_argument('--Rveto', type=float, help='Apply Rveto')
-    parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
+    parser.add_argument('--DQflags', nargs='+', type=str, help='IFO1 IFO2 ... vetoes files DQflags/vetoed_segments_<IFO1>.txt. Apply DQveto for the given detectors')
     parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
     
     parser.add_argument('--xgbModel', type=str, help='Name of the XGBClassifier you want to apply')
@@ -119,7 +120,7 @@ if args.xgbModel is not None:
     xgb_cl = xgb.XGBClassifier()
     xgb_cl.load_model('Phase1/' + xgb_dir + '/' + args.xgbModel + '/XGBClassifier.json')
 else:
-    logger.info('\nRun postprocessing for BKG dag\n')
+    logger.info('Run postprocessing for BKG dag')
     withXGBoost = False
 
 # Read parameters and prepare output directories
@@ -132,6 +133,10 @@ if withXGBoost: report_dir = report_dir + '_p_chi'
 
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
+# cleanup report_dir from png files
+for i in glob.glob(report_dir + '/**/*.png', recursive=True):
+    if os.path.isfile(i):
+        os.remove(i)
 
 logger.debug('Output of STAGE2 jobs: ' + p.get('TRIGGERS_DIR', 'stage2/triggers'))
 logger.debug('Path to merged clusters: ' + save_dir)
@@ -166,7 +171,7 @@ logger.info('Copy all relevant parameter files into ' + report_dir + '/params...
 os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
 copy_parameter_files(p, report_dir + '/params')
 # Check output of background DAG and get lifetime
-logger.info('\nCheck that the output of STAGE2 dag is complete...')
+logger.info('Check that the output of STAGE2 dag is complete...')
 t_obs, t_bkg, n_slides = check_stage2_output(p)
 
 
@@ -175,11 +180,18 @@ triggers_file = save_dir + '/triggers_noCut'
 ifos = p['IFOS']
 n_ifos = len(ifos)
 if args.skip_merge == True:
-    logger.info('\nRead merged triggers file ' + triggers_file)
+    logger.info('Read merged triggers file ' + triggers_file)
     triggers = np.load(triggers_file + '.npy')
     logger.info(str(len(triggers)) + ' read.')
+
+    # Select only triggers with p_lambda above threshold
+    if type(args.threshold) == int or type(args.threshold) == float:
+        logger.info('Threshold : ' + str(args.threshold))
+        pl = triggers['p_lambda']
+        mask = (pl >= args.threshold)
+        triggers = triggers[mask]
 else:
-    logger.info('\nMerge background triggers from ' + p.get('TRIGGERS_DIR', 'stage2/triggers'))    
+    logger.info('Merge background triggers from ' + p.get('TRIGGERS_DIR', 'stage2/triggers'))    
     triggers = merge_triggers(p.get('TRIGGERS_DIR', 'stage2/triggers'), n_dets=n_ifos,\
                               thr=args.threshold)
     if withXGBoost:
@@ -188,8 +200,8 @@ else:
         triggers = rfn.rec_append_fields(triggers, 'chi', chi, dtypes='float64')
         triggers = rfn.rec_append_fields(triggers, 'p_chi', p_chi, dtypes='float64')
     
-    logger.info(str(len(triggers)) + ' merged.')
-np.save(triggers_file, triggers)
+    logger.info(str(len(triggers)) + ' merged and saved in ' + triggers_file)
+    np.save(triggers_file, triggers)
 
 # Check for no accidental zero-lag or double counting 
 logger.info('Check that triggers are not zero-lag...')
@@ -208,7 +220,7 @@ results['Main detection statistic'] = statistic
 results['Statistic of loudest trigger before cuts'] = float(loudest)
 
 ## -- VETOS --##
-logger.info('\nApply post-processing vetos if requested...')
+logger.info('Apply post-processing vetos if requested...')
 
 triggers_allCut = triggers.copy()
 vetos = {'noCut': 'default'}
@@ -299,13 +311,13 @@ os.makedirs(report_dir + '/FAR', exist_ok=True)
 if len(vetos.keys()) > 2:
     far_plot_superimposed = plt.figure(figsize=(10, 6))
     ax = far_plot_superimposed.gca()
-    
+  
     for veto in vetos.keys():
         triggers_file = p['MERGED_TRIGGERS_DIR'] + '/triggers_' + veto + '.npy'
         triggers = np.load(triggers_file)
         stat, far = compute_far(triggers[statistic], lifetime=t_bkg)
         ax.plot(stat, far, lw=1, ls='-', label='passed ' + veto)
-        
+      
     ax.set_yscale('log')
     ax.set_ylabel(r'False-alarm rate ($\rm{s}^{-1}$)')
     ax.set_xlabel('Main detection statistic')
@@ -313,7 +325,7 @@ if len(vetos.keys()) > 2:
     ax.legend()
     filename = report_dir + '/FAR/far_superimposed_' + statistic + '.png'
     plt.savefig(filename)
-    
+  
 # Make far plot for all remaining triggers with different detection statistics
 
 triggers = np.load(save_dir + '/triggers_allCut.npy')
@@ -326,13 +338,13 @@ for stat in stats:
     except Exception as e:
         print(e)
         continue
-    
+  
     plt.figure(figsize=(8,6))
     ax = plt.gca()
     ax.plot(s, far, lw=1)
     ax.set_yscale('log')
     ax.set_ylabel(r'False-alarm rate ($\rm{s}^{-1}$)')
-    
+  
     if stat == 'snr_gamma':
         ax.set_xlabel(r'$\rm{SNR}_{\Gamma}$')
     if stat == 'p_lambda':
@@ -347,7 +359,7 @@ for stat in stats:
     ax.set_title('FAR curve for detection statistic ' + stat)
     filename = report_dir + '/FAR/far_allCut_' + stat + '.png'
     plt.savefig(filename)
-    
+  
     # Save values of FAR
     data = np.column_stack((s, far))
     filename = report_dir + '/FAR_allCut_' + stat 
@@ -367,7 +379,7 @@ for veto in vetos.keys():
     # make_comparative_plots
     make_comparative_plots(triggers_noCut, triggers_veto, 'noCut', \
                            'pass ' + veto, veto_dir, p)
-        
+      
 # Main plots for remaining triggers (allCut)
 # 4 categories: detection statistics, morphology, time-frequency, and sky pos
 triggers_allCut = np.load(save_dir + '/triggers_allCut.npy')
@@ -378,14 +390,17 @@ stats_dir = plots_dir + '/statistics'
 os.makedirs(stats_dir, exist_ok=True)
 make_detection_statistic_plots(triggers_allCut, stats_dir, p)
 
+logger.info('Make morphology plots...')
 morphology_dir = plots_dir + '/morphology'
 os.makedirs(morphology_dir, exist_ok=True)
 make_morphology_plots(triggers_allCut, morphology_dir, p)
 
+logger.info('Make sky plots...')
 sky_dir = plots_dir + '/sky'
 os.makedirs(sky_dir, exist_ok=True)
 make_sky_plots(triggers_allCut, sky_dir, p)
 
+logger.info('Make tf plots...')
 tf_dir = plots_dir + '/timefrequency'
 os.makedirs(tf_dir, exist_ok=True)
 make_tf_plots(triggers_allCut, tf_dir, p)
@@ -413,7 +428,7 @@ np.save(loudest_dir + '/loudest_triggers_allCut', loudest_triggers)
 
 
 # Make HTML pages
-logger.info('\nGenerate HTML report pages...')
+logger.info('Generate HTML report pages...')
 if withXGBoost: html_dir = p['HTML_DIR'] + '/background_p_chi'
 else:           html_dir = p['HTML_DIR'] + '/background'
 make_background_html(html_dir, report_dir)

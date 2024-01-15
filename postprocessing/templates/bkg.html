@@ -104,9 +104,9 @@
 		    {% endfor %}
             	    </div>		   
 	     </div>		      
-		  
+
 	    <div class = box>
-            <h2>Loudest triggers</h2>
+            <h2>Loudest Triggers</h2>
 
             <table style="font-size: 10px;">
                 <tr>
@@ -122,9 +122,9 @@
                         {% if key == 'ftmap' %}
                             <td><a href={{ftmaps[i]}}>ftmap</td>
                         {% else %}
-                            <td>{{clusters[key][i]}}</td>
+                            <td>{{'%0.2f'|format(clusters[key][i])}}</td>
                         {% endif %}
-		{% endfor %}
+		     {% endfor %}
                         <td>{{far[i]}}</td>
                         <td>{{fap[i]}}</td>
                     

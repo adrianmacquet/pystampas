@@ -177,8 +177,12 @@ with open(report_dir + '/dag_metric.yml', 'w') as f:
 analysis_params = get_analysis_params(p)
 del analysis_params['Detection statistic used']
 analysis_params['Detection statistic used for injection association'] = p['DETECTION_STATISTIC']
-if withXGBoost: analysis_params['Detection statistic used to compute efficiency'] = 'p_chi'
-else          : analysis_params['Detection statistic used to compute efficiency'] = p['DETECTION_STATISTIC']
+
+if withXGBoost:
+    analysis_params['Detection statistic used to compute efficiency'] = 'p_chi'
+else:
+    analysis_params['Detection statistic used to compute efficiency'] = p['DETECTION_STATISTIC']
+
 with open(report_dir + '/analysis_params.yml', 'w') as f:
     yaml.dump(analysis_params, f)
     
