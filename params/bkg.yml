@@ -88,7 +88,7 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH               : allsky # Type of search (allsky | targeted)
-USE_POLARIZED_FILTER : false      # Assume that the signal is polarized or not (recommended: false)
+USE_POLARIZED_FILTER : true      # Assume that the signal is polarized or not (recommended: true)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
 RA        : random      # Right ascension [hrs]

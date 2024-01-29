@@ -95,7 +95,7 @@ CLUSTER_PARAMS_FILE : params/burstegard.yml
 
 ## ::: STAGE 2 ::: ##
 SEARCH : allsky              # Type of search (allsky | targeted | coincident)
-USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: false)
+USE_POLARIZED_FILTER : true # Assume that the signal is polarized or not (recommended: true)
 
 
 
