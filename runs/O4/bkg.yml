@@ -1,0 +1,152 @@
+# Configuration file for background analyses
+
+## :::::::: ANALYSIS CONFIGURATION :::::::: ##
+START : 1368975618   # GPS start time of analysis
+STOP  : 1373711624   # GPS end time of analysis
+RUN   : O4           # Run corresponding to these times
+IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
+
+MAP_DUR       : 512  # Duration of a window [s]
+OVERLAP       : 256  # Overlap between consecutive windows [s]
+WINDOWS_FILE  : dag/BKG/windows-H1L1.txt          # Path to file containing the list of windows (output file)
+SEGMENTS_FILE : params/segments.txt  # Path to file containing the list of segments (input file)
+#EXCLUDE_SEGMENTS: [[0,5], [1,8]] # Uncomment to exclude one or more segments from the analysis (e.g to manage off-source/on-source windows)
+
+## :::::::: JOB LENGTH :::::::: ##
+# Define the size of each Condor job
+JOB_SIZE_PREPROC : 10   # Number of windows processed by a single PREPROC job (obsolete if preproc is done on the fly)
+JOB_SIZE_STAGE1  : 20   # Number of windows processde by a single STAGE1 job
+N_CLUSTER_JOB    : 10   # Number of clusters processed per STAGE2 job
+N_LAG_JOB        : 30    # Number of lags performed per STAGE2 job
+
+## ::: PRE-PROCESSING ::: ##
+SAMPLE_RATE          : 4096     # Resample time series to this frequency 
+DO_HP                : true     # Do high-pass filter
+HP_FREQ              : 22       # HP filter cutoff frequency [Hz]
+HP_BUFFER            : 2        # Number of seconds cropped at the beginning of the time series after HP filtering - to avoid border effects
+DO_GATING            : true     # Gate short glitches
+GATING_THR           : 10       # Threshold on glitch amplitude to trigger gating 
+DO_FREQUENCY_NOTCH   : true     # Notch some frequency bins
+FREQUENCY_NOTCH_FILE : params/frequencies_notched-H1L1-C00.txt # Path to file containing list of frequencies to notch
+DO_REMOVE_SEGMENTS   : false    # Notch some time segments
+TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
+DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
+HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
+
+DATA_TYPE : private              # Type of data to use [MC/public/private/local]
+
+# Define run parameters file if DATA_TYPE is 'private' or 'public'
+RUN_PARAMS_FILE : params/run.yml    # Check frame types and channels in this file for your run
+
+# Define calibration if DATA_TYPE is 'private'
+CALIBRATION: # Set calibration to use for each detector
+  H1 : C00
+  L1 : C00
+  V1 : V1Online
+
+# Define psd files if DATA_TYPE is 'MC'
+PSD_FILES: # Set paths to PSD files to use for each detector (to generate colored noise for Monte Carlo analysis)
+  H1 : psd/O2_H1.dat
+  L1 : psd/O2_L1.dat
+  V1 : psd/O2_V1.dat
+
+# Define cache files and channels to use if DATA_TYPE is 'local'
+LOCAL_DATA:
+  H1:
+    CACHE_FILE : H1.cache
+    CHANNEL    : H1:STRAIN_BURST_0
+  L1:
+    CACHE_FILE : L1.cache
+    CHANNEL    : L1:STRAIN_BURST_0
+  V1:
+    CACHE_FILE : V1.cache
+    CHANNEL    : V1:STRAIN_BURST_0
+   
+# Frequency range of ft-maps
+FMAX    : 2000.0    # [Hz]
+FMIN    :   22.0    # [Hz]
+
+DELTA_F : [0.25, 0.5, 1.0, 2.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
+DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
+
+TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
+
+# PSD estimation method and window
+PSD_ESTIMATION:
+  METHOD : fullMedian # mmedian = median over adjacent frequency bins | mean = average over adjacent time bins | fullMedian = median over whole time bins of the map
+  WINDOW : 512        # Number of adjacent bins to consider for mmedian and mean
+
+## :::::::: STAGE 1 :::::::: ##
+RUN_PREPROC_ONTHEFLY : true                  # True to run preproc on the fly / False to read preproc files [true/false]
+CLUSTERING_ALGORITHM : burstegard            # clustering algorithm to use  (burstegard | seedless)
+CLUSTER_PARAMS_FILE  : params/burstegard.yml # Path to parameter file specific to the clustering algorithm used
+
+## :::::::: STAGE 2 :::::::: ##
+CLUSTER_LIST: # Path to files containing list of clusters for each detector (output of STAGE1 postprocessing)
+  H1 : /scratch/albert.einstein/chunk1/stage1/results/clusters_H1_noCut.npy
+  L1 : /scratch/albert.einstein/chunk1/stage1/results/clusters_L1_noCut.npy
+  V1 : /scratch/albert.einstein/chunk1/stage1/results/clusters_V1_noCut.npy
+
+SEARCH               : allsky # Type of search (allsky | targeted)
+USE_POLARIZED_FILTER : false      # Assume that the signal is polarized or not (recommended: false)
+
+## ::: TARGETED SEARCH PARAMS ::: ##
+RA        : random      # Right ascension [hrs]
+DEC       : random      # Declination [deg]
+FIXED_T0  : 1000000000  # GPS time of the event 
+
+IOTA : random # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
+PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
+
+## ::: ALL-SKY SEARCH PARAMS ::: ##
+N_SKY_POSITIONS      : 100        # Number of sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
+
+## ::: BKG / ZERO-LAG PARAMS ::: ##
+
+DO_ZEROLAG      : false # True : do zero-lag (coincident) analysis
+DO_FAKE_ZEROLAG : false # Run pseudo zero-lag with one window of time-shift
+
+# Manage time-slides (unrelevant for zero-lag)
+DO_MINILAGS : true   
+MINILAG_DT  : 16      # Time-shift between minilags
+START_LAG   : 2       # Initial time shift [windows]     
+N_LAG       : 30      # Number of big lags to perform
+
+
+DETECTION_STATISTIC: p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+
+## ::: OUTPUT ::: ##
+# Define paths to output files and directory. User is unlikely to need to change the default values.
+HTML_DIR                : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
+DAG_DIR                 : dag/BKG                       # Path to directory of Condor files("command" directory)
+PREPROC_DAG_DIR         : dag/PREPROC                   # Path to condor directory for PREPROC (when running preproc not on-the-fly)
+DAG_FILE_PREPROC        : pystampas_preproc.dag         # Name of PREPROC dag file
+DAG_FILE_STAGE1         : pystampas_stage1.dag          # Name of STAGE1 dag file
+DAG_FILE_STAGE2_BKG     : pystampas_stage2.dag          # Name of STAGE2 dag file for background
+DAG_FILE_STAGE2_ZEROLAG : pystampas_stage2_zl.dag       # Name of STAGE2 fag file for zero-lag
+
+# PREPROC output
+SAVE_FTMAPS     : false    # Save preproc files (set true if not doing preproc on-the-fky)   
+PREPROC_DIR     : onthefly # Path to preproc files (use "onthefly" if running preproc on-the-fly)
+SAVE_FTMAPS_PNG : false    # Save png image of ft-maps
+SAVE_PSD        : false    # Save PSD file for each window
+PSD_DIR         : psds     # Path to PSD files
+
+# STAGE1 output
+SAVE_CLUSTERS       : true # Keep true or the pipeline will not save clusters (set to false only for INJ dag)
+CLUSTERS_DIR        : /scratch/albert.einstein/chunk1/stage1/clusters # Output directory of STAGE1 jobs
+MERGED_CLUSTERS_DIR : /scratch/albert.einstein/chunk1/stage1/results  # Output directory of merged results for STAGE1 
+STAGE1_REPORT_DIR   : report/stage1   # Report directory for STAGE1
+
+# STAGE2 output
+SAVE_TRIGGERS       : true            # Keep true or the pipeline will run in the void
+SAVE_THR            : -1000           # Dismiss triggers with detection statistic lower than this threshold  
+TRIGGERS_DIR        : stage2/triggers # Output directory of STAGE2 jobs
+MERGED_TRIGGERS_DIR : stage2/results  # Output directory of merged triggers
+STAGE2_REPORT_DIR   : report/bkg      # Report directory for STAGE2
+
+COHERENT_FTMAPS:
+  SAVE : true              # Save ft-maps of triggers (besides their main characteristics)
+  STAT_THR : 2.8           # Save ft-maps of triggers whose detection statistic is above this threshold
+  SAVE_DIR : stage2/ftmaps # Path to output directory for ft-maps
+
