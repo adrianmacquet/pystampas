@@ -17,8 +17,8 @@ import os
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('run', type=str)
-    parser.add_argument('runFile', type=str)
+    parser.add_argument('run', type=str, help="O4")
+    parser.add_argument('runFile', type=str, help="params/run.yml")
     
     args=parser.parse_args()
 
@@ -32,11 +32,11 @@ veto_repo=runs_cfg['VETO_DEFINER_DIR']
 repo_path=""
 git.Git(repo_path).clone(git_repo)
 
-cmd = "cp veto-definitions/burst/" + args.run + "/*.xml ../" + veto_repo + "/burst/" + args.run + "/."
+cmd = "cp veto-definitions/burst/" + args.run + "/*.xml " + veto_repo + "/burst/" + args.run + "/."
 
 os.system(cmd)
 
-cmd = "cp veto-definitions/burst/" + args.run + "/*.md ../" + veto_repo + "/burst/" + args.run + "/."
+cmd = "cp veto-definitions/burst/" + args.run + "/*.md " + veto_repo + "/burst/" + args.run + "/."
 
 os.system(cmd)
 

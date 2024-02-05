@@ -35,7 +35,7 @@ def parse_input():
     parser.add_argument('run', type=str)
     parser.add_argument('t_start', type=float)
     parser.add_argument('t_end', type=float)
-    parser.add_argument('paramsFile', type=str)
+    parser.add_argument('paramsFile', type=str, help="params/run.yml")
 
     parser.add_argument('--ifos', type=str, nargs='+')
     parser.add_argument('--calibration', type=str, nargs='+')
