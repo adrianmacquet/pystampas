@@ -89,10 +89,11 @@ time...')
                 if vetos[v].ifo == ifo and vetos[v].category in cats:
                     
                     my_vetos = my_vetos | vetos[v]
-
-            segments.known.write('before.txt')        
+                    print(vetos[v].livetime)
+                    print(v)
+            #segments.known.write('before.txt')        
             segments = segments - my_vetos
-            segments.known.write('after.txt')
+            #segments.known.write('after.txt')
         # End loop over veto definer files
     print('Livetime after veto removal: ' + format(float(segments.livetime)/86400, '.2f') + \
         ' days.')

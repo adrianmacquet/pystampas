@@ -47,6 +47,12 @@ def parse_input():
     return args
 
 args = parse_input()
+
+if len(args.calibration) < len(args.ifos):
+    print('Error: please specify calibration to use for each detector \
+of the array.')
+    exit(1)
+
 generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
                               args.calibration, args.t_start, args.t_end, \
                                   args.outputFile, min_dur=args.minDur)
