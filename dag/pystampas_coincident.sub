@@ -5,7 +5,7 @@ arguments = $(CMD) $(WIN1) $(WIN2) $(JOB_ID) $(PARAMS_FILE)
 requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
 request_memory = 4000
 request_disk = 10 MB
-accounting_group = ligo.dev.o3.burst.allsky.stamp
+accounting_group = ligo.prod.o4.burst.allsky.stamp
 notification = never
 getenv = true
 +MaxHours = 24

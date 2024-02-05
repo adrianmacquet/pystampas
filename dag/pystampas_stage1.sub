@@ -6,7 +6,7 @@ requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
 request_memory = 4086
 request_disk = 1M
 request_disk = 10 MB
-accounting_group = ligo.dev.o4.burst.allsky.stamp
+accounting_group = ligo.prod.o4.burst.allsky.stamp
 notification = never
 getenv = true
 environment = "GWDATAFIND_SERVER=datafind.ldas.cit:80 STAMPASDIR=$(STAMPASDIR)"
