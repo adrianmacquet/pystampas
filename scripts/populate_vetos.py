@@ -47,7 +47,7 @@ except RuntimeError as e:
 if args.output is not None:
     filename = args.output
 else:
-    filename = os.environ['STAMPASDIR'] + '/' + veto_definer_file + '.h5'
+    filename = os.environ['STAMPASDIR'] + '/' + veto_definer_file.replace("xml", "h5")
 if os.path.exists(filename):
     os.remove(filename)
 vetos.write(filename)
