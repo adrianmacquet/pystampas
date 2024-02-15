@@ -6,6 +6,24 @@ import os
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
+import matplotlib.lines as mlines
+
+def newline(p1, p2, color='b', label=''):
+    ax = plt.gca()
+    xmin, xmax = ax.get_xbound()
+
+    if(p2[0] == p1[0]):
+        xmin = xmax = p1[0]
+        ymin, ymax = ax.get_ybound()
+    else:
+        ymax = p1[1]+(p2[1]-p1[1])/(p2[0]-p1[0])*(xmax-p1[0])
+        ymin = p1[1]+(p2[1]-p1[1])/(p2[0]-p1[0])*(xmin-p1[0])
+
+    l = mlines.Line2D([xmin,xmax], [ymin,ymax], color=color, label=label)
+    ax.add_line(l)
+    return l
+
+
 
 def make_detection_statistic_plots(triggers, save_dir, p):
     
@@ -27,7 +45,6 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     sns.histplot(triggers['Lambda'], ax=ax)
     sns.rugplot(triggers['Lambda'], ax=ax)
     ax.set_xlabel(r'${\Lambda}$', fontsize=20)
-#    plt.title(r'$\Lambda$', fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
     filename = save_dir + '/Lambda.png'
     plt.savefig(filename)
@@ -39,7 +56,6 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     sns.histplot(triggers['p_lambda'], ax=ax)
     sns.rugplot(triggers['p_lambda'], ax=ax)
     ax.set_xlabel(r'$p_{\Lambda}$', fontsize=20)
-#    plt.title(r'$p_{\Lambda}$', fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
     filename = save_dir + '/plambda.png'
     plt.savefig(filename)
@@ -51,7 +67,6 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     sns.histplot(triggers['L_lambda'], ax=ax)
     sns.rugplot(triggers['L_lambda'], ax=ax)
     ax.set_xlabel(r'$L_{\Lambda}$', fontsize=20)
-#   plt.title(r'$L_{\Lambda}$', fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
     filename = save_dir + '/L_lambda.png'
     plt.savefig(filename)
@@ -104,7 +119,6 @@ def make_morphology_plots(triggers, save_dir, p):
     sns.histplot(fmean, ax=ax)
     sns.rugplot(fmean, ax=ax)
     ax.set_xlabel(r'Mean frequency [Hz]', fontsize=20)
-#   plt.title('Distribution of mean frequency of triggers', fontsize=20)
     ax.tick_params(axis='both', labelsize=15)
     filename = save_dir + '/cat1_fmean.png'
     plt.savefig(filename)
@@ -145,7 +159,7 @@ def make_morphology_plots(triggers, save_dir, p):
     filename = save_dir + '/cat1_ratio.png'
     plt.savefig(filename)
     plt.close()
-    
+  
 
 # Vs detection statistic
     plt.figure(figsize=(8,6))
@@ -215,7 +229,7 @@ def make_morphology_plots(triggers, save_dir, p):
     filename = save_dir + '/cat2_snrfrac2_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
-    
+  
     plt.figure(figsize=(8,6))
     ax = plt.gca()
     ax.scatter(triggers['snr1'], stat, marker='.', s=0.5, c='b')
@@ -227,7 +241,7 @@ def make_morphology_plots(triggers, save_dir, p):
     filename = save_dir + '/cat2_E1_vs_' + s + '.png'
     plt.savefig(filename)
     plt.close()
-    
+  
     plt.figure(figsize=(8,6))
     ax = plt.gca()
     ax.scatter(triggers['snr2'], stat, marker='.', s=0.5, c='b')
@@ -261,8 +275,8 @@ def make_morphology_plots(triggers, save_dir, p):
     filename = save_dir + '/cat2_ratio_vs_start1.png'
     plt.savefig(filename)
     plt.close() 
-    
-    
+  
+  
 # SNRfrac1 vs SNRfrac2
     plt.figure(figsize=(8,6))
     plt.scatter(triggers['snrfrac1'], triggers['snrfrac2'], marker='.', c=stat)
@@ -298,7 +312,7 @@ def make_morphology_plots(triggers, save_dir, p):
     filename = save_dir + '/cat3_SNRfrac2_vs_time.png'
     plt.savefig(filename)
     plt.close()
-    
+  
 # mean frequency vs stat
     plt.figure()
     plt.scatter(fmean, stat, marker='.', c=ratio)
@@ -315,22 +329,37 @@ def make_morphology_plots(triggers, save_dir, p):
     
 # incoherent energy E1 vs E2
     plt.figure()
-    plt.scatter(triggers['snr1'], triggers['snr2'], marker='.', c=stat)
-    plt.xlabel(r'$E_1$')
-    plt.ylabel(r'$E_2$')
+    ax=plt.gca()
+    fig=plt.gcf()
+    im=ax.scatter(triggers['snr1'], triggers['snr2'], marker='.', c=stat)
+    ax.set_xlabel(r'$E_1$')
+    ax.set_ylabel(r'$E_2$')
     ax.set_xscale('log')
     ax.set_yscale('log')
-    e1_max=np.max(triggers['snr1'])
-    e2_max=np.max(triggers['snr2'])
-    if e1_max > e2_max:
-        e_max=e1_max
-    else:
-        e_max=e2_max
-    plt.xlim((0, e_max))
-    plt.ylim((0, e_max))    
+
+    t1=2
+    t2=3
+    xx=10000
+    p1 = [0, 0]
+    p2 = [xx,xx*t1]
+    p3 = [xx,xx/t1]
+    p4 = [xx,xx*t2]
+    p5 = [xx,xx/t2]
+
+    newline(p1,p2, color='r', label='y=2x')
+    newline(p1,p3, color='r')
+    newline(p1,p4, color='b', label='y=3x')
+    newline(p1,p5, color='b')
+
+    fig.colorbar(im, ax=ax, label='Detection statistic ' + s)
+    plt.legend()
     plt.grid()
-    plt.colorbar(label='Detection statistic ' + s)
- #   plt.title('Incoherent energy')
+
+    #xmin, xmax = ax.get_xbound()
+    #ymin, ymax = ax.get_ybound()
+    #plt.xlim(10,xmax)
+    #plt.ylim(10,ymax)    
+    
     filename = save_dir + '/cat4_snr1_vs_snr2.png'
     plt.savefig(filename)
     plt.close()

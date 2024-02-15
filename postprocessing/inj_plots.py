@@ -5,7 +5,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 from scipy.optimize import curve_fit
-
+from bkg_plots import newline
 
 # INJECTIONS plots
 
@@ -237,17 +237,25 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     plt.ylabel(r'$E_2$', fontsize=20)
     ax.set_xscale('log')
     ax.set_yscale('log')
-    e1_max=np.max(triggers['snr1'])
-    e2_max=np.max(triggers['snr2'])
-    if e1_max > e2_max:
-        e_max=e1_max
-    else:
-        e_max=e2_max
-    plt.xlim((0, e_max))
-    plt.ylim((0, e_max))    
-#    plt.grid()
+
+    t1=2
+    t2=3
+    x=1000
+    p1 = [0, 0]
+    p2 = [x,x*t1]
+    p3 = [x,x/t1]
+    p4 = [x,x*t2]
+    p5 = [x,x/t2]
+
+    newline(p1,p2, color='r', label='y=2x')
+    newline(p1,p3, color='r')
+    newline(p1,p4, color='b', label='y=3x')
+    newline(p1,p5, color='b')
+
+    plt.legend()
+    plt.grid()
     plt.colorbar(label='log network SNR')
-#    plt.title('Incoherent energy')
+
     plt.savefig(name)
     plt.close()
 
