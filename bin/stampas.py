@@ -24,6 +24,7 @@ from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
 from pystampas.injections import dag_inj, job_inj, job_inj_single_det
+from pystampas.injections_quick import dag_inj_quick, job_inj_quick
 from pystampas import utilities
 
 print('-- PySTAMPAS -- Long duration GW search pipeline')
@@ -92,6 +93,8 @@ def parse_command_line():
 
     group2.add_argument("--dag_inj_single_det", action='store_true', \
                         help="Set up injections campaign for single detector search.")
+    group2.add_argument("--dag_inj_quick", action='store_true', \
+                        help="Set up quick injections campaign.")
 
     dag_cmd.add_argument('--paramsFile', metavar='params file', type=str,
                      help='Path to parameters file', default=None)
@@ -118,6 +121,9 @@ def parse_command_line():
     group3.add_argument("--job_inj", nargs=4, metavar=('<waveform>',\
                         '<alpha>','<istart>', '<paramsFile>'), \
                         help="Run INJ job")
+    group3.add_argument("--job_inj_quick", nargs=6, metavar=('<waveform>',\
+                        '<alpha_min>',  '<alpha_max>', '<istart>', '<jobId>', '<paramsFile>'), \
+                        help="Run quick INJ job")
 
     group3.add_argument("--job_inj_single_det", nargs=4, metavar=('<waveform>',\
                         '<alpha>','<istart>', '<paramsFile>'), \
@@ -182,6 +188,13 @@ if args.dag_inj:
     else:
         dag_inj(windows_file=args.windowsFile)
 
+if args.dag_inj_quick:
+    if args.paramsFile is not None:
+        dag_inj_quick(params_file=args.paramsFile)
+    else:
+        dag_inj_quick()
+
+
 if args.dag_inj_single_det:
     if args.paramsFile is not None:
         dag_inj(params_file=args.paramsFile, single_det=True, windows_file=args.windowsFile)
@@ -223,6 +236,16 @@ if args.job_inj:
     params_file = args.job_inj[3]
     job_inj(wvf, alpha, istart, params_file)
 
+if args.job_inj_quick:
+    wvf = args.job_inj_quick[0]
+    alpha_min = float(args.job_inj_quick[1])
+    alpha_max = float(args.job_inj_quick[2])
+
+    istart = int(args.job_inj_quick[3])
+    jobID = int(args.job_inj_quick[4])
+    params_file = args.job_inj_quick[5]
+    print(params_file)
+    job_inj_quick(wvf, alpha_min, alpha_max, istart, jobID, params_file)
 
 if args.job_inj_single_det:
     wvf = args.job_inj_single_det[0]
