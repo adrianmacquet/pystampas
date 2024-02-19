@@ -8,8 +8,8 @@ maxBandPercentage: 1
 normalization: npix
 numClustersToSave: 2
 numParallelClusterTrials: 1000
-numTrialSets: 100
+numTrialSets: 1000
 save_threshold: 0
-bezier_mindur: 50
+bezier_mindur: 10
 bezier_maxdur: 500
 
