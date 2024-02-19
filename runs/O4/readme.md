@@ -34,3 +34,16 @@ chunk1  1-4
 chunk2  5-8
 chunk3  9-12
 chunk4 13-17
+
+Parameter files:
+
+bkg.yml
+burstegard.yml
+inj.yml
+seedless.yml
+
+waveforms.yml
+
+segments-H1L1-C00-04-02-2024.txt
+frequencies_notched-H1L1-C00.txt
+
