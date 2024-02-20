@@ -224,8 +224,18 @@ class Trigger(FTmap):
         
         # Do mini-lag if requested
         if shift != None:
-            logger.debug('Run minilag with shift of' + str(shift) + ' time bins')
-            
+            t_minilag = shift * ftmaps[0].dt.value
+            logger.debug('Run minilag with shift of ' + str(shift) + ' time bins\
+Corresponding to ' + str(t_minilag) + 's.')
+
+            logger.debug('Update starting times in other detectors:')
+            for i in range(1, n_ifos):
+                map_dur = ftmaps[i].xspan[1] - ftmaps[i].xspan[0]
+                map_end = ftmaps[i].xspan[1]
+                starts[i] = starts[i] + t_minilag
+                if starts[i] > map_end:
+                    starts[i] = starts[i] - map_dur
+                logger.debug('In detector ' + str(i) + ': ' + format(starts[i], '.0f'))
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
             new_ftmaps[0] = ftmaps[0].copy() # Original ft-map containing the cluster
             for i in range(1, n_ifos):
