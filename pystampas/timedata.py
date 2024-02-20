@@ -119,6 +119,12 @@ def do_injection(tsd, ifo, inj, event_id=None):
         new TimeSeries object with waveform injected
     """
 
+    if inj.alpha == 0:
+        logger.debug('Dry run (alpha=0): do not inject signal.')
+        inj.snr[ifo] = 0
+        inj.snr_characteristic[ifo] = 0
+        return tsd
+        
     psd = tsd.psd(1.0)
 
 
