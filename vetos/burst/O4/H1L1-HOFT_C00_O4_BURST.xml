@@ -281,7 +281,7 @@
 			1,"Times where the calibration lines are not correctly subtracted by the subtraction pipeline",0,1389456018,"H1","DCH-CAL_LINES_NOT_SUBTRACTED","process:process_id:15",0,1370044818,1,
 			1,"Ring-up of PI mode 5 located near 24 kHz",0,1377262472,"L1","DCH-20KHZ_PI_MODE_5_HIGH","process:process_id:16",0,1377262287,2,
 			1,"Rapid turn on of calibration line subtraction biased estimates of the PSD",0,1383937225,"L1","DCH-CALIBRATION_LINE_SUBTRACTION_ERROR_NOV13","process:process_id:17",0,1383936925,1,
-			1,"ADF servo caused an issue with squeezer performance",0,1387487958,"H1","DCH-SQZ_ERROR_ADF_SERVO","process:process_id:18",0,1387487358,1,
+			1,"ADF servo caused an issue with squeezer performance",0,1387490418,"H1","DCH-SQZ_ERROR_ADF_SERVO","process:process_id:18",0,1387487358,1,
 			1,"Violin mode ring-ups affected time-dependent calibration parameters",0,1388233982,"L1","DCH-CALIBRATION_ERROR_FROM_VIOLINMODES","process:process_id:19",0,1388233979,1,
 			1,"Violin mode ringup disturbed DARM and caused lockloss",0,1387905096,"L1","DCH-VIOLIN_MODE6_RINGUP_TO_LOCKLOSS_DEC29","process:process_id:20",0,1387905075,1
 		</Stream>
