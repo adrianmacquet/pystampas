@@ -2,7 +2,7 @@
 
 ## :::::::: ANALYSIS CONFIGURATION :::::::: ##
 START : 1368975618   # GPS start time of analysis
-STOP  : 1373711624   # GPS end time of analysis
+STOP  : 1389456018   # GPS end time of analysis
 RUN   : O4           # Run corresponding to these times
 IFOS  : [H1, L1]     # Detector network (currently supported H1, L1 , and V1)
 
@@ -29,7 +29,7 @@ INJ:
   DEC    : random    
   IOTA   : random    
   PSI    : random  
-  MAX_DURATION : 300 # duration of the longest waveform (to ensure segment compatibility)
+  MAX_DURATION : 1000 # duration of the longest waveform (to ensure segment compatibility)
   FIXED_T0 : None    # inject at fixed antenna pattern for this t0 (for targeted search only)
 
 ## :::::::: PRE-PROCESSING :::::::: ##
