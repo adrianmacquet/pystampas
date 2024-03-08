@@ -41,6 +41,8 @@ params_file : str
 --CutLowFreq : float, optional
     Remove triggers with mean frequency lower than the value givem
     (e.g --CutLowFreq 50).
+--maxAutopower : float, optional
+    Remove triggers with autpower in single detector higher than the value given.
 
 --use_dry : None, optional
     Remove triggers found in the 'dry run' (e.g --use_dry).
@@ -70,7 +72,7 @@ from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
-    apply_CutLowFreq, remove_bkg_triggers
+    apply_CutLowFreq, remove_bkg_triggers, apply_maxAutopower
 from inj_functions import match_injection, compute_efficiency, \
     update_injections, compute_hrss50, compute_hrss_at_eff
 from utils import check_dag_metrics, get_analysis_params, check_inj_output,\
@@ -282,7 +284,9 @@ if args.skip_associate == False:
             if args.Rveto is not None:
                 triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
                 vetos['Rveto'] = args.Rveto
-    
+            if args.maxAutopower is not None:
+                triggers_allCut = apply_maxAutopower(triggers_allCut, args.maxAutopower)
+                vetos['maxAutopower'] = args.maxAutopower
             if args.use_dry:
                 dry_dir = wvf_dir + '/0.00e+00'
                 if os.path.exists(dry_dir):

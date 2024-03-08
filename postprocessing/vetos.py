@@ -57,6 +57,29 @@ def remove_bkg_triggers(triggers, bkg_triggers):
     print('Number of trigger surviving; ' + str(len(surviving_triggers)))
     return surviving_triggers
 
+def apply_maxAutopower(triggers, thr):
+    """
+    Apply veto based on the maximal autopower in each detector.
+    
+    
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    thr : float
+        Threshold on R to remove triggers.
+
+    Returns
+    -------
+    surviving_triggers : numpy structured array
+        List of triggers with R and 1 / R lower than threshold.
+    """
+
+    pass_veto = (triggers['snr1'] <= thr)&(triggers['snr2']<=thr)
+    surviving_triggers = triggers[pass_veto]
+    
+    return surviving_triggers
+
 def apply_Rveto(triggers, thr):
     """
     Apply veto based on energy balance between detectors.

@@ -41,6 +41,9 @@ params_file : str
     Remove triggers with mean frequency lower than the value givem
     (e.g --CutLowFreq 50).
 
+--maxAutopower : float, optional
+    Remove triggers with autpower in single detector higher than the value given.
+
 --skip_merge : None, optional
     Skip the merge trigger step (if you want to re-compute background distribution
     without re-run the whole post-processing).
@@ -62,7 +65,8 @@ from loguru import logger
 from pystampas.params import read_params
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
-    apply_CutLowFreq
+    apply_CutLowFreq, apply_maxAutopower
+    
 from bkg_functions import merge_triggers, compute_far, compute_fap, get_loudest_triggers
 from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
     make_tf_plots, make_sky_plots, make_comparative_plots, plot_loudest_triggers
@@ -277,7 +281,16 @@ if args.CutLowFreq is not None:
     filename = save_dir + '/triggers_Rveto'
     np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
     vetos['CutLowFreq'] = args.CutLowFreq
-    
+   
+if args.maxAutopower is not None:
+    triggers_maxAutopower = apply_maxAutopower(triggers, args.maxAutopower)
+    triggers_allCut = apply_maxAutopower(triggers_allCut, args.maxAutopower)
+
+    filename = save_dir + '/triggers_maxAutopower'
+    np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
+    vetos['maxAutopower'] = args.maxAutopower
+
+
 # Define other custom vetos here using the same pattern #
 
 loudest = np.nanmax(triggers_allCut[statistic])
@@ -418,7 +431,7 @@ far = data[:, 1]
 
 far_of_stat = interp1d(s, far, fill_value=0, bounds_error=False)
 
-n_loudest = 50
+n_loudest = 100
 loudest_triggers = get_loudest_triggers(triggers, n_loudest, triggers[statistic])
 plot_loudest_triggers(loudest_triggers, loudest_dir)
 loudest_falsealarm = compute_fap(loudest_triggers, far_of_stat, t_obs, \
