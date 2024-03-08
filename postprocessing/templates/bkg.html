@@ -122,7 +122,7 @@
                         {% if key == 'ftmap' %}
                             <td><a href={{ftmaps[i]}}>ftmap</td>
 			{% elif key == 'ifo1' or key == 'ifo2' %}
-			    <td><{{clusters[key][i]}}</td>
+			    <td>{{clusters[key][i]}}</td>
                         {% else %}
                             <td>{{'%0.2f'|format(clusters[key][i])}}</td>
                         {% endif %}
