@@ -95,7 +95,8 @@ def parse_input():
     parser.add_argument('--Rveto', type=float, help='Apply Rveto')
     parser.add_argument('--DQflags', nargs='+', type=str, help='IFO1 IFO2 ... vetoes files DQflags/vetoed_segments_<IFO1>.txt. Apply DQveto for the given detectors')
     parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
-    
+    parser.add_argument('--maxAutopower', type=float, help='Remove high autopower triggers')
+
     parser.add_argument('--xgbModel', type=str, help='Name of the XGBClassifier you want to apply')
 
     args=parser.parse_args()

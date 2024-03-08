@@ -112,6 +112,7 @@ def parse_input():
         
     parser.add_argument('--CutLowFreq', type=float, \
                         help='Remove low frequency triggers')
+    parser.add_argument('--maxAutopower', type=float, help='Remove high autopower triggers')
         
     parser.add_argument('--threshold', type=float, \
                         help='Threshold on the detection statistic to recover injections')         
