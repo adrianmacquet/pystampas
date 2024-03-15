@@ -42,7 +42,11 @@ t_bkg : float
 --notch : [float], optional
     Remove triggers with mean frequency around one of the values given 
     (e.g --notch 500 501 502). 
-    
+ 
+--minDuration : float, optional
+    Remove triggers with duration lower than the value given [s].
+
+ 
 --CutLowFreq : float, optional
     Remove triggers with mean frequency lower than the value givem
     (e.g --CutLowFreq 50).
@@ -73,7 +77,7 @@ from loguru import logger
 from pystampas.params import read_params
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
-    apply_CutLowFreq, apply_maxAutopower
+    apply_CutLowFreq, apply_maxAutopower, apply_minDuration
 from bkg_functions import merge_triggers, compute_fap, get_loudest_triggers
 
 from bkg_plots import make_detection_statistic_plots, make_morphology_plots,\
@@ -114,6 +118,7 @@ def parse_input():
     parser.add_argument('--DQflags', nargs='+', type=str, help='Apply DQveto for the given detectors')
     parser.add_argument('--CutLowFreq', type=float, help='Remove low frequency triggers')
     parser.add_argument('--maxAutopower', type=float, help='Remove high autopower triggers')
+    parser.add_argument('--minDuration', type=float, help='Remove short-duration triggers')
 
     parser.add_argument('--xgbModel', type=str, help='Name of the XGBClassifier you want to apply')
     
@@ -257,6 +262,15 @@ if args.DQflags is not None:
 
     np.save(save_dir + '/triggers_DQflags', triggers)
     vetos['DQflags'] = args.DQflags
+
+if args.minDuration is not None:
+    triggers_minDur = apply_minDuration(triggers, args.minDuration)
+    triggers_allCut = apply_minDuration(triggers_allCut, args.minDuration)
+    
+    filename = save_dir + '/triggers_minDur'
+    np.save(filename, triggers_minDur)
+    vetos['minDuration'] = args.minDuration
+
 
 # SNRfrac
 if args.SNRfrac is not None:

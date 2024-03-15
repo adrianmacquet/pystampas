@@ -54,7 +54,11 @@ params_file : str
 --distance : float, optional
     Nominal distance in Mpc corresponding to alpha = 1 for ad hoc waveforms
     (e.g --distance 1).
-    
+   
+--minDuration : float, optional
+    Remove triggers with duration lower than the value given [s].
+
+
 --xgbModel : str, optional
     Name of the XGBClassifier if you wish to apply XGBoost and evaluate its performance.
     (e.g --xgbModel MyThirdModel_Aug11)
@@ -72,7 +76,7 @@ from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
 from vetos import remove_frequency, apply_SNRfrac, apply_Rveto, apply_DQveto, \
-    apply_CutLowFreq, remove_bkg_triggers, apply_maxAutopower
+    apply_CutLowFreq, remove_bkg_triggers, apply_maxAutopower, apply_minDuration
 from inj_functions import match_injection, compute_efficiency, \
     update_injections, compute_hrss50, compute_hrss_at_eff
 from utils import check_dag_metrics, get_analysis_params, check_inj_output,\
@@ -113,7 +117,8 @@ def parse_input():
     parser.add_argument('--CutLowFreq', type=float, \
                         help='Remove low frequency triggers')
     parser.add_argument('--maxAutopower', type=float, help='Remove high autopower triggers')
-        
+    parser.add_argument('--minDuration', type=float, help='Remove short-duration triggers')
+
     parser.add_argument('--threshold', type=float, \
                         help='Threshold on the detection statistic to recover injections')         
         
@@ -281,7 +286,10 @@ if args.skip_associate == False:
             if args.SNRfrac is not None:
                 triggers_allCut = apply_SNRfrac(triggers_allCut, args.SNRfrac)
                 vetos['SNRfrac'] = args.SNRfrac
-    
+            if args.minDuration is not None:
+                triggers_allCut = apply_minDuration(triggers_allCut, args.minDuration)
+                vetos['minDuration'] = args.minDuration
+        
             if args.Rveto is not None:
                 triggers_allCut = apply_Rveto(triggers_allCut, args.Rveto)
                 vetos['Rveto'] = args.Rveto
