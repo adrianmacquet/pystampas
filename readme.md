@@ -13,7 +13,7 @@ git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
 or
 ```
-git clone https://git.ligo.org/adrian.macquet/pystampas.git
+git clone git@git.ligo.org:pystamp/pystampas.git
 ```
 
 ### 2 - Create a `conda` environment
