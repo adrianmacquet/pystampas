@@ -286,7 +286,14 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 '{:10.0f}'.format(stop) + '.npy'
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
-
+    if params.get('FIND_BAD_MAPS', False) == True:
+        n_seeds = 0
+        for ftmap in ft_maps:
+            pixs = ftmap.abs().value.flatten()
+            n_seeds = n_seeds + len(pixs[pixs>2])
+        logger.debug('Number of seeds: ' + str(n_seeds))
+        with open('n_seeds/' + ifo + '_' + format(start, '.0f') + '.txt', 'w') as f:
+            f.write(str(n_seeds))
     logger.success('Pre-processing done.')
     return ft_maps
 

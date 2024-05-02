@@ -275,10 +275,12 @@ Corresponding to ' + str(t_minilag) + 's.')
             trigger = Trigger.build_targeted(new_ftmaps, ifos, ra, dec, t0)
             
         elif search == 'allsky+polarized':
+            print(search_params)
             n_tries = search_params.get('N_TRIES', 100)
             trigger = Trigger.build_allsky_polarized(new_ftmaps, ifos, n_tries)
 
         elif search == 'targeted+polarized':
+            print(search_params)
             ra = search_params['RA']
             dec = search_params['DEC']
             iota = search_params['IOTA']
@@ -298,6 +300,7 @@ Corresponding to ' + str(t_minilag) + 's.')
 
         # Compute detection statistic
         p_lambda = trigger.compute_plambda(new_ftmaps)
+        print(p_lambda)
         _ = trigger.compute_llambda()
         _ = trigger.compute_Lambda()
 
