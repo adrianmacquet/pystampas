@@ -95,14 +95,14 @@ CLUSTER_PARAMS_FILE : params/burstegard.yml
 
 ## ::: STAGE 2 ::: ##
 SEARCH : allsky              # Type of search (allsky | targeted | coincident)
-USE_POLARIZED_FILTER : false # Assume that the signal is polarized or not (recommended: false)
+USE_POLARIZED_FILTER : true # Assume that the signal is polarized or not (recommended: false)
 
 
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
 RA        : random      # Right ascension [hrs]
 DEC       : random      # Declination [deg]
-FIXED_T0  : 1000000000  # GPS time of the event 
+#FIXED_T0  : 1000000000  # GPS time of the event 
 
 IOTA : random # Source inclination [rad] - relevant only if USE_POLARIZED_FILTER is True
 PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER is True
@@ -111,7 +111,7 @@ PSI  : random # Polarization angle [rad] - relevant only if USE_POLARIZED_FILTER
 
 N_SKY_POSITIONS : 100   # Sky positions to test (and polarization states if USE_POLARIZED_FILTER is True)
 
-DETECTION_STATISTIC : p_lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
+DETECTION_STATISTIC : Lambda # Detection statistic to use to rank triggers [snr_gamma, Lambda, p_lambda, L_lambda]
 
 ## :::::::: OUTPUT :::::::: ##
 # Define paths to output files and directory. User is unlikely to need to change the default values.

@@ -497,7 +497,7 @@ def dag_inj(params_file='params/inj.yml', single_det=False, windows_file=None):
                                                   buffer=buffer, exclude=exclude_segments)
     else:
         logger.debug('Use windows defined in ' + windows_file + '.')
-        wins = np.loadtxt(windows_file, usecols=(1,2))
+        wins = np.loadtxt(windows_file, usecols=(0,1))
 
     np.savetxt(win_file, wins, fmt='%.0f')
 
