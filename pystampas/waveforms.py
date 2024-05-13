@@ -79,7 +79,7 @@ def generate_waveform_on_the_fly(params):
         _, hp, hx = generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=fs)
         h = np.column_stack((hp, hx))
 
-        return h
+    return h
     
 def generate_half_sine_Gaussian(tau, f0, h0, fs=4096, taper=1.0, dur=None, save=False):
     """

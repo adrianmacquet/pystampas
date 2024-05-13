@@ -26,3 +26,8 @@ class TestAdhocWaveform(unittest.TestCase):
         self.inj_params['WVF'] = 'msmagnetar_a'
         inj = Injection(self.inj_params)
         h = inj.generate_time_series('H1')    
+    
+    def testSD(self):
+        self.inj_params['WVF'] = 'sd-2s-4000Hz'
+        inj = Injection(self.inj_params)
+        h = inj.generate_time_series('H1')
