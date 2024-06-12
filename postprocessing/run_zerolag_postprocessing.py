@@ -267,7 +267,7 @@ if args.minDuration is not None:
     triggers_minDur = apply_minDuration(triggers, args.minDuration)
     triggers_allCut = apply_minDuration(triggers_allCut, args.minDuration)
     
-    filename = save_dir + '/triggers_minDur'
+    filename = save_dir + '/triggers_minDuration'
     np.save(filename, triggers_minDur)
     vetos['minDuration'] = args.minDuration
 
@@ -293,7 +293,7 @@ if args.CutLowFreq is not None:
     triggers_CutLowFreq = apply_CutLowFreq(triggers, args.CutLowFreq)
     triggers_allCut = apply_CutLowFreq(triggers_allCut, args.CutLowFreq)
 
-    filename = save_dir + '/triggers_Rveto'
+    filename = save_dir + '/triggers_CutLowFreq'
     np.save(filename, triggers_Rveto) # Triggers that have passed the specific veto
     vetos['CutLowFreq'] = args.CutLowFreq
 if args.maxAutopower is not None:
@@ -344,7 +344,7 @@ else:
     far = data[:,1]
 far_of_stat = interp1d(stat, far, bounds_error=False, fill_value=(np.max(far), np.min(far)))
 
-significance = np.sort(triggers[statistic])
+significance = np.sort(triggers_allCut[statistic])
 fig = plt.figure(figsize=(10,6))
 ax = plt.gca()
 ax.plot(stat, far, lw=1, ls='-', label='BKG')
