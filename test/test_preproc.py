@@ -8,7 +8,7 @@ from pystampas.preproc import preproc_for_one_window
 class TestPreproc(unittest.TestCase):
     
     def setUp(self):    
-        params = read_yaml('data/inj.yml')
+        params = read_yaml('params/inj.yml')
         params['INJ']['WVF'] = 'adiA'
         params['INJ']['ALPHA'] = 0.1
         params['INJ']['START'] = 1185580818 + 30
@@ -16,7 +16,7 @@ class TestPreproc(unittest.TestCase):
         params['INJ']['DEC'] = -59.5
         params['INJ']['IOTA'] = 1.4
         params['INJ']['PSI'] = 0.8
-
+        params['DO_FREQUENCY_NOTCH'] = False
         self.params = params
         self.t_start = 1185580818
         self.t_end = self.t_start + 512

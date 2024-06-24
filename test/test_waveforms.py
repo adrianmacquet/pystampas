@@ -42,17 +42,7 @@ def test_generate_damped_sine():
     t, hp, hx, dic = waveforms.generate_damped_sine(tau, f0, h0, fs=fs, save=False)
     
     print(dic)
-    
-    plt.figure(figsize=(8,6))
-    ax = plt.gca()
-    ax.plot(t, hp, label=r'$h_+$')
-    ax.plot(t, hx, label=r'$h_{\times}$')
-    ax.set_xlabel('Time [s]', fontsize=15)
-    ax.set_ylabel('Strain amplitude', fontsize=15)
-    ax.legend(fontsize=15)
-    ax.tick_params(axis='both', labelsize=14)
-    plt.show()
-    # Nothing to assert here
+        # Nothing to assert here
     
     assert t[1] - t[0] == 1 / fs
 
@@ -67,17 +57,7 @@ def test_generate_white_noise_burst():
     t, hp, hx, dic = waveforms.generate_white_noise_burst(duration, fmin, fmax, sigma,fs=fs, save=False)
     
     print(dic)
-    
-    plt.figure(figsize=(8,6))
-    ax = plt.gca()
-    ax.plot(t, hp, label=r'$h_+$')
-    ax.plot(t, hx, label=r'$h_{\times}$')
-    ax.set_xlabel('Time [s]', fontsize=15)
-    ax.set_ylabel('Strain amplitude', fontsize=15)
-    ax.legend(fontsize=15)
-    ax.tick_params(axis='both', labelsize=14)
-    plt.show()
-    
+        
     assert t[1] - t[0] == 1 / fs
         
 

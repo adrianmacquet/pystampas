@@ -9,6 +9,7 @@ import os, datetime
 import pathlib
 import glob
 from loguru import logger
+
 def new_project(folder):
     """
     Create a directory for a new project. Several subdirectories and default
@@ -99,7 +100,7 @@ def new_project(folder):
     try:
         os.makedirs(log_dir, exist_ok=True)
         os.popen('ln -s ' + log_dir + ' logs')
-    except (PermissionError, FileNotFoundError) as err:
+    except (PermissionError, FileNotFoundError, OSError) as err:
         print(err)
         logger.warning('No scratch directory found. Logs will be writeen in the main directory instead.')
         os.makedirs('logs', exist_ok=True)

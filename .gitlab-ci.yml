@@ -8,8 +8,9 @@ stages:
   before_script:
     # install this project and its extra test requirements
     - python -m pip install .[test]
+    - source init.sh
   script:
-    - echo "This is a dummy test"
+    - python -m pytest test/
 
 # test on Python 3.9
 test:3.9:
