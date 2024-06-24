@@ -8,6 +8,7 @@ stages:
   before_script:
     # install this project and its extra test requirements
     - python -m pip install .[test]
+    - source init.sh
   script:
     - python -m pytest test/
 
