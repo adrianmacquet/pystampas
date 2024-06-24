@@ -7,9 +7,9 @@ stages:
   image: python
   before_script:
     # install this project and its extra test requirements
-    - python -m pip install .[test]
+    #- python -m pip install .[test]
   script:
-    - python -m pystest test/
+    - python -m pytest test/
 
 # test on Python 3.9
 test:3.9:
