@@ -3,13 +3,13 @@
 """Definition of post-processing vetos."""
 
 import numpy as np
+from gwpy.segments import Segment, SegmentList
 
-from gwpy.segments import SegmentList, Segment
 
 def remove_bkg_triggers(triggers, bkg_triggers):
     """
     Remove triggers from the 'triggers' list that are also found in the 'bkg_triggers' list.
-    
+
     Used in injections post-processing to remove triggers that have also been
     found in the 'dry run'.
 
@@ -25,37 +25,38 @@ def remove_bkg_triggers(triggers, bkg_triggers):
     surviving_triggers : numpy structured array
         List of triggers that are not found in the list of background triggers.
     """
-    t_start = triggers['start1']
-    dur = triggers['duration']
-    fmin = triggers['fmin']
-    fmax = triggers['fmax']
-    
-    t_start2 = bkg_triggers['start1']
-    dur2 = bkg_triggers['duration']
-    fmin2 = bkg_triggers['fmin']
-    fmax2 = bkg_triggers['fmax']
+    t_start = triggers["start1"]
+    dur = triggers["duration"]
+    fmin = triggers["fmin"]
+    fmax = triggers["fmax"]
+
+    t_start2 = bkg_triggers["start1"]
+    dur2 = bkg_triggers["duration"]
+    fmin2 = bkg_triggers["fmin"]
+    fmax2 = bkg_triggers["fmax"]
 
     list1 = np.column_stack((t_start, dur, fmin, fmax))
     list2 = np.column_stack((t_start2, dur2, fmin2, fmax2))
 
-    good_triggers_index = []    
+    good_triggers_index = []
 
     for i, l1 in enumerate(list1):
         if l1.tolist() not in list2.tolist():
             good_triggers_index.append(i)
 
     good_triggers_index = np.array(good_triggers_index)
-    if len(good_triggers_index)>0:
+    if len(good_triggers_index) > 0:
         surviving_triggers = triggers[good_triggers_index]
     else:
         surviving_triggers = np.zeros(0, dtype=triggers.dtype)
-#    surviving_triggers = triggers[good_triggers_index]
-    
-    #DEBUG:
-    print('Number of triggers in dry run: ' + str(len(bkg_triggers)))
-    print('Number of triggers in inj run: ' + str(len(triggers)))
-    print('Number of trigger surviving; ' + str(len(surviving_triggers)))
+    #    surviving_triggers = triggers[good_triggers_index]
+
+    # DEBUG:
+    print("Number of triggers in dry run: " + str(len(bkg_triggers)))
+    print("Number of triggers in inj run: " + str(len(triggers)))
+    print("Number of trigger surviving; " + str(len(surviving_triggers)))
     return surviving_triggers
+
 
 def apply_minDuration(triggers, thr):
     """
@@ -75,16 +76,17 @@ def apply_minDuration(triggers, thr):
 
     """
 
-    pass_veto = triggers['duration'] >= thr
+    pass_veto = triggers["duration"] >= thr
     surviving_triggers = triggers[pass_veto]
-    
+
     return surviving_triggers
+
 
 def apply_maxAutopower(triggers, thr):
     """
     Apply veto based on the maximal autopower in each detector.
-    
-    
+
+
     Parameters
     ----------
     triggers : numpy structured array
@@ -98,10 +100,11 @@ def apply_maxAutopower(triggers, thr):
         List of triggers with R and 1 / R lower than threshold.
     """
 
-    pass_veto = (triggers['snr1'] <= thr)&(triggers['snr2']<=thr)
+    pass_veto = (triggers["snr1"] <= thr) & (triggers["snr2"] <= thr)
     surviving_triggers = triggers[pass_veto]
-    
+
     return surviving_triggers
+
 
 def apply_Rveto(triggers, thr):
     """
@@ -123,13 +126,14 @@ def apply_Rveto(triggers, thr):
         List of triggers with R and 1 / R lower than threshold.
     """
     # Rveto only works for 2 detectors for now
-    
-    ratio = triggers['snr1'] / triggers['snr2']
-    pass_veto = ((ratio <= thr)&(ratio >= 1 / thr))
-    
+
+    ratio = triggers["snr1"] / triggers["snr2"]
+    pass_veto = (ratio <= thr) & (ratio >= 1 / thr)
+
     surviving_triggers = triggers[pass_veto]
-    
+
     return surviving_triggers
+
 
 def remove_frequency(triggers, freq, df=5):
     """
@@ -152,8 +156,8 @@ def remove_frequency(triggers, freq, df=5):
     surviving_triggers : numpy structured array
         List of surviving triggers.
     """
-    fmean = 0.5 * (triggers['fmin'] + triggers['fmax'])
-    mask = (fmean <= freq - df)|(fmean >= freq + df)
+    fmean = 0.5 * (triggers["fmin"] + triggers["fmax"])
+    mask = (fmean <= freq - df) | (fmean >= freq + df)
     surviving_triggers = triggers[mask]
 
     return surviving_triggers
@@ -177,19 +181,22 @@ def apply_SNRfrac(triggers, thr):
     -------
     surviving_triggers : numpy structured array
         List of triggers with SNRfrac lower than threshold in every detector.
-        
+
     Note
     ----
     SNRfrac is computed from single-dector statistic, so there is one different value for each
     detector (snrfrac1, snrfrac2...).
     """
-    if 'snrfrac3' in triggers.dtype.fields:
-        pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr)\
-                     &(triggers['snrfrac3'] <= thr))
-    elif 'snrfrac2' in triggers.dtype.fields:
-        pass_veto = ((triggers['snrfrac1'] <= thr)&(triggers['snrfrac2'] <= thr))
+    if "snrfrac3" in triggers.dtype.fields:
+        pass_veto = (
+            (triggers["snrfrac1"] <= thr)
+            & (triggers["snrfrac2"] <= thr)
+            & (triggers["snrfrac3"] <= thr)
+        )
+    elif "snrfrac2" in triggers.dtype.fields:
+        pass_veto = (triggers["snrfrac1"] <= thr) & (triggers["snrfrac2"] <= thr)
     else:
-        pass_veto = triggers['snrfrac1'] <= thr
+        pass_veto = triggers["snrfrac1"] <= thr
     surviving_triggers = triggers[pass_veto]
 
     return surviving_triggers
@@ -212,7 +219,7 @@ def apply_DQveto(triggers, ifo, DQ_file):
     -------
     surviving_triggers : numpy structured array
         List of triggers that do not overlap a vetoed segment.
-        
+
     Note
     ----
     The files containing the list of vetoed segments should be generated beforehand by the user.
@@ -221,15 +228,15 @@ def apply_DQveto(triggers, ifo, DQ_file):
     index_bad_triggers = []
     index_good_triggers = []
     for i, tr in enumerate(triggers):
-        if ifo == tr['ifo1']:
-            start = tr['start1']
-        elif ifo == tr['ifo2']:
-            start = tr['start2']
-        elif ifo == tr['ifo3']:
-            start = tr['start3']
+        if ifo == tr["ifo1"]:
+            start = tr["start1"]
+        elif ifo == tr["ifo2"]:
+            start = tr["start2"]
+        elif ifo == tr["ifo3"]:
+            start = tr["start3"]
 
-        seg = Segment(start, start + tr['duration'])
-        
+        seg = Segment(start, start + tr["duration"])
+
         if bad_segments.intersects_segment(seg):
             index_bad_triggers.append(i)
         else:
@@ -237,6 +244,7 @@ def apply_DQveto(triggers, ifo, DQ_file):
 
     surviving_triggers = triggers[index_good_triggers]
     return surviving_triggers
+
 
 def apply_CutLowFreq(triggers, fmin):
     """
@@ -254,7 +262,7 @@ def apply_CutLowFreq(triggers, fmin):
     surviving_triggers : numpy structured array
         List of triggers with mean frequency higher than fmin.
     """
-    mean_frequency = 0.5 * (triggers['fmin'] + triggers['fmax'])
+    mean_frequency = 0.5 * (triggers["fmin"] + triggers["fmax"])
     pass_veto = mean_frequency > fmin
     surviving_triggers = triggers[pass_veto]
     return surviving_triggers

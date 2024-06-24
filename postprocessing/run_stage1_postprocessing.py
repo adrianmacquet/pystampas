@@ -29,52 +29,62 @@ This script is automatically run by Condor at the end of a STAGE1 dag.
 
 """
 
-import os
 import argparse
+import os
 
-import yaml
-import numpy as np
 import matplotlib.pyplot as plt
-from loguru import logger
-
+import numpy as np
+import yaml
+from bkg_functions import merge_stage1_clusters, remove_double_clusters
+from generate_html import make_stage1_html
 from gwpy.segments import Segment
+from loguru import logger
+from stage1_plots import make_stage1_diag_plots
+from utils import check_dag_metrics, copy_parameter_files, get_analysis_params
 
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 
-from generate_html import make_stage1_html
-from stage1_plots import make_stage1_diag_plots
-from bkg_functions import remove_double_clusters, merge_stage1_clusters
-from utils import check_dag_metrics, get_analysis_params, copy_parameter_files
 
 def parse_input():
     """Parse user arguments.
-    
+
     Returns
     -------
     args : argparse.Namespace
         Object that contains arguments.
     """
     parser = argparse.ArgumentParser()
-    parser.add_argument('params_file', type=str, help='Path to parameters file\
-used by stage 1 jobs')
+    parser.add_argument(
+        "params_file",
+        type=str,
+        help="Path to parameters file\
+used by stage 1 jobs",
+    )
 
-    parser.add_argument('--skip_plots', action='store_true', \
-                        help='Skip making diagnostic plots')
-        
-    parser.add_argument('--skip_merge', action='store_true', \
-                        help='Skip merging triggers')
-    parser.add_argument('--n_loudest', type=int, \
-                        help='Maximal number of clusters to display', default=20)
-     
-    args=parser.parse_args()
+    parser.add_argument(
+        "--skip_plots", action="store_true", help="Skip making diagnostic plots"
+    )
+
+    parser.add_argument(
+        "--skip_merge", action="store_true", help="Skip merging triggers"
+    )
+    parser.add_argument(
+        "--n_loudest",
+        type=int,
+        help="Maximal number of clusters to display",
+        default=20,
+    )
+
+    args = parser.parse_args()
 
     return args
+
 
 def remove_coincident_clusters(clusters, segments):
     """
     Remove cluster that overlap with a given list of segments.
-    
+
     Parameters
     ----------
     clusters : numpy structured array
@@ -87,15 +97,15 @@ def remove_coincident_clusters(clusters, segments):
     non_coincident_clusters : numpy structured array
         List of clusters that do not overlap any segment.
     """
-    #segments = np.column_stack((segments[:,1], segments[:,2]))
+    # segments = np.column_stack((segments[:,1], segments[:,2]))
     vetoed_segments = segments
-    #print(vetoed_segments)
+    # print(vetoed_segments)
     non_coincident_clusters = np.empty(0, dtype=clusters.dtype)
     for cl in clusters:
-        s = Segment(cl['t_start'], cl['t_end'])
+        s = Segment(cl["t_start"], cl["t_end"])
         if vetoed_segments.intersects_segment(s) == False:
             non_coincident_clusters = np.append(non_coincident_clusters, cl)
-            
+
     return non_coincident_clusters
 
 
@@ -104,34 +114,36 @@ logger.info("Run post-processing for STAGE1 dag...")
 args = parse_input()
 
 # Read parameters and prepare output directories
-p = read_params(args.params_file, analysis_type='bkg', check=False)
+p = read_params(args.params_file, analysis_type="bkg", check=False)
 
-save_dir = p.get('MERGED_CLUSTERS_DIR', 'stage1/results')
-report_dir = p.get('STAGE1_REPORT_DIR', 'report/stage1')
+save_dir = p.get("MERGED_CLUSTERS_DIR", "stage1/results")
+report_dir = p.get("STAGE1_REPORT_DIR", "report/stage1")
 
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
 
-logger.debug('Output of STAGE1 jobs: ' + p.get('CLUSTERS_DIR', 'stage1/clusters'))
-logger.debug('Path to merged clusters: ' + save_dir)
-logger.debug('Report directory: ' + report_dir)
+logger.debug("Output of STAGE1 jobs: " + p.get("CLUSTERS_DIR", "stage1/clusters"))
+logger.debug("Path to merged clusters: " + save_dir)
+logger.debug("Report directory: " + report_dir)
 
 # Check DAG completion
-logger.info('Check that Condor DAG has completed successfuly...')
-dag_file = p.get('DAG_DIR', 'dag/BKG') + '/' + p.get('DAG_FILE_STAGE1', 'pystampas_stage1.dag')
-metrics = check_dag_metrics(dag_file) 
+logger.info("Check that Condor DAG has completed successfuly...")
+dag_file = (
+    p.get("DAG_DIR", "dag/BKG") + "/" + p.get("DAG_FILE_STAGE1", "pystampas_stage1.dag")
+)
+metrics = check_dag_metrics(dag_file)
 
-with open(report_dir + '/dag_metric.yml', 'w') as f:
+with open(report_dir + "/dag_metric.yml", "w") as f:
     yaml.dump(metrics, f)
 
 # Copy parameter files into the report directory
-os.makedirs(report_dir + '/params', exist_ok=True)
-logger.info('Copy all relevant parameter files into ' + report_dir + '/params...')
-os.popen('cp ' + args.params_file + ' ' + report_dir + '/params')
-copy_parameter_files(p, report_dir + '/params')
+os.makedirs(report_dir + "/params", exist_ok=True)
+logger.info("Copy all relevant parameter files into " + report_dir + "/params...")
+os.popen("cp " + args.params_file + " " + report_dir + "/params")
+copy_parameter_files(p, report_dir + "/params")
 
-ifos = p['IFOS']
-with open('dag/BKG/observing_time.txt', 'r') as f:
+ifos = p["IFOS"]
+with open("dag/BKG/observing_time.txt", "r") as f:
     data = f.read().splitlines()
     obs_time = float(data[0])
     n_wins = int(data[1])
@@ -139,52 +151,52 @@ with open('dag/BKG/observing_time.txt', 'r') as f:
 # Create and save a summary of the analysis
 analysis_params = get_analysis_params(p)
 
-with open(report_dir + '/analysis_params.yml', 'w') as f:
+with open(report_dir + "/analysis_params.yml", "w") as f:
     yaml.dump(analysis_params, f)
 
 # Merge clusters and plot distributions for each detector
 for ifo in ifos:
-    logger.info('Analyze clusters for ifo ' + ifo + '...')
-    
+    logger.info("Analyze clusters for ifo " + ifo + "...")
+
     # Skip merge clusters if it has already been done
     if args.skip_merge == True:
-        filename = save_dir + '/clusters_' + ifo + '_noCut.npy'
+        filename = save_dir + "/clusters_" + ifo + "_noCut.npy"
         clusters = np.load(filename)
-        logger.info('Read merger clusters from ' + filename + '.')
+        logger.info("Read merger clusters from " + filename + ".")
     else:
-        logger.info('Merge clusters...')    
-        clusters = merge_stage1_clusters(p.get('CLUSTERS_DIR', 'stage1/clusters'), ifo)
-        logger.info(str(len(clusters)) + ' clusters extracted. \n') 
-        logger.info('Remove double...')
+        logger.info("Merge clusters...")
+        clusters = merge_stage1_clusters(p.get("CLUSTERS_DIR", "stage1/clusters"), ifo)
+        logger.info(str(len(clusters)) + " clusters extracted. \n")
+        logger.info("Remove double...")
         clusters = remove_double_clusters(clusters)
-        logger.info(str(len(clusters)) + ' clusters remaining. \n') 
-    
-        filename = save_dir + '/clusters_' + ifo + '_noCut'
+        logger.info(str(len(clusters)) + " clusters remaining. \n")
+
+        filename = save_dir + "/clusters_" + ifo + "_noCut"
         np.save(filename, clusters)
-        logger.success('Clusters saved in ' + filename + '.npy' )
+        logger.success("Clusters saved in " + filename + ".npy")
 
     n_clusters_noCut = len(clusters)
 
-
     # Save summary of results
-    results = {'Number of clusters extracted' : n_clusters_noCut,
-               'Observing time (s)' : obs_time,
-               'Total number of windows' : n_wins}
-    
-    with open(report_dir + '/results_stage1_' + ifo + '.yml', 'w') as f:
+    results = {
+        "Number of clusters extracted": n_clusters_noCut,
+        "Observing time (s)": obs_time,
+        "Total number of windows": n_wins,
+    }
+
+    with open(report_dir + "/results_stage1_" + ifo + ".yml", "w") as f:
         yaml.dump(results, f, sort_keys=False)
 
     if args.skip_plots == False:
-
-        logger.info('Generate diagnostic plots...')
-        diag_dir = report_dir + '/' + ifo + '/diagnostic'
+        logger.info("Generate diagnostic plots...")
+        diag_dir = report_dir + "/" + ifo + "/diagnostic"
         os.makedirs(diag_dir, exist_ok=True)
         make_stage1_diag_plots(clusters, diag_dir)
-        
-        logger.info('Plot ft-map of loudest clusters...')
-        foldername = report_dir + '/' + ifo + '/loudest'
+
+        logger.info("Plot ft-map of loudest clusters...")
+        foldername = report_dir + "/" + ifo + "/loudest"
         os.makedirs(foldername, exist_ok=True)
-        i_sort = np.argsort(clusters['SNR'])
+        i_sort = np.argsort(clusters["SNR"])
         clusters_sorted = clusters[i_sort]
         n_loudest = args.n_loudest
         if n_loudest == 0:
@@ -192,18 +204,18 @@ for ifo in ifos:
         n_loudest = int(min(n_loudest, len(clusters)))
         loudest_clusters = clusters_sorted[-n_loudest:]
         loudest_clusters = np.flip(loudest_clusters)
-        np.save(foldername + '/loudest_clusters_allCut.npy', loudest_clusters)
+        np.save(foldername + "/loudest_clusters_allCut.npy", loudest_clusters)
         for i in range(n_loudest):
-            print(str(i), end='\r')
-            f = loudest_clusters[i]['file']
+            print(str(i), end="\r")
+            f = loudest_clusters[i]["file"]
             ftmap = FTmap.load(f)
-            filename = foldername + '/cluster_' + str(i) + '.png'
+            filename = foldername + "/cluster_" + str(i) + ".png"
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)
             plt.close()
-        logger.info('Generate html pages...')
-        html_dir = p['HTML_DIR'] + '/stage1'
+        logger.info("Generate html pages...")
+        html_dir = p["HTML_DIR"] + "/stage1"
         make_stage1_html(html_dir, report_dir, ifo)
-        logger.info('HTML pages in ' + html_dir + '.')        
-        
-logger.success('Done running post-processing for STAGE 1.')
+        logger.info("HTML pages in " + html_dir + ".")
+
+logger.success("Done running post-processing for STAGE 1.")

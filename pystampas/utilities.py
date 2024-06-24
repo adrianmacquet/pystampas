@@ -7,19 +7,29 @@ import os
 import numpy as np
 from loguru import logger
 
-from pystampas.ftmap import FTmap
-from pystampas.preproc import preproc_for_one_window
-from pystampas.params import read_params, read_inj_params, read_yaml
 from pystampas.detectors import Detector
+from pystampas.ftmap import FTmap
 from pystampas.injections import Injection, generate_injection_parameters
+from pystampas.params import read_inj_params, read_params, read_yaml
+from pystampas.preproc import preproc_for_one_window
 from pystampas.timedata import get_tsd
 
-def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
-                plot=True, output=None, freqs=None):
+
+def build_ftmap(
+    ifo,
+    t_start,
+    t_end,
+    params_file,
+    wvf=None,
+    alpha=None,
+    plot=True,
+    output=None,
+    freqs=None,
+):
     """Build and plot a single-detector multi-resolution ft-map.
-    
+
     A valid parameter file must be used. A waveform can be injected in the data.
-    
+
     Parameters
     ----------
     ifo : str
@@ -39,55 +49,77 @@ def build_ftmap(ifo, t_start, t_end, params_file, wvf=None, alpha=None, \
     output : str, optional
         Path to output files. Default is 'ftmap/ifo_tstart_tend...'
     """
-    logger.info('Build ft-map for detector ' + ifo + ' and times ' + str(t_start) + \
-          ' to ' + str(t_end) + '...')
-    params = read_yaml(params_file) 
-    params['SAVE_FTMAPS'] = False
-    
-    if wvf !=None:
-        params['DO_INJ'] = True
-        params['INJ']['START'] = t_start + 10
-        params['INJ']['WVF'] = wvf
+    logger.info(
+        "Build ft-map for detector "
+        + ifo
+        + " and times "
+        + str(t_start)
+        + " to "
+        + str(t_end)
+        + "..."
+    )
+    params = read_yaml(params_file)
+    params["SAVE_FTMAPS"] = False
+
+    if wvf != None:
+        params["DO_INJ"] = True
+        params["INJ"]["START"] = t_start + 10
+        params["INJ"]["WVF"] = wvf
         if alpha != None:
-            params['INJ']['ALPHA'] = alpha
+            params["INJ"]["ALPHA"] = alpha
         else:
-            params['INJ']['ALPHA'] = 1
-        logger.info('Requested injection: ' + wvf)
+            params["INJ"]["ALPHA"] = 1
+        logger.info("Requested injection: " + wvf)
         inj_params = generate_injection_parameters(params)
         inj = Injection(inj_params)
-    
+
     else:
         inj = None
-        params['DO_INJ'] = False
+        params["DO_INJ"] = False
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj=inj)
     ftmap = FTmap.concatenate(ftmaps)
 
     if output == None:
-        os.makedirs('ftmaps', exist_ok=True)
-        filename = 'ftmaps/ftmap_' + ifo + '_' + str(t_start) + '_' + str(t_end)
-    
+        os.makedirs("ftmaps", exist_ok=True)
+        filename = "ftmaps/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
+
     else:
         filename = output
 
     if plot == True:
         if freqs != None:
             ftmap = ftmap.crop_frequencies(freqs[0], freqs[1])
-        plot_ftmap(ftmap, filename + '.png')
-        logger.info('Saved ft-map png in ' + filename + '.png.')    
+        plot_ftmap(ftmap, filename + ".png")
+        logger.info("Saved ft-map png in " + filename + ".png.")
 
     # Save in npz format
     ftmap.save(filename)
-    logger.success('Done building ft-map. Saved ft-map in ' + filename + '.')
+    logger.success("Done building ft-map. Saved ft-map in " + filename + ".")
 
     return ftmaps
 
-def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_polar=False,\
-                         iota=None, psi=None, wvf=None, alpha=None, plot=True, output=None,\
-                         freqs=None):
+
+def build_coherent_ftmap(
+    ifo1,
+    ifo2,
+    t_start,
+    t_end,
+    ra,
+    dec,
+    params_file,
+    do_polar=False,
+    iota=None,
+    psi=None,
+    wvf=None,
+    alpha=None,
+    plot=True,
+    output=None,
+    freqs=None,
+):
     """Build and plot a coherent multi-resolution ft-map.
-    
+
     A valid parameter file must be used. A waveform can be injected in the data.
-    
+
     Parameters
     ----------
     ifo : str
@@ -107,70 +139,81 @@ def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec, params_file, do_po
     output : str, optional
         Path to output files. Default is 'ftmap/ifo_tstart_tend...'
     """
-    logger.info('Build ft-map for detectors ' + ifo1 + ' ' + ifo2  +' and times ' + str(t_start) + \
-          ' to ' + str(t_end) + '...')
-    params = read_yaml(params_file) 
-    params['SAVE_FTMAPS'] = False
-    
-    if wvf !=None:
-        params['DO_INJ'] = True
-        params['INJ']['START'] = t_start + 10
-        params['INJ']['WVF'] = wvf
+    logger.info(
+        "Build ft-map for detectors "
+        + ifo1
+        + " "
+        + ifo2
+        + " and times "
+        + str(t_start)
+        + " to "
+        + str(t_end)
+        + "..."
+    )
+    params = read_yaml(params_file)
+    params["SAVE_FTMAPS"] = False
+
+    if wvf != None:
+        params["DO_INJ"] = True
+        params["INJ"]["START"] = t_start + 10
+        params["INJ"]["WVF"] = wvf
         if alpha != None:
-            params['INJ']['ALPHA'] = alpha
-        logger.info('Requested injection: ' + wvf)
+            params["INJ"]["ALPHA"] = alpha
+        logger.info("Requested injection: " + wvf)
         inj_params = generate_injection_parameters(params)
         inj = Injection(inj_params)
-    
+
     else:
         inj = None
-        params['DO_INJ'] = False
-    ftmaps1= preproc_for_one_window(ifo1, t_start, t_end, params, inj=inj)
+        params["DO_INJ"] = False
+    ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params, inj=inj)
     ftmap1 = FTmap.concatenate(ftmaps1)
     ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params, inj=inj)
     ftmap2 = FTmap.concatenate(ftmaps2)
 
     # Build coherent ftmap
-    filter_params = {'RA': ra, 'DEC': dec}
-    filter_function = 'unpolarized'
+    filter_params = {"RA": ra, "DEC": dec}
+    filter_function = "unpolarized"
     if do_polar == True:
-        logger.debug('Use poloarized filter.')
-        filter_function = 'polarized'
-        filter_params['IOTA'] = iota
-        filter_params['PSI'] = psi
-    coherent_ftmap = ftmap1.cross_correlate(ftmap2, ifo1, ifo2, filter_function=filter_function, filter_params=filter_params)
+        logger.debug("Use poloarized filter.")
+        filter_function = "polarized"
+        filter_params["IOTA"] = iota
+        filter_params["PSI"] = psi
+    coherent_ftmap = ftmap1.cross_correlate(
+        ftmap2, ifo1, ifo2, filter_function=filter_function, filter_params=filter_params
+    )
     if output == None:
-        os.makedirs('ftmaps', exist_ok=True)
-        filename = 'ftmaps/ftmap_' + ifo1 + ifo2 + '_' + str(t_start) + '_' + str(t_end)
-    
+        os.makedirs("ftmaps", exist_ok=True)
+        filename = "ftmaps/ftmap_" + ifo1 + ifo2 + "_" + str(t_start) + "_" + str(t_end)
+
     else:
         filename = output
 
     if plot == True:
         if freqs != None:
             coherent_ftmap = coherent_ftmap.crop_frequencies(freqs[0], freqs[1])
-        plot_ftmap(coherent_ftmap, filename + '.png')
-        logger.info('Saved ft-map png in ' + filename + '.png.')    
+        plot_ftmap(coherent_ftmap, filename + ".png")
+        logger.info("Saved ft-map png in " + filename + ".png.")
 
     # Save in npz format
     coherent_ftmap.save(filename)
-    logger.success('Done building coherent ft-map.Saved ft-map in ' + filename + '.h5.')
+    logger.success("Done building coherent ft-map.Saved ft-map in " + filename + ".h5.")
 
     return coherent_ftmap
 
 
 def plot_ftmap(ftmap, filename):
     """Plot a ftmap."""
-    #fig1, ax = ftmap.abs().plot(norm='log')
-    
-    if ftmap.dtype==complex:
+    # fig1, ax = ftmap.abs().plot(norm='log')
+
+    if ftmap.dtype == complex:
         fig, ax = ftmap.abs().plot(vmin=0, vmax=3)
     else:
         fig, ax = ftmap.plot(vmin=-2, vmax=2)
-    #fig.colorbar()
+    # fig.colorbar()
     fig.savefig(filename)
-    
-    
+
+
 def estimate_psd(ifo, t_start, t_end, params_file):
     """Estimate the one sided power spectral density over a chunk of data.
 
@@ -184,37 +227,44 @@ def estimate_psd(ifo, t_start, t_end, params_file):
         GPS end time
     params_file : str
         Path to parameter file
-     
+
     Notes
     -----
     The PSD is estimated using Welch's method with 1.0s time-segments and 50% overlap.
-     """
+    """
 
-    logger.info('Build PSD for detector ' + ifo + ' and times ' + str(t_start) + \
-      ' to ' + str(t_end) + '...')
-    params = read_yaml(params_file) 
-    params['SAVE_FTMAPS'] = False
-    
+    logger.info(
+        "Build PSD for detector "
+        + ifo
+        + " and times "
+        + str(t_start)
+        + " to "
+        + str(t_end)
+        + "..."
+    )
+    params = read_yaml(params_file)
+    params["SAVE_FTMAPS"] = False
+
     tsd = get_tsd(ifo, t_start, t_end, params)
     psd = tsd.psd(fftlength=1.0)
-    
-    os.makedirs('psds', exist_ok=True)
-    filename = 'psds/ftmap_' + ifo + '_' + str(t_start) + '_' + str(t_end) 
-    
-    
-    fig = psd.plot(xlim=(20,2000))
-    fig.savefig(filename + '.png')
-    logger.info('Saved PSD plot in ' + filename + '.png.')    
-        
-    psd.write(filename + '.txt')
-    logger.info('Saved PSD data in ' + filename + '.txt.')    
+
+    os.makedirs("psds", exist_ok=True)
+    filename = "psds/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
+
+    fig = psd.plot(xlim=(20, 2000))
+    fig.savefig(filename + ".png")
+    logger.info("Saved PSD plot in " + filename + ".png.")
+
+    psd.write(filename + ".txt")
+    logger.info("Saved PSD data in " + filename + ".txt.")
+
 
 ##### NOT UP TO DATE ######
 # def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
 #     """Build a coherent multi-resolution ft-map.
-    
+
 #     Use unpolarized filter.
-    
+
 #     Parameters
 #     ----------
 #     ifo1 : str
@@ -235,16 +285,15 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 
 #     det1 = Detector(ifo1)
 #     det2 = Detector(ifo2)
-    
+
 #     t0 = np.mean(ftmap1.times.value)
-    
+
 #     ftmap_coherent = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftmap=True)
 #     ftmap_coherent = FTmap(ftmap_coherent)
 #     os.makedirs('ftmaps', exist_ok=True)
 #     filename = 'ftmaps/' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.h5'
 #     #plot_ftmap(ftmap_coherent, filename)
 #     ftmap_coherent.save(filename)
-
 
 
 # def inject(wvf, alpha, ifo, t_start):
@@ -257,21 +306,21 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 #         Amplitude factor
 #     plot : bool, optional
 #         Plot the resulting ft-map
-        
+
 #     Returns
 #     -------
 #     ftmap : gwpy.spectrogram.Spectrogram
 #         Time-frequency map of noise data plus injection.
 #     """
-    
+
 #     wvf_params = read_inj_params(wvf)
 #     params = read_params('inj')
-    
+
 #     t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
-    
+
 #     dt_max = np.max(params['DELTA_T'])
 #     t_end = (t_end // dt_max) * dt_max + dt_max
-    
+
 #     params['DO_INJ'] = True
 #     params['INJ']['WVF'] = wvf
 #     params['INJ']['ALPHA'] = alpha
@@ -290,15 +339,15 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 
 
 # def inject_coherently(wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi):
-    
+
 #     wvf_params = read_inj_params(wvf)
 #     params = read_params('inj')
-    
+
 #     t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
-    
+
 #     dt_max = np.max(params['DELTA_T'])
 #     t_end = (t_end // dt_max) * dt_max + dt_max
-    
+
 #     params['DO_INJ'] = True
 #     params['INJ']['WVF'] = wvf
 #     params['INJ']['ALPHA'] = alpha
@@ -329,18 +378,18 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 #     print('Reconstructed p_lambda : ' + format(plambda, '.2f') + '\n')
 
 #     # Test that signal reconstruction is OK by looping over phase factors
-    
+
 #     fmax = np.max(ftmap1.frequencies.value)
 #     N_tries = 100
 #     taus = np.linspace(0, 1 / fmax, N_tries)
-    
+
 #     snr_max = np.NINF
 #     plambda_max = np.NINF
 #     i=0
 #     for tau in taus:
 #         i+=1
 #         snr, pl, e1_null, e2_null = compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau)
-                                                    
+
 #         if snr > snr_max :
 #             snr_max = snr
 #             plambda_max = pl
@@ -355,15 +404,3 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 #     filename = 'ftmaps/' + wvf + '-' + str(alpha) + '-' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' \
 #     + format(t_end, '.0f') + '.png'
 #     plot_ftmap(ftmap_coherent, filename)
-
-
-
-
-
-
-
-
-
-
-
-

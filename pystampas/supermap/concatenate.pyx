@@ -10,6 +10,7 @@ import time
 
 import numpy as np
 
+
 cpdef complex[:,::1] merge_ftmaps(complex[:,::1] ftmap1, complex[:,::1] ftmap2):
 
     t0 = time.time()
