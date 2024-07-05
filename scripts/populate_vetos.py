@@ -20,34 +20,37 @@ The output is an HDF5 file containing a gwpy DataQualityDict with the active seg
 Querying the database can take a long time.
 """
 
-import os
 import argparse
+import os
+
 from gwpy.segments import DataQualityDict
+
 
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('file', type=str, help='Path to veto definer file')
-    parser.add_argument('--output', type=str, help='Path to output file (optional)')
-    args=parser.parse_args()
+    parser.add_argument("file", type=str, help="Path to veto definer file")
+    parser.add_argument("--output", type=str, help="Path to output file (optional)")
+    args = parser.parse_args()
 
     return args
+
 
 args = parse_input()
 
 veto_definer_file = args.file
-print('Query segments database for veto definer file ' + veto_definer_file)
-print('This may take a while...')
+print("Query segments database for veto definer file " + veto_definer_file)
+print("This may take a while...")
 vetos = DataQualityDict.from_veto_definer_file(veto_definer_file)
 try:
     vetos.populate()
 except RuntimeError as e:
     print(e)
-    print('Init proxy to access the database.')
-    
+    print("Init proxy to access the database.")
+
 if args.output is not None:
     filename = args.output
 else:
-    filename = os.environ['STAMPASDIR'] + '/' + veto_definer_file.replace("xml", "h5")
+    filename = os.environ["STAMPASDIR"] + "/" + veto_definer_file.replace("xml", "h5")
 if os.path.exists(filename):
     os.remove(filename)
 vetos.write(filename)

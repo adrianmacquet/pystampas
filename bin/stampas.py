@@ -4,128 +4,207 @@ import argparse
 import os
 import sys
 
-sys.path.append(os.environ['STAMPASDIR'] + '/pystampas/supermap')
+sys.path.append(os.environ["STAMPASDIR"] + "/pystampas/supermap")
 
-#print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
+# print(os.path.exists('/cvmfs/oasis.opensciencegrid.org/ligo/sw/conda/envs/igwn-py38/bin/python'))
 
 try:
     import astropy
 except Exception as e:
-    filename = '/home/' + os.environ['USER'] + '/.astropy/config/astropy.cfg'
+    filename = "/home/" + os.environ["USER"] + "/.astropy/config/astropy.cfg"
     try:
         os.remove(filename)
-        print('Astropy config file is corrupted and has been removed')
+        print("Astropy config file is corrupted and has been removed")
     except:
-        print('already done')
+        print("already done")
 
 # Test modification
-from pystampas import project
+from pystampas import project, utilities
+from pystampas.injections import dag_inj, job_inj, job_inj_single_det
 from pystampas.preproc import dag_preproc, job_preproc
 from pystampas.stage1 import dag_stage1, job_stage1
 from pystampas.stage2 import dag_stage2, job_stage2
-from pystampas.injections import dag_inj, job_inj, job_inj_single_det
-from pystampas import utilities
 
-print('-- PySTAMPAS -- Long duration GW search pipeline')
-print('The Python Stochastic Transient Analysis Multi-detector Pipeline - All sky\n')
-print('Type stampas -h for list of available commands.\n')
+print("-- PySTAMPAS -- Long duration GW search pipeline")
+print("The Python Stochastic Transient Analysis Multi-detector Pipeline - All sky\n")
+print("Type stampas -h for list of available commands.\n")
+
 
 def parse_command_line():
-    """Parse arguments for main 'stampas' command."""    
+    """Parse arguments for main 'stampas' command."""
     parser = argparse.ArgumentParser()
 
     # Utilities
-    utilities = parser.add_argument_group(title='Utilities')
+    utilities = parser.add_argument_group(title="Utilities")
     group1 = utilities.add_mutually_exclusive_group()
 
-    group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
-                        help="Create a new project directory.")
+    group1.add_argument(
+        "--new_project",
+        nargs=1,
+        metavar=("<Name>"),
+        help="Create a new project directory.",
+    )
 
-    
     # FT-map commands: generation of ft-maps outside a DAG for visualization
-    ftmap_cmd = parser.add_argument_group(title='FT-maps')
+    ftmap_cmd = parser.add_argument_group(title="FT-maps")
     group_ftmap = ftmap_cmd.add_mutually_exclusive_group()
-    
-    group_ftmap.add_argument('--build_ftmap', nargs=4, \
-                        metavar=('<Det>','<Start>','<Stop>', '<ParamsFile>'),\
-                        help='Build and save a time-frequency map')
-        
-    group_ftmap.add_argument('--build_coherent_ftmap', nargs=7, \
-                        metavar=('<ifo1>', '<ifo2>', '<Start>', '<Stop>', '<ra>', '<dec>',\
-                                 '<ParamsFile>'), \
-                            help='Build and save a coherent time-frequency map')
-   
-    group_ftmap.add_argument('--build_coherent_ftmap_polarized', nargs=9, \
-                        metavar=('<ifo1>', '<ifo2>', '<Start>', '<Stop>', '<ra>', '<dec>',\
-                                 '<iota>', '<psi>', '<ParamsFile>'), \
-                            help='Build and save a coherent polarized time-frequency map')
-    
-    group_ftmap.add_argument("--psd", nargs=4, metavar=('<Det>','<Start>','<Stop>','<ParamsFile>'), \
-                            help="Generate a psd using Welch's method")
-    
-    ftmap_cmd.add_argument('--wvf', type=str, help='Waveform', default=None)
-    
-    ftmap_cmd.add_argument('--alpha', type=float, help='Amplitude factor for injection', \
-                           default=None)
-        
-    ftmap_cmd.add_argument('--output', type=str, help='Output file', default=None)
 
-    ftmap_cmd.add_argument('--freq_crop', type=float, 
-                             help='Crop the frequencies', default=None, nargs='+')
-    
+    group_ftmap.add_argument(
+        "--build_ftmap",
+        nargs=4,
+        metavar=("<Det>", "<Start>", "<Stop>", "<ParamsFile>"),
+        help="Build and save a time-frequency map",
+    )
+
+    group_ftmap.add_argument(
+        "--build_coherent_ftmap",
+        nargs=7,
+        metavar=(
+            "<ifo1>",
+            "<ifo2>",
+            "<Start>",
+            "<Stop>",
+            "<ra>",
+            "<dec>",
+            "<ParamsFile>",
+        ),
+        help="Build and save a coherent time-frequency map",
+    )
+
+    group_ftmap.add_argument(
+        "--build_coherent_ftmap_polarized",
+        nargs=9,
+        metavar=(
+            "<ifo1>",
+            "<ifo2>",
+            "<Start>",
+            "<Stop>",
+            "<ra>",
+            "<dec>",
+            "<iota>",
+            "<psi>",
+            "<ParamsFile>",
+        ),
+        help="Build and save a coherent polarized time-frequency map",
+    )
+
+    group_ftmap.add_argument(
+        "--psd",
+        nargs=4,
+        metavar=("<Det>", "<Start>", "<Stop>", "<ParamsFile>"),
+        help="Generate a psd using Welch's method",
+    )
+
+    ftmap_cmd.add_argument("--wvf", type=str, help="Waveform", default=None)
+
+    ftmap_cmd.add_argument(
+        "--alpha", type=float, help="Amplitude factor for injection", default=None
+    )
+
+    ftmap_cmd.add_argument("--output", type=str, help="Output file", default=None)
+
+    ftmap_cmd.add_argument(
+        "--freq_crop", type=float, help="Crop the frequencies", default=None, nargs="+"
+    )
+
     # Dag commands: to set up an analysis
-    dag_cmd = parser.add_argument_group('Condor dag commands')
-    
+    dag_cmd = parser.add_argument_group("Condor dag commands")
+
     group2 = dag_cmd.add_mutually_exclusive_group()
-    
-    group2.add_argument("--dag_preproc", action='store_true', \
-                        help="Set up preprocessing.")
-        
-    group2.add_argument("--dag_stage1", action='store_true', \
-                        help="Set up stage 1 for background and zero-lag analyses.")
-    
-    group2.add_argument("--dag_stage2", action='store_true', \
-                        help="Set up stage 2 for background and zero-lag analyses.")
-        
-    group2.add_argument("--dag_inj", action='store_true', \
-                        help="Set up injections campaign.")
 
-    group2.add_argument("--dag_inj_single_det", action='store_true', \
-                        help="Set up injections campaign for single detector search.")
+    group2.add_argument(
+        "--dag_preproc", action="store_true", help="Set up preprocessing."
+    )
 
-    dag_cmd.add_argument('--paramsFile', metavar='params file', type=str,
-                     help='Path to parameters file', default=None)
+    group2.add_argument(
+        "--dag_stage1",
+        action="store_true",
+        help="Set up stage 1 for background and zero-lag analyses.",
+    )
 
-    dag_cmd.add_argument('--windowsFile', metavar='custom windows file', type=str,
-                     help='Path to custom windows file (optional)', default=None)
+    group2.add_argument(
+        "--dag_stage2",
+        action="store_true",
+        help="Set up stage 2 for background and zero-lag analyses.",
+    )
+
+    group2.add_argument(
+        "--dag_inj", action="store_true", help="Set up injections campaign."
+    )
+
+    group2.add_argument(
+        "--dag_inj_single_det",
+        action="store_true",
+        help="Set up injections campaign for single detector search.",
+    )
+
+    dag_cmd.add_argument(
+        "--paramsFile",
+        metavar="params file",
+        type=str,
+        help="Path to parameters file",
+        default=None,
+    )
+
+    dag_cmd.add_argument(
+        "--windowsFile",
+        metavar="custom windows file",
+        type=str,
+        help="Path to custom windows file (optional)",
+        default=None,
+    )
 
     # Job commands: commands called by Condor jobs
-    job_cmd = parser.add_argument_group('Condor job commands')
+    job_cmd = parser.add_argument_group("Condor job commands")
     group3 = job_cmd.add_mutually_exclusive_group()
-    
-    group3.add_argument("--job_preproc", nargs=5, metavar=('<ifo>', \
-                        '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
-                        help="Run PREPROC job")
 
-    group3.add_argument("--job_stage1", nargs=5, metavar=('<ifo>', \
-                        '<start_win>', '<stop_win>' , '<jobId>', '<paramsFile>'), \
-                        help="Run STAGE1 job")
+    group3.add_argument(
+        "--job_preproc",
+        nargs=5,
+        metavar=("<ifo>", "<start_win>", "<stop_win>", "<jobId>", "<paramsFile>"),
+        help="Run PREPROC job",
+    )
 
-    group3.add_argument("--job_stage2", nargs=7, metavar=('<ifo1>', '<cl_start>', \
-                        '<cl_stop>', '<lag_start>', '<lag_stop>', '<id>',\
-                        '<paramsFile>'), help="Run STAGE2 job")
+    group3.add_argument(
+        "--job_stage1",
+        nargs=5,
+        metavar=("<ifo>", "<start_win>", "<stop_win>", "<jobId>", "<paramsFile>"),
+        help="Run STAGE1 job",
+    )
 
-    group3.add_argument("--job_inj", nargs=4, metavar=('<waveform>',\
-                        '<alpha>','<istart>', '<paramsFile>'), \
-                        help="Run INJ job")
+    group3.add_argument(
+        "--job_stage2",
+        nargs=7,
+        metavar=(
+            "<ifo1>",
+            "<cl_start>",
+            "<cl_stop>",
+            "<lag_start>",
+            "<lag_stop>",
+            "<id>",
+            "<paramsFile>",
+        ),
+        help="Run STAGE2 job",
+    )
 
-    group3.add_argument("--job_inj_single_det", nargs=4, metavar=('<waveform>',\
-                        '<alpha>','<istart>', '<paramsFile>'), \
-                        help="Run INJ job for single detector search.")
+    group3.add_argument(
+        "--job_inj",
+        nargs=4,
+        metavar=("<waveform>", "<alpha>", "<istart>", "<paramsFile>"),
+        help="Run INJ job",
+    )
+
+    group3.add_argument(
+        "--job_inj_single_det",
+        nargs=4,
+        metavar=("<waveform>", "<alpha>", "<istart>", "<paramsFile>"),
+        help="Run INJ job for single detector search.",
+    )
 
     args = parser.parse_args()
-    
+
     return args
+
 
 args = parse_command_line()
 
@@ -137,24 +216,64 @@ if args.new_project:
 
 if args.build_ftmap:
     ifo, t_start, t_end, params_file = args.build_ftmap
-    utilities.build_ftmap(ifo , float(t_start), float(t_end), params_file, wvf=args.wvf, \
-                          alpha=args.alpha, output=args.output, freqs=args.freq_crop)
-    
+    utilities.build_ftmap(
+        ifo,
+        float(t_start),
+        float(t_end),
+        params_file,
+        wvf=args.wvf,
+        alpha=args.alpha,
+        output=args.output,
+        freqs=args.freq_crop,
+    )
+
 if args.build_coherent_ftmap:
     ifo1, ifo2, t_start, t_end, ra, dec, params_file = args.build_coherent_ftmap
-    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
-                                   float(ra), float(dec), params_file,wvf=args.wvf, \
-                                    alpha=args.alpha, output=args.output, freqs=args.freq_crop)
+    utilities.build_coherent_ftmap(
+        ifo1,
+        ifo2,
+        float(t_start),
+        float(t_end),
+        float(ra),
+        float(dec),
+        params_file,
+        wvf=args.wvf,
+        alpha=args.alpha,
+        output=args.output,
+        freqs=args.freq_crop,
+    )
 
 if args.build_coherent_ftmap_polarized:
-    ifo1, ifo2, t_start, t_end, ra, dec, iota, psi, params_file = args.build_coherent_ftmap_polarized
-    utilities.build_coherent_ftmap(ifo1, ifo2, float(t_start), float(t_end), \
-                                   float(ra), float(dec), params_file,wvf=args.wvf, \
-                                    alpha=args.alpha, output=args.output, do_polar=True,\
-                                    iota=float(iota), psi=float(psi), freqs=args.freq_crop)
+    (
+        ifo1,
+        ifo2,
+        t_start,
+        t_end,
+        ra,
+        dec,
+        iota,
+        psi,
+        params_file,
+    ) = args.build_coherent_ftmap_polarized
+    utilities.build_coherent_ftmap(
+        ifo1,
+        ifo2,
+        float(t_start),
+        float(t_end),
+        float(ra),
+        float(dec),
+        params_file,
+        wvf=args.wvf,
+        alpha=args.alpha,
+        output=args.output,
+        do_polar=True,
+        iota=float(iota),
+        psi=float(psi),
+        freqs=args.freq_crop,
+    )
 
 if args.psd:
-    ifo, t_start, t_end, params_file = args.psd   
+    ifo, t_start, t_end, params_file = args.psd
     utilities.estimate_psd(ifo, float(t_start), float(t_end), params_file)
 
 # Dag
@@ -185,7 +304,9 @@ if args.dag_inj:
 
 if args.dag_inj_single_det:
     if args.paramsFile is not None:
-        dag_inj(params_file=args.paramsFile, single_det=True, windows_file=args.windowsFile)
+        dag_inj(
+            params_file=args.paramsFile, single_det=True, windows_file=args.windowsFile
+        )
     else:
         dag_inj(single_det=True, windows_file=args.windowsFile)
 

@@ -2,27 +2,39 @@
 # -*- coding: utf-8 -*-
 """Functions used by BKG and ZL post-processing."""
 
-import os
 import glob
+import os
 
 import numpy as np
-from tqdm import tqdm
 from loguru import logger
+from tqdm import tqdm
 
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
-cluster_type = np.dtype([('t_start', np.float64), ('t_end', np.float64), ('fmin', np.float64),\
-                         ('fmax', np.float64), ('npix', np.int32), ('energy', np.float64),\
-                         ('snrfrac1', np.float64), ('tf_ratio', np.float64) , \
-                         ('halfduration', np.float64), ('file', 'U120'), ('SNR', np.float64)])
 
-    
+cluster_type = np.dtype(
+    [
+        ("t_start", np.float64),
+        ("t_end", np.float64),
+        ("fmin", np.float64),
+        ("fmax", np.float64),
+        ("npix", np.int32),
+        ("energy", np.float64),
+        ("snrfrac1", np.float64),
+        ("tf_ratio", np.float64),
+        ("halfduration", np.float64),
+        ("file", "U120"),
+        ("SNR", np.float64),
+    ]
+)
+
+
 def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     """Merge all trigger files in a directory into a single trigger array.
-    
+
     Triggers are represented by a panda DataFrame which contains relevant informations
     (p_lambda, snr, time, duration, frequency, etc).
-    
+
     Parameters
     ----------
     triggers_dir : str
@@ -34,32 +46,32 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
     all_triggers : [trigger_type]
         Array containing triggers caracteristics.
     """
-    
+
     if n_dets == 2:
         trigger_dtype = trigger_2det_type
     elif n_dets == 3:
         trigger_dtype = trigger_3det_type
-    
+
     all_triggers = np.empty(0, dtype=trigger_dtype)
-    trigger_files = glob.glob(triggers_dir + '/trigger*')
+    trigger_files = glob.glob(triggers_dir + "/trigger*")
 
     for f in tqdm(trigger_files):
         try:
             triggers = np.load(f)
         except Exception as e:
-            logger.error('Error occured when reading file ' + f + ' :')
+            logger.error("Error occured when reading file " + f + " :")
             print(e)
-    
+
         # Select only triggers with p_lambda above threshold
         if type(thr) == int or type(thr) == float:
-            #print('Threshold : ' + str(thr))
-            pl = triggers['p_lambda']
-            mask = (pl >= thr)
+            # print('Threshold : ' + str(thr))
+            pl = triggers["p_lambda"]
+            mask = pl >= thr
             triggers = triggers[mask]
-            
-        
+
         all_triggers = np.append(all_triggers, triggers)
     return all_triggers
+
 
 def merge_stage1_clusters(stage1_dir, ifo):
     """
@@ -78,59 +90,73 @@ def merge_stage1_clusters(stage1_dir, ifo):
     all_clusters : numpy structured array
         Array containing the characteristics of each cluster extracted.
     """
-    
-    cluster_dir = stage1_dir + '/' + ifo
+
+    cluster_dir = stage1_dir + "/" + ifo
     all_clusters = np.empty(0, dtype=cluster_type)
 
     # Loop over all reconstructed clusters
     windows = os.listdir(cluster_dir)
-    logger.info(str(len(windows)) + ' windows contain at least one cluster.')
-    
-    for i, w in tqdm(enumerate(windows)):
+    logger.info(str(len(windows)) + " windows contain at least one cluster.")
 
-        cluster_files = glob.glob(cluster_dir + '/' + w + '/cluster*')
+    for i, w in tqdm(enumerate(windows)):
+        cluster_files = glob.glob(cluster_dir + "/" + w + "/cluster*")
 
         for f in cluster_files:
             try:
                 cluster = FTmap.load(f)
                 seeds = cluster.abs().value.flatten()
-                
+
                 npix = max(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
                 Lambda = energy / np.sqrt(npix)
-                
+
                 # Compute SNRfrac
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
                 frac = np.sort(frac)
                 snrfrac = np.sum(frac[-1:])
-                
+
                 # Compute half duration (duration that contains 50% of the total energy)
                 frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
                 pix50 = np.argmin(0.5 - np.cumsum(frac))
                 pix50 = len(cluster.times.value) - pix50
                 t50 = pix50 * cluster.dt.value
-                
-                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (cluster.xspan[1] - cluster.xspan[0])
-                cluster_descr = (cluster.xspan[0], cluster.xspan[1], cluster.yspan[0], \
-                             cluster.yspan[1], npix, energy, snrfrac, tf_ratio, t50, f, Lambda)
+
+                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (
+                    cluster.xspan[1] - cluster.xspan[0]
+                )
+                cluster_descr = (
+                    cluster.xspan[0],
+                    cluster.xspan[1],
+                    cluster.yspan[0],
+                    cluster.yspan[1],
+                    npix,
+                    energy,
+                    snrfrac,
+                    tf_ratio,
+                    t50,
+                    f,
+                    Lambda,
+                )
                 cl = np.array([cluster_descr], dtype=cluster_type)
 
                 all_clusters = np.append(all_clusters, cl)
             except Exception as e:
-                logger.error('error when reading file ' + f)
+                logger.error("error when reading file " + f)
                 print(e)
                 continue
 
     return all_clusters
 
+
 def remove_double_clusters(clusters):
     """Remove clusters that appear twice or more (because of windows overlap)."""
-    
-    times = np.column_stack((clusters['t_start'], clusters['t_end']))
+
+    times = np.column_stack((clusters["t_start"], clusters["t_end"]))
     _, u = np.unique(times, axis=0, return_index=True)
-    
+
     clusters = clusters[u]
     return clusters
+
 
 def compute_far(statistic, lifetime=1):
     """Compute a false alarm rate histogram from a list of triggers and a lifetime.
@@ -141,7 +167,7 @@ def compute_far(statistic, lifetime=1):
         Array containing the detection statistic of triggers from which to compute FAR.
     lifetime : float, optional
         Duration of simulated background [s].
-    
+
     Returns
     -------
     bins : [float]
@@ -159,9 +185,10 @@ def compute_far(statistic, lifetime=1):
 
     return sorted_stat, far
 
-def compute_fap(triggers, far_of_plambda, lifetime, statistic='p_lambda'):
+
+def compute_fap(triggers, far_of_plambda, lifetime, statistic="p_lambda"):
     """Compute the false-alarm probability for each trigger (assuming Poissonian distribution).
-    
+
     Parameters
     ----------
     triggers : numpy structured array
@@ -202,7 +229,7 @@ def get_loudest_triggers(triggers, n, statistic):
     """
 
     # Select loudest triggers and sort them in decreasing order
-    #triggers.reset_index(drop=True, inplace=True)
+    # triggers.reset_index(drop=True, inplace=True)
     if len(triggers) > n:
         idx = (-statistic).argsort()[:n]
         loudest_triggers = triggers[idx]
@@ -211,7 +238,6 @@ def get_loudest_triggers(triggers, n, statistic):
         loudest_triggers = triggers[idx]
 
     idx2 = np.argsort(-statistic)
-    #loudest_triggers.reset_index(drop=True, inplace=True)
-#    loudest_triggers = loudest_triggers.loc[idx2]
+    # loudest_triggers.reset_index(drop=True, inplace=True)
+    #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers
-

@@ -11,13 +11,14 @@ import os
 import sys
 
 import numpy as np
-from loguru import logger
-from scipy.interpolate import interp1d
-from scipy.fftpack import ifft
 from gwpy.timeseries import TimeSeries
+from loguru import logger
 from pycbc.filter import matched_filter as mf
+from scipy.fftpack import ifft
+from scipy.interpolate import interp1d
 
 from pystampas.params import read_yaml
+
 
 def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     """Return a time-series corresponding to the specified parameters.
@@ -41,59 +42,76 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
         Requested time-series.
     """
 
-    logger.info('Get time series for ifo ' + det + ' and times [' + str(start) + ' '\
-+ str(stop) + '...')
+    logger.info(
+        "Get time series for ifo "
+        + det
+        + " and times ["
+        + str(start)
+        + " "
+        + str(stop)
+        + "..."
+    )
     # Get raw data
-    if params.get('DO_MC', False) == True or params.get('DATA_TYPE', None) == 'MC':
-        logger.debug('Generate simulated Gaussian noise...')
+    if params.get("DO_MC", False) == True or params.get("DATA_TYPE", None) == "MC":
+        logger.debug("Generate simulated Gaussian noise...")
         tsd = get_simulated_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
 
     else:
-        logger.debug('Read real data')
+        logger.debug("Read real data")
         tsd = get_real_data(det, start + offset, stop + offset, params)
         tsd.t0 = start
-        
+
     # Do injection
-    if params.get('DO_INJ', False) == True:
+    if params.get("DO_INJ", False) == True:
         tsd = do_injection(tsd, det, inj, event_id)
 
     # Do HP filter
-    if params.get('DO_HP', False) == True:
-        logger.debug('Apply high pass filter')
-        tsd = tsd.highpass(params['HP_FREQ'], gpass=0.1)
+    if params.get("DO_HP", False) == True:
+        logger.debug("Apply high pass filter")
+        tsd = tsd.highpass(params["HP_FREQ"], gpass=0.1)
 
-        hp_buffer = params.get('HP_BUFFER', 2)
-        if params.get('HP_BUFFER', 2) > 0:
+        hp_buffer = params.get("HP_BUFFER", 2)
+        if params.get("HP_BUFFER", 2) > 0:
             tsd = tsd.crop(tsd.t0.value + hp_buffer)
-            logger.debug('Removed first ' + format(hp_buffer, '.1f') + 's of the time series.')
+            logger.debug(
+                "Removed first " + format(hp_buffer, ".1f") + "s of the time series."
+            )
     # Do Gating (remove peaks in timeseries)
-    if params.get('DO_GATING', False) == True:
-        logger.debug('Apply gating')
-        for _ in range(params.get('GATING_N', 1)):
-            gates = tsd.find_gates(threshold=params['GATING_THR'])
-            print('Number of gates: ' + format(len(gates),'d'))
-            tsd = tsd.gate(threshold=params['GATING_THR'])
+    if params.get("DO_GATING", False) == True:
+        logger.debug("Apply gating")
+        for _ in range(params.get("GATING_N", 1)):
+            gates = tsd.find_gates(threshold=params["GATING_THR"])
+            print("Number of gates: " + format(len(gates), "d"))
+            tsd = tsd.gate(threshold=params["GATING_THR"])
 
     # Save PSD if requested
-    if params.get('SAVE_PSD', False) == True:
+    if params.get("SAVE_PSD", False) == True:
         psd = tsd.psd(1.0)
-        save_dir = params.get('PSD_DIR', 'psds')
+        save_dir = params.get("PSD_DIR", "psds")
         os.makedirs(save_dir, exist_ok=True)
-        filename = save_dir + '/psd_' + det + '_' + format(start, '.0f') + '_'\
-            + format(stop, '.0f') + '.h5'
+        filename = (
+            save_dir
+            + "/psd_"
+            + det
+            + "_"
+            + format(start, ".0f")
+            + "_"
+            + format(stop, ".0f")
+            + ".h5"
+        )
         try:
             psd.write(filename)
         except:
             pass
-        
 
     return tsd
 
+
 def read_data_from_file(fname, params, start, stop):
     tsd = TimeSeries.read(fname)
-    tsd = tsd.resample(params['SAMPLE_RATE'])
-    tsd = tsd.crop(start,stop)
+    tsd = tsd.resample(params["SAMPLE_RATE"])
+    tsd = tsd.crop(start, stop)
 
     return tsd
 
@@ -120,51 +138,58 @@ def do_injection(tsd, ifo, inj, event_id=None):
     """
 
     if inj.alpha == 0:
-        logger.debug('Dry run (alpha=0): do not inject signal.')
+        logger.debug("Dry run (alpha=0): do not inject signal.")
         inj.snr[ifo] = 0
         inj.snr_characteristic[ifo] = 0
         return tsd
-        
-    psd = tsd.psd(1.0)
 
+    psd = tsd.psd(1.0)
 
     # Generate injection strain amplitude in the detector
     t_inj, h_inj = inj.generate_time_series(ifo, event_id)
-    #tsd_temp= TimeSeries(h_inj, t0=t_inj[0], sample_rate=4096)
-    #tsd_temp.write('/home/adrian.macquet/public_html/tsd_before_interp.h5', path="ABSOLUTE")
+    # tsd_temp= TimeSeries(h_inj, t0=t_inj[0], sample_rate=4096)
+    # tsd_temp.write('/home/adrian.macquet/public_html/tsd_before_interp.h5', path="ABSOLUTE")
     # Interpolate injection times with tsd times
     f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
     new_h = f(tsd.times.value)
-    tsd_inj = TimeSeries(new_h, times = tsd.times.value)
+    tsd_inj = TimeSeries(new_h, times=tsd.times.value)
     tsd_inj.override_unit(tsd.unit)
-    #tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
+    # tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
     tsd = tsd.inject(tsd_inj)
-    logger.success('Waveform injected in ' + ifo + ' at GPS time ' + str(t_inj[0]))
+    logger.success("Waveform injected in " + ifo + " at GPS time " + str(t_inj[0]))
 
     # Compute matched filter SNR
-    psd = psd.interpolate(tsd.sample_rate.value/tsd.size)
-    snr = mf(tsd_inj.to_pycbc(), tsd.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
+    psd = psd.interpolate(tsd.sample_rate.value / tsd.size)
+    snr = mf(
+        tsd_inj.to_pycbc(), tsd.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22
+    )
     snr_max = np.abs(snr.data)[0]
-    
-    snr_carac = mf(tsd_inj.to_pycbc(), tsd_inj.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22)
+
+    snr_carac = mf(
+        tsd_inj.to_pycbc(),
+        tsd_inj.to_pycbc(),
+        psd=psd.to_pycbc(),
+        low_frequency_cutoff=22,
+    )
     snr_max_carac = np.abs(snr_carac.data)[0]
 
-    logger.info('Nominal matched filter SNR: ' + format(snr_max_carac, '.2f'))
-    logger.info('Effective matched filter SNR: ' + format(snr_max, '.2f'))
-    
-    # Update SNR of injection 
+    logger.info("Nominal matched filter SNR: " + format(snr_max_carac, ".2f"))
+    logger.info("Effective matched filter SNR: " + format(snr_max, ".2f"))
+
+    # Update SNR of injection
     if snr_max > inj.snr.get(ifo, 0):
         inj.snr[ifo] = snr_max
         inj.snr_characteristic[ifo] = snr_max_carac
 
     return tsd
 
+
 def get_real_data(ifo, start, stop, p):
     """Read time domain data from frames or from GWOSC.
-    
-    Read data using the gwpy 'get', 'fetch_open_data' or 'read' methods and 
+
+    Read data using the gwpy 'get', 'fetch_open_data' or 'read' methods and
     resample the time series to the requested sample rate.
-    
+
     Parameters
     ----------
     ifo : str
@@ -183,76 +208,99 @@ def get_real_data(ifo, start, stop, p):
     """
 
     # Standard way to specify data type to use
-    if 'DATA_TYPE' in p:
-        data_type = p['DATA_TYPE']
-        if data_type == 'private':
+    if "DATA_TYPE" in p:
+        data_type = p["DATA_TYPE"]
+        if data_type == "private":
             # Get frames and channel name
-            run_config = read_yaml(p['RUN_PARAMS_FILE'])
+            run_config = read_yaml(p["RUN_PARAMS_FILE"])
             run_config = run_config
-            
-            run = p['RUN']
-            calib = p['CALIBRATION'][ifo]
-            frames_type = run_config[run][ifo][calib]['FRAMES']
-            channel = run_config[run][ifo][calib]['CHANNEL']
-    
+
+            run = p["RUN"]
+            calib = p["CALIBRATION"][ifo]
+            frames_type = run_config[run][ifo][calib]["FRAMES"]
+            channel = run_config[run][ifo][calib]["CHANNEL"]
+
             try:
-                tsd = TimeSeries.get(channel, start, stop, verbose=True, \
-                                 allow_tape=True, frametype=frames_type)
+                tsd = TimeSeries.get(
+                    channel,
+                    start,
+                    stop,
+                    verbose=True,
+                    allow_tape=True,
+                    frametype=frames_type,
+                )
             except:
                 tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-                #tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
-            logger.success('Retrieved time series from frames.')
-            
-        elif data_type == 'public':
+                # tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
+            logger.success("Retrieved time series from frames.")
+
+        elif data_type == "public":
             # Get public data from GWOSC
             tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-            logger.success('Retrieved time series from GWOSC.')
-            
-        elif data_type == 'local':
-            logger.debug('Attempt to read local data...')
-            cache_file = p['LOCAL_DATA'][ifo]['CACHE_FILE']
-            channel = p['LOCAL_DATA'][ifo]['CHANNEL']
-            tsd = TimeSeries.read(cache_file, channel=channel, start=start, end=stop)    
-            logger.success('Read local data from cache file ' + cache_file + ' and \
-    channel ' + channel + '.')
-    
+            logger.success("Retrieved time series from GWOSC.")
+
+        elif data_type == "local":
+            logger.debug("Attempt to read local data...")
+            cache_file = p["LOCAL_DATA"][ifo]["CACHE_FILE"]
+            channel = p["LOCAL_DATA"][ifo]["CHANNEL"]
+            tsd = TimeSeries.read(cache_file, channel=channel, start=start, end=stop)
+            logger.success(
+                "Read local data from cache file "
+                + cache_file
+                + " and \
+    channel "
+                + channel
+                + "."
+            )
+
         else:
-            logger.error('DATA_TYPE must be MC, public, private or local.')
+            logger.error("DATA_TYPE must be MC, public, private or local.")
             sys.exit(1)
-            
+
     else:
-        if p.get('USE_PUBLIC_DATA', False) == True:
-            logger.warning('The field USE_PUBLIC_DATA is deprecated. You should \
-define DATA_TYPE to public in your parameters file instead.')
+        if p.get("USE_PUBLIC_DATA", False) == True:
+            logger.warning(
+                "The field USE_PUBLIC_DATA is deprecated. You should \
+define DATA_TYPE to public in your parameters file instead."
+            )
             tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-            logger.success('Retrieved time series from GWOSC.')
+            logger.success("Retrieved time series from GWOSC.")
         else:
-            logger.warning('DATA_TYPE is not defined in the parameters file.\
-The pipeline will attempt to read frame files specified in the run config file.')
+            logger.warning(
+                "DATA_TYPE is not defined in the parameters file.\
+The pipeline will attempt to read frame files specified in the run config file."
+            )
             # Get frames and channel name
-            run_config = read_yaml(p['RUN_PARAMS_FILE'])
+            run_config = read_yaml(p["RUN_PARAMS_FILE"])
             run_config = run_config
-            
-            run = p['RUN']
-            calib = p['CALIBRATION'][ifo]
-            frames_type = run_config[run][ifo][calib]['FRAMES']
-            channel = run_config[run][ifo][calib]['CHANNEL']
-    
+
+            run = p["RUN"]
+            calib = p["CALIBRATION"][ifo]
+            frames_type = run_config[run][ifo][calib]["FRAMES"]
+            channel = run_config[run][ifo][calib]["CHANNEL"]
+
             try:
-                tsd = TimeSeries.get(channel, start, stop, verbose=True, \
-                                 allow_tape=True, frametype=frames_type)
+                tsd = TimeSeries.get(
+                    channel,
+                    start,
+                    stop,
+                    verbose=True,
+                    allow_tape=True,
+                    frametype=frames_type,
+                )
             except:
                 tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
-            logger.success('Retrieved time series from frames.')
+            logger.success("Retrieved time series from frames.")
 
     # Resample data to the required sample rate
-    resampled_tsd = tsd.resample(p['SAMPLE_RATE'])
+    resampled_tsd = tsd.resample(p["SAMPLE_RATE"])
 
     return resampled_tsd
 
+
 def get_simulated_data(det, start, stop, p):
     """Generates a TimeSeries of simulated data from a given psd.
-    
+
     Parameters
     ----------
     det : 'str'
@@ -261,7 +309,7 @@ def get_simulated_data(det, start, stop, p):
         start and end GPS times
     p : 'dict'
         parameters dictionnary
-        
+
     Returns
     -------
     tsd : 'TimeSeries'
@@ -269,20 +317,21 @@ def get_simulated_data(det, start, stop, p):
     """
 
     T = stop - start
-    fs = p['SAMPLE_RATE']
-    psd_file = os.environ['STAMPASDIR'] + '/' + p['PSD_FILES'][det]
+    fs = p["SAMPLE_RATE"]
+    psd_file = os.environ["STAMPASDIR"] + "/" + p["PSD_FILES"][det]
     psd = np.loadtxt(psd_file)
 
     h_t = generate_gaussian_noise(psd, T, fs)
 
     tsd = TimeSeries(h_t, t0=start, sample_rate=fs)
-    logger.success('Generated Gaussian noise time series.')
+    logger.success("Generated Gaussian noise time series.")
     return tsd
+
 
 def generate_gaussian_noise(psd, duration, sample_rate):
     """
     Generates a vector of colored gaussian noise with a given psd.
-    
+
     Parameters
     ----------
     psd : '2D numpy array'
@@ -294,12 +343,13 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     """
 
     import time
+
     t = 1000 * time.time()
     np.random.seed(int(t) % 2**32)
-    
-    freqs = psd[:,0]
-    psd = psd[:,1]
-    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value='extrapolate')
+
+    freqs = psd[:, 0]
+    psd = psd[:, 1]
+    psd_of_f = interp1d(freqs, psd, bounds_error=False, fill_value="extrapolate")
 
     N = duration * sample_rate
 
@@ -313,7 +363,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     df = 1 / duration
     f = np.arange(0, N_freqs, 1) * df
     psd_interp = psd_of_f(f)
-    psd_interp[psd_interp<0] = 0
+    psd_interp[psd_interp < 0] = 0
     amp = np.sqrt(psd_interp) * norm
     real = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
     imag = np.sqrt(0.5) * amp * np.random.normal(size=N_freqs)
@@ -328,12 +378,13 @@ def generate_gaussian_noise(psd, duration, sample_rate):
     data = np.real(ifft(h_f))
 
     h_f = np.fft.fft((data))
-    psd_s = np.abs(h_f)[:int(len(h_f)/2)]**2
-    f = np.linspace(0,2048,len(psd_s))
+    psd_s = np.abs(h_f)[: int(len(h_f) / 2)] ** 2
+    f = np.linspace(0, 2048, len(psd_s))
     return data
 
+
 #######################
-#DEPRECATED FUNCTIONS #
+# DEPRECATED FUNCTIONS #
 #######################
 
 
@@ -353,7 +404,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 #     good_files = np.empty(0)
 
 #     for f in frame_files:
-    
+
 #         numbers = re.findall('[0-9]+', f)
 #         gps_start = float(numbers[2])
 #         gps_end = gps_start + float(numbers[3])
@@ -367,11 +418,10 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 #         tsd = TimeSeries.read(good_files[0], channel)
 #         tsd = tsd.crop(start, stop)
 
-#     return tsd  
+#     return tsd
 
 
-
-#def load_data(det, n_tsd, start):
+# def load_data(det, n_tsd, start):
 #
 #    folder = '/home/adrian.macquet/o2-allsky/C02/STAMPAS2/stampas/tsd/'
 #    ti = 1185580818 - 64.0
@@ -384,7 +434,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 #
 #    return tsd
 #
-#def gaussian_noise(psd, duration, sample_rate):
+# def gaussian_noise(psd, duration, sample_rate):
 #
 #    N = int(duration * sample_rate)
 #    freqs = psd[:,0]
@@ -422,7 +472,7 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 #
 #    return f, psd_s
 #
-#def generate_gaussian_noise2(psd, duration, sample_rate):
+# def generate_gaussian_noise2(psd, duration, sample_rate):
 #
 #    freqs = psd[:,0]
 #    psd = np.sqrt(psd[:,1])
@@ -446,4 +496,3 @@ def generate_gaussian_noise(psd, duration, sample_rate):
 #    f = np.linspace(0,2048,len(psd_s))
 #
 #    return np.real(h_t)
-

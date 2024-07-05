@@ -8,6 +8,7 @@ import numpy as np
 
 from pystampas.ftmap import FTmap
 
+
 class Cluster:
     """
     Represent a cluster of pixels in a ft-map.
@@ -44,11 +45,10 @@ class Cluster:
     """
 
     def __init__(self, seeds, dt, df):
-
-        self.start = np.min(seeds[:,0])
-        self.stop = np.max(seeds[:,0] + seeds[:,2])
-        self.fmin = np.min(seeds[:,1])
-        self.fmax = np.max(seeds[:,1] + seeds[:,3])
+        self.start = np.min(seeds[:, 0])
+        self.stop = np.max(seeds[:, 0] + seeds[:, 2])
+        self.fmin = np.min(seeds[:, 1])
+        self.fmax = np.max(seeds[:, 1] + seeds[:, 3])
         self.dt = dt
         self.df = df
         self.seeds = seeds
@@ -57,18 +57,18 @@ class Cluster:
 
     def update_caracteristics(self):
         """Update cluster caracteristics."""
-        self.start = np.min(self.seeds[:,0])
-        self.stop = np.max(self.seeds[:,0] + self.seeds[:,2])
-        self.fmin = np.min(self.seeds[:,1])
-        self.fmax = np.max(self.seeds[:,1] + self.seeds[:,3])
+        self.start = np.min(self.seeds[:, 0])
+        self.stop = np.max(self.seeds[:, 0] + self.seeds[:, 2])
+        self.fmin = np.min(self.seeds[:, 1])
+        self.fmax = np.max(self.seeds[:, 1] + self.seeds[:, 3])
         self.nb_pix = len(self.seeds)
         self.duration = self.stop - self.start
-        
+
     def compute_snr(self):
-        energy = np.sum(self.seeds[:,4]**2 + self.seeds[:,5]**2)
+        energy = np.sum(self.seeds[:, 4] ** 2 + self.seeds[:, 5] ** 2)
         return energy
-    
-    #TODO: Cythonize this method (not urgent - works fine in python)
+
+    # TODO: Cythonize this method (not urgent - works fine in python)
     def reconstruct_ftmap(self):
         """Builds a ft-map from the cluster seeds.
 
@@ -85,8 +85,8 @@ class Cluster:
         """
 
         # Build a Spectrogram with the correct parameters
-        n_t = max(int((self.stop - self.start) / self.dt), 2) 
-        n_f = max(int((self.fmax - self.fmin) / self.df), 2) 
+        n_t = max(int((self.stop - self.start) / self.dt), 2)
+        n_f = max(int((self.fmax - self.fmin) / self.df), 2)
 
         data = np.zeros((n_t, n_f), dtype=complex)
         ft_map = FTmap(data, t0=self.start, dt=self.dt, f0=self.fmin, df=self.df)
@@ -96,14 +96,19 @@ class Cluster:
         for i, t in enumerate(times):
             for j, f in enumerate(freqs):
                 # Get all seeds that correspond to that time and frequency
-                i_good_seeds = np.where((self.seeds[:,0] <= t) & (self.seeds[:,0] + self.seeds[:,2] >= t + self.dt) & (self.seeds[:,1] <= f) & (self.seeds[:,1] + seeds[:,3] >= f + self.df))
+                i_good_seeds = np.where(
+                    (self.seeds[:, 0] <= t)
+                    & (self.seeds[:, 0] + self.seeds[:, 2] >= t + self.dt)
+                    & (self.seeds[:, 1] <= f)
+                    & (self.seeds[:, 1] + seeds[:, 3] >= f + self.df)
+                )
                 good_seeds = self.seeds[i_good_seeds]
-                value = good_seeds[:,4] + good_seeds[:,5] *1j
+                value = good_seeds[:, 4] + good_seeds[:, 5] * 1j
                 if len(value) == 0:
-                    ft_map[i,j] = 0
+                    ft_map[i, j] = 0
                 else:
                     good_index = np.argmax(np.abs(value))
-                    ft_map[i,j] = value[good_index]
+                    ft_map[i, j] = value[good_index]
 
         return ft_map
 
@@ -120,36 +125,33 @@ class Cluster:
 
         merged_cluster.seeds = np.append(self.seeds, other.seeds, axis=0)
         merged_cluster.update_caracteristics()
-    
+
         return merged_cluster
-    
-    
+
     @classmethod
     def merge_clusters(cls, clusters):
         """Merge several clusters into one single cluster.
-        
+
         Parameters
         ----------
         clusters : [Cluster]
             List / array of Cluster objects to merge
-        
+
         Return
         ------
         merged_cluster : Cluster
             The big resulting cluster
         """
         n = len(clusters)
-        
+
         merged_cluster = clusters[0]
         for i in range(1, n):
             merged_cluster = merged_cluster.merge(clusters[i])
-        
+
         merged_cluster.update_caracteristics()
         return merged_cluster
-        
-    
-    def get_dist(self, other):
 
+    def get_dist(self, other):
         y_dist = min(np.abs(self.fmax - other.fmin), np.abs(self.fmin - other.fmax))
         x_dist = min(np.abs(self.stop - other.start), np.abs(self.start - other.stop))
 
@@ -157,22 +159,21 @@ class Cluster:
 
     @classmethod
     def merge_splitted_clusters(cls, clusters, x_radius, y_radius):
-
-        print('Try to regroup clusters that may have been splitted...')
+        print("Try to regroup clusters that may have been splitted...")
         n = len(clusters)
-        print('DEBUG : ' + str(n) + ' clusters considered.')
+        print("DEBUG : " + str(n) + " clusters considered.")
         clustered = np.zeros(n)
         final_clusters = np.empty(0, dtype=Cluster)
         for i in range(n):
             if clustered[i] == 1:
                 continue
-            
+
             ref_cluster = clusters[i]
             meta_cluster = np.array([ref_cluster])
             clustered[i] = 1
-            
+
             i_cl = 0
-            while i_cl <len(meta_cluster):
+            while i_cl < len(meta_cluster):
                 # Get all unclustered clusters close to i_cl
                 current_cluster = meta_cluster[i_cl]
                 for j_cl in range(n):
@@ -183,20 +184,8 @@ class Cluster:
                         meta_cluster = np.append(meta_cluster, clusters[j_cl])
                         clustered[j_cl] = 1
                 i_cl += 1
-            print('DEBUG : merge ' + str(len(meta_cluster)) + ' clusters into one.')
+            print("DEBUG : merge " + str(len(meta_cluster)) + " clusters into one.")
             big_cluster = Cluster.merge_clusters(meta_cluster)
             final_clusters = np.append(final_clusters, big_cluster)
 
         return final_clusters
-
-
-
-
-
-
-
-
-
-
-
-

@@ -30,29 +30,40 @@ import argparse
 
 from pystampas.segments import generate_intersected_segments
 
+
 def parse_input():
     parser = argparse.ArgumentParser()
-    parser.add_argument('run', type=str)
-    parser.add_argument('t_start', type=float)
-    parser.add_argument('t_end', type=float)
-    parser.add_argument('paramsFile', type=str, help="params/run.yml")
+    parser.add_argument("run", type=str)
+    parser.add_argument("t_start", type=float)
+    parser.add_argument("t_end", type=float)
+    parser.add_argument("paramsFile", type=str, help="params/run.yml")
 
-    parser.add_argument('--ifos', type=str, nargs='+')
-    parser.add_argument('--calibration', type=str, nargs='+')
-    parser.add_argument('--outputFile', type=str, default=None)
-    parser.add_argument('--minDur', type=float, default=None)
+    parser.add_argument("--ifos", type=str, nargs="+")
+    parser.add_argument("--calibration", type=str, nargs="+")
+    parser.add_argument("--outputFile", type=str, default=None)
+    parser.add_argument("--minDur", type=float, default=None)
 
-    args=parser.parse_args()
+    args = parser.parse_args()
 
     return args
+
 
 args = parse_input()
 
 if len(args.calibration) < len(args.ifos):
-    print('Error: please specify calibration to use for each detector \
-of the array.')
+    print(
+        "Error: please specify calibration to use for each detector \
+of the array."
+    )
     exit(1)
 
-generate_intersected_segments(args.paramsFile, args.run, args.ifos, \
-                              args.calibration, args.t_start, args.t_end, \
-                                  args.outputFile, min_dur=args.minDur)
+generate_intersected_segments(
+    args.paramsFile,
+    args.run,
+    args.ifos,
+    args.calibration,
+    args.t_start,
+    args.t_end,
+    args.outputFile,
+    min_dur=args.minDur,
+)
