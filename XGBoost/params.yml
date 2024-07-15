@@ -1,0 +1,13 @@
+
+BKG_TRIGGERS_FILE       : stage2/results/triggers_noCut.npy
+INJ_DIR                 : inj/results_noCut
+WAVEFORMS_TRAINING      : ['adiA', 'adiC', 'inspiralB', 'ISCOchirpA', 'ptA', 'magnetarG', 'sgC', 'magnetarG', 'NCSACAM_A', 'NCSACAM_D', 'NCSACAM_I']
+WAVEFORMS_VALIDATION    : ['adiB', 'magnetarD', 'magnetarE', 'magnetarF', 'NCSACAM_B', 'NCSACAM_C', 'NCSACAM_E', 'NCSACAM_F', 'NCSACAM_G', 'NCSACAM_H', 'ISCOchirpB', 'ptB', 'ISCOchirpC', 'GRBplateauShort']
+FEATURES                : ['snr_gamma', 'snr1', 'snr2', 'fmin', 'fmax', 'duration', 'residual', 'snrfrac1']
+CLASSIFIER_NAME         : xgb_classifier_0
+XBG_REPORT_DIR          : report/XGBoost
+DETECTION_STATISTIC     : Lambda
+LEARNING_RATE         : 0.3
+MAX_DEPTH             : 5
+N_ESTIMATORS          : 100
+

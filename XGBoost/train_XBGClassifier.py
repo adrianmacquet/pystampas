@@ -144,9 +144,9 @@ X_eval = np.append(X_eval_bkg, X_eval_inj, axis=0)
 y_eval = np.append(y_eval_bkg, y_eval_inj, axis=0)
 
 imbalance_ratio = len(X_train_bkg) / len(X_train_inj)
-
+#imbalance_ratio = 1 
 logger.info('Training classifier...')
-classifier = xgb.XGBClassifier(n_estimators=2, max_depth=2, learning_rate=0.05, objective='binary:logistic', scale_pos_weight=imbalance_ratio)
+classifier = xgb.XGBClassifier(n_estimators=p['N_ESTIMATORS'], max_depth=p['MAX_DEPTH'], learning_rate=p['LEARNING_RATE'], objective='binary:logistic', scale_pos_weight=imbalance_ratio)
 classifier.fit(X_train, y_train, verbose=True, eval_set=[(X_eval, y_eval)])
 
 classifier.save_model('XGBoost/' + p['CLASSIFIER_NAME'] + '.json')
@@ -235,7 +235,8 @@ logger.success('Computed and ploted FAR curve for p_chi at ' + report_dir + '/FA
 # print('p_lambda: ' + str(N_inj_recovered_p_lambda))
 # print('p_chi: ' + str(N_inj_recovered_p_chi))
 
-
+eval_set = np.column_stack((X_eval, y_eval))
+np.savetxt('XGBoost/eval_set.txt', eval_set)
 
 
 
