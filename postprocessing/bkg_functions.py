@@ -28,7 +28,6 @@ cluster_type = np.dtype(
     ]
 )
 
-
 def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF, statistic="p_lambda"):
     """Merge all trigger files in a directory into a single trigger array.
 

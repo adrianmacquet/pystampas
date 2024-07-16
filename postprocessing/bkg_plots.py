@@ -73,19 +73,7 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     plt.close()
 
     # p_chi
-    if "p_chi" in triggers.dtype.names:
-        plt.figure(figsize=(8, 6))
-        ax = plt.gca()
-        plt.plot(triggers["p_chi"], 1000)
-        plt.yscale("log")
-        # sns.histplot(triggers['p_chi'], ax=ax)
-        # sns.rugplot(triggers['p_chi'], ax=ax)
-        ax.set_xlabel(r"$p_{\chi}$", fontsize=20)
-        #       plt.title(r'$p_{\chi}$', fontsize=20)
-        ax.tick_params(axis="both", labelsize=15)
-        filename = save_dir + "/p_chi.png"
-        plt.savefig(filename)
-        plt.close()
+    
 
     # residual
     try:
@@ -658,9 +646,8 @@ def plot_loudest_triggers(triggers, save_dir):
                 + filename
                 + " "
                 + save_dir
-                + "/trigger_"
-                + format(i, "03d")
-                + ".png"
+                + "/"
+                + os.path.split(filename)[-1]
             )
         except Exception as e:
             print(e)
