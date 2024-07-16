@@ -168,7 +168,14 @@ def compute_pchi(triggers, feature_list, classifier, stat='p_lambda'):
     
     formatted_triggers = np.zeros((len(triggers), len(feature_list)))
     for i, feature in enumerate(feature_list):
-        formatted_triggers[:,i] = triggers[feature]        
+        if feature == 'FMEAN':
+            formatted_triggers[:,i] = (triggers['fmin'] + triggers['fmax']) / 2
+        if feature == 'DELTA_F':
+            formatted_triggers[:,i] = triggers['fmax'] - triggers['fmin']
+        if feature == 'SNR_RATIO':
+            formatted_triggers[:,i] = triggers['snr1'] / triggers['snr2']
+        else:
+            formatted_triggers[:,i] = triggers[feature]
 
     chi = classifier.predict_proba(formatted_triggers)
     p_chi = triggers[stat] * chi[:,1]
