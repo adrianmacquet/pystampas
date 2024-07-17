@@ -40,6 +40,8 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
     -------
     tsd : gwpy.timeseries.TimeSeries
         Requested time-series.
+    gates : gwpy.segments.SegmentList
+        List of gated segments (if any)
     """
 
     logger.info(
@@ -78,6 +80,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
                 "Removed first " + format(hp_buffer, ".1f") + "s of the time series."
             )
     # Do Gating (remove peaks in timeseries)
+    gates = []
     if params.get("DO_GATING", False) == True:
         logger.debug("Apply gating")
         for _ in range(params.get("GATING_N", 1)):
@@ -105,7 +108,7 @@ def get_tsd(det, start, stop, params, inj=None, offset=0, event_id=None):
         except:
             pass
 
-    return tsd
+    return tsd, gates
 
 
 def read_data_from_file(fname, params, start, stop):

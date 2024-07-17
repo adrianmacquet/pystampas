@@ -253,7 +253,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     n_res = len(dt)
     params["ifo"] = ifo
     # Get time series
-    tsd = get_tsd(
+    tsd, gates = get_tsd(
         ifo,
         start - buffer - buffer_beginning,
         stop + buffer,
@@ -395,6 +395,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             )
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
+    
     if params.get("FIND_BAD_MAPS", False) == True:
         n_seeds = 0
         for ftmap in ft_maps:
@@ -403,6 +404,11 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
         logger.debug("Number of seeds: " + str(n_seeds))
         with open("n_seeds/" + ifo + "_" + format(start, ".0f") + ".txt", "w") as f:
             f.write(str(n_seeds))
+            
+    # Generate report for this window        
+    
+    
+    
     logger.success("Pre-processing done.")
     return ft_maps
 
