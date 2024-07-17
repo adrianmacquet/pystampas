@@ -10,7 +10,7 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
-
+import yaml
 import numpy as np
 from gwpy.spectrogram import Spectrogram
 from loguru import logger
@@ -338,6 +338,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 logger.error("Error occured when trying to save FTmap on the disk :")
 
     # Save png image of ft-maps (optional but sometimes useful feature)
+    png_files = ['unsaved' for res in dt]
     if params.get("SAVE_FTMAPS_PNG", False) == True:
         for i, ftmap in enumerate(ft_maps):
             save_dir = (
@@ -363,7 +364,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
 
             fig, _ = ftmap.abs().plot()
             fig.savefig(filename)
-
+            png_files[i] = filename
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get("FIND_LINES", False) == True:
@@ -396,8 +397,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
     
+    n_seeds = 0
     if params.get("FIND_BAD_MAPS", False) == True:
-        n_seeds = 0
         for ftmap in ft_maps:
             pixs = ftmap.abs().value.flatten()
             n_seeds = n_seeds + len(pixs[pixs > 2])
@@ -406,8 +407,18 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             f.write(str(n_seeds))
             
     # Generate report for this window        
+    window_info = dict()
+    window_info['detector'] = ifo
+    window_info['t_start'] = start
+    window_info['t_end'] = stop
+    window_info['ftmaps'] = png_files
+    window_info['high_SNR_pixels'] = n_seeds
     
+    windows_info_dir = params['PREPROC_DIR'] + '/infos'
+    os.makedirs(windows_info_dir, exist_ok=True)
     
+    with open(windows_info_dir + '/window_' + ifo + '_' + format(start, '.0f') + '_' + format(stop, '.0f') + '.yml', 'w') as f:
+        yaml.dump(window_info, f)
     
     logger.success("Pre-processing done.")
     return ft_maps
