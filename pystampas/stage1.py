@@ -17,7 +17,7 @@ import time
 import numpy as np
 from loguru import logger
 
-from pystampas.algorithms import burstegard
+from pystampas.algorithms import burstegard, KDTree
 from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
@@ -378,6 +378,42 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
                 else:
                     all_clusters.append(cluster)
                     print(dur)
+
+    #-- KDTree --#
+    elif cluster_method == 'KDTree':
+        x_radius = cluster_params['X_RADIUS']
+        y_radius = cluster_params['Y_RADIUS']
+        min_pix = cluster_params['MIN_PIXEL']
+        thr = cluster_params['THR']
+        
+        # If MERGE_CLUSTERS is required burstegard_KDTree is run with a lower 'min_pix' parameter
+        # so it extracts smaller clusters that may be merged together
+        logger.debug('Clustering pixels')
+        if cluster_params.get('DO_MERGE_CLUSTERS', False) == True:
+            max_time = cluster_params['MERGE_CLUSTERS']['MAX_DT']
+            max_freq = cluster_params['MERGE_CLUSTERS']['MAX_DF']
+            final_min_pix = cluster_params['MERGE_CLUSTERS']['FINAL_MIN_PIX']
+            
+            clusters = KDTree.KDTree(ft_maps, x_radius, y_radius, min_pix)
+
+            new_clusters = Cluster.merge_splitted_clusters(clusters, max_time, max_freq)
+            # Apply final 'min_pix' selection
+            npix = np.array([cl.nb_pix for cl in new_clusters])
+            good_i = np.where(npix >= final_min_pix)
+            clusters = new_clusters[good_i]
+
+        # Without MERGE_CLUSTER
+        else:
+            clusters = KDTree.KDTree(ft_maps, thr, x_radius, y_radius, min_pix)
+        logger.debug('Reconstructing ftmaps')
+        for cl in clusters:
+            cl_ftmap = cl.reconstruct_ftmap()
+            all_clusters.append(cl_ftmap)
+
+
+        logger.info(str(len(clusters)) + ' cluster(s) found by KDTree.')
+
+
 
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
     return all_clusters

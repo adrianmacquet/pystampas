@@ -413,11 +413,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     window_info["t_end"] = int(stop)
     window_info["ftmaps"] = png_file
     window_info["high_SNR_pixels"] = n_seeds
-
-    if full_gate == True:
-        window_info["gates"] = [(int(start), int(stop))]
-    else:
-        window_info["gates"] = [(g.start, g.end) for g in gates]
+    window_info['self-gate'] = full_gate
 
     windows_info_dir = params["PREPROC_DIR"] + "/infos"
     os.makedirs(windows_info_dir, exist_ok=True)
@@ -435,6 +431,31 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     ) as f:
         yaml.dump(window_info, f, sort_keys=False)
 
+    gating_info_dir = output_dir + '/gates'
+    os.makedirs(gating_info_dir, exist_ok=True)
+
+    # Generate gating report for this window
+    if full_gate == True or len(gates) > 0:
+        if full_gate == True:
+            gates = [(start, stop)]
+        else:
+            gates = [(g.start, g.end) for g in gates]
+    
+    
+        with open(
+            gating_info_dir
+            + "/gates_"
+            + ifo
+            + "_"
+            + format(start, ".0f")
+            + "_"
+            + format(stop, ".0f")
+            + ".txt",
+            "w",
+        ) as f:
+            for g in gates:
+                f.write(format(g[0], '.2f') + ' ' + format(g[1], '.2f') + '\n')
+    
     logger.success("Pre-processing done.")
     return ft_maps
 

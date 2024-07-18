@@ -469,7 +469,7 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
 
     try:
         os.makedirs(scratchPath + "/logs/inj", exist_ok=True)
-    except (PermissionError, FileNotFoundError):
+    except (PermissionError, FileNotFoundError, OSError):
         logger.warning(
             "Cannot access /scratch directory. Logs will be written in the current directory."
         )
@@ -488,7 +488,7 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
         except Exception:
             logger.warning("Segments file " + str(segments_file) + " not found.")
 
-            if p["DO_MC"] == True:
+            if p.get("DO_MC", False) == True or p["DATA_TYPE"] == "MC":
                 logger.debug(
                     "A continuous data segment will be taken for Monte Carlo analysis."
                 )
