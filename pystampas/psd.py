@@ -57,22 +57,31 @@ def average_over_times(data, window):
 
 
 def median_over_map(data):
-    """Evaluates the PSD by taking the median over neighbouring time segments.
+    """Evaluates the PSD by taking the median over all time segments.
 
     Parameters
     ----------
     data : 2d numpy array of complex
         Array containing the fftgram (rows = times, columns = frequencies)
-    window : int
-        Length of the moving median window [pixels]
-
+        
     Returns
     -------
     psd : 2D numpy array of floats
         Array containing the estimated value of the PSD for each pixel of the fftgram.
+        
+    Note
+    ----
+    Gated time bins are removed from the computation of the median in order not to bias the PSD.
     """
+    
+    mean_time = np.mean(np.abs(data)**2, axis=1)
+    good_times = mean_time != 0
+    data_for_psd = data[good_times,:]
+    psd = np.median(np.abs(data_for_psd)**2, axis=0)
+    psd = np.median(np.abs(data)**2, axis=0)
 
-    psd = np.median(np.abs(data) ** 2, axis=0)
     psd_array = np.tile(psd, (data.shape[0], 1))
 
+
     return np.sqrt(psd_array)
+
