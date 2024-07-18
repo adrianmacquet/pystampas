@@ -17,12 +17,14 @@ Parameters
 params_file : str
     Path to parameters file used for the STAGE1 dag (e.g params/bkg.yml).
 
---skip_merge : None, optional
+--skip_merge : bool, optional
     Skip the merge clusters step.
     
---skip_merge : None, optional
+--skip_merge : bool, optional
     Do not make diagnostic plots.
     
+--n_loudest : int, optional
+    Number of loudest clusters to display. Default is 100.
 Notes
 -----
 This script is automatically run by Condor at the end of a STAGE1 dag.
@@ -73,7 +75,7 @@ used by stage 1 jobs",
         "--n_loudest",
         type=int,
         help="Maximal number of clusters to display",
-        default=20,
+        default=100,
     )
 
     args = parser.parse_args()
@@ -213,6 +215,8 @@ for ifo in ifos:
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)
             plt.close()
+                        
+            
         logger.info("Generate html pages...")
         html_dir = p["HTML_DIR"] + "/stage1"
         make_stage1_html(html_dir, report_dir, ifo)

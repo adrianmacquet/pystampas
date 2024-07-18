@@ -135,6 +135,7 @@ def dag_preproc(params_file="params/bkg.yml", windows_file=None):
                 f.write('STOP_WIN="' + str(wstop) + '" ')
                 f.write('JOB_ID="' + str(jobId) + '" ')
                 f.write('PARAMS_FILE="' + str(params_file) + '" ')
+                f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
 
                 f.write('scratchPath="' + scratchPath + '" ')
 
@@ -305,6 +306,24 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
         for ftmap in ft_maps:
             ftmap.apply_hot_pixel_cut(thr)
 
+    # Apply self-gating if requested
+    n_seeds = 0
+    n_pixs_total = 0
+    full_gate = False
+    if params.get("SELF_GATE_MAPS", False) == True:
+        for ftmap in ft_maps:
+            pixs = ftmap.abs().value.flatten()
+            n_seeds = n_seeds + len(pixs[pixs > 2])
+            n_pixs_total = n_pixs_total + len(pixs)
+        logger.debug("Number of seeds: " + str(n_seeds))
+        thr = params['SELF_GATE_THR']
+        if n_seeds / n_pixs_total > thr:
+            logger.debug('Self-gate window')
+            full_gate = True
+            for ftmap in ft_maps:
+                ftmap = ftmap * 0
+
+
     # Save ft-maps if requested
     output_dir = params.get("PREPROC_DIR", "preproc")
 
@@ -338,33 +357,27 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 logger.error("Error occured when trying to save FTmap on the disk :")
 
     # Save png image of ft-maps (optional but sometimes useful feature)
-    png_files = ['unsaved' for res in dt]
+    png_file = 'unsaved'
     if params.get("SAVE_FTMAPS_PNG", False) == True:
-        for i, ftmap in enumerate(ft_maps):
-            save_dir = (
-                output_dir
-                + "/"
-                + ifo
-                + "/"
-                + "RES-"
-                + str(dt[i])
-                + "s-"
-                + str(df[i])
-                + "Hz"
-            )
-            os.makedirs(save_dir, exist_ok=True)
-            filename = (
-                save_dir
-                + "/PREPROC-"
-                + "{:10.0f}".format(start)
-                + "-"
-                + "{:10.0f}".format(stop)
-                + ".png"
-            )
+        ftmap = FTmap.concatenate(ft_maps)
+        save_dir = (
+            output_dir
+            + "/ftmaps_"
+            + ifo
+        )
+        os.makedirs(save_dir, exist_ok=True)
+        filename = (
+            save_dir
+            + "/ftmap-"
+            + "{:10.0f}".format(start)
+            + "-"
+            + "{:10.0f}".format(stop)
+            + ".png"
+        )
 
-            fig, _ = ftmap.abs().plot()
-            fig.savefig(filename)
-            png_files[i] = filename
+        fig, _ = ftmap.abs().plot()
+        fig.savefig(filename)
+        png_file = filename
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get("FIND_LINES", False) == True:
@@ -397,28 +410,25 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
     
-    n_seeds = 0
-    if params.get("FIND_BAD_MAPS", False) == True:
-        for ftmap in ft_maps:
-            pixs = ftmap.abs().value.flatten()
-            n_seeds = n_seeds + len(pixs[pixs > 2])
-        logger.debug("Number of seeds: " + str(n_seeds))
-        with open("n_seeds/" + ifo + "_" + format(start, ".0f") + ".txt", "w") as f:
-            f.write(str(n_seeds))
-            
+                
     # Generate report for this window        
     window_info = dict()
     window_info['detector'] = ifo
-    window_info['t_start'] = start
-    window_info['t_end'] = stop
-    window_info['ftmaps'] = png_files
+    window_info['t_start'] = int(start)
+    window_info['t_end'] = int(stop)
+    window_info['ftmaps'] = png_file
     window_info['high_SNR_pixels'] = n_seeds
+    
+    if full_gate == True:
+        window_info['gates'] = [(int(start), int(stop))]
+    else:
+        window_info['gates'] = [(g.start, g.end) for g in gates]
     
     windows_info_dir = params['PREPROC_DIR'] + '/infos'
     os.makedirs(windows_info_dir, exist_ok=True)
     
     with open(windows_info_dir + '/window_' + ifo + '_' + format(start, '.0f') + '_' + format(stop, '.0f') + '.yml', 'w') as f:
-        yaml.dump(window_info, f)
+        yaml.dump(window_info, f, sort_keys=False)
     
     logger.success("Pre-processing done.")
     return ft_maps
