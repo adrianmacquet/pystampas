@@ -321,8 +321,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             logger.debug('Self-gate window')
             full_gate = True
             for ftmap in ft_maps:
-                ftmap = ftmap * 0
-
+                ftmap[:] = 0 + 0j
 
     # Save ft-maps if requested
     output_dir = params.get("PREPROC_DIR", "preproc")
