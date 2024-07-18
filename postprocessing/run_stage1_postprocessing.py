@@ -215,8 +215,7 @@ for ifo in ifos:
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)
             plt.close()
-                        
-            
+
         logger.info("Generate html pages...")
         html_dir = p["HTML_DIR"] + "/stage1"
         make_stage1_html(html_dir, report_dir, ifo)

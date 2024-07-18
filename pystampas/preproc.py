@@ -10,8 +10,9 @@ import sys
 import time
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
-import yaml
+
 import numpy as np
+import yaml
 from gwpy.spectrogram import Spectrogram
 from loguru import logger
 
@@ -316,9 +317,9 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             n_seeds = n_seeds + len(pixs[pixs > 2])
             n_pixs_total = n_pixs_total + len(pixs)
         logger.debug("Number of seeds: " + str(n_seeds))
-        thr = params['SELF_GATE_THR']
+        thr = params["SELF_GATE_THR"]
         if n_seeds / n_pixs_total > thr:
-            logger.debug('Self-gate window')
+            logger.debug("Self-gate window")
             full_gate = True
             for ftmap in ft_maps:
                 ftmap[:] = 0 + 0j
@@ -356,14 +357,10 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 logger.error("Error occured when trying to save FTmap on the disk :")
 
     # Save png image of ft-maps (optional but sometimes useful feature)
-    png_file = 'unsaved'
+    png_file = "unsaved"
     if params.get("SAVE_FTMAPS_PNG", False) == True:
         ftmap = FTmap.concatenate(ft_maps)
-        save_dir = (
-            output_dir
-            + "/ftmaps_"
-            + ifo
-        )
+        save_dir = output_dir + "/ftmaps_" + ifo
         os.makedirs(save_dir, exist_ok=True)
         filename = (
             save_dir
@@ -408,27 +405,36 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             )
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
-    
-                
-    # Generate report for this window        
+
+    # Generate report for this window
     window_info = dict()
-    window_info['detector'] = ifo
-    window_info['t_start'] = int(start)
-    window_info['t_end'] = int(stop)
-    window_info['ftmaps'] = png_file
-    window_info['high_SNR_pixels'] = n_seeds
-    
+    window_info["detector"] = ifo
+    window_info["t_start"] = int(start)
+    window_info["t_end"] = int(stop)
+    window_info["ftmaps"] = png_file
+    window_info["high_SNR_pixels"] = n_seeds
+
     if full_gate == True:
-        window_info['gates'] = [(int(start), int(stop))]
+        window_info["gates"] = [(int(start), int(stop))]
     else:
-        window_info['gates'] = [(g.start, g.end) for g in gates]
-    
-    windows_info_dir = params['PREPROC_DIR'] + '/infos'
+        window_info["gates"] = [(g.start, g.end) for g in gates]
+
+    windows_info_dir = params["PREPROC_DIR"] + "/infos"
     os.makedirs(windows_info_dir, exist_ok=True)
-    
-    with open(windows_info_dir + '/window_' + ifo + '_' + format(start, '.0f') + '_' + format(stop, '.0f') + '.yml', 'w') as f:
+
+    with open(
+        windows_info_dir
+        + "/window_"
+        + ifo
+        + "_"
+        + format(start, ".0f")
+        + "_"
+        + format(stop, ".0f")
+        + ".yml",
+        "w",
+    ) as f:
         yaml.dump(window_info, f, sort_keys=False)
-    
+
     logger.success("Pre-processing done.")
     return ft_maps
 
