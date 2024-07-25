@@ -12,15 +12,18 @@ from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
 
 import numpy as np
+import yaml
 from gwpy.spectrogram import Spectrogram
 from loguru import logger
 
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 from pystampas.timedata import get_tsd
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments,
-                               intersect_segments)
+from pystampas.windows import (
+    compute_total_time,
+    generate_windows_from_segments,
+    intersect_segments,
+)
 
 
 def dag_preproc(params_file="params/bkg.yml", windows_file=None):
@@ -135,6 +138,7 @@ def dag_preproc(params_file="params/bkg.yml", windows_file=None):
                 f.write('STOP_WIN="' + str(wstop) + '" ')
                 f.write('JOB_ID="' + str(jobId) + '" ')
                 f.write('PARAMS_FILE="' + str(params_file) + '" ')
+                f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
 
                 f.write('scratchPath="' + scratchPath + '" ')
 
@@ -253,7 +257,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     n_res = len(dt)
     params["ifo"] = ifo
     # Get time series
-    tsd = get_tsd(
+    tsd, gates = get_tsd(
         ifo,
         start - buffer - buffer_beginning,
         stop + buffer,
@@ -305,6 +309,23 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
         for ftmap in ft_maps:
             ftmap.apply_hot_pixel_cut(thr)
 
+    # Apply self-gating if requested
+    n_seeds = 0
+    n_pixs_total = 0
+    full_gate = False
+    if params.get("SELF_GATE_MAPS", False) == True:
+        for ftmap in ft_maps:
+            pixs = ftmap.abs().value.flatten()
+            n_seeds = n_seeds + len(pixs[pixs > 2])
+            n_pixs_total = n_pixs_total + len(pixs)
+        logger.debug("Number of seeds: " + str(n_seeds))
+        thr = params["SELF_GATE_THR"]
+        if n_seeds / n_pixs_total > thr:
+            logger.debug("Self-gate window")
+            full_gate = True
+            for ftmap in ft_maps:
+                ftmap[:] = 0 + 0j
+
     # Save ft-maps if requested
     output_dir = params.get("PREPROC_DIR", "preproc")
 
@@ -338,32 +359,23 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 logger.error("Error occured when trying to save FTmap on the disk :")
 
     # Save png image of ft-maps (optional but sometimes useful feature)
+    png_file = "unsaved"
     if params.get("SAVE_FTMAPS_PNG", False) == True:
-        for i, ftmap in enumerate(ft_maps):
-            save_dir = (
-                output_dir
-                + "/"
-                + ifo
-                + "/"
-                + "RES-"
-                + str(dt[i])
-                + "s-"
-                + str(df[i])
-                + "Hz"
-            )
-            os.makedirs(save_dir, exist_ok=True)
-            filename = (
-                save_dir
-                + "/PREPROC-"
-                + "{:10.0f}".format(start)
-                + "-"
-                + "{:10.0f}".format(stop)
-                + ".png"
-            )
+        ftmap = FTmap.concatenate(ft_maps)
+        save_dir = output_dir + "/ftmaps_" + ifo
+        os.makedirs(save_dir, exist_ok=True)
+        filename = (
+            save_dir
+            + "/ftmap-"
+            + "{:10.0f}".format(start)
+            + "-"
+            + "{:10.0f}".format(stop)
+            + ".png"
+        )
 
-            fig, _ = ftmap.abs().plot()
-            fig.savefig(filename)
-
+        fig, _ = ftmap.abs().plot()
+        fig.savefig(filename)
+        png_file = filename
     # Search for instrumental lines
     # Save the mean value of each frequency bin for each resolution for further outlier detection.
     if params.get("FIND_LINES", False) == True:
@@ -395,14 +407,56 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             )
             if not os.path.exists(filename):
                 np.save(filename, np.column_stack((freqs, median, mean)))
-    if params.get("FIND_BAD_MAPS", False) == True:
-        n_seeds = 0
-        for ftmap in ft_maps:
-            pixs = ftmap.abs().value.flatten()
-            n_seeds = n_seeds + len(pixs[pixs > 2])
-        logger.debug("Number of seeds: " + str(n_seeds))
-        with open("n_seeds/" + ifo + "_" + format(start, ".0f") + ".txt", "w") as f:
-            f.write(str(n_seeds))
+
+    # Generate report for this window
+    window_info = dict()
+    window_info["detector"] = ifo
+    window_info["t_start"] = int(start)
+    window_info["t_end"] = int(stop)
+    window_info["ftmaps"] = png_file
+    window_info["high_SNR_pixels"] = n_seeds
+    window_info["self-gate"] = full_gate
+
+    windows_info_dir = params["PREPROC_DIR"] + "/infos"
+    os.makedirs(windows_info_dir, exist_ok=True)
+
+    with open(
+        windows_info_dir
+        + "/window_"
+        + ifo
+        + "_"
+        + format(start, ".0f")
+        + "_"
+        + format(stop, ".0f")
+        + ".yml",
+        "w",
+    ) as f:
+        yaml.dump(window_info, f, sort_keys=False)
+
+    gating_info_dir = output_dir + "/gates"
+    os.makedirs(gating_info_dir, exist_ok=True)
+
+    # Generate gating report for this window
+    if full_gate == True or len(gates) > 0:
+        if full_gate == True:
+            gates = [(start, stop)]
+        else:
+            gates = [(g.start, g.end) for g in gates]
+
+        with open(
+            gating_info_dir
+            + "/gates_"
+            + ifo
+            + "_"
+            + format(start, ".0f")
+            + "_"
+            + format(stop, ".0f")
+            + ".txt",
+            "w",
+        ) as f:
+            for g in gates:
+                f.write(format(g[0], ".2f") + " " + format(g[1], ".2f") + "\n")
+
     logger.success("Pre-processing done.")
     return ft_maps
 

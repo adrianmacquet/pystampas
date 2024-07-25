@@ -189,3 +189,24 @@ class Cluster:
             final_clusters = np.append(final_clusters, big_cluster)
 
         return final_clusters
+
+    def save(self, filename):
+        """Save the Cluster to a  .npz file."""
+
+        try:
+            np.savez(filename, seeds=self.seeds, dt=self.dt, df=self.df)
+        except OSError as error:
+            print(error)
+
+    @classmethod
+    def load(cls, filename):
+        """Load a Cluster from an npz file."""
+
+        try:
+            obj = np.load(filename)
+        except OSError as error:
+            print(error)
+            return
+        cluster = Cluster(obj["seeds"], obj["dt"], obj=obj["df"])
+
+        return cluster

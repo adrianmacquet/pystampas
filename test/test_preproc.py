@@ -16,6 +16,7 @@ class TestPreproc(unittest.TestCase):
         params["INJ"]["IOTA"] = 1.4
         params["INJ"]["PSI"] = 0.8
         params["DO_FREQUENCY_NOTCH"] = False
+        params["DATA_TYPE"] = "MC"
         self.params = params
         self.t_start = 1185580818
         self.t_end = self.t_start + 512

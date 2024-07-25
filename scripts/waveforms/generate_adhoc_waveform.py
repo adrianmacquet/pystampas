@@ -11,8 +11,7 @@ directory.
 
 import argparse
 
-from pystampas.waveforms import (generate_damped_sine,
-                                 generate_half_sine_Gaussian)
+from pystampas.waveforms import generate_damped_sine, generate_half_sine_Gaussian
 
 
 def parse_input():

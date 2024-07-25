@@ -175,6 +175,17 @@ def make_morphology_plots(triggers, save_dir, p):
 
     plt.figure(figsize=(8, 6))
     ax = plt.gca()
+    ax.scatter(triggers["Lambda1"], stat, marker="x", s=1, c="b")
+    # ax.set_xlim(t0, tend)
+    ax.set_xlabel(r"$\Lambda_1$", fontsize=20)
+    ax.set_ylabel("Detection statistic " + s, fontsize=20)
+    ax.tick_params(axis="both", labelsize=15)
+    filename = save_dir + "/cat2_Lambda1_vs_" + s + ".png"
+    plt.savefig(filename)
+    plt.close()
+
+    plt.figure(figsize=(8, 6))
+    ax = plt.gca()
     ax.scatter(triggers["start2"], stat, marker=".", s=0.5, c="b")
     #    ax.set_xlim(t0, tend)
     ax.set_xlabel("GPS start time IFO2", fontsize=20)

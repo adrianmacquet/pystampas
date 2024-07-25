@@ -314,9 +314,19 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     plt.hlines(true_fmax, 0, np.max(stat), label="True fmax")
     plt.legend()
     plt.xlabel(stat_label, fontsize=20)
-    plt.ylabel("Frequecy [Hz]", fontsize=20)
+    plt.ylabel("Frequency [Hz]", fontsize=20)
     #    plt.title('Frequency of reconstructed trigger vs detection statistic')
 
+    plt.savefig(name)
+    plt.close()
+
+    # Incoherent Lambda vs coherent statistic
+    name = fname + "/cat2_Lambda1_of_plambda.png"
+
+    plt.figure()
+    plt.scatter(stat, triggers["Lambda1"])
+    plt.xlabel(stat_label, fontsize=20)
+    plt.ylabel(r"$\Lambda_1$", fontsize=20)
     plt.savefig(name)
     plt.close()
 

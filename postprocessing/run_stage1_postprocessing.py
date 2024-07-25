@@ -17,12 +17,14 @@ Parameters
 params_file : str
     Path to parameters file used for the STAGE1 dag (e.g params/bkg.yml).
 
---skip_merge : None, optional
+--skip_merge : bool, optional
     Skip the merge clusters step.
     
---skip_merge : None, optional
+--skip_merge : bool, optional
     Do not make diagnostic plots.
     
+--n_loudest : int, optional
+    Number of loudest clusters to display. Default is 100.
 Notes
 -----
 This script is automatically run by Condor at the end of a STAGE1 dag.
@@ -39,8 +41,13 @@ from bkg_functions import merge_stage1_clusters, remove_double_clusters
 from generate_html import make_stage1_html
 from gwpy.segments import Segment
 from loguru import logger
-from stage1_plots import make_stage1_diag_plots
-from utils import check_dag_metrics, copy_parameter_files, get_analysis_params
+from stage1_plots import make_gating_plots, make_stage1_diag_plots
+from utils import (
+    check_dag_metrics,
+    copy_parameter_files,
+    extract_gated_times,
+    get_analysis_params,
+)
 
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
@@ -73,7 +80,7 @@ used by stage 1 jobs",
         "--n_loudest",
         type=int,
         help="Maximal number of clusters to display",
-        default=20,
+        default=100,
     )
 
     args = parser.parse_args()
@@ -184,6 +191,26 @@ for ifo in ifos:
         "Total number of windows": n_wins,
     }
 
+    # Get gating information
+    gates_info_dir = p["PREPROC_DIR"] + "/gates"
+
+    if os.path.exists(gates_info_dir):
+        logger.info("Get gating information")
+        gates = extract_gated_times(gates_info_dir, ifo)
+        gated_time = np.sum(np.diff(gates, axis=1))
+        logger.info(
+            "Total gated time for ifo " + ifo + ": " + format(gated_time, ".0f") + "s."
+        )
+        results["Gated time"] = float(gated_time)
+
+        gates_dur = np.diff(gates, axis=1)
+        n_gated_windows = np.sum(gates_dur >= p["MAP_DUR"])
+        logger.info("Number of windows self-gated: " + format(n_gated_windows, ".0f"))
+        results["Number of self-gated windows"] = int(n_gated_windows)
+
+    else:
+        logger.warning("Gating information not found.")
+
     with open(report_dir + "/results_stage1_" + ifo + ".yml", "w") as f:
         yaml.dump(results, f, sort_keys=False)
 
@@ -192,6 +219,9 @@ for ifo in ifos:
         diag_dir = report_dir + "/" + ifo + "/diagnostic"
         os.makedirs(diag_dir, exist_ok=True)
         make_stage1_diag_plots(clusters, diag_dir)
+
+        if "Gated time" in results.keys():
+            make_gating_plots(gates, diag_dir)
 
         logger.info("Plot ft-map of loudest clusters...")
         foldername = report_dir + "/" + ifo + "/loudest"
@@ -213,6 +243,7 @@ for ifo in ifos:
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)
             plt.close()
+
         logger.info("Generate html pages...")
         html_dir = p["HTML_DIR"] + "/stage1"
         make_stage1_html(html_dir, report_dir, ifo)

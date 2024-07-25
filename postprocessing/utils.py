@@ -8,9 +8,34 @@ import pprint
 
 import numpy as np
 from loguru import logger
+from tqdm import tqdm
 
 from pystampas.params import read_yaml
 from pystampas.windows import compute_total_time
+
+
+def extract_gated_times(gates_info_dir, ifo):
+    """Get list of gated segments from PREPROC output.
+
+    Parameters
+    ----------
+    gates_info_dir : str
+        Path to directory where gated times are stored.
+    ifo : str
+        Detector.
+
+    Returns
+    -------
+    gates_unique : 2d array
+        List of gated segments.
+    """
+    gates_info_files = glob.glob(gates_info_dir + "/gates_" + ifo + "*")
+    gates = np.empty((0, 2))
+    for file in tqdm(gates_info_files):
+        gates = np.append(gates, np.loadtxt(file, ndmin=2), axis=0)
+
+    gates_unique = np.unique(gates, axis=0)
+    return gates_unique
 
 
 def check_dag_metrics(dag_file):

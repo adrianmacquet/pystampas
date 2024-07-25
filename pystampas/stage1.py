@@ -17,14 +17,13 @@ import time
 import numpy as np
 from loguru import logger
 
-from pystampas.algorithms import burstegard
+from pystampas.algorithms import burstegard  # , KDTree
 from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments)
+from pystampas.windows import compute_total_time, generate_windows_from_segments
 
 
 def dag_stage1(params_file="params/bkg.yml", windows_file=None):
@@ -257,7 +256,6 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
                 fname = win_folder + "/cluster_" + str(i) + "_" + str(j) + ".h5"
                 if not os.path.exists(fname):
                     cl.save(fname)
-            logger.info(str(len(clusters)) + " saved.")
 
         del ftmaps, clusters
         gc.collect()
@@ -339,8 +337,6 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             cl_ftmap = cl.reconstruct_ftmap()
             all_clusters.append(cl_ftmap)
 
-        logger.info(str(len(clusters)) + " cluster(s) found by burstegard.")
-
     # -- SEEDLESS --#
     elif cluster_method == "seedless":
         ftmap = FTmap.concatenate(ft_maps)
@@ -361,73 +357,88 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         n_clusters = clusters.shape[0]
 
         for i in range(n_clusters):
-            if loudest_snrs[i] > settings.get("save_threshold", 0):
-                cluster = FTmap(
-                    clusters[i, :, :],
-                    t0=ftmap.t0,
-                    f0=ftmap.f0,
-                    dt=ftmap.dt,
-                    df=ftmap.df,
-                )
-                cluster = cluster.crop_zeros()
+            cluster = FTmap(
+                clusters[i, :, :],
+                t0=ftmap.t0,
+                f0=ftmap.f0,
+                dt=ftmap.dt,
+                df=ftmap.df,
+            )
+            cluster = cluster.crop_zeros()
 
-                dur = cluster.xspan[1] - cluster.xspan[0]
-                print(dur)
-                if dur >= seedless.bezier_mindur and dur <= seedless.bezier_maxdur:
-                    all_clusters.append(cluster)
-                else:
-                    all_clusters.append(cluster)
-                    print(dur)
+            dur = cluster.xspan[1] - cluster.xspan[0]
+            if dur >= seedless.bezier_mindur and dur <= seedless.bezier_maxdur:
+                all_clusters.append(cluster)
+            else:
+                all_clusters.append(cluster)
 
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
-    return all_clusters
+
+    final_clusters = []
+    thr = cluster_params.get("SAVE_THRESHOLD", 0)
+    if thr > 0:
+        logger.info("Discard clusters with Lambda lower than " + format(thr, ".1f"))
+        for i, cl in enumerate(all_clusters):
+            pixs = cl.abs().value.flatten() ** 2
+            summed_Y = np.sum(pixs)
+            npix = len(pixs[pixs > 0])
+            Lambda = summed_Y / np.sqrt(npix)
+            if Lambda > thr:
+                final_clusters.append(cl)
+
+        logger.info(str(len(all_clusters)) + " cluster(s) to be saved.")
+
+    else:
+        final_clusters = all_clusters
+
+    return final_clusters
 
 
-def apply_cluster_selection(clusters, selection_params):
-    n_initial = len(clusters)
+# def apply_cluster_selection(clusters, selection_params):
+#     n_initial = len(clusters)
 
-    if "MIN_DURATION" in selection_params:
-        min_dur = selection_params["MIN_DURATION"]
-        duration = np.array(list(cl.duration for cl in clusters))
+#     if "MIN_DURATION" in selection_params:
+#         min_dur = selection_params["MIN_DURATION"]
+#         duration = np.array(list(cl.duration for cl in clusters))
 
-        i_good = np.where(duration >= min_dur)
-        clusters = clusters[i_good]
-        n_vetoed = len(clusters) - n_initial
-        print(str(n_vetoed) + " cluster(s) rejected because of MIN_DURATION")
-    if "FREQUENCY_ZONES" in selection_params:
-        freqs = selection_params["FREQUENCY_ZONES"]
-        clusters = select_by_frequency(clusters, freqs)
+#         i_good = np.where(duration >= min_dur)
+#         clusters = clusters[i_good]
+#         n_vetoed = len(clusters) - n_initial
+#         print(str(n_vetoed) + " cluster(s) rejected because of MIN_DURATION")
+#     if "FREQUENCY_ZONES" in selection_params:
+#         freqs = selection_params["FREQUENCY_ZONES"]
+#         clusters = select_by_frequency(clusters, freqs)
 
-    return clusters
+#     return clusters
 
 
-def select_by_frequency(clusters, freqs):
-    """Select clusters by frequency zones.
+# def select_by_frequency(clusters, freqs):
+#     """Select clusters by frequency zones.
 
-    Parameters
-    ----------
-    clusters : [pystampas.cluster.Cluster]
-        Array of Cluster objects
-    freqs : [float]
-        1d array containing frequency zones definitions (e.g [30, 120, 2000])
-    """
+#     Parameters
+#     ----------
+#     clusters : [pystampas.cluster.Cluster]
+#         Array of Cluster objects
+#     freqs : [float]
+#         1d array containing frequency zones definitions (e.g [30, 120, 2000])
+#     """
 
-    print("Select clusters by frequency zone")
+#     print("Select clusters by frequency zone")
 
-    mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
-    selected_clusters = np.empty(0, dtype=Cluster)
+#     mean_frequency = np.array(list(0.5 * (cl.fmin + cl.fmax) for cl in clusters))
+#     selected_clusters = np.empty(0, dtype=Cluster)
 
-    for i in range(len(freqs) - 1):
-        print("Frequency range : [" + str(freqs[i]) + "-" + str(freqs[i + 1]), "] Hz")
-        i_good_clusters = np.where(
-            (mean_frequency >= freqs[i]) & (mean_frequency < freqs[i + 1])
-        )
-        good_clusters = clusters[i_good_clusters]
-        if len(good_clusters) == 0:
-            continue
-        print(str(len(good_clusters) - 1) + " eliminated.")
-        energy = list(cl.compute_snr() for cl in good_clusters)
-        loudest = np.argmax(energy)
-        selected_clusters = np.append(selected_clusters, good_clusters[loudest])
+#     for i in range(len(freqs) - 1):
+#         print("Frequency range : [" + str(freqs[i]) + "-" + str(freqs[i + 1]), "] Hz")
+#         i_good_clusters = np.where(
+#             (mean_frequency >= freqs[i]) & (mean_frequency < freqs[i + 1])
+#         )
+#         good_clusters = clusters[i_good_clusters]
+#         if len(good_clusters) == 0:
+#             continue
+#         print(str(len(good_clusters) - 1) + " eliminated.")
+#         energy = list(cl.compute_snr() for cl in good_clusters)
+#         loudest = np.argmax(energy)
+#         selected_clusters = np.append(selected_clusters, good_clusters[loudest])
 
-    return selected_clusters
+#     return selected_clusters

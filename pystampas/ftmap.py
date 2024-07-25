@@ -16,10 +16,12 @@ except:
 from gwpy.spectrogram import Spectrogram
 from gwpy.time import tconvert
 
-from pystampas.filters import (compute_delay_filter, compute_polarized_filter,
-                               compute_unpolarized_filter)
-from pystampas.psd import (average_over_times, median_over_freqs,
-                           median_over_map)
+from pystampas.filters import (
+    compute_delay_filter,
+    compute_polarized_filter,
+    compute_unpolarized_filter,
+)
+from pystampas.psd import average_over_times, median_over_freqs, median_over_map
 from pystampas.supermap.concatenate import merge_ftmaps
 
 
