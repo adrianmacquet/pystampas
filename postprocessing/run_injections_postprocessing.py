@@ -72,20 +72,35 @@ import numpy as np
 import yaml
 from bkg_functions import merge_triggers
 from generate_html import make_inj_html
-from inj_functions import (compute_efficiency, compute_hrss50,
-                           compute_hrss_at_eff, match_injection,
-                           update_injections)
+from inj_functions import (
+    compute_efficiency,
+    compute_hrss50,
+    compute_hrss_at_eff,
+    match_injection,
+    update_injections,
+)
 from inj_plots import make_diagnostic_plots_inj, plot_efficiency
 from loguru import logger
 from tqdm import tqdm
-from utils import (check_dag_metrics, check_inj_output, copy_parameter_files,
-                   get_analysis_params)
+from utils import (
+    check_dag_metrics,
+    check_inj_output,
+    copy_parameter_files,
+    get_analysis_params,
+)
 
 from pystampas.params import read_inj_params, read_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
-from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
-                   apply_minDuration, apply_Rveto, apply_SNRfrac,
-                   remove_bkg_triggers, remove_frequency)
+from vetos import (
+    apply_CutLowFreq,
+    apply_DQveto,
+    apply_maxAutopower,
+    apply_minDuration,
+    apply_Rveto,
+    apply_SNRfrac,
+    remove_bkg_triggers,
+    remove_frequency,
+)
 
 # Custom numpy type to store characteristics of injections
 inj_type = np.dtype(

@@ -23,8 +23,11 @@ from pystampas.stage1 import stage1_for_one_window
 from pystampas.stage2 import stage2_for_one_cluster
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 from pystampas.waveforms import generate_waveform_on_the_fly
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments, select_windows)
+from pystampas.windows import (
+    compute_total_time,
+    generate_windows_from_segments,
+    select_windows,
+)
 
 
 class Injection:

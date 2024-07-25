@@ -32,6 +32,8 @@ DO_REMOVE_SEGMENTS   : false    # Notch some time segments
 TIME_NOTCH_FILE      : none     # Path to file containing segments to be notched
 DO_HOT_PIXEL_CUT     : true     # Put a threshold on the maximum value of |y(t;f)|
 HOT_PIXEL_THR        : 5        # Value of the hot pixel threshold
+SELF_GATE_MAPS       : false    # Self-gate (set all pixels to 0) when an ft-map contains too many bright pixels
+SELF_GATE_THR        : 0.005    # Fraction of high energy pixels to trigger self-gating
 
 DATA_TYPE : private              # Type of data to use [MC/public/private/local]
 

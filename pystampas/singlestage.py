@@ -19,8 +19,7 @@ from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
 from pystampas.trigger import Trigger, trigger_2det_type
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments)
+from pystampas.windows import compute_total_time, generate_windows_from_segments
 
 
 def analyze_window(ifo1, ifo2, t_start1, t_end1, t_start2, t_end2, p):

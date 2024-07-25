@@ -17,14 +17,13 @@ import time
 import numpy as np
 from loguru import logger
 
-from pystampas.algorithms import burstegard #, KDTree
+from pystampas.algorithms import burstegard  # , KDTree
 from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments)
+from pystampas.windows import compute_total_time, generate_windows_from_segments
 
 
 def dag_stage1(params_file="params/bkg.yml", windows_file=None):
@@ -374,24 +373,24 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
                 all_clusters.append(cluster)
 
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
-    
+
     final_clusters = []
     thr = cluster_params.get("SAVE_THRESHOLD", 0)
     if thr > 0:
         logger.info("Discard clusters with Lambda lower than " + format(thr, ".1f"))
         for i, cl in enumerate(all_clusters):
-            pixs = cl.abs().value.flatten()**2
+            pixs = cl.abs().value.flatten() ** 2
             summed_Y = np.sum(pixs)
-            npix = len(pixs[pixs>0])
+            npix = len(pixs[pixs > 0])
             Lambda = summed_Y / np.sqrt(npix)
             if Lambda > thr:
                 final_clusters.append(cl)
-    
+
         logger.info(str(len(all_clusters)) + " cluster(s) to be saved.")
 
     else:
         final_clusters = all_clusters
-        
+
     return final_clusters
 
 

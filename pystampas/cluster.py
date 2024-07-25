@@ -192,7 +192,7 @@ class Cluster:
 
     def save(self, filename):
         """Save the Cluster to a  .npz file."""
-            
+
         try:
             np.savez(filename, seeds=self.seeds, dt=self.dt, df=self.df)
         except OSError as error:
@@ -201,14 +201,12 @@ class Cluster:
     @classmethod
     def load(cls, filename):
         """Load a Cluster from an npz file."""
-        
+
         try:
             obj = np.load(filename)
         except OSError as error:
             print(error)
             return
-        cluster = Cluster(obj['seeds'], obj['dt'], obj=obj['df'])
-        
+        cluster = Cluster(obj["seeds"], obj["dt"], obj=obj["df"])
+
         return cluster
-
-

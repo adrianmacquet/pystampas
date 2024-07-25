@@ -184,7 +184,6 @@ def make_morphology_plots(triggers, save_dir, p):
     plt.savefig(filename)
     plt.close()
 
-
     plt.figure(figsize=(8, 6))
     ax = plt.gca()
     ax.scatter(triggers["start2"], stat, marker=".", s=0.5, c="b")

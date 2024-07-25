@@ -253,18 +253,13 @@ def generate_stage1_plots_DQFlags(good_clusters, bad_clusters, diagnostic_dir):
     plt.ylabel(r"$E$")
     plt.savefig(diagnostic_dir + "/DQ_e_vs_df.png")
 
-def make_gating_plots(gates, save_dir):
-    
 
+def make_gating_plots(gates, save_dir):
     gates_t0 = np.mean(gates, axis=1)
     gates_dur = np.diff(gates, axis=1)
-    
+
     plt.figure()
-    plt.scatter(
-        gates_t0, gates_dur
-    )
+    plt.scatter(gates_t0, gates_dur)
     plt.xlabel("GPS time [s]")
     plt.ylabel("Gate duration [s]")
     plt.savefig(save_dir + "/gates.png")
-
-

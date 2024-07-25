@@ -19,9 +19,11 @@ from loguru import logger
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 from pystampas.timedata import get_tsd
-from pystampas.windows import (compute_total_time,
-                               generate_windows_from_segments,
-                               intersect_segments)
+from pystampas.windows import (
+    compute_total_time,
+    generate_windows_from_segments,
+    intersect_segments,
+)
 
 
 def dag_preproc(params_file="params/bkg.yml", windows_file=None):
@@ -413,7 +415,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     window_info["t_end"] = int(stop)
     window_info["ftmaps"] = png_file
     window_info["high_SNR_pixels"] = n_seeds
-    window_info['self-gate'] = full_gate
+    window_info["self-gate"] = full_gate
 
     windows_info_dir = params["PREPROC_DIR"] + "/infos"
     os.makedirs(windows_info_dir, exist_ok=True)
@@ -431,7 +433,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     ) as f:
         yaml.dump(window_info, f, sort_keys=False)
 
-    gating_info_dir = output_dir + '/gates'
+    gating_info_dir = output_dir + "/gates"
     os.makedirs(gating_info_dir, exist_ok=True)
 
     # Generate gating report for this window
@@ -440,8 +442,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             gates = [(start, stop)]
         else:
             gates = [(g.start, g.end) for g in gates]
-    
-    
+
         with open(
             gating_info_dir
             + "/gates_"
@@ -454,8 +455,8 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
             "w",
         ) as f:
             for g in gates:
-                f.write(format(g[0], '.2f') + ' ' + format(g[1], '.2f') + '\n')
-    
+                f.write(format(g[0], ".2f") + " " + format(g[1], ".2f") + "\n")
+
     logger.success("Pre-processing done.")
     return ft_maps
 

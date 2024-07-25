@@ -73,19 +73,34 @@ import matplotlib.pyplot as plt
 import numpy as np
 import yaml
 from bkg_functions import compute_fap, get_loudest_triggers, merge_triggers
-from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
-                       make_morphology_plots, make_sky_plots, make_tf_plots,
-                       plot_loudest_triggers)
+from bkg_plots import (
+    make_comparative_plots,
+    make_detection_statistic_plots,
+    make_morphology_plots,
+    make_sky_plots,
+    make_tf_plots,
+    plot_loudest_triggers,
+)
 from generate_html import make_background_html
 from loguru import logger
 from scipy.interpolate import interp1d
-from utils import (check_dag_metrics, check_stage2_output,
-                   copy_parameter_files, get_analysis_params)
+from utils import (
+    check_dag_metrics,
+    check_stage2_output,
+    copy_parameter_files,
+    get_analysis_params,
+)
 
 from pystampas.params import read_params
-from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
-                   apply_minDuration, apply_Rveto, apply_SNRfrac,
-                   remove_frequency)
+from vetos import (
+    apply_CutLowFreq,
+    apply_DQveto,
+    apply_maxAutopower,
+    apply_minDuration,
+    apply_Rveto,
+    apply_SNRfrac,
+    remove_frequency,
+)
 
 
 def parse_input():
