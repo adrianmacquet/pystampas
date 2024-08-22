@@ -198,6 +198,8 @@ def make_zerolag_html(html_dir, report_dir, ifos):
 
     # Generate main report page
     far_plot = "report/zerolag/FARs/far_zerolag.png"
+    counts_vs_ifar_plot = "report/zerolag/FARs/counts_vs_IFAR.png"
+
     diagnostic_plots = sorted(glob.glob(report_dir + "/diagnostic/*.png"))
     loudest_triggers = np.load(report_dir + "/loudest/loudest_triggers_allCut.npy")
     falsealarm = np.load(report_dir + "/loudest/falsealarm.npy")
@@ -211,6 +213,7 @@ def make_zerolag_html(html_dir, report_dir, ifos):
             dag_infos=dag_infos,
             stage2_infos=stage2_infos,
             far_plot=far_plot,
+            counts_vs_ifar_plot=counts_vs_ifar_plot,
             diagnostic_plots=diagnostic_plots,
             n_loudest=len(loudest_triggers),
             clusters=loudest_triggers,
