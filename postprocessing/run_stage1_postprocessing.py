@@ -42,12 +42,8 @@ from generate_html import make_stage1_html
 from gwpy.segments import Segment
 from loguru import logger
 from stage1_plots import make_gating_plots, make_stage1_diag_plots
-from utils import (
-    check_dag_metrics,
-    copy_parameter_files,
-    extract_gated_times,
-    get_analysis_params,
-)
+from utils import (check_dag_metrics, copy_parameter_files,
+                   extract_gated_times, get_analysis_params)
 
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params

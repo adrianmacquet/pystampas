@@ -8,17 +8,13 @@ CONTAINS:
 """
 import numpy as np
 import pandas as pd
-from sklearn.metrics import auc, average_precision_score, precision_recall_curve
-from xgb_efficiency_functions import (
-    compute_eff,
-    compute_hrss_50,
-    compute_improvement_error,
-)
-from xgb_threshold_functions import (
-    compute_chi_threshold,
-    compute_L_lambda_threshold,
-    compute_p_lambda_threshold,
-)
+from sklearn.metrics import (auc, average_precision_score,
+                             precision_recall_curve)
+from xgb_efficiency_functions import (compute_eff, compute_hrss_50,
+                                      compute_improvement_error)
+from xgb_threshold_functions import (compute_chi_threshold,
+                                     compute_L_lambda_threshold,
+                                     compute_p_lambda_threshold)
 
 from pystampas.params import read_inj_params
 
