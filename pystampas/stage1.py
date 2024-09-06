@@ -23,7 +23,8 @@ from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
-from pystampas.windows import compute_total_time, generate_windows_from_segments
+from pystampas.windows import (compute_total_time,
+                               generate_windows_from_segments)
 
 
 def dag_stage1(params_file="params/bkg.yml", windows_file=None):

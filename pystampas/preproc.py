@@ -19,11 +19,9 @@ from loguru import logger
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 from pystampas.timedata import get_tsd
-from pystampas.windows import (
-    compute_total_time,
-    generate_windows_from_segments,
-    intersect_segments,
-)
+from pystampas.windows import (compute_total_time,
+                               generate_windows_from_segments,
+                               intersect_segments)
 
 
 def dag_preproc(params_file="params/bkg.yml", windows_file=None):

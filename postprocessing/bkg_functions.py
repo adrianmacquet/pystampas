@@ -29,7 +29,7 @@ cluster_type = np.dtype(
 )
 
 
-def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
+def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF, statistic="p_lambda"):
     """Merge all trigger files in a directory into a single trigger array.
 
     Triggers are represented by a panda DataFrame which contains relevant informations
@@ -47,16 +47,12 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
         Array containing triggers caracteristics.
     """
 
-    # if n_dets == 2:
-    #     trigger_dtype = trigger_2det_type
-    # elif n_dets == 3:
-    #     trigger_dtype = trigger_3det_type
-
-    #all_triggers = np.empty(0, dtype=trigger_dtype)
     trigger_files = glob.glob(triggers_dir + "/trigger*")
     trigger_example = np.load(trigger_files[0])
     trigger_dtype = trigger_example.dtype
+
     all_triggers = np.empty(0, dtype=trigger_dtype)
+
     for f in tqdm(trigger_files):
         try:
             triggers = np.load(f)
@@ -67,7 +63,7 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
         # Select only triggers with p_lambda above threshold
         if type(thr) == int or type(thr) == float:
             # print('Threshold : ' + str(thr))
-            pl = triggers["p_lambda"]
+            pl = triggers[statistic]
             mask = pl >= thr
             triggers = triggers[mask]
 

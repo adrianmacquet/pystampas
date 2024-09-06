@@ -71,36 +71,22 @@ import sys
 
 import matplotlib.pyplot as plt
 import numpy as np
+import scipy.stats as sstats
 import yaml
 from bkg_functions import compute_fap, get_loudest_triggers, merge_triggers
-from bkg_plots import (
-    make_comparative_plots,
-    make_detection_statistic_plots,
-    make_morphology_plots,
-    make_sky_plots,
-    make_tf_plots,
-    plot_loudest_triggers,
-)
+from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
+                       make_morphology_plots, make_sky_plots, make_tf_plots,
+                       plot_loudest_triggers)
 from generate_html import make_background_html
 from loguru import logger
 from scipy.interpolate import interp1d
-from utils import (
-    check_dag_metrics,
-    check_stage2_output,
-    copy_parameter_files,
-    get_analysis_params,
-)
+from utils import (check_dag_metrics, check_stage2_output,
+                   copy_parameter_files, get_analysis_params)
 
 from pystampas.params import read_params
-from vetos import (
-    apply_CutLowFreq,
-    apply_DQveto,
-    apply_maxAutopower,
-    apply_minDuration,
-    apply_Rveto,
-    apply_SNRfrac,
-    remove_frequency,
-)
+from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
+                   apply_minDuration, apply_Rveto, apply_SNRfrac,
+                   remove_frequency)
 
 
 def parse_input():
@@ -262,7 +248,12 @@ if args.skip_merge == True:
     print(str(len(triggers)) + " read.")
 else:
     logger.info("Merge background triggers from " + p["TRIGGERS_DIR"])
-    triggers = merge_triggers(p["TRIGGERS_DIR"], n_dets=n_ifos, thr=args.threshold)
+    triggers = merge_triggers(
+        p["TRIGGERS_DIR"],
+        n_dets=n_ifos,
+        thr=args.threshold,
+        statistic=p["DETECTION_STATISTIC"],
+    )
     if withXGBoost:
         chi = xgb_cl.predict_proba(xgb_format(triggers, xgb_p))[:, 1]
         p_chi = chi * triggers["p_lambda"]
@@ -426,6 +417,48 @@ ax.legend(fontsize=20)
 plt.savefig(report_dir + "/FAR/far_zerolag.png")
 plt.close()
 
+# Counts vs IFAR plot
+
+t_obs = t_obs / (86400 * 365)
+
+ifar_zl_triggers = 1 / far_of_stat(significance) / (86400 * 365)
+y = np.logspace(np.log10(0.1), np.log(len(ifar_zl_triggers)), num=100000)
+fap1 = 0.682689
+fap2 = 0.954499
+fap3 = 0.997300
+
+sig1 = np.array(sstats.poisson.interval(fap1, y))
+sig2 = np.array(sstats.poisson.interval(fap2, y))
+sig3 = np.array(sstats.poisson.interval(fap3, y))
+sig1[0] = sig1[0] - 0.5
+sig2[0] = sig2[0] - 0.5
+sig3[0] = sig3[0] - 0.5
+
+sig1[1] = sig1[1] + 0.5
+sig2[1] = sig2[1] + 0.5
+sig3[1] = sig3[1] + 0.5
+
+ifars = np.sort(ifar_zl_triggers)[::-1]
+N = t_obs / ifars  # Cumulative number of events detected
+expected_N = np.arange(1, len(N) + 1, 1)  # y axis
+
+plt.figure(figsize=(8, 6))
+ax = plt.gca()
+ax.plot(t_obs / y, y, label="Predicted")
+ax.set_xscale("log")
+ax.set_yscale("log")
+ax.fill_between(t_obs / y, sig1[0], sig1[1], alpha=0.2)
+ax.fill_between(t_obs / y, sig2[0], sig2[1], alpha=0.2)
+ax.fill_between(t_obs / y, sig3[0], sig3[1], alpha=0.2)
+ax.set_xlabel("iFAR (years)", fontsize=15)
+ax.set_ylabel("Cumulative number of events", fontsize=15)
+ax.tick_params(axis="both", labelsize=15)
+# ax.set_ylim(0.9,100)
+ax.set_xlim(t_obs / 100, t_obs * 10)
+ax.step(t_obs / N, expected_N, label="ZL events", color="red")
+ax.legend(fontsize=15)
+ax.grid()
+plt.savefig(report_dir + "/FAR/counts_vs_IFAR.png")
 
 logger.success("Done computing FAR.")
 logger.info("Make diagnostic plots...")

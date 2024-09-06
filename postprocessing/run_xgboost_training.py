@@ -32,22 +32,12 @@ import xgboost as xgb
 import yaml
 from generate_html import make_xgb_html
 from xgb_evaluation_functions import evaluate
-from xgb_plot_functions import (
-    plot_conf_matrix,
-    plot_DetectionStatComparison,
-    plot_fitted_curves,
-    plot_improvement_bar,
-    plot_PR_curve,
-    plotThresholds_L_lampda,
-    plotThresholds_p_lambda,
-    save_a_tree,
-)
-from xgb_preproc_functions import (
-    bkg_preproc_phase1,
-    inj_preproc_phase1,
-    merge_background,
-    merge_injections,
-)
+from xgb_plot_functions import (plot_conf_matrix, plot_DetectionStatComparison,
+                                plot_fitted_curves, plot_improvement_bar,
+                                plot_PR_curve, plotThresholds_L_lampda,
+                                plotThresholds_p_lambda, save_a_tree)
+from xgb_preproc_functions import (bkg_preproc_phase1, inj_preproc_phase1,
+                                   merge_background, merge_injections)
 from xgb_training_functions import build_training_list, split_data, train
 from xgb_utils import Spinner
 

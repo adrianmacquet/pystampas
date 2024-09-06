@@ -19,12 +19,14 @@ from pystampas.algorithms import burstegard
 from pystampas.algorithms.seedless_multires import SeedlessMultires
 from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
-from pystampas.injections import Injection, generate_injection_parameters_multiple
+from pystampas.injections import (Injection,
+                                  generate_injection_parameters_multiple)
 from pystampas.params import read_inj_params, read_params, read_yaml
 from pystampas.preproc import load_preproc_coincident, preproc_for_one_window
 from pystampas.stage1 import stage1_for_one_window
 from pystampas.trigger import Trigger, trigger_2det_type
-from pystampas.windows import compute_total_time, generate_windows_from_segments
+from pystampas.windows import (compute_total_time,
+                               generate_windows_from_segments)
 
 
 def make_dag_coincident(params_file="params/coincident.yml"):
