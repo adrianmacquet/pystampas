@@ -9,7 +9,7 @@ FS: 4096
 PARAMETERS:
   epsilon: 0.0492
   f0  : 1000
-  tau : 1000
+  tau : 100
   n   : 3
   d   : 40
 TYPE: onthefly

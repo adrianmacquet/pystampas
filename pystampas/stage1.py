@@ -308,7 +308,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     # Read clustering parameters file
     cluster_params = read_yaml(p["CLUSTER_PARAMS_FILE"])
     all_clusters = []
-
+    ftmap = FTmap.concatenate(ftmaps)
     # -- BURSTEGARD --#
     if cluster_method == "burstegard":
         thr = cluster_params["THR"]
@@ -331,7 +331,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
         # Without MERGE_CLUSTER
         else:
-            clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
++            clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
 
         for cl in clusters:
             cl_ftmap = cl.reconstruct_ftmap()

@@ -47,14 +47,16 @@ def merge_triggers(triggers_dir, n_dets=2, thr=np.NINF):
         Array containing triggers caracteristics.
     """
 
-    if n_dets == 2:
-        trigger_dtype = trigger_2det_type
-    elif n_dets == 3:
-        trigger_dtype = trigger_3det_type
+    # if n_dets == 2:
+    #     trigger_dtype = trigger_2det_type
+    # elif n_dets == 3:
+    #     trigger_dtype = trigger_3det_type
 
-    all_triggers = np.empty(0, dtype=trigger_dtype)
+    #all_triggers = np.empty(0, dtype=trigger_dtype)
     trigger_files = glob.glob(triggers_dir + "/trigger*")
-
+    trigger_example = np.load(trigger_files[0])
+    trigger_dtype = trigger_example.dtype
+    all_triggers = np.empty(0, dtype=trigger_dtype)
     for f in tqdm(trigger_files):
         try:
             triggers = np.load(f)

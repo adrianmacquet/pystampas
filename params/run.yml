@@ -8,18 +8,23 @@ O4:
   H1:
     C00:
       SCIENCE_FLAG       : H1:DMT-ANALYSIS_READY:1
-      VETO_DEFINER_FILES : [burst/O4/H1L1-HOFT_C00_O4_BURST.xml]
-      CAT     : [1, 4]
+      VETO_DEFINER_FILES : [burst/O4/H1L1V1-HOFT_C01_O4_BURST.xml]
+      CAT     : [1, 4] 
       FRAMES  : H1_HOFT_C00
       CHANNEL : H1:GDS-CALIB_STRAIN_CLEAN
   L1:
     C00:
       SCIENCE_FLAG      : L1:DMT-ANALYSIS_READY:1
-      VETO_DEFINER_FILES : [burst/O4/H1L1-HOFT_C00_O4_BURST.xml]
+      VETO_DEFINER_FILES : [burst/O4/H1L1V1-HOFT_C01_O4_BURST.xml]
       CAT     : [1, 4] 
       FRAMES  : L1_HOFT_C00
       CHANNEL : L1:GDS-CALIB_STRAIN_CLEAN
 
+  V1:
+    C00:
+      SCIENCE_FLAG : V1:ITF_SCIENCE
+      VETO_DEFINER_FILES : [burst/O4/H1L1-HOFT_C00_O4_BURST.xml]
+      CAT : []
 O3:
   H1:
     C00:
