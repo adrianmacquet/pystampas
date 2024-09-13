@@ -23,8 +23,10 @@ O4:
   V1:
     C00:
       SCIENCE_FLAG : V1:ITF_SCIENCE
-      VETO_DEFINER_FILES : [burst/O4/H1L1-HOFT_C00_O4_BURST.xml]
-      CAT : []
+      VETO_DEFINER_FILES : [burst/O4/H1L1V1-HOFT_C01_O4_BURST.xml]
+      CAT     : []
+      FRAMES  : HoftOnline
+      CHANNEL : V1:Hrec_hoft_16384Hz
 O3:
   H1:
     C00:

@@ -233,8 +233,8 @@ def get_real_data(ifo, start, stop, p):
                     frametype=frames_type,
                 )
             except:
-                tsd = TimeSeries.fetch_open_data(ifo, start, stop)
-                # tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
+                #tsd = TimeSeries.fetch_open_data(ifo, start, stop)
+                tsd = TimeSeries.fetch(channel, start, stop, verbose=True)
             logger.success("Retrieved time series from frames.")
 
         elif data_type == "public":
