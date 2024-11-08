@@ -118,6 +118,7 @@ class Injection:
         """
 
         inj_params = read_inj_params(self.waveform)
+        fs = inj_params.get('FS', 4096)
 
         logger.info("Compute " + ifo + " response to " + self.waveform + "...\n")
 
@@ -152,8 +153,8 @@ class Injection:
 
         h_p = a_p * c_psi * h[:, 0] - a_x * s_psi * h[:, 1]
         h_x = a_p * s_psi * h[:, 0] + a_x * c_psi * h[:, 1]
-        hrss_nominal = compute_hrss(h, 4096)
-        hrss_polar = compute_hrss(np.column_stack((h_p, h_x)), 4096)
+        hrss_nominal = compute_hrss(h, fs)
+        hrss_polar = compute_hrss(np.column_stack((h_p, h_x)), fs)
         logger.info(
             "Factor hrss due to inclination : "
             + format(hrss_polar / hrss_nominal, ".2f")
@@ -196,7 +197,7 @@ class Injection:
         logger.debug("Rescale amplitude by factor " + format(self.alpha, ".2e"))
         h_strain = np.sqrt(self.alpha) * (h_p * f_p + h_x * f_x)
 
-        hrss = np.sqrt(np.sum(h_strain**2)) * 1 / 4096
+        hrss = np.sqrt(np.sum(h_strain**2)) * 1 / fs
         logger.info("Injected hrss in " + ifo + " : " + format(hrss, ".2e"))
         self.injected_hrss[ifo] = hrss
 
