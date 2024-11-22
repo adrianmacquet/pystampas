@@ -107,13 +107,13 @@ In addition to the commands accessible with the _stampas_ executable, standalone
 
 ## Getting help
 
-* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
+* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/pystamp/pystampas/-/issues).
 * Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
 * Send an email to the developpers.
 * The *documentation* directory contains various tutorials and documentation to understand how the pipeline works.
 
 ## Cython file
-The supermap module is using Cython that generate a .C file that needs to be compile when igwn version changes. To so that, one needs to go to pystampas/pystampas/supermap and run "python setup.py build_ext --inplace".
+The supermap module is using Cython that generate a .C file that needs to be compiled whenever igwn version changes. To do that, one needs to go to pystampas/pystampas/supermap and run "python setup.py build_ext --inplace".
 
 ## Accounting group
 When running jobs with Condor on the LIGO Data Grid, a tag named _accounting_group_ must be defined in the _.sub_ file to account for the computing resources used. By default this tag is set to _ligo.dev.o3.burst.allsky.stamp_, but it needs to be changed according to the type of analysis you plan to run. See the page <https://ldas-gridmon.ligo.caltech.edu/accounting/condor_groups/determine_condor_account_group.html> to select the correct accounting group.
