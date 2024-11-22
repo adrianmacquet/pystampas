@@ -7,7 +7,7 @@ It consists in analyzing one week of O3 data (starting on 01/01/2020) with the H
 
 ### Getting help
 
-* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/adrian.macquet/pystampas/-/issues).
+* To report a bug or suggest new features, feel free to create an issue in the git repository (https://git.ligo.org/pystamp/pystampas/-/issues).
 * Ask questions in the mattermost channel https://chat.ligo.org/ligo/channels/pystampas.
 * Send an email to the developers.
 
