@@ -69,6 +69,8 @@ import os
 import sys
 
 import numpy as np
+import numpy.lib.recfunctions as rfn
+import xgboost as xgb
 import yaml
 from bkg_functions import merge_triggers
 from generate_html import make_inj_html
@@ -78,8 +80,8 @@ from inj_functions import (compute_efficiency, compute_hrss50,
 from inj_plots import make_diagnostic_plots_inj, plot_efficiency
 from loguru import logger
 from tqdm import tqdm
-from utils import (check_dag_metrics, check_inj_output, copy_parameter_files,
-                   get_analysis_params)
+from utils import (check_dag_metrics, check_inj_output, compute_pchi,
+                   copy_parameter_files, get_analysis_params)
 
 from pystampas.params import read_inj_params, read_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
@@ -174,40 +176,12 @@ def parse_input():
 
 args = parse_input()
 
-if args.xgbModel is not None:
-    logger.info("\n----\nRun postprocessing for INJ dag << with XGBoost >>")
-    withXGBoost = True
-
-    import warnings
-
-    import numpy.lib.recfunctions as rfn
-    import xgboost as xgb
-    from xgb_preproc_functions import xgb_format
-
-    from pystampas.trigger import trigger_2detXGB_type, trigger_3detXGB_type
-
-    warnings.simplefilter(action="ignore", category=FutureWarning)
-
-    logger.debug("\n>>Read xgboost parameter file " + "params/xgb.yml")
-    xgb_p = read_params("params/xgb.yml", analysis_type="xgb")
-    xgb_dir = xgb_p.get("XGB_DIR", "xgboost")
-
-    logger.debug(
-        "\nRead XGBoost Model from < " + args.xgbModel + " > Phase 1 training project."
-    )
-    xgb_cl = xgb.XGBClassifier()
-    xgb_cl.load_model("Phase1/" + xgb_dir + "/" + args.xgbModel + "/XGBClassifier.json")
-else:
-    logger.info("\nRun postprocessing for INJ dag\n")
-    withXGBoost = False
 
 # Read parameters and prepare output directories
 p = read_params(args.params_file, analysis_type="inj")
 
 save_dir = p.get("MERGED_TRIGGERS_DIR", "inj/results")
 report_dir = p.get("INJ_REPORT_DIR", "report/inj")
-if withXGBoost:
-    report_dir = report_dir + "_p_chi"
 
 os.makedirs(save_dir, exist_ok=True)
 os.makedirs(report_dir, exist_ok=True)
@@ -229,17 +203,27 @@ with open(report_dir + "/dag_metric.yml", "w") as f:
 
 # Create and save a summary of the analysis
 analysis_params = get_analysis_params(p)
-del analysis_params["Detection statistic used"]
-analysis_params["Detection statistic used for injection association"] = p[
-    "DETECTION_STATISTIC"
-]
 
-if withXGBoost:
-    analysis_params["Detection statistic used to compute efficiency"] = "p_chi"
-else:
-    analysis_params["Detection statistic used to compute efficiency"] = p[
-        "DETECTION_STATISTIC"
-    ]
+# Load XGBoost classifier if requested
+withXGBoost = False
+
+if args.xgbParams is not None:
+    withXGBoost = True
+    p_XGB = read_yaml(args.xgbParams)
+    logger.info("Use XGBoost Classifier " + p_XGB["CLASSIFIER_NAME"])
+
+    # Add warning here because it is easy to forget
+    logger.info(
+        "MAKE SURE THAT THE THRESHOLD CHOSEN IS FOR p_chi AND NOT FOR ANOTHER RANKING STATISTIC"
+    )
+    xgb_cl = xgb.XGBClassifier()
+    xgb_cl.load_model("XGBoost/" + p_XGB["CLASSIFIER_NAME"] + ".json")
+
+    statistic = "p_chi"
+    p["DETECTION_STATISTIC"] = "p_chi"
+
+
+analysis_params["Detection statistic"] = p["DETECTION_STATISTIC"]
 
 with open(report_dir + "/analysis_params.yml", "w") as f:
     yaml.dump(analysis_params, f)
@@ -265,12 +249,8 @@ statistic = p.get("DETECTION_STATISTIC", "p_lambda")  # Detection statistic to u
 ifos = p["IFOS"]
 if len(ifos) == 2:
     trigger_dtype = trigger_2det_type
-    if withXGBoost:
-        trigger_dtype_XGB = trigger_2detXGB_type
 elif len(ifos) == 3:
     trigger_dtype = trigger_3det_type
-    if withXGBoost:
-        trigger_dtype_XGB = trigger_3detXGB_type
 
 vetos = {"noCut": "default"}
 n_inj = p["INJ"]["N_INJ"]
@@ -297,10 +277,7 @@ if args.skip_associate == False:
         alphas = os.listdir(wvf_dir)
         n_alphas = len(alphas)
 
-        if withXGBoost:
-            all_triggers = np.empty(0, dtype=trigger_dtype_XGB)
-        else:
-            all_triggers = np.empty(0, dtype=trigger_dtype)
+        all_triggers = np.empty(0, dtype=trigger_dtype)
         injections_list = []
 
         # Loop over amplitude factors and merge triggers
@@ -314,6 +291,25 @@ if args.skip_associate == False:
 
             triggers_dir = wvf_dir + "/" + alpha
             triggers_noCut = merge_triggers(triggers_dir)
+            if len(triggers_noCut) == 0:
+                logger.warning("No trigger found in " + triggers_dir)
+                continue
+
+            # Add p_chi detection statistic if XGBoost is on
+            if withXGBoost == True and "p_chi" not in triggers_noCut.dtype.names:
+                logger.debug("Compute XGBoost detection statistic for each trigger")
+
+                feature_list = p_XGB["FEATURES"]
+                p_chi, chi = compute_pchi(
+                    triggers_noCut, feature_list, xgb_cl, stat=statistic
+                )
+                triggers_noCut = rfn.rec_append_fields(
+                    triggers_noCut, "chi", chi, dtypes="float64"
+                )
+                triggers_noCut = rfn.rec_append_fields(
+                    triggers_noCut, "p_chi", p_chi, dtypes="float64"
+                )
+
             triggers_allCut = triggers_noCut.copy()
 
             if float(alpha) == 0:
@@ -403,18 +399,6 @@ if args.skip_associate == False:
                 )
                 good_triggers_noCut = np.append(good_triggers_noCut, good_trigger_noCut)
 
-                if withXGBoost:
-                    chi = xgb_cl.predict_proba(xgb_format(good_trigger_allCut, xgb_p))[
-                        :, 1
-                    ]
-                    p_chi = chi * good_trigger_allCut["p_lambda"]
-                    good_trigger_allCut = rfn.rec_append_fields(
-                        good_trigger_allCut, "chi", chi, dtypes="float64"
-                    )
-                    good_trigger_allCut = rfn.rec_append_fields(
-                        good_trigger_allCut, "p_chi", p_chi, dtypes="float64"
-                    )
-
                 all_triggers = np.append(all_triggers, good_trigger_allCut)
             # np.save(result_dir + '/triggers_' + str(alpha) + '_allCut', good_triggers_allCut)
             # np.save(result_dir + '/triggers_' + str(alpha) + '_noCut', good_triggers_noCut)
@@ -442,9 +426,6 @@ else:
 ## STEP 2 - Compute detection efficiencies and make diagnostic plots ##
 
 logger.info("Compute detection efficiency for each waveform...")
-
-if withXGBoost:
-    statistic = "p_chi"
 
 if args.threshold is not None:
     threshold = float(args.threshold)

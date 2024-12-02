@@ -11,6 +11,7 @@ import numpy as np
 import yaml
 from flask import render_template
 from loguru import logger
+
 from pystampas.params import read_yaml
 
 # Structure of html directory :
@@ -144,9 +145,9 @@ def make_background_html(html_dir, report_dir):
     falsealarm = np.load(report_dir + "/loudest/falsealarm.npy")
     far = falsealarm[:, 0]
     fap = falsealarm[:, 1]
-    ftmaps = loudest_triggers['ftmap']
+    ftmaps = loudest_triggers["ftmap"]
     ftmaps = [os.path.split(f)[-1] for f in ftmaps]
-    ftmaps = [report_dir + '/loudest/' + f for f in ftmaps]
+    ftmaps = [report_dir + "/loudest/" + f for f in ftmaps]
 
     # Manage vetos
     vetos_plots = {}
@@ -172,7 +173,7 @@ def make_background_html(html_dir, report_dir):
             clusters=set_format_triggers(loudest_triggers),
             far=set_format_far(far),
             fap=set_format_far(fap),
-            ftmaps = ftmaps,
+            ftmaps=ftmaps,
             vetos=vetos_plots,
         )
         os.makedirs(html_dir, exist_ok=True)

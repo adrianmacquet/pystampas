@@ -85,10 +85,10 @@ def new_project(folder):
     dest = "."
     os.popen("cp -r " + src + " " + dest)
 
-    logger.debug('Copy XGBoost scripts')
-    src = os.environ["STAMPASDIR"] + '/XGBoost'
-    dest = '.'
-    os.popen('cp -r ' + src + ' ' + dest)
+    logger.debug("Copy XGBoost scripts")
+    src = os.environ["STAMPASDIR"] + "/XGBoost"
+    dest = "."
+    os.popen("cp -r " + src + " " + dest)
 
     # Create ANALYSIS file
     # with open('analysis.yml','w') as f :

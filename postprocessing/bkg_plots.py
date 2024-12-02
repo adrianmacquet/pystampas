@@ -73,7 +73,6 @@ def make_detection_statistic_plots(triggers, save_dir, p):
     plt.close()
 
     # p_chi
-    
 
     # residual
     try:
@@ -642,12 +641,7 @@ def plot_loudest_triggers(triggers, save_dir):
             continue
         try:
             os.popen(
-                "cp "
-                + filename
-                + " "
-                + save_dir
-                + "/"
-                + os.path.split(filename)[-1]
+                "cp " + filename + " " + save_dir + "/" + os.path.split(filename)[-1]
             )
         except Exception as e:
             print(e)

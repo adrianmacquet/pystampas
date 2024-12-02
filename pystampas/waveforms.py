@@ -51,12 +51,15 @@ def generate_waveform_on_the_fly(params):
 
     fs = params["FS"]
 
-
     # Check that sampling rate is consistent with the upper frequency of the waveform
-    if fs <= 2 * params['FMAX']:
-        logger.error('Max frequency of the waveform (' + str(params['FMAX']) + \
-                     ' Hz) is higher than the Nyquist frequency (requested sampling rate ' \
-                      + str(fs) + ' Hz)')
+    if fs <= 2 * params["FMAX"]:
+        logger.error(
+            "Max frequency of the waveform ("
+            + str(params["FMAX"])
+            + " Hz) is higher than the Nyquist frequency (requested sampling rate "
+            + str(fs)
+            + " Hz)"
+        )
         sys.exit(1)
 
     if params["FAMILY"] == "damped sine":

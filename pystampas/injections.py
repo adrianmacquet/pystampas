@@ -118,7 +118,7 @@ class Injection:
         """
 
         inj_params = read_inj_params(self.waveform)
-        fs = inj_params.get('FS', 4096)
+        fs = inj_params.get("FS", 4096)
 
         logger.info("Compute " + ifo + " response to " + self.waveform + "...\n")
 
