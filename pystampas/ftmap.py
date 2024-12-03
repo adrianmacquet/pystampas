@@ -175,18 +175,7 @@ class FTmap(Spectrogram):
         return snrfrac
 
     def compute_fpeak(self):
-        """Compute the statistic SNRfrac that is the maximal fraction of
-        power contained in a single time bin. Used to identify glitches.
-
-        Parameters
-        ----------
-        nbins : int, optional
-            Number of adjacent time bins to coarse grain. The default is 4.
-
-        Returns
-        -------
-        snrfrac : float
-        """
+        """I don't know what this method does (Adrian)"""
 
         norm = np.sum(self.abs().value)
         fpeak = np.sum(np.dot(self.abs().value, self.frequencies.value)) / norm

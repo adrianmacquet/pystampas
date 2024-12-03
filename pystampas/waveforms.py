@@ -40,13 +40,14 @@ def generate_waveform_on_the_fly(params):
         "half sine Gaussian",
         "sine Gaussian",
         "msmagnetar",
+        "white noise burst",
     ]
 
     if params["FAMILY"] not in implemented_families:
         logger.error(
             params["FAMILY"] + " is not a recognized family of on-the-fly waveforms."
         )
-        logger.ingo("Recognized families: " + str(implemented_families))
+        logger.info("Recognized families: " + str(implemented_families))
         sys.exit(1)
 
     fs = params["FS"]
@@ -94,6 +95,17 @@ def generate_waveform_on_the_fly(params):
         d = float(params["PARAMETERS"]["d"])
         duration = params["DURATION"]
         _, hp, hx = generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=fs)
+        h = np.column_stack((hp, hx))
+
+    elif params["FAMILY"] == "white noise burst":
+        fmin = float(params["PARAMETERS"]["fmin"])
+        fmax = float(params["PARAMETERS"]["fmax"])
+        duration = float(params["PARAMETERS"]["tau"])
+        sigma = float(params["PARAMETERS"]["sigma"])
+
+        _, hp, hx, _ = generate_white_noise_burst(
+            duration, fmin, fmax, sigma, fs=fs, taper=1.0, save=False
+        )
         h = np.column_stack((hp, hx))
 
     return h
