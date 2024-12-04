@@ -177,6 +177,7 @@ class XGBInjection:
         start = self.start + time_delay
 
         duration = len(h) / fs
+        self.duration = duration
         times = np.linspace(start, start + duration, len(h))
         logger.info("Time delay : " + str(time_delay) + " s.")
 
@@ -290,6 +291,38 @@ class XGBInjection:
 
         return all_triggers
 
+    def match_triggers(self, triggers, statistic="p_lambda"):
+        """Try to associate a trigger to an injection.
+        Triggers that overlap the boundix box of the injection in both time and frequency are selected.
+        In case there are several triggers selected, the function returns the most
+        significant one.
+        If there is no trigger that overlap the injection, it returns a 'null_trigger' which has 0
+        significance.
+        """
+
+        start = self.start
+        stop = self.start + self.duration
+
+        if self.waveform_family == "sine_Gaussian":
+            fmin = self.waveform_params["f0"] - 10
+            fmax = self.waveform_params["f0"] + 10
+
+        elif self.waveform_family == "sine_Gaussian":
+            fmin = self.waveform_params["fmin"] - 10
+            fmax = self.waveform_params["fmax"] + 10
+
+        stops = triggers["start1"] + triggers["duration"]
+        # Select triggers that overlap the injection in time and frequency range
+        overlap = (
+            (triggers["start1"] < stop)
+            & (stops > start)
+            & (triggers["fmin"] < fmax)
+            & (triggers["fmax"] > fmin)
+        )
+
+        matching_triggers = triggers[overlap]
+        return matching_triggers
+
 
 args = parse_input()
 
@@ -350,8 +383,8 @@ for i in range(args.i_start, args.i_end):
     # params["FMAX"] = fmax
 
     triggers = inj.inject_in_one_window(params["IFOS"], t_start, t_end, params)
-    all_triggers = np.append(all_triggers, triggers)
-
+    matching_triggers = inj.match_triggers(triggers)
+    all_triggers = np.append(all_triggers, matching_triggers)
 
 output_dir = params.get("INJ_DIR", "inj")
 filename = (
