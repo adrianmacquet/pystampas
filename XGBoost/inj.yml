@@ -127,11 +127,10 @@ DETECTION_STATISTIC : p_lambda # Detection statistic to use to rank triggers [sn
 ## :::::::: OUTPUT :::::::: ##
 # Define paths to output files and directory. User is unlikely to need to change the default values.
 HTML_DIR : CIT_default                   # Path to HTML report pages - CIT_default sets it to the user's public_html/ directory at CIT
-DAG_DIR             : dag/INJ           # Directory of Condor dag files
-DAG_FILE_INJ        : pystampas_inj.dag # Name of dag file
-INJ_DIR             : inj               # Output directory for Condor jobs
-MERGED_TRIGGERS_DIR : inj/results       # Output directory for merged results
-INJ_REPORT_DIR      : report/inj        # Report directory for efficiency estimations and diagnostic plots
+DAG_DIR             : dag/XGB           # Directory of Condor dag files
+DAG_FILE_INJ        : xgb_inj.dag # Name of dag file
+INJ_DIR             : xgb_inj               # Output directory for Condor jobs
+
 SAVE_FTMAPS : false
 PREPROC_DIR : inj/preproc
 SAVE_PSD : false

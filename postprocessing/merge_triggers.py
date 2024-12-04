@@ -8,9 +8,11 @@ Created on Wed Dec  4 09:56:48 2024
 
 import argparse
 import glob
-from loguru import logger
+
 import numpy as np
+from loguru import logger
 from tqdm import tqdm
+
 
 def parse_input():
     """Parse user arguments.
@@ -34,6 +36,7 @@ def parse_input():
     args = parser.parse_args()
 
     return args
+
 
 def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     """Merge all trigger files in a directory into a single trigger array.
@@ -93,10 +96,10 @@ def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
         all_triggers = np.append(all_triggers, triggers)
     return all_triggers
 
+
 args = parse_input()
 
 triggers = merge_triggers(args.triggers_dir)
-    
-np.save(args.output_file, triggers)
-logger.success(str(len(triggers)) + ' merged and saved in ' + args.output_file)
 
+np.save(args.output_file, triggers)
+logger.success(str(len(triggers)) + " merged and saved in " + args.output_file)

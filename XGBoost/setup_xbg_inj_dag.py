@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Created on Tue Dec  3 10:59:11 2024
+Set up HTCondor DAG for XGBoost injections run.
 
-@author: maquet
+The workflow consists in injecting various adhoc waveforms (sine Gaussian or white noise bursts)
+and recovering the associated triggers to generate a training dataset for XGBoost.
+
+Arguments
+---------
+params_file : str
+    Path to main parameters file (inj.yml).
 """
 
 import argparse
@@ -40,6 +46,22 @@ def parse_input():
 
 
 def generate_injection_times(wins, N):
+    """
+    Generate random injection times compatible with the list of analysis windows.
+
+    Parameters
+    ----------
+    wins : 2d array [float]
+        Array contaning windows boundaries.
+    N : int
+        Number of injections to generate.
+
+    Returns
+    -------
+    t_start : 1d array [float]
+        List of selected injection times.
+
+    """
     win_start = wins[:, 0]
     t_start = np.random.choice(win_start, N)
 
@@ -64,6 +86,8 @@ def generate_injection_extrinsic_parameters(p):
         List of inclination angles [rad].
     psi : array of float
         List of polarization angles [rad].
+    alpha : array of float
+        List of amplitude factors.
     """
     N_inj = p["INJ"]["N_INJ"]
 
@@ -99,6 +123,27 @@ def generate_injection_extrinsic_parameters(p):
 
 
 def generate_wnb_parameter(N_inj, p_wnb):
+    """
+    Generate random paramters for white noise burst waveforms.
+
+    Parameters
+    ----------
+    N_inj : int
+        Number of injections to perform.
+    p_wnb : dict
+        Dictionary containing parameters range.
+
+    Returns
+    -------
+    fmin : [float]
+        Minimal frequency.
+    fmax : [float]
+        Maximal frequency.
+    tau : [float]
+        Duration.
+    sigma : [float]
+        Amplitude of the white noise.
+    """
     # Generate fmin and fmax from f0 and delta_f
     f0 = np.random.random(N_inj) * (p_wnb["F0_MAX"] - p_wnb["F0_MIN"]) + p_wnb["F0_MIN"]
     delta_f = (
@@ -121,7 +166,26 @@ def generate_wnb_parameter(N_inj, p_wnb):
 
 
 def generate_sg_parameter(N_inj, p_sg):
-    # Generate fmin and fmax from f0 and delta_f
+    """
+    Generate random paramters for sine Gaussian waveforms.
+
+    Parameters
+    ----------
+    N_inj : int
+        Number of injections to perform.
+    p_sg: dict
+        Dictionary containing parameters range.
+
+    Returns
+    -------
+    f0 : [float]
+        Central frequency.
+    tau : [float]
+        Characteristic time.
+    h0 : [float]
+        Amplitude.
+    """
+
     f0 = np.random.random(N_inj) * (p_sg["F0_MAX"] - p_sg["F0_MIN"]) + p_sg["F0_MIN"]
 
     tau = (
@@ -140,10 +204,10 @@ p = read_yaml(args.params_file)
 
 
 # Create subdirectories
-dag_dir = p.get("DAG_DIR", "dag/INJ")
+dag_dir = p.get("DAG_DIR", "dag/XGB")
 os.makedirs(dag_dir, exist_ok=True)
 
-output_dir = p.get("INJ_DIR", "inj/")
+output_dir = p.get("INJ_DIR", "xgb_inj/")
 
 os.makedirs(output_dir, exist_ok=True)
 project_dir = os.path.split(os.getcwd())[-1]
@@ -154,7 +218,7 @@ except (PermissionError, FileNotFoundError, OSError):
     logger.warning(
         "Cannot access /scratch directory. Logs will be written in the current directory."
     )
-    os.makedirs("logs/inj", exist_ok=True)
+    os.makedirs("logs/xgb_inj", exist_ok=True)
     scratchPath = "."
 
 # Create windows file from segments
@@ -263,7 +327,7 @@ with open(dag_file, "w") as f:
 
             jobId = jobId + 1
             i_start = i_start + job_size
-            
+
         # Last job merges all trigger files
         output_path = p["INJ_DIR"]
         output_file = output_path + "/triggers_merged"
@@ -276,7 +340,6 @@ with open(dag_file, "w") as f:
         f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
         f.write('scratchPath="' + scratchPath + '" ')
         f.write("\n \n")
-
 
         parents = np.arange(1, jobId, 1)
         f.write("PARENT ")
