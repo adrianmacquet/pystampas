@@ -38,9 +38,9 @@ def generate_waveform_on_the_fly(params):
     implemented_families = [
         "damped sine",
         "half sine Gaussian",
-        "sine Gaussian",
+        "sine_Gaussian",
         "msmagnetar",
-        "white noise burst",
+        "white_noise_burst",
     ]
 
     if params["FAMILY"] not in implemented_families:
@@ -79,7 +79,7 @@ def generate_waveform_on_the_fly(params):
         _, hp, hx, _ = generate_half_sine_Gaussian(tau, f0, h0, fs=fs, save=False)
         h = np.column_stack((hp, hx))
 
-    elif params["FAMILY"] == "sine Gaussian":
+    elif params["FAMILY"] == "sine_Gaussian":
         f0 = float(params["PARAMETERS"]["f0"])
         h0 = float(params["PARAMETERS"]["h0"])
         tau = float(params["PARAMETERS"]["tau"])
@@ -97,7 +97,7 @@ def generate_waveform_on_the_fly(params):
         _, hp, hx = generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=fs)
         h = np.column_stack((hp, hx))
 
-    elif params["FAMILY"] == "white noise burst":
+    elif params["FAMILY"] == "white_noise_burst":
         fmin = float(params["PARAMETERS"]["fmin"])
         fmax = float(params["PARAMETERS"]["fmax"])
         duration = float(params["PARAMETERS"]["tau"])
