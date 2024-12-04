@@ -148,9 +148,8 @@ output_dir = p.get("INJ_DIR", "inj/")
 os.makedirs(output_dir, exist_ok=True)
 project_dir = os.path.split(os.getcwd())[-1]
 scratchPath = "/scratch/" + os.environ.get("USER") + "/" + project_dir
-
 try:
-    os.makedirs(scratchPath + "/logs/inj", exist_ok=True)
+    os.makedirs(scratchPath + "/logs/xgb_inj", exist_ok=True)
 except (PermissionError, FileNotFoundError, OSError):
     logger.warning(
         "Cannot access /scratch directory. Logs will be written in the current directory."
@@ -207,7 +206,7 @@ logger.info(
 # Generate injection parameters and save them in a file
 logger.info("Generate injection times and parameters")
 
-N_inj = p.get("N_INJ", 1000)
+N_inj = p["INJ"]["N_INJ"]
 
 times = generate_injection_times(wins, N_inj)
 ra, dec, iota, psi, alpha = generate_injection_extrinsic_parameters(p)
@@ -225,7 +224,7 @@ if "SG" in p:
     f0, tau, h0 = generate_sg_parameter(N_inj, p["SG"])
     inj_params = np.column_stack((times, alpha, ra, dec, iota, psi, f0, tau, h0))
     np.savetxt("params/params_sg.txt", inj_params)
-    waveforms.append("sine Gaussian")
+    waveforms.append("sine_Gaussian")
 
 # Generate DAG file
 job_size = 1
@@ -239,9 +238,9 @@ dag_file = dag_dir + "/" + p.get("DAG_FILE_INJ", "xgb_inj.dag")
 
 with open(dag_file, "w") as f:
     for wvf in waveforms:
-        if wvf == "white noise burst":
+        if wvf == "white_noise_burst":
             params_file_inj = "params/params_wnb.txt"
-        elif wvf == "sine Gaussian":
+        elif wvf == "sine_Gaussian":
             params_file_inj = "params/params_sg.txt"
 
         i_start = 0
@@ -267,12 +266,12 @@ with open(dag_file, "w") as f:
             
         # Last job merges all trigger files
         output_path = p["INJ_DIR"]
-        
+        output_file = output_path + "/triggers_merged"
         f.write("JOB " + str(jobId) + " dag/merge_triggers.sub \n")
         f.write("RETRY " + str(jobId) + " 1 \n")
         f.write("VARS " + str(jobId) + " ")
-        f.write('WVF="' + wvf + '" ')
-        f.write('PATH="' + str(i_start) + '" ')
+        f.write('PATH="' + str(output_path) + '" ')
+        f.write('OUTPUT_FILE="' + str(output_file) + '" ')
         f.write('JOB_ID="' + str(jobId) + '" ')
         f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
         f.write('scratchPath="' + scratchPath + '" ')

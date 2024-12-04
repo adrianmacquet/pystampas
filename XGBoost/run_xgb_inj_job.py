@@ -299,7 +299,7 @@ for i in range(args.i_start, args.i_end):
         fmin = max(waveform_params["fmin"] - 50, 20)
         fmax = min(waveform_params["fmax"] + 50, 2000)
 
-    elif args.waveform_type == "sine Gaussian":
+    elif args.waveform_type == "sine_Gaussian":
         waveform_params = {
             "f0": inj_params[i, 6],
             "tau": inj_params[i, 7],
@@ -329,8 +329,8 @@ for i in range(args.i_start, args.i_end):
     fmin = max(waveform_params["f0"] - 50, 20)
     fmax = min(waveform_params["f0"] + 50, 2000)
 
-    params["FMIN"] = fmin
-    params["FMAX"] = fmax
+    #params["FMIN"] = fmin
+    #params["FMAX"] = fmax
 
     triggers = inj.inject_in_one_window(params["IFOS"], t_start, t_end, params)
     all_triggers = np.append(all_triggers, triggers)

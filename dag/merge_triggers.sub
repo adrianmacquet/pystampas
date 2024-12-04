@@ -1,7 +1,7 @@
 executable = ./postprocessing/merge_triggers.py
 output = $(scratchPath)/logs/merge_triggers.out
 error = $(scratchPath)/logs/merge_triggers.err
-arguments = $(PATH)
+arguments = $(PATH) $(OUTPUT_FILE)
 requirements = OpSys == "LINUX"
 request_memory = 4086
 request_disk = 10 MB

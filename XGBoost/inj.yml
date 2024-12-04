@@ -15,7 +15,7 @@ SEGMENTS_FILE : none  # Path to file containing the list of segments (input file
 
 ## :::::::: JOB LENGTH :::::::: ##
 # Define the size of each Condor job
-JOB_SIZE : 10 # Number of injections per job
+JOB_SIZE : 1 # Number of injections per job
 
 ## :::::::: INJECTIONS :::::::: ##
 DO_INJ    : true # Keep true to actually do injections
@@ -24,7 +24,7 @@ DO_OFFSET : false # Inject in time shifted data or not (recommended: true)
 INJ:
   READ_PARAMS_FROM_FILE: false # Generate a parameter file (false) or use an already existing one (true)
   TIMES  : random   
-  N_INJ  : 1000       # Number of injections per amplitude factor and waveform
+  N_INJ  : 10       # Number of injections per amplitude factor and waveform
   RA     : random    
   DEC    : random    
   IOTA   : random    
