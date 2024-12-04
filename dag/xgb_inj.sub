@@ -1,12 +1,13 @@
 executable = ./XGBoost/run_xgb_inj_job.py
 output = $(scratchPath)/logs/xgb_inj/out.$(JOB_ID)
 error = $(scratchPath)/logs/xgb_inj/err.$(JOB_ID)
-arguments = $(PARAMS_FILE)
+arguments = $(WVF) $(I_START) $(I_END) $(PARAMS_FILE) $(PARAMS_FILE_INJ)
 requirements = OpSys == "LINUX"
 request_memory = 4086
 request_disk = 10 MB
 accounting_group = ligo.dev.o4.burst.allsky.stamp
 notification = never
 getenv = true
+environment = "GWDATAFIND_SERVER=datafind.ldas.cit:80 STAMPASDIR=$(STAMPASDIR)"
 +MaxHours = 24
 queue 1

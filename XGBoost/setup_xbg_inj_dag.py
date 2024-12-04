@@ -264,6 +264,27 @@ with open(dag_file, "w") as f:
 
             jobId = jobId + 1
             i_start = i_start + job_size
+            
+        # Last job merges all trigger files
+        output_path = p["INJ_DIR"]
+        
+        f.write("JOB " + str(jobId) + " dag/merge_triggers.sub \n")
+        f.write("RETRY " + str(jobId) + " 1 \n")
+        f.write("VARS " + str(jobId) + " ")
+        f.write('WVF="' + wvf + '" ')
+        f.write('PATH="' + str(i_start) + '" ')
+        f.write('JOB_ID="' + str(jobId) + '" ')
+        f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
+        f.write('scratchPath="' + scratchPath + '" ')
+        f.write("\n \n")
+
+
+        parents = np.arange(1, jobId, 1)
+        f.write("PARENT ")
+        for iD in parents:
+            f.write(str(int(iD)) + " ")
+        f.write("CHILD " + str(int(jobId)))
+
 
 logger.success(
     "Dag file created : " + dag_file + " contains " + str(jobId - 1) + " jobs.\n"
