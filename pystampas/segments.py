@@ -106,9 +106,9 @@ time..."
             for v in vetos:
                 if vetos[v].ifo == ifo and vetos[v].category in cats:
                     my_vetos = my_vetos | vetos[v]
-                    #print(vetos[v].livetime)
-                    #print(v)
-                    #print(vetos[v].active)
+                    # print(vetos[v].livetime)
+                    # print(v)
+                    # print(vetos[v].active)
             # segments.known.write('before.txt')
             segments = segments - my_vetos
             # segments.known.write('after.txt')

@@ -10,6 +10,7 @@ import flask
 import numpy as np
 import yaml
 from flask import render_template
+from loguru import logger
 
 from pystampas.params import read_yaml
 
@@ -144,7 +145,9 @@ def make_background_html(html_dir, report_dir):
     falsealarm = np.load(report_dir + "/loudest/falsealarm.npy")
     far = falsealarm[:, 0]
     fap = falsealarm[:, 1]
-    ftmaps = sorted(glob.glob(report_dir + "/loudest/trigger*.png"))
+    ftmaps = loudest_triggers["ftmap"]
+    ftmaps = [os.path.split(f)[-1] for f in ftmaps]
+    ftmaps = [report_dir + "/loudest/" + f for f in ftmaps]
 
     # Manage vetos
     vetos_plots = {}

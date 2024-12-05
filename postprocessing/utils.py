@@ -175,9 +175,27 @@ with the number of clusters and time-slides requested."
 
     windows = np.loadtxt(p["WINDOWS_FILE"], ndmin=2)
     t_obs = compute_total_time(windows)
-    t_bkg = t_obs * n_timeslides
+    t_bkg = t_obs * n_timeslides_requested
 
     return t_obs, t_bkg, n_timeslides
+
+
+def compute_pchi(triggers, feature_list, classifier, stat="p_lambda"):
+    formatted_triggers = np.zeros((len(triggers), len(feature_list)))
+    for i, feature in enumerate(feature_list):
+        if feature == "FMEAN":
+            formatted_triggers[:, i] = (triggers["fmin"] + triggers["fmax"]) / 2
+        if feature == "DELTA_F":
+            formatted_triggers[:, i] = triggers["fmax"] - triggers["fmin"]
+        if feature == "SNR_RATIO":
+            formatted_triggers[:, i] = triggers["snr1"] / triggers["snr2"]
+        else:
+            formatted_triggers[:, i] = triggers[feature]
+
+    chi = classifier.predict_proba(formatted_triggers)
+    p_chi = triggers[stat] * chi[:, 1]
+
+    return p_chi, chi[:, 1]
 
 
 def check_background_triggers(triggers, n_dets=2, max_res=16.0):
@@ -297,25 +315,35 @@ def check_inj_output(p):
 
 
 def copy_parameter_files(main_params, report_dir):
+    """
+    Copy relevant parameter file used by the search into the report directory.
+
+    Parameters
+    ----------
+    main_params : dict
+        Main parameters dictionary (bkg.yml or inj.yml).
+    report_dir : str
+        Path to report directory.
+
+    Returns
+    -------
+    None.
+
+    """
     if "SEGMENTS_FILE" in main_params:
         os.popen("cp " + main_params["SEGMENTS_FILE"] + " " + report_dir)
-        logger.debug("Segments file copied")
 
     if "WINDOWS_FILE" in main_params:
         os.popen("cp " + main_params["WINDOWS_FILE"] + " " + report_dir)
-        logger.debug("Windows file copied")
 
     if "WAVEFORMS_FILE" in main_params:
         os.popen("cp " + main_params["WAVEFORMS_FILE"] + " " + report_dir)
-        logger.debug("Waveforms file copied")
 
     if main_params.get("DO_FREQUENCY_NOTCH", False) == True:
         os.popen("cp " + main_params["FREQUENCY_NOTCH_FILE"] + " " + report_dir)
-        logger.debug("Frequency notch list copied")
 
     if "RUN_PARAMS_FILE" in main_params:
         os.popen("cp " + main_params["RUN_PARAMS_FILE"] + " " + report_dir)
-        logger.debug("Run file copied")
 
     if (
         main_params.get("DO_MC", False) == True

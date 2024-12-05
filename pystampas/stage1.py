@@ -309,7 +309,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     # Read clustering parameters file
     cluster_params = read_yaml(p["CLUSTER_PARAMS_FILE"])
     all_clusters = []
-    #ftmap = FTmap.concatenate(ftmaps)
+    # ftmap = FTmap.concatenate(ftmaps)
     # -- BURSTEGARD --#
     if cluster_method == "burstegard":
         thr = cluster_params["THR"]

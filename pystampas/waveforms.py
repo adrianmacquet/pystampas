@@ -38,25 +38,29 @@ def generate_waveform_on_the_fly(params):
     implemented_families = [
         "damped sine",
         "half sine Gaussian",
-        "sine Gaussian",
+        "sine_Gaussian",
         "msmagnetar",
+        "white_noise_burst",
     ]
 
     if params["FAMILY"] not in implemented_families:
         logger.error(
             params["FAMILY"] + " is not a recognized family of on-the-fly waveforms."
         )
-        logger.ingo("Recognized families: " + str(implemented_families))
+        logger.info("Recognized families: " + str(implemented_families))
         sys.exit(1)
 
     fs = params["FS"]
 
-
     # Check that sampling rate is consistent with the upper frequency of the waveform
-    if fs <= 2 * params['FMAX']:
-        logger.error('Max frequency of the waveform (' + str(params['FMAX']) + \
-                     ' Hz) is higher than the Nyquist frequency (requested sampling rate ' \
-                      + str(fs) + ' Hz)')
+    if fs <= 2 * params["FMAX"]:
+        logger.error(
+            "Max frequency of the waveform ("
+            + str(params["FMAX"])
+            + " Hz) is higher than the Nyquist frequency (requested sampling rate "
+            + str(fs)
+            + " Hz)"
+        )
         sys.exit(1)
 
     if params["FAMILY"] == "damped sine":
@@ -75,7 +79,7 @@ def generate_waveform_on_the_fly(params):
         _, hp, hx, _ = generate_half_sine_Gaussian(tau, f0, h0, fs=fs, save=False)
         h = np.column_stack((hp, hx))
 
-    elif params["FAMILY"] == "sine Gaussian":
+    elif params["FAMILY"] == "sine_Gaussian":
         f0 = float(params["PARAMETERS"]["f0"])
         h0 = float(params["PARAMETERS"]["h0"])
         tau = float(params["PARAMETERS"]["tau"])
@@ -91,6 +95,17 @@ def generate_waveform_on_the_fly(params):
         d = float(params["PARAMETERS"]["d"])
         duration = params["DURATION"]
         _, hp, hx = generate_msmagnetar(duration, f0, tau, nn, epsilon, d, fs=fs)
+        h = np.column_stack((hp, hx))
+
+    elif params["FAMILY"] == "white_noise_burst":
+        fmin = float(params["PARAMETERS"]["fmin"])
+        fmax = float(params["PARAMETERS"]["fmax"])
+        duration = float(params["PARAMETERS"]["tau"])
+        sigma = float(params["PARAMETERS"]["sigma"])
+
+        _, hp, hx, _ = generate_white_noise_burst(
+            duration, fmin, fmax, sigma, fs=fs, taper=1.0, save=False
+        )
         h = np.column_stack((hp, hx))
 
     return h

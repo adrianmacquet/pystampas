@@ -62,7 +62,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
 
     if len(triggers) == 0:
         print(
-            "Zero trigger recovered for waveform " + all_injs["waveform"][0]
+            "Zero trigger recovered"
         )  # FOR SOME REASON 'all_injs['waveform'][0]' WAS GIVING ME ERRORS IN MY BRANCH, SO I REMOVED IT.
         return
 
