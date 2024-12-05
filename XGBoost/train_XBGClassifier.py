@@ -17,6 +17,7 @@ import xgboost as xgb
 import yaml
 from loguru import logger
 
+from sklearn.model_selection import train_test_split
 from postprocessing.bkg_functions import compute_far
 from pystampas.params import read_yaml
 from pystampas.trigger import trigger_2det_type
@@ -127,19 +128,23 @@ y_eval_bkg = np.zeros(len(X_eval_bkg))
 
 
 # Define signal datasets
-logger.debug("Waveforms used for traning: " + ", ".join(p["WAVEFORMS_TRAINING"]))
-triggers_wvfs_training = {}
-inj_params_training = {}
+# logger.debug("Waveforms used for traning: " + ", ".join(p["WAVEFORMS_TRAINING"]))
+# triggers_wvfs_training = {}
+# inj_params_training = {}
 
-for wvf in p["WAVEFORMS_TRAINING"]:
-    triggers_wvfs_training[wvf] = np.load(
-        p["INJ_DIR"] + "/" + "triggers_" + wvf + "_allCut.npy"
-    )
-    inj_params_training[wvf] = np.load(
-        p["INJ_DIR"] + "/" + "injections_" + wvf + ".npy"
-    )
+# for wvf in p["WAVEFORMS_TRAINING"]:
+#     triggers_wvfs_training[wvf] = np.load(
+#         p["INJ_DIR"] + "/" + "triggers_" + wvf + "_allCut.npy"
+#     )
+#     inj_params_training[wvf] = np.load(
+#         p["INJ_DIR"] + "/" + "injections_" + wvf + ".npy"
+#     )
 
-triggers_inj_training = merge_injection_triggers(triggers_wvfs_training)
+# triggers_inj_training = merge_injection_triggers(triggers_wvfs_training)
+
+triggers_inj = np.load(p["INJ_TRIGGERS_FILE"])
+
+triggers_inj_training, triggers_inj_eval = train_test_split(triggers_inj, train_size=0.8)
 
 X_train_inj = extract_features(triggers_inj_training, feature_list)
 y_train_inj = np.ones(len(X_train_inj))
@@ -147,13 +152,13 @@ y_train_inj = np.ones(len(X_train_inj))
 triggers_wvfs_eval = {}
 inj_params_eval = {}
 
-for wvf in p["WAVEFORMS_VALIDATION"]:
-    triggers_wvfs_eval[wvf] = np.load(
-        p["INJ_DIR"] + "/" + "triggers_" + wvf + "_allCut.npy"
-    )
-    inj_params_eval[wvf] = np.load(p["INJ_DIR"] + "/" + "injections_" + wvf + ".npy")
+# for wvf in p["WAVEFORMS_VALIDATION"]:
+#     triggers_wvfs_eval[wvf] = np.load(
+#         p["INJ_DIR"] + "/" + "triggers_" + wvf + "_allCut.npy"
+#     )
+#     inj_params_eval[wvf] = np.load(p["INJ_DIR"] + "/" + "injections_" + wvf + ".npy")
 
-triggers_inj_eval = merge_injection_triggers(triggers_wvfs_eval)
+#Òtriggers_inj_eval = merge_injection_triggers(triggers_wvfs_eval)
 
 X_eval_inj = extract_features(triggers_inj_eval, feature_list)
 y_eval_inj = np.ones(len(X_eval_inj))
