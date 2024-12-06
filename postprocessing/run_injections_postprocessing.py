@@ -166,7 +166,7 @@ def parse_input():
     )
 
     parser.add_argument(
-        "--xgbModel", type=str, help="Name of the XGBClassifier you want to apply"
+        "--xgbParams", type=str, help="Name of the XGBClassifier you want to apply"
     )
 
     args = parser.parse_args()
