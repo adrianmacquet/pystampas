@@ -16,8 +16,8 @@ import numpy as np
 import xgboost as xgb
 import yaml
 from loguru import logger
-
 from sklearn.model_selection import train_test_split
+
 from postprocessing.bkg_functions import compute_far
 from pystampas.params import read_yaml
 from pystampas.trigger import trigger_2det_type
@@ -144,7 +144,9 @@ y_eval_bkg = np.zeros(len(X_eval_bkg))
 
 triggers_inj = np.load(p["INJ_TRIGGERS_FILE"])
 
-triggers_inj_training, triggers_inj_eval = train_test_split(triggers_inj, train_size=0.8)
+triggers_inj_training, triggers_inj_eval = train_test_split(
+    triggers_inj, train_size=0.8
+)
 
 X_train_inj = extract_features(triggers_inj_training, feature_list)
 y_train_inj = np.ones(len(X_train_inj))
@@ -158,7 +160,7 @@ inj_params_eval = {}
 #     )
 #     inj_params_eval[wvf] = np.load(p["INJ_DIR"] + "/" + "injections_" + wvf + ".npy")
 
-#Òtriggers_inj_eval = merge_injection_triggers(triggers_wvfs_eval)
+# Òtriggers_inj_eval = merge_injection_triggers(triggers_wvfs_eval)
 
 X_eval_inj = extract_features(triggers_inj_eval, feature_list)
 y_eval_inj = np.ones(len(X_eval_inj))

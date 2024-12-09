@@ -11,6 +11,7 @@ import numpy as np
 import yaml
 from gwpy.timeseries import TimeSeries
 from loguru import logger
+from pycbc.waveform import get_td_waveform
 
 from pystampas.params import read_inj_params
 
@@ -41,6 +42,7 @@ def generate_waveform_on_the_fly(params):
         "sine_Gaussian",
         "msmagnetar",
         "white_noise_burst",
+        "CBC",
     ]
 
     if params["FAMILY"] not in implemented_families:
@@ -105,6 +107,22 @@ def generate_waveform_on_the_fly(params):
 
         _, hp, hx, _ = generate_white_noise_burst(
             duration, fmin, fmax, sigma, fs=fs, taper=1.0, save=False
+        )
+        h = np.column_stack((hp, hx))
+
+    elif params["FAMILY"] == "CBC":
+        f_lower = float(params["PARAMETERS"]["F_LOWER"])
+        approximant = str(params["PARAMETERS"]["APPROXIMANT"])
+        m1 = float(params["PARAMETERS"]["M1"])
+        m2 = float(params["PARAMETERS"]["M2"])
+        d = float(params["DISTANCE"])
+        hp, hx = get_td_waveform(
+            mass1=m1,
+            mass2=m2,
+            approximant=approximant,
+            delta_t=1 / fs,
+            distance=d,
+            f_lower=f_lower,
         )
         h = np.column_stack((hp, hx))
 

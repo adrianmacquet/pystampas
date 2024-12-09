@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from pystampas import waveforms
+from pystampas.params import read_inj_params
 
 
 def test_generate_half_sine_Gaussian():
@@ -63,6 +64,11 @@ def test_generate_white_noise_burst():
     print(dic)
 
     assert t[1] - t[0] == 1 / fs
+
+
+def test_generate_cbc():
+    p = read_inj_params("CBC_20")
+    h = waveforms.generate_waveform_on_the_fly(p)
 
 
 def test_compute_hrss():
