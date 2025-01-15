@@ -231,7 +231,7 @@ else:
     )
     triggers = merge_triggers(
         p.get("TRIGGERS_DIR", "stage2/triggers"),
-        n_dets=n_ifos,
+        #n_dets=n_ifos,
         thr=args.threshold,
         statistic=p["DETECTION_STATISTIC"],
     )

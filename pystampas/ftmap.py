@@ -237,12 +237,15 @@ class FTmap(Spectrogram):
         for seg in segments:
             t_start = seg[0]
             t_end = seg[1]
-
+            print("new segment")
+            print(t_start)
+            print(t_end)
             i_start = np.floor((t_start - self.t0.value) / self.dt.value)
             i_start = int(i_start)
 
             i_stop = np.ceil((t_end - self.t0.value) / self.dt.value)
-
+            i_stop = int(i_stop)
+            print(i_start, i_stop)
             self[i_start:i_stop, :] = fill_value
 
     def psd(self, method="mmedian", window=20):

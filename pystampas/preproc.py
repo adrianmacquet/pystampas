@@ -530,11 +530,12 @@ def load_preproc(det, start, stop, params, idx):
     if params.get("DO_REMOVE_SEGMENTS", False) == True:
         timenotch_file = params["TIME_NOTCH_FILE"]
         logger.debug("Check for segments to remove in " + timenotch_file)
-        bad_segments = np.loadtxt(timenotch_file)
-
+        bad_segments = np.loadtxt(timenotch_file, ndmin=2)
+        print(bad_segments)
         ftmap_segment = np.array([[start, stop]])
+        print(ftmap_segment)
         segs = intersect_segments(bad_segments, ftmap_segment)
-
+        print(segs)
         if len(segs) > 0:
             logger.debug("Notching segments: ")
             print(segs)
