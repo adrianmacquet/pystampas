@@ -148,7 +148,7 @@ def parse_input():
     )
 
     parser.add_argument(
-        "--xgbModel", type=str, help="Name of the XGBClassifier you want to apply"
+        "--xgbParams", type=str, help="Name of the XGBClassifier you want to apply"
     )
 
     args = parser.parse_args()
@@ -244,7 +244,7 @@ else:
     logger.info("Merge background triggers from " + p["TRIGGERS_DIR"])
     triggers = merge_triggers(
         p["TRIGGERS_DIR"],
-        n_dets=n_ifos,
+        #n_dets=n_ifos,
         thr=args.threshold,
         statistic=p["DETECTION_STATISTIC"],
     )
