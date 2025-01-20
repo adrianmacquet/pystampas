@@ -75,7 +75,8 @@ import numpy.lib.recfunctions as rfn
 import scipy.stats as sstats
 import xgboost as xgb
 import yaml
-from bkg_functions import compute_fap, get_loudest_triggers, merge_triggers
+from bkg_functions import (compute_fap, get_loudest_triggers, merge_triggers,
+                           remove_double_triggers)
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
                        plot_loudest_triggers)
@@ -244,7 +245,7 @@ else:
     logger.info("Merge background triggers from " + p["TRIGGERS_DIR"])
     triggers = merge_triggers(
         p["TRIGGERS_DIR"],
-        #n_dets=n_ifos,
+        # n_dets=n_ifos,
         thr=args.threshold,
         statistic=p["DETECTION_STATISTIC"],
     )
@@ -262,6 +263,10 @@ if withXGBoost == True and "p_chi" not in triggers.dtype.names:
 if withXGBoost == True:
     statistic = "p_chi"
     p["DETECTION_STATISTIC"] = "p_chi"
+
+# Remove triggers that appear several times
+triggers = remove_double_triggers(triggers, statistic=statistic)
+
 
 logger.info(str(len(triggers)) + " saved in " + triggers_file)
 np.save(triggers_file, triggers)

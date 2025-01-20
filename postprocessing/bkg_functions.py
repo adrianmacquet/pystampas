@@ -163,14 +163,148 @@ def merge_stage1_clusters(stage1_dir, ifo):
     return all_clusters
 
 
-def remove_double_clusters(clusters):
-    """Remove clusters that appear twice or more (because of windows overlap)."""
+def remove_double_clusters(
+    clusters, time_overlap_threshold=0.9, freq_overlap_threshold=0.9
+):
+    """
+    Remove clusters that appear twice or more based on significant overlap in time and frequency,
+    keeping the most energetic/most significant trigger.
 
+    Clusters may appear in double because consecutive windows can overlap.
+
+    Function by Hugo Einsle.
+
+    Parameters
+    ----------
+    clusters : numpy structured array
+        List of clusters
+    time_overlap_treshold : float
+        Remove triggers that overlap by more than this fraction in time. Default is 0.9.
+    freq_overlap_treshold : float
+            Remove triggers that overlap by more than this fraction in frequency. Default is 0.9.
+
+    Note
+    ----
+    This function is meant to be used during stage 1 post-processing.
+    """
     times = np.column_stack((clusters["t_start"], clusters["t_end"]))
-    _, u = np.unique(times, axis=0, return_index=True)
+    freqs = np.column_stack((clusters["fmin"], clusters["fmax"]))
+    energies = clusters["energy"]
 
-    clusters = clusters[u]
-    return clusters
+    # Create an array to mark clusters to keep
+    keep = np.ones(len(clusters), dtype=bool)
+
+    for i in range(len(clusters)):
+        if not keep[i]:
+            continue
+        for j in range(i + 1, len(clusters)):
+            # Check for time overlap
+            time_overlap_start = max(times[i, 0], times[j, 0])
+            time_overlap_end = min(times[i, 1], times[j, 1])
+            time_overlap_duration = time_overlap_end - time_overlap_start
+
+            # Check for frequency overlap
+            freq_overlap_start = max(freqs[i, 0], freqs[j, 0])
+            freq_overlap_end = min(freqs[i, 1], freqs[j, 1])
+            freq_overlap_duration = freq_overlap_end - freq_overlap_start
+
+            # Determine the shorter time duration of the two clusters
+            shorter_time_duration = min(
+                times[i, 1] - times[i, 0], times[j, 1] - times[j, 0]
+            )
+            # Determine the shorter frequency range of the two clusters
+            shorter_freq_range = min(
+                freqs[i, 1] - freqs[i, 0], freqs[j, 1] - freqs[j, 0]
+            )
+
+            # If there's significant overlap in both time and frequency, compare the energy to decide which cluster to remove
+            if (
+                time_overlap_duration > time_overlap_threshold * shorter_time_duration
+                and freq_overlap_duration > freq_overlap_threshold * shorter_freq_range
+            ):
+                if energies[i] < energies[j]:
+                    keep[i] = False
+                    break  # Exit the inner loop since the current cluster i is marked for removal
+                else:
+                    keep[j] = False
+
+    return clusters[keep]
+
+
+def remove_double_triggers(
+    triggers,
+    time_overlap_threshold=0.9,
+    freq_overlap_threshold=0.9,
+    statistic="p_lambda",
+):
+    """
+    Remove triggers that appear twice or more based on significant overlap in time and frequency,
+    keeping the most energetic/most significant trigger.
+
+    Several triggers may overlap for example when the same signal has generated a cluster in different detectors.
+
+    Function by Hugo Einsle.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers
+    time_overlap_treshold : float
+        Remove triggers that overlap by more than this fraction in time. Default is 0.9.
+    freq_overlap_treshold : float
+            Remove triggers that overlap by more than this fraction in frequency. Default is 0.9.
+    statistic : str
+        Detection statistic to select the loudest trigger. Default is p_lambda.
+
+    Note
+    ----
+    This function is meant to be used during stage 2 post-processing
+    """
+
+    times = np.column_stack(
+        (triggers["start1"], triggers["start1"] + triggers["duration"])
+    )
+    freqs = np.column_stack((triggers["fmin"], triggers["fmax"]))
+    energies = triggers[statistic]
+
+    # Create an array to mark clusters to keep
+    keep = np.ones(len(triggers), dtype=bool)
+
+    for i in range(len(triggers)):
+        if not keep[i]:
+            continue
+        for j in range(i + 1, len(triggers)):
+            # Check for time overlap
+            time_overlap_start = max(times[i, 0], times[j, 0])
+            time_overlap_end = min(times[i, 1], times[j, 1])
+            time_overlap_duration = time_overlap_end - time_overlap_start
+
+            # Check for frequency overlap
+            freq_overlap_start = max(freqs[i, 0], freqs[j, 0])
+            freq_overlap_end = min(freqs[i, 1], freqs[j, 1])
+            freq_overlap_duration = freq_overlap_end - freq_overlap_start
+
+            # Determine the shorter time duration of the two clusters
+            shorter_time_duration = min(
+                times[i, 1] - times[i, 0], times[j, 1] - times[j, 0]
+            )
+            # Determine the shorter frequency range of the two clusters
+            shorter_freq_range = min(
+                freqs[i, 1] - freqs[i, 0], freqs[j, 1] - freqs[j, 0]
+            )
+
+            # If there's significant overlap in both time and frequency, compare the energy to decide which cluster to remove
+            if (
+                time_overlap_duration > time_overlap_threshold * shorter_time_duration
+                and freq_overlap_duration > freq_overlap_threshold * shorter_freq_range
+            ):
+                if energies[i] < energies[j]:
+                    keep[i] = False
+                    break  # Exit the inner loop since the current cluster i is marked for removal
+                else:
+                    keep[j] = False
+
+    return triggers[keep]
 
 
 def compute_far(statistic, lifetime=1):
