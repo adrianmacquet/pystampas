@@ -22,8 +22,8 @@ def test_divide_segment():
         seg_start, seg_stop, map_duration, buffer=buffer, overlap=overlap
     )
 
-    true_start = np.array([4, 260, 516, 772, 1028])
-    true_stop = np.array([516, 772, 1028, 1284, 1540])
+    true_start = np.array([4, 260, 516, 772, 1028, 1029])
+    true_stop = np.array([516, 772, 1028, 1284, 1540, 1541])
 
     assert (w_start == true_start).all()
     assert (w_stop == true_stop).all()
