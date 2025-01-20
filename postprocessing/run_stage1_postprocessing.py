@@ -146,7 +146,7 @@ os.popen("cp " + args.params_file + " " + report_dir + "/params")
 copy_parameter_files(p, report_dir + "/params")
 
 ifos = p["IFOS"]
-with open("dag/BKG/observing_time.txt", "r") as f:
+with open(p["DAG_DIR"] + "/observing_time.txt", "r") as f:
     data = f.read().splitlines()
     obs_time = float(data[0])
     n_wins = int(data[1])
