@@ -162,7 +162,6 @@ def remove_frequency(triggers, freq, df=5):
 
     return surviving_triggers
 
-
 def apply_SNRfrac(triggers, thr):
     """
     Remove triggers with SNRfrac higher than a given threshold .

@@ -64,11 +64,11 @@ import numpy as np
 import numpy.lib.recfunctions as rfn
 import xgboost as xgb
 import yaml
-from bkg_functions import (compute_fap, compute_far, get_loudest_triggers,
+from bkg_functions import (compute_fap, compute_far_with_errorbar, get_loudest_triggers,
                            merge_triggers, remove_double_triggers)
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
-                       plot_loudest_triggers)
+                       plot_loudest_triggers, plot_FAR_curve)
 from generate_html import make_background_html
 from loguru import logger
 from scipy.interpolate import interp1d
@@ -263,13 +263,15 @@ check_background_triggers(triggers, max_res=np.max(p["DELTA_T"]))
 # Summarize basic results
 loudest = np.nanmax(triggers[statistic])
 results = {
-    "Observing time": float(t_obs),
-    "Timeslides": int(n_slides),
-    "Background lifetime": float(t_bkg),
+    "Observing time [s]": float(t_obs),
+    "Observing time [yr]": format(t_obs / 86400 / 365.25, '.2e'),
+    "Timeslides performed": int(n_slides),
+    "Background lifetime [s]": float(t_bkg),
+    "Background lifetime [yr]": format(t_bkg / 86400 / 365.25, '.2e'),
     "FAR reached": float(1 / t_bkg),
-    "Number of triggers": len(triggers),
-    "Ranking statistic": statistic,
-    "Statistic of loudest trigger before cuts": float(loudest),
+    "Number of triggers before post-processing vetoes": len(triggers),
+    "Ranking statistic used": statistic,
+    "Statistic of loudest trigger before post-processing vetoes": format(loudest, '.2f'),
 }
 
 ## -- VETOS --##
@@ -353,8 +355,8 @@ if args.maxAutopower is not None:
 
 # Display and summary of post-processing cuts
 loudest = np.nanmax(triggers_allCut[statistic])
-results["Number of triggers after all cuts"] = len(triggers_allCut)
-results["Statistic of loudest trigger after all cuts"] = float(loudest)
+results["Number of triggers after post-processing vetoes"] = len(triggers_allCut)
+results["Statistic of loudest trigger after post-processing vetoes"] = format(loudest, '.2f')
 logger.info(str(len(triggers_allCut)) + " triggers remaining after all vetos.")
 logger.info("Statistic of loudest trigger after all cuts: " + format(loudest, ".2f"))
 
@@ -363,7 +365,7 @@ vetos["allCut"] = "default"
 with open(report_dir + "/vetos.yml", "w") as f:
     yaml.dump(vetos, f)
 
-results["vetos"] = vetos
+results["post-processing vetoes"] = vetos
 
 # Save triggers that pass all vetos in triggers_allCut.npy
 filename = save_dir + "/triggers_allCut"
@@ -390,7 +392,7 @@ if len(vetos.keys()) > 2:
     for veto in vetos.keys():
         triggers_file = p["MERGED_TRIGGERS_DIR"] + "/triggers_" + veto + ".npy"
         triggers = np.load(triggers_file)
-        stat, far = compute_far(triggers[statistic], lifetime=t_bkg)
+        stat, far, _ = compute_far_with_errorbar(triggers[statistic], lifetime=t_bkg)
         ax.plot(stat, far, lw=1, ls="-", label="passed " + veto)
 
     ax.set_yscale("log")
@@ -401,8 +403,7 @@ if len(vetos.keys()) > 2:
     filename = report_dir + "/FAR/far_superimposed_" + statistic + ".png"
     plt.savefig(filename)
 
-# Make far plot for all remaining triggers with different detection statistics
-# TODO: add error bars (or error area) on FAR estimation (1 / sqrt(N))
+# Make FAR plots for all remaining triggers with different detection statistics
 triggers = np.load(save_dir + "/triggers_allCut.npy")
 
 stats = ["snr_gamma", "p_lambda", "L_lambda", "Lambda"]
@@ -410,34 +411,28 @@ if withXGBoost:
     stats.append("p_chi")
 for stat in stats:
     try:
-        s, far = compute_far(triggers[stat], t_bkg)
+        s, far, error = compute_far_with_errorbar(triggers[stat], t_bkg)
     except Exception as e:
         print(e)
         continue
 
-    plt.figure(figsize=(8, 6))
-    ax = plt.gca()
-    ax.plot(s, far, lw=1)
-    ax.set_yscale("log")
-    ax.set_ylabel(r"False-alarm rate ($\rm{s}^{-1}$)")
-
     if stat == "snr_gamma":
-        ax.set_xlabel(r"$\rm{SNR}_{\Gamma}$")
+        x_label = r"$\rm{SNR}_{\Gamma}$"
     if stat == "p_lambda":
-        ax.set_xlabel(r"$p_{\Lambda}$")
+        x_label = r"$p_{\Lambda}$"
     if stat == "L_lambda":
-        ax.set_xlabel(r"$L_{\Lambda}$")
+        x_label = r"$L_{\Lambda}$"
     if stat == "Lambda":
-        ax.set_xlabel(r"$\Lambda$")
+        x_label = r"$\Lambda$"
     if stat == "p_chi":
-        ax.set_xlabel(r"$p_{\chi}$")
+        x_label = r"$p_{\chi}$"
 
-    ax.set_title("FAR curve for detection statistic " + stat)
+    fig = plot_FAR_curve(s, far, error, x_label)
     filename = report_dir + "/FAR/far_allCut_" + stat + ".png"
-    plt.savefig(filename)
+    fig.savefig(filename)
 
     # Save values of FAR
-    data = np.column_stack((s, far))
+    data = np.column_stack((s, far, error))
     filename = report_dir + "/FAR_allCut_" + stat
     np.save(filename, data)
 
