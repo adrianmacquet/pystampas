@@ -477,33 +477,38 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
         os.makedirs("logs/inj", exist_ok=True)
         scratchPath = "."
 
-    # Create windows file from segments
+    # 3 - Create / read windows file
     win_file = p["WINDOWS_FILE"]
-    if windows_file == None:
-        logger.debug("Generate windows from segments...")
+
+    if p.get("GENERATE_WINDOWS_FROM_SEGMENTS", True) == True and windows_file == None:
+        logger.debug("Generate windows list from segments...")
 
         segments_file = p.get("SEGMENTS_FILE", None)
-
         try:
             segments = np.loadtxt(segments_file, ndmin=2, usecols=(1, 2))
         except Exception:
-            logger.warning("Segments file " + str(segments_file) + " not found.")
+            logger.warning("Segments file " + str(segments_file) + " not found")
+            logger.info("A continuous data segment will be taken.")
+            segments = np.array([[p["START"], p["STOP"]]])
 
-            if p.get("DO_MC", False) == True or p["DATA_TYPE"] == "MC":
-                logger.debug(
-                    "A continuous data segment will be taken for Monte Carlo analysis."
-                )
-                segments = np.array([[p["START"] - 16.0, p["STOP"] + 16.0]])
-            else:
-                logger.error("A segments file is mandatory to analyze real data.")
-                sys.exit(1)
+        buffer = p.get("TIME_BUFFER", 0) * np.max(p["DELTA_T"]) + p.get("HP_BUFFER", 2)
 
-        buffer = p["TIME_BUFFER"] * np.max(p["DELTA_T"]) + p.get("HP_BUFFER", 2)
+        # Manage segments to exclude (on-source window, adhoc cuts...)
+        exclude_segments = np.empty((0,2))
 
         if "EXCLUDE_SEGMENTS" in p:
-            exclude_segments = np.array(p["EXCLUDE_SEGMENTS"])
-        else:
-            exclude_segments = None
+            exclude_segments = np.append(exclude_segments, np.array(p["EXCLUDE_SEGMENTS"]), axis=0)
+            
+        if p.get("DO_REMOVE_SEGMENTS", False)== True:
+            bad_segments = np.loadtxt(p["TIME_NOTCH_FILE"], ndmin=2)
+            exclude_segments = np.append(exclude_segments, bad_segments)
+            
+        if len(exclude_segments) > 0:
+            logger.info("The following time segments have been removed from the analysis:")
+            for segment in exclude_segments:
+                logger.info("[" + format(segment[0], ".0f") + " " + format(segment[1], ".0f"))
+                
+            
         wins = generate_windows_from_segments(
             segments,
             p["MAP_DUR"],
@@ -513,24 +518,35 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
             buffer=buffer,
             exclude=exclude_segments,
         )
-    else:
-        logger.debug("Use windows defined in " + windows_file + ".")
-        wins = np.loadtxt(windows_file, usecols=(0, 1))
+        N_win = len(wins)
 
-    np.savetxt(win_file, wins, fmt="%.0f")
+        np.savetxt(win_file, wins, fmt="%.0f")
+
+    elif windows_file != None:
+        # Use windows file given in command line
+        logger.debug("Use windows defined in " + windows_file + ".")
+        wins = np.loadtxt(windows_file, usecols=(0, 1), ndmin=2)
+        N_win = len(wins)
+
+        np.savetxt(win_file, wins, fmt="%.0f")
+
+    else:
+        # Use windows files given in parameters file. One windows file for each detector
+        windows = {}
+        for k, v in win_file.items():
+            windows[k] = np.loadtxt(v, ndmin=2)
+            wins = np.loadtxt(v, ndmin=2)
+            N_win = len(wins)
 
     total_time = compute_total_time(wins)
-
-    logger.info(
-        "Windows file created : "
-        + win_file
-        + " contains "
-        + str(len(wins))
-        + " windows."
-    )
+    logger.info("Total number of windows: " + str(N_win) + ".")
     logger.info(
         "Duration of data processed : " + format(total_time / 86400, ".2f") + " day(s)."
     )
+
+    with open(dag_dir + "/observing_time.txt", "w") as f:
+        f.write(str(total_time) + "\n")
+        f.write(str(len(wins)) + "\n")
 
     # Generate injection parameters and save them in a file
     if p["INJ"].get("READ_PARAMS_FROM_FILE", False) == False:

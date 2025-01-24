@@ -270,7 +270,7 @@ def remove_double_triggers(
     # Create an array to mark clusters to keep
     keep = np.ones(len(triggers), dtype=bool)
 
-    for i in range(len(triggers)):
+    for i in tqdm(range(len(triggers))):
         if not keep[i]:
             continue
         for j in range(i + 1, len(triggers)):

@@ -94,7 +94,7 @@ def build_ftmap(
 
     # Save in npz format
     ftmap.save(filename)
-    logger.success("Done building ft-map. Saved ft-map in " + filename + ".")
+    logger.success("Done building ft-map. Saved ft-map in " + filename + ".npz.")
 
     return ftmaps
 

@@ -251,7 +251,7 @@ if withXGBoost == True:
 
 
 # Remove triggers that appear several times
-triggers = remove_double_triggers(triggers, statistic=statistic)
+#triggers = remove_double_triggers(triggers, statistic=statistic)
 
 logger.info(str(len(triggers)) + " saved in " + triggers_file)
 np.save(triggers_file, triggers)
