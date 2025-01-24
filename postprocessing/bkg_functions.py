@@ -334,8 +334,8 @@ def compute_far(statistic, lifetime=1):
 
     return sorted_stat, far
 
-def compute_far_with_errorbar(statistic, lifetime=1):
 
+def compute_far_with_errorbar(statistic, lifetime=1):
     """Compute a false alarm rate histogram from a list of triggers and a lifetime.
 
     Parameters

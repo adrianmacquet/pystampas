@@ -11,7 +11,9 @@ from loguru import logger
 from tqdm import tqdm
 
 from pystampas.params import read_yaml
-from pystampas.windows import compute_total_time, generate_segments_from_windows, compute_analyzed_time
+from pystampas.windows import (compute_analyzed_time, compute_total_time,
+                               generate_segments_from_windows)
+
 
 def extract_gated_times(gates_info_dir, ifo):
     """Get list of gated segments from PREPROC output.
@@ -62,7 +64,10 @@ def check_dag_metrics(dag_file):
         print("Dag metrics:\n")
         pp = pprint.PrettyPrinter(depth=4)
         pp.pprint(metrics)
-        if metrics["jobs_failed"] > 0 or metrics["jobs_submitted"] != metrics["jobs_succeeded"]:
+        if (
+            metrics["jobs_failed"] > 0
+            or metrics["jobs_submitted"] != metrics["jobs_succeeded"]
+        ):
             logger.warning(
                 "Some jobs failed. The output of the dag is incomplete. You should \
 consult the logs and re-run the rescue dag before going further."
@@ -358,43 +363,63 @@ def copy_parameter_files(main_params, report_dir):
 
     if main_params.get("DO_REMOVE_SEGMENTS", False) == True:
         os.popen("cp " + main_params["TIME_NOTCH_FILE"] + " " + report_dir)
-        
+
+
 def compute_analyzed_segments(params):
-    
-    windows = np.loadtxt(params['WINDOWS_FILE'])
+    windows = np.loadtxt(params["WINDOWS_FILE"])
     segments_analyzed = generate_segments_from_windows(windows)
-    
+
     t_obs_1 = compute_total_time(windows)
     t_obs_2 = compute_analyzed_time(segments_analyzed)
-    
+
     if t_obs_1 != t_obs_2:
-        logger.warning("Total observing time differs from 2 methods: " + str(t_obs_1) + "s vs " + str(t_obs_2) + " s.")
-        
+        logger.warning(
+            "Total observing time differs from 2 methods: "
+            + str(t_obs_1)
+            + "s vs "
+            + str(t_obs_2)
+            + " s."
+        )
+
     else:
-        logger.debug("Total observing time: " + format(t_obs_1 / 86400, '.2f') + " days.")
-        
+        logger.debug(
+            "Total observing time: " + format(t_obs_1 / 86400, ".2f") + " days."
+        )
+
     # Gating
     gates_info_dir = params["PREPROC_DIR"] + "/gates"
     gated_time = 0
-    for ifo in params['IFOS']:
+    for ifo in params["IFOS"]:
         gates = extract_gated_times(gates_info_dir, ifo)
         gated_time += np.sum(np.diff(gates, axis=1))
 
     frac_gated = gated_time / t_obs_1
-    logger.info("Total gated time: " + format(gated_time / 86400, '.2f') + " days (" + format(frac_gated * 100, '.2f') + "%).")
-    
+    logger.info(
+        "Total gated time: "
+        + format(gated_time / 86400, ".2f")
+        + " days ("
+        + format(frac_gated * 100, ".2f")
+        + "%)."
+    )
+
     # Time notch
     if params.get("DO_REMOVE_SEGMENTS", False) == True:
         segments_notched = np.loadtxt(params["TIME_NOTCH_FILE"])
         notched_time = compute_analyzed_time(segments_notched)
         frac_notched = notched_time / t_obs_1
 
-        logger.info("Total notched time: " + format(notched_time / 86400, '.2f') + " days (" + format(frac_notched * 100, '.2f') + "%).")
+        logger.info(
+            "Total notched time: "
+            + format(notched_time / 86400, ".2f")
+            + " days ("
+            + format(frac_notched * 100, ".2f")
+            + "%)."
+        )
 
     else:
-        notched_time =0
-        
+        notched_time = 0
+
     t_obs_final = t_obs_1 - gated_time - notched_time
-    logger.info("Total analyzed time: " + format(t_obs_final / 86400, '.2f') + " days.")
-    
+    logger.info("Total analyzed time: " + format(t_obs_final / 86400, ".2f") + " days.")
+
     return t_obs_1, segments_analyzed

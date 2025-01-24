@@ -64,11 +64,12 @@ import numpy as np
 import numpy.lib.recfunctions as rfn
 import xgboost as xgb
 import yaml
-from bkg_functions import (compute_fap, compute_far_with_errorbar, get_loudest_triggers,
-                           merge_triggers, remove_double_triggers)
+from bkg_functions import (compute_fap, compute_far_with_errorbar,
+                           get_loudest_triggers, merge_triggers,
+                           remove_double_triggers)
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
-                       plot_loudest_triggers, plot_FAR_curve)
+                       plot_FAR_curve, plot_loudest_triggers)
 from generate_html import make_background_html
 from loguru import logger
 from scipy.interpolate import interp1d
@@ -251,7 +252,7 @@ if withXGBoost == True:
 
 
 # Remove triggers that appear several times
-#triggers = remove_double_triggers(triggers, statistic=statistic)
+# triggers = remove_double_triggers(triggers, statistic=statistic)
 
 logger.info(str(len(triggers)) + " saved in " + triggers_file)
 np.save(triggers_file, triggers)
@@ -264,14 +265,16 @@ check_background_triggers(triggers, max_res=np.max(p["DELTA_T"]))
 loudest = np.nanmax(triggers[statistic])
 results = {
     "Observing time [s]": float(t_obs),
-    "Observing time [yr]": format(t_obs / 86400 / 365.25, '.2e'),
+    "Observing time [yr]": format(t_obs / 86400 / 365.25, ".2e"),
     "Timeslides performed": int(n_slides),
     "Background lifetime [s]": float(t_bkg),
-    "Background lifetime [yr]": format(t_bkg / 86400 / 365.25, '.2e'),
+    "Background lifetime [yr]": format(t_bkg / 86400 / 365.25, ".2e"),
     "FAR reached": float(1 / t_bkg),
     "Number of triggers before post-processing vetoes": len(triggers),
     "Ranking statistic used": statistic,
-    "Statistic of loudest trigger before post-processing vetoes": format(loudest, '.2f'),
+    "Statistic of loudest trigger before post-processing vetoes": format(
+        loudest, ".2f"
+    ),
 }
 
 ## -- VETOS --##
@@ -356,7 +359,9 @@ if args.maxAutopower is not None:
 # Display and summary of post-processing cuts
 loudest = np.nanmax(triggers_allCut[statistic])
 results["Number of triggers after post-processing vetoes"] = len(triggers_allCut)
-results["Statistic of loudest trigger after post-processing vetoes"] = format(loudest, '.2f')
+results["Statistic of loudest trigger after post-processing vetoes"] = format(
+    loudest, ".2f"
+)
 logger.info(str(len(triggers_allCut)) + " triggers remaining after all vetos.")
 logger.info("Statistic of loudest trigger after all cuts: " + format(loudest, ".2f"))
 

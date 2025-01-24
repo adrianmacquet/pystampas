@@ -494,21 +494,26 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
         buffer = p.get("TIME_BUFFER", 0) * np.max(p["DELTA_T"]) + p.get("HP_BUFFER", 2)
 
         # Manage segments to exclude (on-source window, adhoc cuts...)
-        exclude_segments = np.empty((0,2))
+        exclude_segments = np.empty((0, 2))
 
         if "EXCLUDE_SEGMENTS" in p:
-            exclude_segments = np.append(exclude_segments, np.array(p["EXCLUDE_SEGMENTS"]), axis=0)
-            
-        if p.get("DO_REMOVE_SEGMENTS", False)== True:
+            exclude_segments = np.append(
+                exclude_segments, np.array(p["EXCLUDE_SEGMENTS"]), axis=0
+            )
+
+        if p.get("DO_REMOVE_SEGMENTS", False) == True:
             bad_segments = np.loadtxt(p["TIME_NOTCH_FILE"], ndmin=2)
             exclude_segments = np.append(exclude_segments, bad_segments)
-            
+
         if len(exclude_segments) > 0:
-            logger.info("The following time segments have been removed from the analysis:")
+            logger.info(
+                "The following time segments have been removed from the analysis:"
+            )
             for segment in exclude_segments:
-                logger.info("[" + format(segment[0], ".0f") + " " + format(segment[1], ".0f"))
-                
-            
+                logger.info(
+                    "[" + format(segment[0], ".0f") + " " + format(segment[1], ".0f")
+                )
+
         wins = generate_windows_from_segments(
             segments,
             p["MAP_DUR"],

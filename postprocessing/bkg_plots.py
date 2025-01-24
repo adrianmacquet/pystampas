@@ -654,34 +654,56 @@ def plot_loudest_triggers(triggers, save_dir):
 enough to be saved (see params/bkg.yml)."
         )
 
+
 def plot_FAR_curve(statistic, far, error, x_label=r"$p_{\Lambda}$"):
     """
     Generate a nice figure of the FAR as a function of the detection statistic.
     """
     fig = plt.figure(figsize=(8, 6))
     ax = plt.gca()
-    ax.fill_between(statistic, far-error, far+error, alpha=0.8, color='lightblue')
-    ax.plot(statistic, far, lw=2, color='C00')
+    ax.fill_between(statistic, far - error, far + error, alpha=0.8, color="lightblue")
+    ax.plot(statistic, far, lw=2, color="C00")
     ax.set_yscale("log")
     ax.set_ylabel(r"False-alarm rate ($\rm{s}^{-1}$)", fontsize=15)
     ax.set_xlabel(x_label, fontsize=15)
     ax.grid()
     ax.set_title("FAR curve for detection statistic " + x_label)
-    #filename = report_dir + "/FAR/far_allCut_" + stat + ".png"
-    #plt.savefig(filename)
-    ax.tick_params(axis='both', labelsize=15)
-    
+    # filename = report_dir + "/FAR/far_allCut_" + stat + ".png"
+    # plt.savefig(filename)
+    ax.tick_params(axis="both", labelsize=15)
+
     ifar_max = np.max(1 / far)
-    ifar_min = np.min( 1 / far) 
-    
-    ifar_marks = np.array([86400, 86400*365.25, 86400*365.25*10, 86400*365.25*50, 86400*365.25*100])
-    ifar_labels = np.array(["1 per day", "1 per year", "1 per 10 years", "1 per 50 years", "1per 100 years"])
-    
+    ifar_min = np.min(1 / far)
+
+    ifar_marks = np.array(
+        [
+            86400,
+            86400 * 365.25,
+            86400 * 365.25 * 10,
+            86400 * 365.25 * 50,
+            86400 * 365.25 * 100,
+        ]
+    )
+    ifar_labels = np.array(
+        [
+            "1 per day",
+            "1 per year",
+            "1 per 10 years",
+            "1 per 50 years",
+            "1per 100 years",
+        ]
+    )
+
     stat_range = np.max(statistic) - np.min(statistic)
-    
+
     for i in range(len(ifar_marks)):
         if ifar_marks[i] > ifar_min and ifar_marks[i] < ifar_max:
-            ax.axhline(1 / ifar_marks[i], 0, 1, ls='dotted', color='black')
-            ax.text(np.min(statistic) + 0.1 * stat_range, 1.1 / ifar_marks[i], ifar_labels[i], fontsize=12)
+            ax.axhline(1 / ifar_marks[i], 0, 1, ls="dotted", color="black")
+            ax.text(
+                np.min(statistic) + 0.1 * stat_range,
+                1.1 / ifar_marks[i],
+                ifar_labels[i],
+                fontsize=12,
+            )
     plt.close()
     return fig

@@ -162,11 +162,12 @@ def remove_frequency(triggers, freq, df=5):
 
     return surviving_triggers
 
+
 def remove_time_segment(triggers, seg_start, seg_end):
     """
     Remove triggers which overlap with a given time segment.
     """
-    
+
     t_start_ifo1 = triggers["start1"]
     t_start_ifo2 = triggers["start2"]
     t_end_ifo1 = triggers["start1"] + triggers["duration"]
@@ -177,6 +178,7 @@ def remove_time_segment(triggers, seg_start, seg_end):
     mask = mask1 & mask2
     surviving_triggers = triggers[mask]
     return surviving_triggers
+
 
 def apply_SNRfrac(triggers, thr):
     """

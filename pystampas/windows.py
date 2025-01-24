@@ -119,7 +119,6 @@ def divide_segment(seg_start, seg_stop, map_duration, buffer=0.0, overlap=0.0):
 
     # Manage last window (which may overlap by any value with the penultimate one)
     if stops[-1] < seg_stop - buffer:
-        
         if seg_stop - buffer - map_duration >= start:
             stops = np.append(stops, seg_stop - buffer)
             starts = np.append(starts, seg_stop - buffer - map_duration)
@@ -198,26 +197,30 @@ def compute_total_time(windows):
 
     return total_time
 
+
 def generate_segments_from_windows(windows):
     t_starts = []
     t_ends = []
-    win_starts = windows[:,0]
-    win_ends = windows[:,1]
-    t_starts.append(windows[0,0])
+    win_starts = windows[:, 0]
+    win_ends = windows[:, 1]
+    t_starts.append(windows[0, 0])
 
     for i in range(len(windows) - 1):
-        if win_ends[i] >= win_starts[i+1]: # Consecutive or overlapping windows: same segment
+        if (
+            win_ends[i] >= win_starts[i + 1]
+        ):  # Consecutive or overlapping windows: same segment
             continue
-        if win_ends[i] < win_starts[i+1]: # Non-consecutive windows: new segment
+        if win_ends[i] < win_starts[i + 1]:  # Non-consecutive windows: new segment
             t_ends.append(win_ends[i])
-            t_starts.append(win_starts[i+1])
+            t_starts.append(win_starts[i + 1])
     t_ends.append(windows[-1, 1])
     segments = np.column_stack((t_starts, t_ends))
     return segments
-    
+
+
 def compute_analyzed_time(segments):
     t_obs = 0
     for i in range(len(segments)):
-        t_seg = segments[i,1] - segments[i,0]
+        t_seg = segments[i, 1] - segments[i, 0]
         t_obs += t_seg
     return t_obs
