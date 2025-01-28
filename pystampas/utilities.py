@@ -261,7 +261,7 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     tsd, _ = get_tsd(ifo, t_start, t_end, params)
     psd = tsd.psd(fftlength=1.0)
 
-    bns_range = compute_BNS_range(psd.frequencies, psd.value)
+    bns_range = compute_BNS_range(psd.frequencies.value, psd.value, fmin=15)
     logger.info("BNS range: " + format(bns_range, ".0f") + " Mpc.")
 
     os.makedirs("psds", exist_ok=True)
@@ -270,6 +270,7 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     fig = psd.plot(xlim=(20, 2000))
     fig.suptitle("PSD " + ifo + " " + format(t_start, ".0f") + "-" + format(t_end, ".0f"))
     fig.savefig(filename + ".png")
+    fig.text(0.2, 0.7, "BNS range: " + format(bns_range, ".0f") + " Mpc")
     logger.info("Saved PSD plot in " + filename + ".png.")
 
     psd.write(filename + ".txt")
@@ -303,6 +304,12 @@ def compute_BNS_range(freqs, psd, fmin=None, fmax=None):
         BNS range.
 
     """
+    
+    if fmin == None:
+        fmin = max(np.min(freqs), 1)
+    if fmax == None:
+        fmax = np.max(freqs)
+    
     freq_range = (freqs>=fmin)&(freqs<fmax)
     
     integral = np.trapz(freqs[freq_range]**(-7/3) / psd[freq_range], x=freqs[freq_range])**(1/2)
