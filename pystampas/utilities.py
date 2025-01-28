@@ -22,7 +22,7 @@ def build_ftmap(
     wvf=None,
     alpha=None,
     plot=True,
-    output=None,
+   output=None,
     freqs=None,
 ):
     """Build and plot a single-detector multi-resolution ft-map.
@@ -268,6 +268,7 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     filename = "psds/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
 
     fig = psd.plot(xlim=(20, 2000))
+    fig.suptitle("PSD " + ifo + " " + format(t_start, ".0f") + "-" + format(t_end, ".0f"))
     fig.savefig(filename + ".png")
     logger.info("Saved PSD plot in " + filename + ".png.")
 
