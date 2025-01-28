@@ -107,12 +107,13 @@ def dag_stage1(params_file="params/bkg.yml", windows_file=None):
 
         if p.get("DO_REMOVE_SEGMENTS", False) == True:
             bad_segments = np.loadtxt(p["TIME_NOTCH_FILE"], ndmin=2)
-            exclude_segments = np.append(exclude_segments, bad_segments)
+            exclude_segments = np.append(exclude_segments, bad_segments, axis=0)
 
         if len(exclude_segments) > 0:
             logger.info(
                 "The following time segments have been removed from the analysis:"
             )
+            print(exclude_segments)
             for segment in exclude_segments:
                 logger.info(
                     "[" + format(segment[0], ".0f") + " " + format(segment[1], ".0f")
