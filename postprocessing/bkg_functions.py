@@ -28,65 +28,65 @@ cluster_type = np.dtype(
     ]
 )
 
-
 def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     """Merge all trigger files in a directory into a single trigger array.
 
-    Triggers are represented by a numpy structured array which contains relevant informations
+    Triggers are represented by a numpy structured array which contains relevant information
     (p_lambda, snr, time, duration, frequency, etc).
 
     Parameters
     ----------
     triggers_dir : str
         Path to triggers directory (output of STAGE2 dag).
-
     thr : float, optional
-        Threshold on ranking statistic to save .
-
-    statistic: str, optional
-        Ranking statistic to use. Default is p_lambda.
+        Threshold on ranking statistic to save. Default is -inf (no threshold).
+    statistic : str, optional
+        Ranking statistic to use for filtering. Default is p_lambda.
 
     Returns
     -------
-    all_triggers : [trigger_type]
-        Array containing triggers caracteristics.
+    all_triggers : numpy.ndarray
+        Structured array containing trigger characteristics.
+
+    Raises
+    ------
+    ValueError
+        If the specified statistic is not found in the trigger data.
     """
-
     trigger_files = glob.glob(triggers_dir + "/trigger*")
-    logger.info(str(len(trigger_files)) + "files to read")
+    logger.info(f"{len(trigger_files)} files to read")
 
+    # Load an example file to determine the dtype and validate the statistic
     trigger_example = np.load(trigger_files[0])
+    if statistic not in trigger_example.dtype.names:
+        raise ValueError(f"Statistic '{statistic}' not found in trigger data.")
+
+    # Estimate total number of triggers
     estimated_n_triggers = len(trigger_example) * len(trigger_files)
-    logger.info("Estimated " + str(estimated_n_triggers) + " triggers to read")
+    logger.info(f"Estimated {estimated_n_triggers} triggers to read")
     if estimated_n_triggers > 1e6:
         logger.warning(
-            "High number of background triggers to read. This could take time or even saturate the RAM. \
-                       Consider setting a minimal threshold on the ranking statistic to read triggers with the --threshold argument."
+            "High number of background triggers to read. This could take time or even saturate the RAM. "
+            "Consider setting a minimal threshold on the ranking statistic to read triggers with the --threshold argument."
         )
 
-    trigger_dtype = (
-        trigger_example.dtype
-    )  # Assume that all trigger files has the same dtype, which should be the case
+    # Use a list for intermediate storage to improve memory efficiency
+    all_triggers_list = []
 
-    all_triggers = np.empty(0, dtype=trigger_dtype)
-
-    # TODO: improve that loop with something more memory-efficient
     for f in tqdm(trigger_files):
         try:
             triggers = np.load(f)
+            if isinstance(thr, (int, float)):
+                stat = triggers[statistic]
+                mask = stat >= thr
+                triggers = triggers[mask]
+            all_triggers_list.append(triggers)
         except Exception as e:
-            logger.error("Error occured when reading file " + f + " :")
-            print(e)
+            logger.error(f"Error occurred when reading file {f}: {e}")
 
-        # Select only triggers with p_lambda above threshold
-        if type(thr) == int or type(thr) == float:
-            stat = triggers[statistic]
-            mask = stat >= thr
-            triggers = triggers[mask]
-
-        all_triggers = np.append(all_triggers, triggers)
+    # Concatenate all triggers into a single array
+    all_triggers = np.concatenate(all_triggers_list) if all_triggers_list else np.empty(0, dtype=trigger_example.dtype)
     return all_triggers
-
 
 def merge_stage1_clusters(stage1_dir, ifo):
     """
