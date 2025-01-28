@@ -28,6 +28,7 @@ cluster_type = np.dtype(
     ]
 )
 
+
 def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     """Merge all trigger files in a directory into a single trigger array.
 
@@ -85,8 +86,13 @@ def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
             logger.error(f"Error occurred when reading file {f}: {e}")
 
     # Concatenate all triggers into a single array
-    all_triggers = np.concatenate(all_triggers_list) if all_triggers_list else np.empty(0, dtype=trigger_example.dtype)
+    all_triggers = (
+        np.concatenate(all_triggers_list)
+        if all_triggers_list
+        else np.empty(0, dtype=trigger_example.dtype)
+    )
     return all_triggers
+
 
 def merge_stage1_clusters(stage1_dir, ifo):
     """
