@@ -3,6 +3,7 @@
 """This module contains small utility functions to be called by command-line, to generate quick ftmaps or psds for example"""
 
 import os
+import numpy as np
 
 from loguru import logger
 
@@ -257,8 +258,11 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     params = read_params(params_file, check=False)
     params["SAVE_FTMAPS"] = False
 
-    tsd = get_tsd(ifo, t_start, t_end, params)
+    tsd, _ = get_tsd(ifo, t_start, t_end, params)
     psd = tsd.psd(fftlength=1.0)
+
+    bns_range = compute_BNS_range(psd.frequencies, psd.value)
+    logger.info("BNS range: " + format(bns_range, ".0f") + " Mpc.")
 
     os.makedirs("psds", exist_ok=True)
     filename = "psds/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
@@ -276,6 +280,34 @@ def estimate_psd(ifo, t_start, t_end, params_file):
         os.makedirs(output_dir, exist_ok=True)
         os.popen("cp " + filename + ".png " + output_dir)
         logger.info("PSD plot saved in " + output_dir)
+
+def compute_BNS_range(freqs, psd, fmin=None, fmax=None):
+    """
+    Compute BNS range for a given PSD as defined in Eq. 1 of the GWTC-4 introduction paper.
+
+    Parameters
+    ----------
+    freqs : [float]
+        Frequency array.
+    psd : [float]
+        PSD array.
+    fmin : float, optional
+        Minimal frequency. The default is None.
+    fmax : float, optional
+        Maximal frequency. The default is None.
+
+    Returns
+    -------
+    bns_range : float
+        BNS range.
+
+    """
+    freq_range = (freqs>=fmin)&(freqs<fmax)
+    
+    integral = np.trapz(freqs[freq_range]**(-7/3) / psd[freq_range], x=freqs[freq_range])**(1/2)
+    bns_range = 1.016e-20 * integral
+    
+    return bns_range
 
 
 ##### NOT UP TO DATE ######
