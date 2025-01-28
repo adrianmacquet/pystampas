@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Small utility functions to be called by command-line."""
+"""This module contains small utility functions to be called by command-line, to generate quick ftmaps or psds for example"""
 
 import os
 
-import numpy as np
 from loguru import logger
 
-from pystampas.detectors import Detector
 from pystampas.ftmap import FTmap
 from pystampas.injections import Injection, generate_injection_parameters
-from pystampas.params import read_inj_params, read_params, read_yaml
+from pystampas.params import read_params
 from pystampas.preproc import preproc_for_one_window
 from pystampas.timedata import get_tsd
 
@@ -58,7 +56,7 @@ def build_ftmap(
         + str(t_end)
         + "..."
     )
-    params = read_yaml(params_file)
+    params = read_params(params_file, check=False)
     params["SAVE_FTMAPS"] = False
 
     if wvf != None:
@@ -79,6 +77,7 @@ def build_ftmap(
     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj=inj)
     ftmap = FTmap.concatenate(ftmaps)
 
+    # Manage output
     if output == None:
         os.makedirs("ftmaps", exist_ok=True)
         filename = "ftmaps/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
@@ -90,11 +89,17 @@ def build_ftmap(
         if freqs != None:
             ftmap = ftmap.crop_frequencies(freqs[0], freqs[1])
         plot_ftmap(ftmap, filename + ".png")
-        logger.info("Saved ft-map png in " + filename + ".png.")
 
     # Save in npz format
     ftmap.save(filename)
     logger.success("Done building ft-map. Saved ft-map in " + filename + ".npz.")
+
+    # Copy png file to public_html/
+    if os.path.exists(params.get("HTML_DIR", None)):
+        output_dir = params["HTML_DIR"] + "/ftmaps"
+        os.makedirs(output_dir, exist_ok=True)
+        os.popen("cp " + filename + " " + output_dir)
+        logger.info("FT-map png saved in " + output_dir)
 
     return ftmaps
 
@@ -150,7 +155,7 @@ def build_coherent_ftmap(
         + str(t_end)
         + "..."
     )
-    params = read_yaml(params_file)
+    params = read_params(params_file, check=False)
     params["SAVE_FTMAPS"] = False
 
     if wvf != None:
@@ -199,6 +204,13 @@ def build_coherent_ftmap(
     coherent_ftmap.save(filename)
     logger.success("Done building coherent ft-map.Saved ft-map in " + filename + ".h5.")
 
+    # Copy png file to public_html/
+    if os.path.exists(params.get("HTML_DIR", None)):
+        output_dir = params["HTML_DIR"] + "/ftmaps"
+        os.makedirs(output_dir, exist_ok=True)
+        os.popen("cp " + filename + " " + output_dir)
+        logger.info("FT-map png saved in " + output_dir)
+
     return coherent_ftmap
 
 
@@ -242,7 +254,7 @@ def estimate_psd(ifo, t_start, t_end, params_file):
         + str(t_end)
         + "..."
     )
-    params = read_yaml(params_file)
+    params = read_params(params_file, check=False)
     params["SAVE_FTMAPS"] = False
 
     tsd = get_tsd(ifo, t_start, t_end, params)
@@ -257,6 +269,13 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 
     psd.write(filename + ".txt")
     logger.info("Saved PSD data in " + filename + ".txt.")
+
+    # Copy png file to public_html/
+    if os.path.exists(params.get("HTML_DIR", None)):
+        output_dir = params["HTML_DIR"] + "/psd"
+        os.makedirs(output_dir, exist_ok=True)
+        os.popen("cp " + filename + " " + output_dir)
+        logger.info("FT-map png saved in " + output_dir)
 
 
 ##### NOT UP TO DATE ######

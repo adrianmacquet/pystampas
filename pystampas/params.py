@@ -83,6 +83,7 @@ Parameters will not be checked."
             except Exception as err:
                 print(err)
                 logger.warning("WARNING - HTML directory could not be set.")
+        os.makedirs(p["HTML_DIR"], exist_ok=True)
 
     return p
 
