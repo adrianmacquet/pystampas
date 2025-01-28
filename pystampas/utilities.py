@@ -98,7 +98,7 @@ def build_ftmap(
     if os.path.exists(params.get("HTML_DIR", None)):
         output_dir = params["HTML_DIR"] + "/ftmaps"
         os.makedirs(output_dir, exist_ok=True)
-        os.popen("cp " + filename + " " + output_dir)
+        os.popen("cp " + filename + ".png " + output_dir)
         logger.info("FT-map png saved in " + output_dir)
 
     return ftmaps
@@ -208,7 +208,7 @@ def build_coherent_ftmap(
     if os.path.exists(params.get("HTML_DIR", None)):
         output_dir = params["HTML_DIR"] + "/ftmaps"
         os.makedirs(output_dir, exist_ok=True)
-        os.popen("cp " + filename + " " + output_dir)
+        os.popen("cp " + filename + ".png " + output_dir)
         logger.info("FT-map png saved in " + output_dir)
 
     return coherent_ftmap
@@ -274,8 +274,8 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     if os.path.exists(params.get("HTML_DIR", None)):
         output_dir = params["HTML_DIR"] + "/psd"
         os.makedirs(output_dir, exist_ok=True)
-        os.popen("cp " + filename + " " + output_dir)
-        logger.info("FT-map png saved in " + output_dir)
+        os.popen("cp " + filename + ".png " + output_dir)
+        logger.info("PSD plot saved in " + output_dir)
 
 
 ##### NOT UP TO DATE ######
