@@ -66,7 +66,7 @@ import xgboost as xgb
 import yaml
 from bkg_functions import (compute_fap, compute_far_with_errorbar,
                            get_loudest_triggers, merge_triggers,
-                           remove_double_triggers)
+                           remove_double_triggers, get_loudest_unique_triggers)
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
                        plot_FAR_curve, plot_loudest_triggers)
@@ -453,9 +453,9 @@ for veto in vetos.keys():
     os.makedirs(veto_dir, exist_ok=True)
     triggers_veto = np.load(save_dir + "/triggers_" + veto + ".npy")
     # make_comparative_plots
-    make_comparative_plots(
-        triggers_noCut, triggers_veto, "noCut", "pass " + veto, veto_dir, p
-    )
+    #make_comparative_plots(
+    #    triggers_noCut, triggers_veto, "noCut", "pass " + veto, veto_dir, p
+    #)
 
 # Main plots for remaining triggers (allCut)
 # 4 categories: detection statistics, morphology, time-frequency, and sky pos
@@ -503,6 +503,19 @@ loudest_falsealarm = compute_fap(
 )
 np.save(loudest_dir + "/falsealarm", loudest_falsealarm)
 np.save(loudest_dir + "/loudest_triggers_allCut", loudest_triggers)
+
+
+loudest_unique_dir = report_dir + "/loudest_unique"
+os.makedirs(loudest_unique_dir, exist_ok=True)
+
+n_loudest_unique = 100
+loudest_triggers_unique = get_loudest_unique_triggers(triggers, n_loudest, statistic)
+plot_loudest_triggers(loudest_triggers_unique, loudest_unique_dir)
+loudest_unique_falsealarm = compute_fap(
+    loudest_triggers_unique, far_of_stat, t_obs, statistic=statistic
+)
+np.save(loudest_unique_dir + "/falsealarm", loudest_unique_falsealarm)
+np.save(loudest_unique_dir + "/loudest_triggers_allCut", loudest_triggers_unique)
 
 
 # Make HTML pages

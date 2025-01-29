@@ -235,7 +235,7 @@ os.popen("cp " + args.params_file + " " + report_dir + "/params")
 copy_parameter_files(p, report_dir + "/params")
 
 # Check output of background DAG
-logger.info("\Check that all required injections have been performed..")
+logger.info("Check that all required injections have been performed..")
 check_inj_output(p)
 
 ####----- MAIN SCRIPT ----- ####
@@ -474,6 +474,7 @@ for wvf in waveforms:
     alphas, efficiency, errors = compute_efficiency(
         triggers_allCut, injections, statistic=statistic, threshold=threshold
     )
+    logger.debug("Efficiency range: " + format(efficiency[0] * 100, ".0f") + " to " + format(efficiency[-1]))
 
     # Label recovered injection with the field 'found' = True
     injections = update_injections(
@@ -507,17 +508,6 @@ for wvf in waveforms:
     distance50 = distance0 / np.sqrt(alpha50)
     distance90 = distance0 / np.sqrt(alpha90)
 
-    # Energy (depends on distance) [Solar masses]
-    # energy_dic = inj_params.get('ENERGY', 0)
-    # energy0 = compute_waveform_energy(wvf, distance0)
-    # energy50 = energy0 * alpha50
-    # energies = energy0 * alphas
-
-    # Safety check
-    #     if not np.isclose(energy_dic, energy0, rtol=1e-2) and inj_params['DISTANCE'] != 'adhoc':
-    #         print('Warning : signal energy computed from strain data differs from the value \
-    # given in the waveforms dictionary (' + format(energy0, '.2e') + ' instead of '\
-    # + format(energy_dic, '.2e') + ').')
 
     # Display and save results
     mf = 0.5 * (inj_params["FMIN"] + inj_params["FMAX"])
@@ -534,12 +524,12 @@ for wvf in waveforms:
     dist_0.append(format(distance0, ".2f"))
     logger.debug("hrss @50% : " + format(hrss50, ".3e") + ".")
     logger.debug("distance @50% : " + format(distance50, ".3e") + " Mpc.\n")
-    data = np.column_stack((alphas, efficiency, errors))
+    data = np.column_stack((alphas, hrss, distances, efficiency, errors))
     np.savetxt(
         report_dir + "/" + wvf + "/eff_" + str(threshold) + ".txt",
         data,
-        fmt="%.3e %.3f %.5f",
-        header="ALPHA \t Efficiency \t Error",
+        fmt="%.3e %3e %3e %.3f %.5f",
+        header="amplitude \t hrss \t distance [Mpc] Efficiency \t Error",
     )
 
     # Make plots
@@ -589,10 +579,7 @@ results = np.array(
 header = "Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 dur"
 np.savetxt(report_dir + "/results.txt", np.transpose(results), fmt="%s", header=header)
 
-if withXGBoost:
-    html_dir = p["HTML_DIR"] + "/injections_p_chi"
-else:
-    html_dir = p["HTML_DIR"] + "/injections"
+html_dir = p["HTML_DIR"] + "/injections"
 make_inj_html(html_dir, report_dir)
 
 logger.success("Post-processing done. HTML report pages in: " + html_dir + ".")

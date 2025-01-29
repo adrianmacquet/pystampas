@@ -62,14 +62,6 @@ def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     if statistic not in trigger_example.dtype.names:
         raise ValueError(f"Statistic '{statistic}' not found in trigger data.")
 
-    # Estimate total number of triggers
-    estimated_n_triggers = len(trigger_example) * len(trigger_files)
-    logger.info(f"Estimated {estimated_n_triggers} triggers to read")
-    if estimated_n_triggers > 1e6:
-        logger.warning(
-            "High number of background triggers to read. This could take time or even saturate the RAM. "
-            "Consider setting a minimal threshold on the ranking statistic to read triggers with the --threshold argument."
-        )
 
     # Use a list for intermediate storage to improve memory efficiency
     all_triggers_list = []
@@ -424,6 +416,48 @@ def get_loudest_triggers(triggers, n, statistic):
         loudest_triggers = triggers[idx]
 
     idx2 = np.argsort(-statistic)
+    # loudest_triggers.reset_index(drop=True, inplace=True)
+    #    loudest_triggers = loudest_triggers.loc[idx2]
+    return loudest_triggers
+
+def get_loudest_unique_triggers(triggers, n, statistic='p_lambda'):
+    """Return the n loudest triggers from a list of triggers, considering only
+    the most significant trigger from a time-shifted family originating from one cluster.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        Array containing triggers properties
+    n : int
+        Number of loudest triggers to return
+
+    Returns
+    -------
+    loudest_triggers : numpy structured arrray
+        Array containing the 'n' loudest triggers
+    """
+
+    stat = triggers[statistic]
+    unique_triggers, unique_indices, inverse_indices = np.unique(triggers["start1"], return_index=True, return_inverse=True)
+    max_stat = np.zeros_like(unique_triggers, dtype=stat.dtype)
+    np.maximum.at(max_stat, inverse_indices, stat)
+    final_indices = np.zeros(len(unique_triggers), dtype=int)
+    for i, ux in enumerate(unique_triggers):
+        mask = triggers['start1'] == ux
+        final_indices[i] = np.where(mask)[0][np.argmax(stat[mask])]
+
+    triggers_unique = triggers[final_indices]
+    stat_unique = triggers_unique[statistic]
+
+    # Select loudest triggers and sort them in decreasing order
+    # triggers.reset_index(drop=True, inplace=True)
+    if len(triggers_unique) > n:
+        idx = (-stat_unique).argsort()[:n]
+        loudest_triggers = triggers_unique[idx]
+    else:
+        idx = (-stat_unique).argsort()
+        loudest_triggers = triggers_unique[idx]
+
     # loudest_triggers.reset_index(drop=True, inplace=True)
     #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers

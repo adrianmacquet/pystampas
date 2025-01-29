@@ -4,7 +4,7 @@
 
 import os
 import numpy as np
-
+from scipy.interpolate import interp1d
 from loguru import logger
 
 from pystampas.ftmap import FTmap
@@ -269,8 +269,8 @@ def estimate_psd(ifo, t_start, t_end, params_file):
 
     fig = psd.plot(xlim=(20, 2000))
     fig.suptitle("PSD " + ifo + " " + format(t_start, ".0f") + "-" + format(t_end, ".0f"))
-    fig.savefig(filename + ".png")
     fig.text(0.2, 0.7, "BNS range: " + format(bns_range, ".0f") + " Mpc")
+    fig.savefig(filename + ".png")
     logger.info("Saved PSD plot in " + filename + ".png.")
 
     psd.write(filename + ".txt")
@@ -318,148 +318,69 @@ def compute_BNS_range(freqs, psd, fmin=None, fmax=None):
     return bns_range
 
 
-##### NOT UP TO DATE ######
-# def build_coherent_ftmap(ifo1, ifo2, t_start, t_end, ra, dec):
-#     """Build a coherent multi-resolution ft-map.
+def compute_detection_volume(dist, eff, err, kind='quadratic'):
+    """
+    Compute the detection volume V defined as
+    V = 4 pi integral(r^2 efficiency(r) dr) by interpolating the efficiency curve
 
-#     Use unpolarized filter.
+    Parameters
+    ----------
+    dist : [float]
+        Sampled distances [Mpc].
+    eff : [float]
+        Detection efficiency.
+    err : [float]
+        Uncertainty of detection efficiency.
+    kind : str, optional
+        Interpolation method. The default is 'quadratic'.
 
-#     Parameters
-#     ----------
-#     ifo1 : str
-#         Detector name
-#     ifo2 : str
-#         Detector name
-#     t_start : float
-#         GPS start time
-#     t_end : float
-#         GPS end time
-#     """
+    Returns
+    -------
+    volume : float
+        Detection volume [Mpc^3].
+    volume_min : float
+        Minimal detection volume [Mpc^3].
+    volume_min : float
+        Maximal detection volume [Mpc^3].
 
-#     params = read_params('preproc')
-#     ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params)
-#     ftmap1 = FTmap.concatenate(ftmaps1)
-#     ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params)
-#     ftmap2 = FTmap.concatenate(ftmaps2)
+    """
+    
+    if np.min(eff) > 0:
+        logger.warning("Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled.")
+    
+    if np.max(eff) < 0:
+        logger.warning("Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled.")
 
-#     det1 = Detector(ifo1)
-#     det2 = Detector(ifo2)
+    
+    l_dist_min = np.min(np.log10(dist))
+    l_dist_max = np.max(np.log10(dist))
 
-#     t0 = np.mean(ftmap1.times.value)
+    x_array = np.logspace(l_dist_min, l_dist_max, 100)
+    
+    eff_of_dist_mean = interp1d(np.log10(dist), eff, kind=kind, bounds_error=False, fill_value=0)
+    y_interp_mean = eff_of_dist_mean(np.log10(x_array))
+    eff_of_dist_min = interp1d(np.log10(dist), eff-err, kind=kind, bounds_error=False, fill_value=0)
+    y_interp_min = eff_of_dist_min(np.log10(x_array))
+    eff_of_dist_max = interp1d(np.log10(dist), eff+err, kind=kind, bounds_error=False, fill_value=0)
+    y_interp_max = eff_of_dist_max(np.log10(x_array))
+    
+    y_interp_min = np.clip(y_interp_min, 0, 1)
+    y_interp_mean = np.clip(y_interp_mean, 0, 1)
+    y_interp_max = np.clip(y_interp_max, 0, 1)
 
-#     ftmap_coherent = apply_unpolarized_filter(ftmap1, ftmap2, det1, det2, t0, ra, dec, return_ftmap=True)
-#     ftmap_coherent = FTmap(ftmap_coherent)
-#     os.makedirs('ftmaps', exist_ok=True)
-#     filename = 'ftmaps/' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' + format(t_end, '.0f') + '.h5'
-#     #plot_ftmap(ftmap_coherent, filename)
-#     ftmap_coherent.save(filename)
+    volume = 0
+    volume_min = 0
+    volume_max = 0
+    
+    for i in range(len(x_array) - 1):
+        dx = x_array[i+1] - x_array[i]
+        
+        val_mean = 4 * np.pi * x_array[i]**2 * y_interp_mean[i]
+        val_min = 4 * np.pi * x_array[i]**2 * y_interp_min[i]
+        val_max = 4 * np.pi * x_array[i]**2 * y_interp_max[i]
+    
+        volume += val_mean * dx
+        volume_min += val_min * dx
+        volume_max += val_max * dx
 
-
-# def inject(wvf, alpha, ifo, t_start):
-#     """Visualize quickly an injection in a standard parameters ft-map.
-#     Parameters
-#     ----------
-#     wvf : str
-#         Waveform name
-#     alpha : float
-#         Amplitude factor
-#     plot : bool, optional
-#         Plot the resulting ft-map
-
-#     Returns
-#     -------
-#     ftmap : gwpy.spectrogram.Spectrogram
-#         Time-frequency map of noise data plus injection.
-#     """
-
-#     wvf_params = read_inj_params(wvf)
-#     params = read_params('inj')
-
-#     t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
-
-#     dt_max = np.max(params['DELTA_T'])
-#     t_end = (t_end // dt_max) * dt_max + dt_max
-
-#     params['DO_INJ'] = True
-#     params['INJ']['WVF'] = wvf
-#     params['INJ']['ALPHA'] = alpha
-#     params['INJ']['START'] = t_start + 30.0
-#     inj_params = generate_injection_parameters(params)
-#     inj = Injection(inj_params)
-#     ftmaps = preproc_for_one_window(ifo, t_start, t_end, params, inj)
-#     ftmap = build_supermap(ftmaps)
-
-#     ftmap = ftmap.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
-
-#     os.makedirs('ftmaps', exist_ok=True)
-#     filename = 'ftmaps/' + wvf + '-' + str(alpha) + '-' + ifo + '-' + format(t_start, '.0f') + '-' \
-#     + format(t_end, '.0f') + '.png'
-#     plot_ftmap(ftmap, filename)
-
-
-# def inject_coherently(wvf, alpha, ifo1, ifo2, t_start, ra, dec, iota, psi):
-
-#     wvf_params = read_inj_params(wvf)
-#     params = read_params('inj')
-
-#     t_end = t_start + np.ceil(wvf_params['DURATION']) + 60.0
-
-#     dt_max = np.max(params['DELTA_T'])
-#     t_end = (t_end // dt_max) * dt_max + dt_max
-
-#     params['DO_INJ'] = True
-#     params['INJ']['WVF'] = wvf
-#     params['INJ']['ALPHA'] = alpha
-#     params['INJ']['START'] = t_start + 30.0
-#     params['INJ']['RA'] = ra
-#     params['INJ']['DEC'] = dec
-#     params['INJ']['IOTA'] = iota
-#     params['INJ']['PSI'] = psi
-
-#     inj_params = generate_injection_parameters(params)
-#     inj = Injection(inj_params)
-#     ftmaps1 = preproc_for_one_window(ifo1, t_start, t_end, params, inj)
-#     ftmaps2 = preproc_for_one_window(ifo2, t_start, t_end, params, inj)
-
-#     ftmap1 = build_supermap(ftmaps1)
-#     ftmap2 = build_supermap(ftmaps2)
-
-#     ftmap1 = ftmap1.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
-#     ftmap2 = ftmap2.crop_frequencies(wvf_params['FMIN'] - 20, wvf_params['FMAX'] + 20)
-
-#     det1 = Detector(ifo1)
-#     det2 = Detector(ifo2)
-
-#     ftmap_coherent = apply_polarized_filter(ftmap1, ftmap2, det1, det2, t_start + 30, ra, dec, iota, psi, return_ftmap=True)
-#     snr_gamma, plambda, e1_0, e2_0 = apply_polarized_filter(ftmap1, ftmap2, det1, det2, t_start + 30, ra, dec, iota, psi)
-
-#     print('Reconstructed SNR gamma : ' + format(snr_gamma, '.2f'))
-#     print('Reconstructed p_lambda : ' + format(plambda, '.2f') + '\n')
-
-#     # Test that signal reconstruction is OK by looping over phase factors
-
-#     fmax = np.max(ftmap1.frequencies.value)
-#     N_tries = 100
-#     taus = np.linspace(0, 1 / fmax, N_tries)
-
-#     snr_max = np.NINF
-#     plambda_max = np.NINF
-#     i=0
-#     for tau in taus:
-#         i+=1
-#         snr, pl, e1_null, e2_null = compute_coherence_allsky(ftmap1, ftmap2, det1, det2, tau)
-
-#         if snr > snr_max :
-#             snr_max = snr
-#             plambda_max = pl
-
-#     print('Loop over 100 values of delay tau : ')
-#     print('Reconstructed SNR gamma : ' + format(snr_max, '.2f'))
-#     print('Reconstructed p_lambda : ' + format(plambda_max, '.2f') + '\n')
-
-#     print('If everything is fine, the values should be close.')
-
-#     os.makedirs('ftmaps', exist_ok=True)
-#     filename = 'ftmaps/' + wvf + '-' + str(alpha) + '-' + ifo1 + ifo2 + '-' + format(t_start, '.0f') + '-' \
-#     + format(t_end, '.0f') + '.png'
-#     plot_ftmap(ftmap_coherent, filename)
+    return volume, volume_min, volume_max

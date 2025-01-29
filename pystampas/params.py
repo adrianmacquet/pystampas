@@ -80,10 +80,11 @@ Parameters will not be checked."
                 p["HTML_DIR"] = html_dir
 
                 logger.debug("Set HTML directory to " + html_dir)
+                os.makedirs(p["HTML_DIR"], exist_ok=True)
+
             except Exception as err:
                 print(err)
                 logger.warning("WARNING - HTML directory could not be set.")
-        os.makedirs(p["HTML_DIR"], exist_ok=True)
 
     return p
 

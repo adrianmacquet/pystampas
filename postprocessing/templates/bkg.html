@@ -135,6 +135,38 @@
             </table>
 
 
-            </div>        
+            </div>
+        <div class = box>
+            <h2>Loudest unique triggers</h2>
+Only the most significant trigger from a time-shifted family originating from one cluster is reported.
+            <table style="font-size: 10px;">
+                <tr>
+                {% for key in clusters_u.dtype.fields %}
+                    <th>{{key}}</th>
+                {% endfor %}
+                    <th>FAR</th>
+                    <th>FAP</th>
+                </tr>
+                {% for i in range(0, n_loudest_u) %}
+                <tr>
+                     {% for key in clusters_u.dtype.fields %}
+                        {% if key == 'ftmap' %}
+                            <td><a href={{ftmaps_u[i]}}>ftmap</td>
+            {% elif key == 'ifo1' or key == 'ifo2' %}
+                <td>{{clusters_u[key][i]}}</td>
+                        {% else %}
+                            <td>{{'%0.2f'|format(clusters_u[key][i])}}</td>
+                        {% endif %}
+             {% endfor %}
+                        <td>{{far_u[i]}}</td>
+                        <td>{{fap_u[i]}}</td>
+                    
+        </tr>
+                {% endfor %}
+            </table>
+
+
+            </div>
+
     </body>
 </html>
