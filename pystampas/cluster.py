@@ -216,11 +216,7 @@ class Cluster:
 class NewCluster:
     
     def __init__(self, ftmap=None, values=None, times=None, freqs=None, dt=None, df=None):
-        
-        self.pixels = 0
-        self.dt = 0
-        self.df = 0
-        
+                
         if ftmap is not None:
             self.build_from_ftmap(ftmap)
         
@@ -262,6 +258,29 @@ class NewCluster:
         except Exception as e:
             print(e)
     
+    def compute_snrfrac(self):
+        """Compute the statistic SNRfrac that is the maximal fraction of
+        power contained in a single time bin. Used to identify glitches.
+
+        Parameters
+        ----------
+        nbins : int, optional
+            Number of adjacent time bins to coarse grain. The default is 4.
+
+        Returns
+        -------
+        snrfrac : float
+        """
+
+        
+        total_power = np.sum(np.abs(self.values))
+        u, inv = np.unique(self.times, return_inverse=True)                                                                                                            
+        sums = np.zeros(len(u))                                                                                                                               
+        np.add.at(sums, inv, np.abs(self.values))                                                                                                                               
+
+        frac = np.max(sums) / total_power
+        return frac
+
     
     def reconstruct_ftmap(self):
         """Builds a ft-map from the cluster seeds.
@@ -402,10 +421,10 @@ class NewCluster:
         
         new_time_index = ((cluster_model.times - ftmap.t0.value - offset) / cluster_model.dt).astype(int)
         new_freq_index = ((cluster_model.freqs - ftmap.f0.value) / cluster_model.df).astype(int)
-        new_values = ftmap[new_time_index, new_freq_index]
+        new_values = ftmap[new_time_index, new_freq_index].value
         new_times = ftmap.times.value[new_time_index]
         new_freqs = ftmap.frequencies.value[new_freq_index]
-        cluster = NewCluster(values=new_values, times=new_times, freqs=new_freqs)
+        cluster = NewCluster(values=new_values, times=new_times, freqs=new_freqs, dt=cluster_model.dt, df=cluster_model.df)
         
         return cluster
         
