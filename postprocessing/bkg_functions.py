@@ -9,9 +9,9 @@ import numpy as np
 from loguru import logger
 from tqdm import tqdm
 
+from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
-from pystampas.cluster import Cluster
 
 cluster_type = np.dtype(
     [
@@ -60,7 +60,6 @@ def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     trigger_example = np.load(trigger_files[0])
     if statistic not in trigger_example.dtype.names:
         raise ValueError(f"Statistic '{statistic}' not found in trigger data.")
-
 
     # Use a list for intermediate storage to improve memory efficiency
     all_triggers_list = []
@@ -144,6 +143,8 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 continue
 
     return all_clusters
+
+
 def remove_double_clusters(
     clusters, time_overlap_threshold=0.9, freq_overlap_threshold=0.9
 ):
@@ -403,7 +404,8 @@ def get_loudest_triggers(triggers, n, statistic):
     #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers
 
-def get_loudest_unique_triggers(triggers, n, statistic='p_lambda'):
+
+def get_loudest_unique_triggers(triggers, n, statistic="p_lambda"):
     """Return the n loudest triggers from a list of triggers, considering only
     the most significant trigger from a time-shifted family originating from one cluster.
 
@@ -421,12 +423,14 @@ def get_loudest_unique_triggers(triggers, n, statistic='p_lambda'):
     """
 
     stat = triggers[statistic]
-    unique_triggers, unique_indices, inverse_indices = np.unique(triggers["start1"], return_index=True, return_inverse=True)
+    unique_triggers, unique_indices, inverse_indices = np.unique(
+        triggers["start1"], return_index=True, return_inverse=True
+    )
     max_stat = np.zeros_like(unique_triggers, dtype=stat.dtype)
     np.maximum.at(max_stat, inverse_indices, stat)
     final_indices = np.zeros(len(unique_triggers), dtype=int)
     for i, ux in enumerate(unique_triggers):
-        mask = triggers['start1'] == ux
+        mask = triggers["start1"] == ux
         final_indices[i] = np.where(mask)[0][np.argmax(stat[mask])]
 
     triggers_unique = triggers[final_indices]

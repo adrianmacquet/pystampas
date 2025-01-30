@@ -11,6 +11,7 @@ import numpy as np
 
 from pystampas.detectors import Detector
 
+
 def compute_unpolarized_filter_by_pixel(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     """Compute coherent filter for unpolarized GW signal.
 
@@ -66,6 +67,7 @@ def compute_unpolarized_filter_by_pixel(t, f, ra, dec, ifo1, ifo2, fixed_t0=None
 
     return Q
 
+
 def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     """Compute coherent filter for unpolarized GW signal.
 
@@ -120,6 +122,7 @@ def compute_unpolarized_filter(t, f, ra, dec, ifo1, ifo2, fixed_t0=None):
     Q = np.exp(2 * np.pi * phase * 1j)
 
     return Q
+
 
 def compute_polarized_filter_by_pixel(
     t, f, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=None

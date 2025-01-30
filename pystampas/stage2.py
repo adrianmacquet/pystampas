@@ -16,12 +16,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from loguru import logger
 
+from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params
 from pystampas.preproc import load_preproc
 from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
 from pystampas.windows import compute_total_time
-from pystampas.cluster import Cluster
+
 
 def dag_stage2(params_file="params/bkg.yml"):
     """Set-up Condor dag for STAGE2 (cross-correlation).
@@ -327,7 +328,7 @@ do not correspond to times specified in the cluster list file."
         for lag in range(lag_start, lag_stop + 1, 1):
             logger.info("Process big lag number " + str(lag) + "...")
             # Get and prepare ftmaps from other detectors
-            ftmaps = np.zeros(len(ifos)-1, dtype=FTmap)
+            ftmaps = np.zeros(len(ifos) - 1, dtype=FTmap)
 
             lag_indexes = [window_index]
             # Load and prepare corresponding tf-maps from other detectors
@@ -452,12 +453,16 @@ def stage2_for_one_cluster(cluster, ftmaps, ifos, p, offset=0):
 
     Parameters
     ----------
+    cluster : Cluster
+        Original cluster from detector 1.
     ftmaps : [Ftmap]
-        Array of FTmaps
+        Array of FTmaps from other detectors.
     ifos : [str]
-        List of detectors
+        List of detectors.
     p : dict
         Parameters dictionary
+    offset : float
+        Offset between the start time of the cluster and the start time of the window from which it has been extracted [s].
 
     Return
     ------
@@ -543,7 +548,9 @@ def stage2_for_one_cluster(cluster, ftmaps, ifos, p, offset=0):
         # Use parallel processing to perform mini-lags more efficiently
         with ProcessPoolExecutor() as executor:
             trigger = executor.map(
-                partial(Trigger.build, cluster, ftmaps, ifos, search, search_params, offset),
+                partial(
+                    Trigger.build, cluster, ftmaps, ifos, search, search_params, offset
+                ),
                 pix_shift,
             )
 
@@ -554,7 +561,9 @@ def stage2_for_one_cluster(cluster, ftmaps, ifos, p, offset=0):
     # No minilags case
     else:
         logger.debug("Do not do minilags.")
-        trigger = Trigger.build(cluster, ftmaps, ifos, search, search_params, offset=offset)
+        trigger = Trigger.build(
+            cluster, ftmaps, ifos, search, search_params, offset=offset
+        )
         triggers = [trigger]
 
     return triggers

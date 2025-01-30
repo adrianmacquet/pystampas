@@ -45,8 +45,9 @@ from stage1_plots import make_gating_plots, make_stage1_diag_plots
 from utils import (check_dag_metrics, copy_parameter_files,
                    extract_gated_times, get_analysis_params)
 
-from pystampas.params import read_params
 from pystampas.cluster import Cluster
+from pystampas.params import read_params
+
 
 def parse_input():
     """Parse user arguments.

@@ -393,7 +393,6 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
 
-
     final_clusters = []
     thr = cluster_params.get("SAVE_THRESHOLD", 0)
     if thr > 0:
@@ -410,7 +409,6 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     else:
         final_clusters = all_clusters
-
 
     # final_clusters contains FTmap objects. We transorm them into ligher Cluster objects
     light_clusters = []

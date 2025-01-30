@@ -764,13 +764,16 @@ def job_inj(wvf, alpha, istart, params_file):
             for ifo in ifos:
                 f.write(ifo + "\t" + format(inj.snr_characteristic[ifo], ".2f") + "\n")
 
-        max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])        
+        max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])
         logger.success(
             "Done injection number "
             + str(i_inj)
             + ". Triggers saved in "
             + fname_trig
-            + ".\n Loudest trigger has statistic " + p["DETECTION_STATISTIC"] + "=" + format(max_stat, ".2f")
+            + ".\n Loudest trigger has statistic "
+            + p["DETECTION_STATISTIC"]
+            + "="
+            + format(max_stat, ".2f")
         )
 
     t1 = time.time()
@@ -856,21 +859,21 @@ window "
         if len(all_clusters[i]) == 0:
             continue
         for cluster in all_clusters[i]:
-            new_ftmaps = np.zeros(n_ifos-1, dtype=FTmap)
+            new_ftmaps = np.zeros(n_ifos - 1, dtype=FTmap)
 
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])
-                new_ftmaps[j-1] = ftmaps[ifo_index].copy()
-                new_ftmaps[j-1] = new_ftmaps[j-1].crop_frequencies(
+                new_ftmaps[j - 1] = ftmaps[ifo_index].copy()
+                new_ftmaps[j - 1] = new_ftmaps[j - 1].crop_frequencies(
                     cluster.fmin, cluster.fmax + cluster.df
                 )
-                new_ftmaps[j-1] = new_ftmaps[j-1].crop(
-                   cluster.t_start, cluster.t_end + cluster.dt
+                new_ftmaps[j - 1] = new_ftmaps[j - 1].crop(
+                    cluster.t_start, cluster.t_end + cluster.dt
                 )
 
             # Call main function
             triggers = stage2_for_one_cluster(cluster, new_ftmaps, other_ifos, p)
-                        
+
             for trigger in triggers:
                 trigger_characs = trigger.to_tuple(n_ifos)
                 all_triggers.append(trigger_characs)
