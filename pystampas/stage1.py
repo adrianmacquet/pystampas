@@ -19,7 +19,7 @@ from loguru import logger
 
 from pystampas.algorithms import burstegard  # , KDTree
 from pystampas.algorithms.seedless_multires import SeedlessMultires
-from pystampas.cluster import Cluster
+from pystampas.cluster import Cluster, NewCluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
@@ -272,7 +272,7 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
             os.makedirs(win_folder, exist_ok=True)
 
             for j, cl in enumerate(clusters):
-                fname = win_folder + "/cluster_" + str(i) + "_" + str(j) + ".h5"
+                fname = win_folder + "/cluster_" + str(i) + "_" + str(j) + ".npz"
                 if not os.path.exists(fname):
                     cl.save(fname)
 
@@ -393,6 +393,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
 
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
 
+
     final_clusters = []
     thr = cluster_params.get("SAVE_THRESHOLD", 0)
     if thr > 0:
@@ -410,7 +411,13 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     else:
         final_clusters = all_clusters
 
-    return final_clusters
+
+    # final_clusters contains FTmap objects. We transorm them into ligher NewCluster objects
+    light_clusters = []
+    for cl in all_clusters:
+        light_clusters.append(NewCluster(ftmap=cl))
+
+    return light_clusters
 
 
 # def apply_cluster_selection(clusters, selection_params):

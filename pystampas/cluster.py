@@ -305,7 +305,5 @@ class NewCluster:
 
         return cluster
 
-        
-        
-        
+
         
