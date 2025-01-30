@@ -5,9 +5,11 @@ Cluster class representing output of stage 1.
 """
 
 import numpy as np
+import sys
+from loguru import logger
 
 from pystampas.ftmap import FTmap
-
+from pystampas.filters import compute_unpolarized_filter_by_pixel, compute_polarized_filter_by_pixel
 
 class Cluster:
     """
@@ -259,7 +261,8 @@ class NewCluster:
             np.savez(filename, values=self.values, times=self.times, freqs=self.freqs, dt=self.dt, df=self.df)
         except Exception as e:
             print(e)
-            
+    
+    
     def reconstruct_ftmap(self):
         """Builds a ft-map from the cluster seeds.
     
@@ -295,6 +298,77 @@ class NewCluster:
     
             ftmap[time_index, freq_index] = values[i]
         return ftmap
+        
+    def cross_correlate(
+        self, cluster2, ifo1, ifo2, filter_function=None, filter_params=None
+    ):
+        """Compute cross-correlation between this Cluster and another one.
+        A filter function can be passed to account for the detectors' response
+        and time delay.
+
+        Parameters
+        ----------
+        cluster2 : NewCluster
+            Second FTmap to cross-correlate.
+        ifo1 : str
+            Detector corresponding to this FTmap.
+        ifo2 : str
+            Detector corresponding to 'ftmap2'.
+        filter_function : str, optional
+            Type of filter function to use ['polarized'/'unpolarized'].
+        filter_params : Dict, optional
+            Dictionary containing parameters of the filter function.
+
+        Returns
+        -------
+        snr : FTmap
+            FTmap containing the real part of the cross-correlated pixels.
+        """
+        times = self.times
+        frequencies = self.freqs
+
+        # Check that the 2 Clusters are compatible
+        if len(self.values)  != len(cluster2.values):
+            logger.error("Error: try to cross-correlate two clusters with a different number of pixels")
+            sys.exit(1)
+    
+        # Time and frequency array comparison only generate a warning because one can imagine situation where an user would like to do that
+        # (time shift for example)
+        if np.any(self.freqs!=cluster2.freqs):
+            logger.warning("Warning: try to cross-correlate two clusters which have different frequencies")
+
+        if np.any(self.times!=cluster2.times):
+            logger.warning("Warning: try to cross-correlate two clusters which have different times")
+
+        if "T0" in filter_params:
+            t0 = filter_params["T0"]
+        else:
+            t0 = None
+
+        if filter_function == "unpolarized":
+            ra = filter_params["RA"]
+            dec = filter_params["DEC"]
+
+            Q = compute_unpolarized_filter_by_pixel(
+                times, frequencies, ra, dec, ifo1, ifo2, fixed_t0=t0
+            )
+
+        elif filter_function == "polarized":
+            ra = filter_params["RA"]
+            dec = filter_params["DEC"]
+            iota = filter_params["IOTA"]
+            psi = filter_params["PSI"]
+            t0 = filter_params.get("T0", None)
+            Q = compute_polarized_filter_by_pixel(
+                times, frequencies, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=t0
+            )
+
+        else:
+            Q = 1
+        snr_values = np.real(Q * np.conj(self.values) * cluster2.values)
+        
+        trigger = NewCluster(values=snr_values, times=self.times, freqs=self.freqs, dt=self.dt, df=self.df)
+        return trigger
 
             
     @classmethod
@@ -310,5 +384,30 @@ class NewCluster:
 
         return cluster
 
+    @classmethod
+    def build_from_other_cluster(cls, ftmap, cluster_model, offset=0):
+        
+        # Check compatibility between model cluster and ftmap
+        if ftmap.dt.value != cluster_model.dt:
+            logger.error("Error: different time resolutions")
+            logger.debug("FTmap dt: " + str(ftmap.dt.value) + " s")
+            logger.debug("Cluster dt: " + str(cluster_model.dt) + " s")
+            sys.exit(1)
 
+        if ftmap.df.value != cluster_model.df:
+            logger.error("Error: different frequency resolutions")
+            logger.debug("FTmap df: " + str(ftmap.df.value) + " Hz")
+            logger.debug("Cluster df: " + str(cluster_model.df) + " Hz")
+            sys.exit(1)
+        
+        new_time_index = ((cluster_model.times - ftmap.t0.value - offset) / cluster_model.dt).astype(int)
+        new_freq_index = ((cluster_model.freqs - ftmap.f0.value) / cluster_model.df).astype(int)
+        new_values = ftmap[new_time_index, new_freq_index]
+        new_times = ftmap.times.value[new_time_index]
+        new_freqs = ftmap.frequencies.value[new_freq_index]
+        cluster = NewCluster(values=new_values, times=new_times, freqs=new_freqs)
+        
+        return cluster
+        
+        
         
