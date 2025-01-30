@@ -19,7 +19,7 @@ from loguru import logger
 
 from pystampas.algorithms import burstegard  # , KDTree
 from pystampas.algorithms.seedless_multires import SeedlessMultires
-from pystampas.cluster import Cluster, NewCluster
+from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
@@ -412,10 +412,10 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
         final_clusters = all_clusters
 
 
-    # final_clusters contains FTmap objects. We transorm them into ligher NewCluster objects
+    # final_clusters contains FTmap objects. We transorm them into ligher Cluster objects
     light_clusters = []
     for cl in all_clusters:
-        light_clusters.append(NewCluster(ftmap=cl))
+        light_clusters.append(Cluster(ftmap=cl))
 
     return light_clusters
 

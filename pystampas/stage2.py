@@ -21,7 +21,7 @@ from pystampas.params import read_params
 from pystampas.preproc import load_preproc
 from pystampas.trigger import Trigger, trigger_2det_type, trigger_3det_type
 from pystampas.windows import compute_total_time
-
+from pystampas.cluster import Cluster
 
 def dag_stage2(params_file="params/bkg.yml"):
     """Set-up Condor dag for STAGE2 (cross-correlation).
@@ -298,13 +298,13 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
 
         # Get cluster ft-map
         cluster_file = clusters_ifo0[i]["file"]
-        ftmap0 = FTmap.load(cluster_file)
+        cluster_0 = Cluster.load(cluster_file)
 
         # Check that cluster start and end times are correct
         t_start = clusters_ifo0[i]["t_start"]
         t_end = clusters_ifo0[i]["t_end"]
 
-        if t_start != ftmap0.xspan[0] or t_end != ftmap0.xspan[1]:
+        if t_start != cluster_0.t_start or t_end != cluster_0.t_end + cluster_0.dt:
             logger.error(
                 "Start or end time of the ft-map of the cluster  \
 do not correspond to times specified in the cluster list file."
@@ -327,8 +327,7 @@ do not correspond to times specified in the cluster list file."
         for lag in range(lag_start, lag_stop + 1, 1):
             logger.info("Process big lag number " + str(lag) + "...")
             # Get and prepare ftmaps from other detectors
-            ftmaps = np.zeros(len(ifos), dtype=FTmap)
-            ftmaps[0] = ftmap0
+            ftmaps = np.zeros(len(ifos)-1, dtype=FTmap)
 
             lag_indexes = [window_index]
             # Load and prepare corresponding tf-maps from other detectors
@@ -351,9 +350,9 @@ do not correspond to times specified in the cluster list file."
                         lag_window = wins[ifo][lag_index]
 
                 maps = load_preproc(ifo, lag_window[0], lag_window[1], p, jobId)
-                ftmaps[i + 1] = FTmap.concatenate(maps)
-                ftmaps[i + 1] = ftmaps[i + 1].crop_frequencies(
-                    ftmap0.yspan[0], ftmap0.yspan[1]
+                ftmaps[i] = FTmap.concatenate(maps)
+                ftmaps[i] = ftmaps[i].crop_frequencies(
+                    cluster_0.fmin, cluster_0.fmax + cluster_0.df
                 )
 
             logger.debug("Windows used for this lag:")
@@ -361,7 +360,7 @@ do not correspond to times specified in the cluster list file."
                 logger.debug(ifo + ": " + str(lag_indexes[i]))
 
             # BUILD TRIGGERS
-            triggers = stage2_for_one_cluster(ftmaps, ifos, p, offset)
+            triggers = stage2_for_one_cluster(cluster_0, ftmaps, ifos, p, offset)
 
             # SAVE TRIGGERS
             for trigger in triggers:
@@ -404,10 +403,12 @@ do not correspond to times specified in the cluster list file."
                             + ".png"
                         )
                         trigger.coherent_ftmap = filename
-
-                        fig, ax = np.real(trigger).plot()
+                        ftmap_trigger = trigger.reconstruct_ftmap()
+                        fig, ax = np.real(ftmap_trigger).plot()
                         fig.savefig(filename)
                         plt.close()
+                        del ftmap_trigger
+                        gc.collect()
 
                 trigger_characs = trigger.to_tuple(n_ifos)
                 all_triggers.append(trigger_characs)
@@ -441,7 +442,7 @@ do not correspond to times specified in the cluster list file."
     )
 
 
-def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
+def stage2_for_one_cluster(cluster, ftmaps, ifos, p, offset=0):
     """Run stage 2 (coherent analysis) for one cluster..
 
     Cluster's pixels are cross-correlated with counterparts in other detectors to produce a
@@ -466,19 +467,6 @@ def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
 
     # Get type of search (allsky or targeted, with or without polarization)
     search = p["SEARCH"]
-
-    logger.debug(
-        "Ftmap 1 times:"
-        + format(ftmaps[0].xspan[0], ".0f")
-        + " "
-        + format(ftmaps[0].xspan[1], ".0f")
-    )
-    logger.debug(
-        "Ftmap 2 times:"
-        + format(ftmaps[1].xspan[0], ".0f")
-        + " "
-        + format(ftmaps[1].xspan[1], ".0f")
-    )
 
     if search == "allsky":
         # All-sky search tests several sky positions or time delays and keep
@@ -555,7 +543,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
         # Use parallel processing to perform mini-lags more efficiently
         with ProcessPoolExecutor() as executor:
             trigger = executor.map(
-                partial(Trigger.build, ftmaps, ifos, search, search_params, offset),
+                partial(Trigger.build, cluster, ftmaps, ifos, search, search_params, offset),
                 pix_shift,
             )
 
@@ -566,7 +554,7 @@ def stage2_for_one_cluster(ftmaps, ifos, p, offset=0):
     # No minilags case
     else:
         logger.debug("Do not do minilags.")
-        trigger = Trigger.build(ftmaps, ifos, search, search_params, offset=offset)
+        trigger = Trigger.build(cluster, ftmaps, ifos, search, search_params, offset=offset)
         triggers = [trigger]
 
     return triggers

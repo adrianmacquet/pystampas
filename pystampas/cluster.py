@@ -11,7 +11,7 @@ from loguru import logger
 from pystampas.ftmap import FTmap
 from pystampas.filters import compute_unpolarized_filter_by_pixel, compute_polarized_filter_by_pixel
 
-class Cluster:
+class BurstegardCluster:
     """
     Represent a cluster of pixels in a ft-map.
 
@@ -213,7 +213,7 @@ class Cluster:
 
         return cluster
 
-class NewCluster:
+class Cluster:
     
     def __init__(self, ftmap=None, values=None, times=None, freqs=None, dt=None, df=None):
                 
@@ -327,7 +327,7 @@ class NewCluster:
 
         Parameters
         ----------
-        cluster2 : NewCluster
+        cluster2 : Cluster
             Second FTmap to cross-correlate.
         ifo1 : str
             Detector corresponding to this FTmap.
@@ -386,7 +386,7 @@ class NewCluster:
             Q = 1
         snr_values = np.real(Q * np.conj(self.values) * cluster2.values)
         
-        trigger = NewCluster(values=snr_values, times=self.times, freqs=self.freqs, dt=self.dt, df=self.df)
+        trigger = Cluster(values=snr_values, times=self.times, freqs=self.freqs, dt=self.dt, df=self.df)
         return trigger
 
             
@@ -399,7 +399,7 @@ class NewCluster:
         except Exception as e:
             print(e)
             return
-        cluster = NewCluster(values=obj["values"], times=obj["times"], freqs=obj["freqs"], dt=obj["dt"], df=obj["df"])
+        cluster = Cluster(values=obj["values"], times=obj["times"], freqs=obj["freqs"], dt=obj["dt"], df=obj["df"])
 
         return cluster
 
@@ -424,7 +424,7 @@ class NewCluster:
         new_values = ftmap[new_time_index, new_freq_index].value
         new_times = ftmap.times.value[new_time_index]
         new_freqs = ftmap.frequencies.value[new_freq_index]
-        cluster = NewCluster(values=new_values, times=new_times, freqs=new_freqs, dt=cluster_model.dt, df=cluster_model.df)
+        cluster = Cluster(values=new_values, times=new_times, freqs=new_freqs, dt=cluster_model.dt, df=cluster_model.df)
         
         return cluster
         

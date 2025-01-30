@@ -11,6 +11,7 @@ from tqdm import tqdm
 
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
+from pystampas.cluster import Cluster
 
 cluster_type = np.dtype(
     [
@@ -21,8 +22,6 @@ cluster_type = np.dtype(
         ("npix", np.int32),
         ("energy", np.float64),
         ("snrfrac1", np.float64),
-        ("tf_ratio", np.float64),
-        ("halfduration", np.float64),
         ("file", "U120"),
         ("SNR", np.float64),
     ]
@@ -116,37 +115,23 @@ def merge_stage1_clusters(stage1_dir, ifo):
 
         for f in cluster_files:
             try:
-                cluster = FTmap.load(f)
-                seeds = cluster.abs().value.flatten()
+                cluster = Cluster.load(f)
+                seeds = np.abs(cluster.values).flatten()
 
                 npix = max(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
                 Lambda = energy / np.sqrt(npix)
 
-                # Compute SNRfrac
-                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
-                frac = np.sort(frac)
-                snrfrac = np.sum(frac[-1:])
+                snrfrac = cluster.compute_snrfrac()
 
-                # Compute half duration (duration that contains 50% of the total energy)
-                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
-                pix50 = np.argmin(0.5 - np.cumsum(frac))
-                pix50 = len(cluster.times.value) - pix50
-                t50 = pix50 * cluster.dt.value
-
-                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (
-                    cluster.xspan[1] - cluster.xspan[0]
-                )
                 cluster_descr = (
-                    cluster.xspan[0],
-                    cluster.xspan[1],
-                    cluster.yspan[0],
-                    cluster.yspan[1],
+                    cluster.t_start,
+                    cluster.t_end + cluster.dt,
+                    cluster.fmin,
+                    cluster.fmax + cluster.df,
                     npix,
                     energy,
                     snrfrac,
-                    tf_ratio,
-                    t50,
                     f,
                     Lambda,
                 )
@@ -159,8 +144,6 @@ def merge_stage1_clusters(stage1_dir, ifo):
                 continue
 
     return all_clusters
-
-
 def remove_double_clusters(
     clusters, time_overlap_threshold=0.9, freq_overlap_threshold=0.9
 ):

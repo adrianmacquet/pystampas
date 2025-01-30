@@ -11,7 +11,7 @@ import numpy as np
 from loguru import logger
 from tqdm import tqdm
 
-from pystampas.cluster import Cluster
+from pystampas.cluster import BurstegardCluster
 
 
 def select_pixels_above_threshold(ft_maps, thr):
@@ -149,7 +149,7 @@ def burstegard(ft_maps, thr, x_r, y_r, min_pix, context=True):
         if len(candidate_cluster) >= min_pix:
             if context == True:
                 candidate_cluster[:, 2] /= 2.0
-            cluster = Cluster(candidate_cluster, x_metric_1, y_metric)
+            cluster = BurstegardCluster(candidate_cluster, x_metric_1, y_metric)
 
             # ResolutionFrac
             frac = len(candidate_cluster[candidate_cluster[:, 2] == 0.25]) / len(
