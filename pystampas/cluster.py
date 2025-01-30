@@ -210,3 +210,102 @@ class Cluster:
         cluster = Cluster(obj["seeds"], obj["dt"], obj=obj["df"])
 
         return cluster
+
+class NewCluster:
+    
+    def __init__(self, ftmap=None, values=None, times=None, freqs=None, dt=None, df=None):
+        
+        self.pixels = 0
+        self.dt = 0
+        self.df = 0
+        
+        if ftmap is not None:
+            self.build_from_ftmap(ftmap)
+        
+        else:
+            self.values = values
+            self.times = times
+            self.freqs = freqs
+            self.dt = dt
+            self.df = df
+        
+    def build_from_ftmap(self, ftmap):
+        
+        
+        x_index = np.arange(ftmap.shape[0])
+        y_index = np.arange(ftmap.shape[1])
+        pixels = ftmap.value.flatten()
+        mask = pixels != 0
+        new_x_index = np.repeat(x_index, ftmap.shape[1])
+        new_y_index = np.tile(y_index, ftmap.shape[0])
+        
+        self.values = pixels[mask]
+        time_index = new_x_index[mask]
+        frequency_index = new_y_index[mask]
+        self.times = ftmap.times.value[time_index]
+        self.freqs = ftmap.frequencies.value[frequency_index]
+
+        self.dt = ftmap.dt.value
+        self.df = ftmap.df.value
+
+    def save(self, filename):
+        
+        try:
+            np.savez(filename, values=self.values, times=self.times, freqs=self.freqs, dt=self.dt, df=self.df)
+        except Exception as e:
+            print(e)
+            
+    def reconstruct_ftmap(self):
+        """Builds a ft-map from the cluster seeds.
+    
+        The resulting ft-map has resolution min(dt)*min(df). Each pixel has the value of the most
+        energetic seed that overlap.
+    
+        Returns
+        -------
+        ft_map : gwpy.spectrogram.Spectrogram
+            ft-map of the cluster
+        Notes
+        -----
+        The resulting ft-map has 0 value outside of the pixels that overlap with cluster seeds.
+        """
+    
+        # Build a Spectrogram with the correct parameters
+    
+        t_start = np.min(self.times)
+        t_end = np.max(self.times)
+        fmin = np.min(self.freqs)
+        fmax = np.max(self.freqs)
+    
+        n_t = int((t_end - t_start) / self.dt) + 1
+        n_f = int((fmax - fmin) / self.df) + 1
+    
+        data = np.zeros((n_t, n_f), dtype=complex)
+        ftmap = FTmap(data, t0=t_start, dt=self.dt, f0=fmin, df=self.df)
+        values = self.values
+    
+        for i in range(len(values)):
+            time_index = int((self.times[i] - t_start) / self.dt)
+            freq_index = int((self.freqs[i] - fmin) / self.df)
+    
+            ftmap[time_index, freq_index] = values[i]
+        return ftmap
+
+            
+    @classmethod
+    def load(cls, filename):
+        """Load a Cluster from an npz file."""
+
+        try:
+            obj = np.load(filename)
+        except Exception as e:
+            print(e)
+            return
+        cluster = NewCluster(values=obj["values"], times=obj["times"], freqs=obj["freqs"], dt=obj["dt"], df=obj["df"])
+
+        return cluster
+
+        
+        
+        
+        
