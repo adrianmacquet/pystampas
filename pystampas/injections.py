@@ -857,7 +857,7 @@ window "
             continue
         for cluster in all_clusters[i]:
             new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
-            new_ftmaps[0] = cluster
+            new_ftmaps[0] = cluster.reconstruct_ftmap()
 
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])

@@ -228,6 +228,11 @@ class NewCluster:
             self.freqs = freqs
             self.dt = dt
             self.df = df
+            
+        self.t_start = np.min(self.times)
+        self.t_end = np.max(self.times)
+        self.fmin = np.min(self.freqs)
+        self.fmax = np.max(self.freqs)
         
     def build_from_ftmap(self, ftmap):
         
