@@ -195,8 +195,6 @@ def dag_stage2(params_file="params/bkg.yml"):
     )
     logger.info("To run the dag : condor_submit_dag " + dag_file + ".\n")
 
-from memory_profiler import profile
-@profile
 def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file):
     """Function called by Condor jobs for stage 2.
 
