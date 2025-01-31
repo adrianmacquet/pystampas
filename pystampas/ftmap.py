@@ -203,16 +203,29 @@ class FTmap(Spectrogram):
         return fig, ax
 
     def apply_hot_pixel_cut(self, threshold):
+        """
+        Apply an upper limit on the value of the pixels.
+
+        Parameters
+        ----------
+        threshold : float
+            Upper limit on the SNR.
+
+        Returns
+        -------
+        None.
+
+        """
         abs_ftmap = self.abs().value
         above_thr = np.where(abs_ftmap >= threshold)
         try:
             self[above_thr] = self[above_thr] * threshold / abs_ftmap[above_thr]
-            print("Nb of hot pixels: ", format(len(above_thr[0]), "d"))
         except:
             pass
 
     def notch_frequencies(self, freqs, fill_value=0):
-        """Mask the given frequency bins.
+        """
+        Notch the given frequency bins.
 
         Frequency notch works with 1Hz bins, e.g [60] will mask all freq bins
         between 60 and 61 Hz, no matter the frequency resolution of the FTmap.
@@ -221,6 +234,8 @@ class FTmap(Spectrogram):
         ----------
         freqs : array of float
             1-D array containing frequency bins to be notched
+        fill_value : float, optional
+            Value set to the notched pixels. Default is 0.
         """
 
         # good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
@@ -230,26 +245,35 @@ class FTmap(Spectrogram):
         self[:, mask] = fill_value
 
     def notch_times(self, segments, fill_value=0):
-        """Mask the given time segments."""
+        """
+        Notch the given time segments.
 
-        # good_freqs = freqs[(freqs >= fmin)&(freqs<fmax)]
+        Parameters
+        ----------
+        segments : 2d array of float
+            List of segments to notch.
+        fill_value : float, optional
+            Value set to the notched pixels. The default is 0.
 
+        Returns
+        -------
+        None.
+
+        """
+        
         for seg in segments:
             t_start = seg[0]
             t_end = seg[1]
-            print("new segment")
-            print(t_start)
-            print(t_end)
             i_start = np.floor((t_start - self.t0.value) / self.dt.value)
             i_start = int(i_start)
 
             i_stop = np.ceil((t_end - self.t0.value) / self.dt.value)
             i_stop = int(i_stop)
-            print(i_start, i_stop)
             self[i_start:i_stop, :] = fill_value
 
     def psd(self, method="mmedian", window=20):
-        """Estimate the PSD for each pixel of the FTmap.
+        """
+        Estimate the PSD for each pixel of the FTmap.
 
         Parameters
         ----------

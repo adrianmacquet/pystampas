@@ -194,9 +194,9 @@ def compute_polarized_filter_by_pixel(
         Tau = np.repeat(Tau, len(t))
 
     eta = -np.angle(epsilon)
-    rho = np.diag(np.abs(epsilon))
+    rho = np.abs(epsilon)
     phase_delay = Tau * f  # 1d array
-    Q = np.dot(rho, np.exp(2 * np.pi * phase_delay * 1j - eta * 1j))
+    Q = rho * np.exp(2 * np.pi * phase_delay * 1j - eta * 1j)
 
     return Q / np.abs(Q)
 

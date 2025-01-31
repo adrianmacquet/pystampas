@@ -195,7 +195,8 @@ def dag_stage2(params_file="params/bkg.yml"):
     )
     logger.info("To run the dag : condor_submit_dag " + dag_file + ".\n")
 
-
+from memory_profiler import profile
+@profile
 def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file):
     """Function called by Condor jobs for stage 2.
 
@@ -299,8 +300,11 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
 
         # Get cluster ft-map
         cluster_file = clusters_ifo0[i]["file"]
-        cluster_0 = Cluster.load(cluster_file)
-
+        try:
+            cluster_0 = Cluster.load(cluster_file)
+        except KeyError: # Manage case where clusters are saved as FTmap objects (backward compatibility)
+            ftmap_0 = FTmap.load(cluster_file)
+            cluster_0 = Cluster(ftmap=ftmap_0)
         # Check that cluster start and end times are correct
         t_start = clusters_ifo0[i]["t_start"]
         t_end = clusters_ifo0[i]["t_end"]
@@ -355,6 +359,10 @@ do not correspond to times specified in the cluster list file."
                 ftmaps[i] = ftmaps[i].crop_frequencies(
                     cluster_0.fmin, cluster_0.fmax + cluster_0.df
                 )
+
+                maps = None
+                del maps
+                gc.collect()
 
             logger.debug("Windows used for this lag:")
             for i, ifo in enumerate(ifos):
