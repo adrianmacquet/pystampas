@@ -195,6 +195,7 @@ def dag_stage2(params_file="params/bkg.yml"):
     )
     logger.info("To run the dag : condor_submit_dag " + dag_file + ".\n")
 
+
 def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file):
     """Function called by Condor jobs for stage 2.
 
@@ -300,7 +301,9 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         cluster_file = clusters_ifo0[i]["file"]
         try:
             cluster_0 = Cluster.load(cluster_file)
-        except KeyError: # Manage case where clusters are saved as FTmap objects (backward compatibility)
+        except (
+            KeyError
+        ):  # Manage case where clusters are saved as FTmap objects (backward compatibility)
             ftmap_0 = FTmap.load(cluster_file)
             cluster_0 = Cluster(ftmap=ftmap_0)
         # Check that cluster start and end times are correct

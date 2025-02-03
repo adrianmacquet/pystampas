@@ -260,7 +260,7 @@ class FTmap(Spectrogram):
         None.
 
         """
-        
+
         for seg in segments:
             t_start = seg[0]
             t_end = seg[1]

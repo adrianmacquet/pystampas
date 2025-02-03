@@ -508,7 +508,7 @@ class BurstegardCluster:
                         clustered[j_cl] = 1
                 i_cl += 1
             print("DEBUG : merge " + str(len(meta_cluster)) + " clusters into one.")
-            big_cluster = Cluster.merge_clusters(meta_cluster)
+            big_cluster = BurstegardCluster.merge_clusters(meta_cluster)
             final_clusters = np.append(final_clusters, big_cluster)
 
         return final_clusters

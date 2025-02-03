@@ -17,9 +17,9 @@ import time
 import numpy as np
 from loguru import logger
 
-from pystampas.algorithms import burstegard  # , KDTree
+from pystampas.algorithms import KDTree, burstegard, viterbi
 from pystampas.algorithms.seedless_multires import SeedlessMultires
-from pystampas.cluster import Cluster
+from pystampas.cluster import BurstegardCluster, Cluster
 from pystampas.ftmap import FTmap
 from pystampas.params import read_params, read_yaml
 from pystampas.preproc import load_preproc
@@ -342,7 +342,9 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             max_freq = cluster_params["MERGE_CLUSTERS"]["MAX_DF"]
             final_min_pix = cluster_params["MERGE_CLUSTERS"]["FINAL_MIN_PIX"]
             clusters = burstegard.burstegard(ft_maps, thr, x_radius, y_radius, min_pix)
-            new_clusters = Cluster.merge_splitted_clusters(clusters, max_time, max_freq)
+            new_clusters = BurstegardCluster.merge_splitted_clusters(
+                clusters, max_time, max_freq
+            )
             # Apply final 'min_pix' selection
             npix = np.array([cl.nb_pix for cl in new_clusters])
             good_i = np.where(npix >= final_min_pix)
@@ -391,6 +393,46 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             else:
                 all_clusters.append(cluster)
 
+    elif cluster_method == "KDTree":
+        x_radius = cluster_params["X_RADIUS"]
+        y_radius = cluster_params["Y_RADIUS"]
+        min_pix = cluster_params["MIN_PIXEL"]
+        thr = cluster_params["THR"]
+
+        # If MERGE_CLUSTERS is required burstegard_KDTree is run with a lower 'min_pix' parameter
+        # so it extracts smaller clusters that may be merged together
+        logger.debug("Clustering pixels")
+        if cluster_params.get("DO_MERGE_CLUSTERS", False) == True:
+            max_time = cluster_params["MERGE_CLUSTERS"]["MAX_DT"]
+            max_freq = cluster_params["MERGE_CLUSTERS"]["MAX_DF"]
+            final_min_pix = cluster_params["MERGE_CLUSTERS"]["FINAL_MIN_PIX"]
+
+            clusters = KDTree.KDTree(ft_maps, x_radius, y_radius, min_pix)
+
+            new_clusters = BurstegardCluster.merge_splitted_clusters(
+                clusters, max_time, max_freq
+            )
+            # Apply final 'min_pix' selection
+            npix = np.array([cl.nb_pix for cl in new_clusters])
+            good_i = np.where(npix >= final_min_pix)
+            clusters = new_clusters[good_i]
+
+        # Without MERGE_CLUSTER
+        else:
+            clusters = KDTree.KDTree(ft_maps, x_radius, y_radius, min_pix)
+        logger.debug("Reconstructing ftmaps")
+        for cl in clusters:
+            cl_ftmap = cl.reconstruct_ftmap()
+            all_clusters.append(cl_ftmap)
+
+        logger.info(str(len(clusters)) + " cluster(s) found by KDTree.")
+
+    elif cluster_method == "Viterbi":
+        ftmap = FTmap.concatenate(ft_maps)
+        viterbi_clustering = viterbi.Viterbi(cluster_params)
+        clusters = viterbi_clustering.run(ftmap)
+        all_clusters.extend(clusters)
+
     logger.info(str(len(all_clusters)) + " cluster(s) extracted in total.")
 
     final_clusters = []
@@ -410,7 +452,7 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
     else:
         final_clusters = all_clusters
 
-    # final_clusters contains FTmap objects. We transorm them into ligher Cluster objects
+    # final_clusters contains FTmap objects. We transorm them into ligther Cluster objects
     light_clusters = []
     for cl in all_clusters:
         light_clusters.append(Cluster(ftmap=cl))

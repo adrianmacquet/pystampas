@@ -303,9 +303,10 @@ class Trigger(Cluster):
             new_clusters = np.zeros(n_ifos, dtype=Cluster)
             new_clusters[0] = cluster  # Original cluster from ifo 1
             for i in range(1, n_ifos):
-                big_lag_offset = ftmaps[i-1].t0.value - t_start_window_ifo1
+                big_lag_offset = ftmaps[i - 1].t0.value - t_start_window_ifo1
                 new_ftmap = ftmaps[i - 1].crop(
-                    cluster.t_start + big_lag_offset, cluster.t_end + cluster.dt + big_lag_offset
+                    cluster.t_start + big_lag_offset,
+                    cluster.t_end + cluster.dt + big_lag_offset,
                 )
                 new_ftmap.t0 = t_start_real
                 new_clusters[i] = Cluster.build_from_other_cluster(new_ftmap, cluster)

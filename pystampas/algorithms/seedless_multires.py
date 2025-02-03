@@ -16,6 +16,7 @@ Main author: Ryan Quitzow-James
 import numpy as np
 from tqdm import tqdm
 
+
 class SeedlessMultires:
     """
     Class to run seedless clustering algorithms (default using Bezier curves).
