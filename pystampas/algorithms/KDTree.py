@@ -2,7 +2,6 @@
 import copy
 import time
 
-import cv2
 import numpy as np
 import pywt
 from loguru import logger
