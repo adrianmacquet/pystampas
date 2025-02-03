@@ -444,7 +444,7 @@ class BurstegardCluster:
             Cluster to merge.
         """
 
-        merged_cluster = Cluster(self.seeds, self.dt, self.df)
+        merged_cluster = BurstegardCluster(self.seeds, self.dt, self.df)
 
         merged_cluster.seeds = np.append(self.seeds, other.seeds, axis=0)
         merged_cluster.update_caracteristics()
