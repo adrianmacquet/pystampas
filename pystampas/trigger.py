@@ -214,7 +214,7 @@ class Trigger(Cluster):
         Lambda = self.snr_gamma / np.sqrt(n_pix)
         self.Lambda = Lambda
         return Lambda
-    
+
     def compute_coherent_frac(self):
         """
         Compute the fraction of coherent pixels in the Trigger, i.e pixels that have SNR>0.
@@ -227,8 +227,8 @@ class Trigger(Cluster):
 
         """
         pixels = self.values.astype(float)
-        
-        frac_coherent = len(pixels[pixels>0]) / len(pixels)
+
+        frac_coherent = len(pixels[pixels > 0]) / len(pixels)
         self.frac_coherent = frac_coherent
         return frac_coherent
 
