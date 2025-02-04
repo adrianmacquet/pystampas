@@ -170,7 +170,7 @@ class Cluster:
         n_t = int((t_end - t_start) / self.dt) + 1
         n_f = int((fmax - fmin) / self.df) + 1
 
-        data = np.zeros((n_t, n_f), dtype=complex)
+        data = np.zeros((n_t, n_f), dtype=self.values.dtype)
         ftmap = FTmap(data, t0=t_start, dt=self.dt, f0=fmin, df=self.df)
         values = self.values
 

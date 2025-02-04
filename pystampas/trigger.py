@@ -366,6 +366,7 @@ class Trigger(Cluster):
         else:
             logger.error("Type of search unrecognized: " + search)
 
+        trigger.values = np.real(trigger.values)
         # Compute true number of pixels
         trigger.true_npix = len(trigger.values)
 
