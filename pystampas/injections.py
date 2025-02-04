@@ -99,6 +99,14 @@ class Injection:
         self.snr = dict()
         self.snr_characteristic = dict()
 
+        # Account for the fact that PySTAMPAS polarized filter uses the convention that the signal polarization is left-handed.
+        # In practice most waveforms have right-handed polarization
+        if self.waveform not in ['adiA', 'adiB', 'adiC', 'adiD', 'adiE']:
+            self.handedness = 'right'
+        else:
+            self.handedness = 'left'
+
+
     def generate_time_series(self, ifo, event_id=None):
         """Generate the strain time series injected in the detector data for a given injection.
 
@@ -148,8 +156,16 @@ class Injection:
 
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
-        a_p = (1.0 + np.cos(self.iota) ** 2) / 2.0
-        a_x = np.cos(self.iota)
+        
+        if self.handedness == 'right':
+            logger.debug('Right-handed polarized waveform')
+            true_iota = self.iota - np.pi
+        else:
+            true_iota = self.iota
+
+        
+        a_p = (1.0 + np.cos(true_iota) ** 2) / 2.0
+        a_x = np.cos(true_iota)
 
         h_p = a_p * c_psi * h[:, 0] - a_x * s_psi * h[:, 1]
         h_x = a_p * s_psi * h[:, 0] + a_x * c_psi * h[:, 1]

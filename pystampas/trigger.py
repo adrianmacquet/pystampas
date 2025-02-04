@@ -115,7 +115,7 @@ class Trigger(Cluster):
                 self.ra,
                 self.dec,
                 self.snrfracs[0],
-                self.snrfracs[1],
+                self.frac_coherent,
                 self.residual,
                 self.true_npix,
                 self.ifos[0],
@@ -214,6 +214,23 @@ class Trigger(Cluster):
         Lambda = self.snr_gamma / np.sqrt(n_pix)
         self.Lambda = Lambda
         return Lambda
+    
+    def compute_coherent_frac(self):
+        """
+        Compute the fraction of coherent pixels in the Trigger, i.e pixels that have SNR>0.
+        To be used to distinguish noise and signal.
+
+        Returns
+        -------
+        frac_coherent : float
+            Fraction of positive SNR pixels.
+
+        """
+        pixels = self.values.astype(float)
+        
+        frac_coherent = len(pixels[pixels>0]) / len(pixels)
+        self.frac_coherent = frac_coherent
+        return frac_coherent
 
     @classmethod
     def build(cls, cluster, ftmaps, ifos, search, search_params, offset=0, shift=None):
@@ -356,7 +373,7 @@ class Trigger(Cluster):
         p_lambda = trigger.compute_plambda(new_clusters)
         _ = trigger.compute_llambda()
         _ = trigger.compute_Lambda()
-
+        _ = trigger.compute_coherent_frac()
         # Update trigger characteristics
 
         trigger.p_lambda = p_lambda
