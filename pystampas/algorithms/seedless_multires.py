@@ -14,6 +14,7 @@ Main author: Ryan Quitzow-James
 
 
 import numpy as np
+from tqdm import tqdm
 
 
 class SeedlessMultires:
@@ -106,7 +107,7 @@ class SeedlessMultires:
         n_tries = int(self.numParallelClusterTrials * self.numTrialSets)
 
         print("Try " + str(n_tries) + " " + self.type + " Bezier curves...")
-        for num in range(self.numTrialSets):
+        for num in tqdm(range(self.numTrialSets)):
             loudest_snrs, loudest_B1, loudest_B2 = self.bezier_snr_mat(
                 self.numParallelClusterTrials, ft_map
             )

@@ -7,6 +7,7 @@ from scipy.interpolate import interp1d
 from scipy.optimize import curve_fit
 from scipy.special import gamma
 
+
 def match_injection(triggers, start, stop, fmin, fmax, statistic="p_lambda"):
     """Try to associate a trigger to an injection.
     Triggers that overlap the boundix box of the injection in both time and frequency are selected.

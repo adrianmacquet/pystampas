@@ -474,7 +474,12 @@ for wvf in waveforms:
     alphas, efficiency, errors = compute_efficiency(
         triggers_allCut, injections, statistic=statistic, threshold=threshold
     )
-    logger.debug("Efficiency range: " + format(efficiency[0] * 100, ".0f") + " to " + format(efficiency[-1]))
+    logger.debug(
+        "Efficiency range: "
+        + format(efficiency[0] * 100, ".0f")
+        + " to "
+        + format(efficiency[-1])
+    )
 
     # Label recovered injection with the field 'found' = True
     injections = update_injections(
@@ -507,7 +512,6 @@ for wvf in waveforms:
     distances = distance0 / np.sqrt(alphas)
     distance50 = distance0 / np.sqrt(alpha50)
     distance90 = distance0 / np.sqrt(alpha90)
-
 
     # Display and save results
     mf = 0.5 * (inj_params["FMIN"] + inj_params["FMAX"])

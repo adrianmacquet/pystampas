@@ -45,7 +45,7 @@ from stage1_plots import make_gating_plots, make_stage1_diag_plots
 from utils import (check_dag_metrics, copy_parameter_files,
                    extract_gated_times, get_analysis_params)
 
-from pystampas.ftmap import FTmap
+from pystampas.cluster import Cluster
 from pystampas.params import read_params
 
 
@@ -234,7 +234,8 @@ for ifo in ifos:
         for i in range(n_loudest):
             print(str(i), end="\r")
             f = loudest_clusters[i]["file"]
-            ftmap = FTmap.load(f)
+            cl = Cluster.load(f)
+            ftmap = cl.reconstruct_ftmap()
             filename = foldername + "/cluster_" + str(i) + ".png"
             fig, ax = ftmap.abs().plot()
             plt.savefig(filename)

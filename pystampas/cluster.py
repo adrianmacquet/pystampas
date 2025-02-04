@@ -4,12 +4,340 @@
 Cluster class representing output of stage 1.
 """
 
-import numpy as np
+import sys
 
+import numpy as np
+from loguru import logger
+
+from pystampas.filters import (compute_polarized_filter_by_pixel,
+                               compute_unpolarized_filter_by_pixel)
 from pystampas.ftmap import FTmap
 
 
 class Cluster:
+    """
+    Represent a cluster of pixels in a ft-map (in practice, a given subset of pixels)
+
+    Parameters
+    ----------
+    values : [complex]
+        Value of each pixel.
+    times : [float]
+        Time of each pixel [GPS].
+    freqs : [float]
+        Frequency of each pixel [Hz].
+    dt : float
+        Time resolution of the pixels
+    df : float
+        Frequency resolution of the pixels.
+    t_start : float
+        Start time of the cluster [GPS].
+    t_end : float
+        End time of the cluster [GPS].
+    fmin : float
+        Minimal frequency of the cluster [Hz].
+    fmax : float
+        Maximal frequency of the cluster [Hz].
+    """
+
+    def __init__(
+        self, ftmap=None, values=None, times=None, freqs=None, dt=None, df=None
+    ):
+        """
+        Instanciate a Cluster object with either a list of pixels or a (sparse) FTmap.
+        In the case where an FTmap is given, all non-zero pixels in it will be considered to be part of the Cluster.
+
+        Parameters
+        ----------
+        ftmap : FTmap, optional
+            FTmap from which to build the cluster. The default is None.
+
+        Returns
+        -------
+        None.
+
+        """
+        if ftmap is not None:
+            self.build_from_ftmap(ftmap)
+
+        else:
+            self.values = values
+            self.times = times
+            self.freqs = freqs
+            self.dt = dt
+            self.df = df
+
+        self.t_start = np.min(self.times)
+        self.t_end = np.max(self.times)
+        self.fmin = np.min(self.freqs)
+        self.fmax = np.max(self.freqs)
+
+    def build_from_ftmap(self, ftmap):
+        """
+        Build a Cluster from a sparse FTmap.
+
+        Parameters
+        ----------
+        ftmap : FTmap, optional
+            FTmap from which to build the cluster. The default is None.
+
+        Returns
+        -------
+        None.
+
+        """
+        x_index = np.arange(ftmap.shape[0])
+        y_index = np.arange(ftmap.shape[1])
+        pixels = ftmap.value.flatten()
+        mask = pixels != 0
+        new_x_index = np.repeat(x_index, ftmap.shape[1])
+        new_y_index = np.tile(y_index, ftmap.shape[0])
+
+        self.values = pixels[mask]
+        time_index = new_x_index[mask]
+        frequency_index = new_y_index[mask]
+        self.times = ftmap.times.value[time_index]
+        self.freqs = ftmap.frequencies.value[frequency_index]
+
+        self.dt = ftmap.dt.value
+        self.df = ftmap.df.value
+
+    def save(self, filename):
+        """
+        Save a Cluster in npz format.
+
+        Parameters
+        ----------
+        filename : str
+            Path to output file.
+
+        Returns
+        -------
+        None.
+
+        """
+        try:
+            np.savez(
+                filename,
+                values=self.values,
+                times=self.times,
+                freqs=self.freqs,
+                dt=self.dt,
+                df=self.df,
+            )
+        except Exception as e:
+            print(e)
+
+    def compute_snrfrac(self, time_bin=1):
+        """
+        Compute the statistic SNRfrac that is the maximal fraction of
+        power contained in a single time bin. Useful to identify glitches.
+
+        Returns
+        -------
+        snrfrac : float
+            SNRfrac.
+        """
+
+        total_power = np.sum(np.abs(self.values))
+        u, inv = np.unique(self.times, return_inverse=True)
+        sums = np.zeros(len(u))
+        np.add.at(sums, inv, np.abs(self.values))
+
+        n_bins = int(time_bin / self.dt)
+
+        frac = sums / total_power
+        frac_ordered = np.sort(frac)
+        snr_frac = np.sum(frac_ordered[-n_bins:])
+
+        return snr_frac
+
+    def reconstruct_ftmap(self):
+        """
+        Builds a ft-map back from the Cluster's pixels.
+
+        Returns
+        -------
+        ft_map : FTmap
+            ft-map of the cluster
+        """
+
+        t_start = np.min(self.times)
+        t_end = np.max(self.times)
+        fmin = np.min(self.freqs)
+        fmax = np.max(self.freqs)
+
+        n_t = int((t_end - t_start) / self.dt) + 1
+        n_f = int((fmax - fmin) / self.df) + 1
+
+        data = np.zeros((n_t, n_f), dtype=self.values.dtype)
+        ftmap = FTmap(data, t0=t_start, dt=self.dt, f0=fmin, df=self.df)
+        values = self.values
+
+        for i in range(len(values)):
+            time_index = int((self.times[i] - t_start) / self.dt)
+            freq_index = int((self.freqs[i] - fmin) / self.df)
+
+            ftmap[time_index, freq_index] = values[i]
+        return ftmap
+
+    def cross_correlate(
+        self, cluster2, ifo1, ifo2, filter_function=None, filter_params=None
+    ):
+        """Compute cross-correlation between this Cluster and another one.
+        A filter function can be passed to account for the detectors' response
+        and time delay.
+
+        Parameters
+        ----------
+        cluster2 : Cluster
+            Second cluster to cross-correlate.
+        ifo1 : str
+            Detector corresponding to this FTmap.
+        ifo2 : str
+            Detector corresponding to 'ftmap2'.
+        filter_function : str, optional
+            Type of filter function to use ['polarized'/'unpolarized'].
+        filter_params : Dict, optional
+            Dictionary containing parameters of the filter function.
+
+        Returns
+        -------
+        snr : Cluster
+            Cluster object containing the real part of the cross-correlated pixels.
+        """
+        times = self.times
+        frequencies = self.freqs
+
+        # Check that the 2 Clusters are compatible
+        if len(self.values) != len(cluster2.values):
+            logger.error(
+                "Error: try to cross-correlate two clusters with a different number of pixels"
+            )
+            sys.exit(1)
+
+        # Time and frequency array comparison only generate a warning because one can imagine situation where an user would like to do that
+        # (time shift for example)
+        if np.any(self.freqs != cluster2.freqs):
+            logger.warning(
+                "Warning: try to cross-correlate two clusters which have different frequencies"
+            )
+
+        if np.any(self.times != cluster2.times):
+            logger.warning(
+                "Warning: try to cross-correlate two clusters which have different times"
+            )
+
+        if "T0" in filter_params:
+            t0 = filter_params["T0"]
+        else:
+            t0 = None
+
+        if filter_function == "unpolarized":
+            ra = filter_params["RA"]
+            dec = filter_params["DEC"]
+
+            Q = compute_unpolarized_filter_by_pixel(
+                times, frequencies, ra, dec, ifo1, ifo2, fixed_t0=t0
+            )
+
+        elif filter_function == "polarized":
+            ra = filter_params["RA"]
+            dec = filter_params["DEC"]
+            iota = filter_params["IOTA"]
+            psi = filter_params["PSI"]
+            t0 = filter_params.get("T0", None)
+            Q = compute_polarized_filter_by_pixel(
+                times, frequencies, ra, dec, iota, psi, ifo1, ifo2, fixed_t0=t0
+            )
+
+        else:
+            Q = 1
+        snr_values = np.real(Q * np.conj(self.values) * cluster2.values)
+
+        trigger = Cluster(
+            values=snr_values,
+            times=self.times,
+            freqs=self.freqs,
+            dt=self.dt,
+            df=self.df,
+        )
+        return trigger
+
+    @classmethod
+    def load(cls, filename):
+        """Load a Cluster from an npz file."""
+
+        try:
+            obj = np.load(filename)
+        except Exception as e:
+            print(e)
+            return
+        cluster = Cluster(
+            values=obj["values"],
+            times=obj["times"],
+            freqs=obj["freqs"],
+            dt=obj["dt"],
+            df=obj["df"],
+        )
+
+        return cluster
+
+    @classmethod
+    def build_from_other_cluster(cls, ftmap, cluster_model, offset=0):
+        """
+        Build a Cluster from a given FTmap in the shape of another Cluster.
+        A mask in the shape of cluster_model is applied to the ftmap.
+
+        Parameters
+        ----------
+        ftmap : FTmap
+            FTmap from which to build the cluster.
+        cluster_model : Cluster
+            Cluster shape from which to build the cluster.
+        offset : float, optional
+            Offset to apply [s]. The default is 0.
+
+        Returns
+        -------
+        cluster : TYPE
+            DESCRIPTION.
+
+        """
+        # Check compatibility between model cluster and ftmap
+        if ftmap.dt.value != cluster_model.dt:
+            logger.error("Error: different time resolutions")
+            logger.debug("FTmap dt: " + str(ftmap.dt.value) + " s")
+            logger.debug("Cluster dt: " + str(cluster_model.dt) + " s")
+            sys.exit(1)
+
+        if ftmap.df.value != cluster_model.df:
+            logger.error("Error: different frequency resolutions")
+            logger.debug("FTmap df: " + str(ftmap.df.value) + " Hz")
+            logger.debug("Cluster df: " + str(cluster_model.df) + " Hz")
+            sys.exit(1)
+
+        new_time_index = (
+            (cluster_model.times - ftmap.t0.value - offset) / cluster_model.dt
+        ).astype(int)
+        new_freq_index = (
+            (cluster_model.freqs - ftmap.f0.value) / cluster_model.df
+        ).astype(int)
+        new_values = ftmap[new_time_index, new_freq_index].value
+        new_times = ftmap.times.value[new_time_index]
+        new_freqs = ftmap.frequencies.value[new_freq_index]
+        cluster = Cluster(
+            values=new_values,
+            times=new_times,
+            freqs=new_freqs,
+            dt=cluster_model.dt,
+            df=cluster_model.df,
+        )
+
+        return cluster
+
+
+class BurstegardCluster:
     """
     Represent a cluster of pixels in a ft-map.
 
@@ -121,7 +449,7 @@ class Cluster:
             Cluster to merge.
         """
 
-        merged_cluster = Cluster(self.seeds, self.dt, self.df)
+        merged_cluster = BurstegardCluster(self.seeds, self.dt, self.df)
 
         merged_cluster.seeds = np.append(self.seeds, other.seeds, axis=0)
         merged_cluster.update_caracteristics()
@@ -185,7 +513,7 @@ class Cluster:
                         clustered[j_cl] = 1
                 i_cl += 1
             print("DEBUG : merge " + str(len(meta_cluster)) + " clusters into one.")
-            big_cluster = Cluster.merge_clusters(meta_cluster)
+            big_cluster = BurstegardCluster.merge_clusters(meta_cluster)
             final_clusters = np.append(final_clusters, big_cluster)
 
         return final_clusters

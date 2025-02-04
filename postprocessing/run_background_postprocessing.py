@@ -65,8 +65,8 @@ import numpy.lib.recfunctions as rfn
 import xgboost as xgb
 import yaml
 from bkg_functions import (compute_fap, compute_far_with_errorbar,
-                           get_loudest_triggers, merge_triggers,
-                           remove_double_triggers, get_loudest_unique_triggers)
+                           get_loudest_triggers, get_loudest_unique_triggers,
+                           merge_triggers, remove_double_triggers)
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
                        plot_FAR_curve, plot_loudest_triggers)
@@ -453,9 +453,9 @@ for veto in vetos.keys():
     os.makedirs(veto_dir, exist_ok=True)
     triggers_veto = np.load(save_dir + "/triggers_" + veto + ".npy")
     # make_comparative_plots
-    #make_comparative_plots(
+    # make_comparative_plots(
     #    triggers_noCut, triggers_veto, "noCut", "pass " + veto, veto_dir, p
-    #)
+    # )
 
 # Main plots for remaining triggers (allCut)
 # 4 categories: detection statistics, morphology, time-frequency, and sky pos

@@ -309,7 +309,12 @@ using a custom windows file."
         # STAGE 1
 
         assert "CLUSTERING_ALGORITHM" in p
-        assert p["CLUSTERING_ALGORITHM"] in ["burstegard", "seedless", "KDTree"]
+        assert p["CLUSTERING_ALGORITHM"] in [
+            "burstegard",
+            "seedless",
+            "KDTree",
+            "Viterbi",
+        ]
 
         assert "CLUSTER_PARAMS_FILE" in p
         assert os.path.exists(p["CLUSTER_PARAMS_FILE"])

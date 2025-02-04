@@ -9,6 +9,7 @@ import numpy as np
 from loguru import logger
 from tqdm import tqdm
 
+from pystampas.cluster import Cluster
 from pystampas.ftmap import FTmap
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 
@@ -21,8 +22,6 @@ cluster_type = np.dtype(
         ("npix", np.int32),
         ("energy", np.float64),
         ("snrfrac1", np.float64),
-        ("tf_ratio", np.float64),
-        ("halfduration", np.float64),
         ("file", "U120"),
         ("SNR", np.float64),
     ]
@@ -61,7 +60,6 @@ def merge_triggers(triggers_dir, thr=np.NINF, statistic="p_lambda"):
     trigger_example = np.load(trigger_files[0])
     if statistic not in trigger_example.dtype.names:
         raise ValueError(f"Statistic '{statistic}' not found in trigger data.")
-
 
     # Use a list for intermediate storage to improve memory efficiency
     all_triggers_list = []
@@ -116,37 +114,23 @@ def merge_stage1_clusters(stage1_dir, ifo):
 
         for f in cluster_files:
             try:
-                cluster = FTmap.load(f)
-                seeds = cluster.abs().value.flatten()
+                cluster = Cluster.load(f)
+                seeds = np.abs(cluster.values).flatten()
 
                 npix = max(len(seeds[seeds > 0]), 1)
                 energy = np.sum(seeds**2)
                 Lambda = energy / np.sqrt(npix)
 
-                # Compute SNRfrac
-                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
-                frac = np.sort(frac)
-                snrfrac = np.sum(frac[-1:])
+                snrfrac = cluster.compute_snrfrac()
 
-                # Compute half duration (duration that contains 50% of the total energy)
-                frac = np.sum(cluster.abs().value, axis=1) / np.sum(cluster.abs().value)
-                pix50 = np.argmin(0.5 - np.cumsum(frac))
-                pix50 = len(cluster.times.value) - pix50
-                t50 = pix50 * cluster.dt.value
-
-                tf_ratio = (cluster.yspan[1] - cluster.yspan[0]) / (
-                    cluster.xspan[1] - cluster.xspan[0]
-                )
                 cluster_descr = (
-                    cluster.xspan[0],
-                    cluster.xspan[1],
-                    cluster.yspan[0],
-                    cluster.yspan[1],
+                    cluster.t_start,
+                    cluster.t_end + cluster.dt,
+                    cluster.fmin,
+                    cluster.fmax + cluster.df,
                     npix,
                     energy,
                     snrfrac,
-                    tf_ratio,
-                    t50,
                     f,
                     Lambda,
                 )
@@ -420,7 +404,8 @@ def get_loudest_triggers(triggers, n, statistic):
     #    loudest_triggers = loudest_triggers.loc[idx2]
     return loudest_triggers
 
-def get_loudest_unique_triggers(triggers, n, statistic='p_lambda'):
+
+def get_loudest_unique_triggers(triggers, n, statistic="p_lambda"):
     """Return the n loudest triggers from a list of triggers, considering only
     the most significant trigger from a time-shifted family originating from one cluster.
 
@@ -438,12 +423,14 @@ def get_loudest_unique_triggers(triggers, n, statistic='p_lambda'):
     """
 
     stat = triggers[statistic]
-    unique_triggers, unique_indices, inverse_indices = np.unique(triggers["start1"], return_index=True, return_inverse=True)
+    unique_triggers, unique_indices, inverse_indices = np.unique(
+        triggers["start1"], return_index=True, return_inverse=True
+    )
     max_stat = np.zeros_like(unique_triggers, dtype=stat.dtype)
     np.maximum.at(max_stat, inverse_indices, stat)
     final_indices = np.zeros(len(unique_triggers), dtype=int)
     for i, ux in enumerate(unique_triggers):
-        mask = triggers['start1'] == ux
+        mask = triggers["start1"] == ux
         final_indices[i] = np.where(mask)[0][np.argmax(stat[mask])]
 
     triggers_unique = triggers[final_indices]

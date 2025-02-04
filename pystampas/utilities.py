@@ -3,9 +3,10 @@
 """This module contains small utility functions to be called by command-line, to generate quick ftmaps or psds for example"""
 
 import os
+
 import numpy as np
-from scipy.interpolate import interp1d
 from loguru import logger
+from scipy.interpolate import interp1d
 
 from pystampas.ftmap import FTmap
 from pystampas.injections import Injection, generate_injection_parameters
@@ -22,7 +23,7 @@ def build_ftmap(
     wvf=None,
     alpha=None,
     plot=True,
-   output=None,
+    output=None,
     freqs=None,
 ):
     """Build and plot a single-detector multi-resolution ft-map.
@@ -268,7 +269,9 @@ def estimate_psd(ifo, t_start, t_end, params_file):
     filename = "psds/ftmap_" + ifo + "_" + str(t_start) + "_" + str(t_end)
 
     fig = psd.plot(xlim=(20, 2000))
-    fig.suptitle("PSD " + ifo + " " + format(t_start, ".0f") + "-" + format(t_end, ".0f"))
+    fig.suptitle(
+        "PSD " + ifo + " " + format(t_start, ".0f") + "-" + format(t_end, ".0f")
+    )
     fig.text(0.2, 0.7, "BNS range: " + format(bns_range, ".0f") + " Mpc")
     fig.savefig(filename + ".png")
     logger.info("Saved PSD plot in " + filename + ".png.")
@@ -282,6 +285,7 @@ def estimate_psd(ifo, t_start, t_end, params_file):
         os.makedirs(output_dir, exist_ok=True)
         os.popen("cp " + filename + ".png " + output_dir)
         logger.info("PSD plot saved in " + output_dir)
+
 
 def compute_BNS_range(freqs, psd, fmin=None, fmax=None):
     """
@@ -304,21 +308,23 @@ def compute_BNS_range(freqs, psd, fmin=None, fmax=None):
         BNS range.
 
     """
-    
+
     if fmin == None:
         fmin = max(np.min(freqs), 1)
     if fmax == None:
         fmax = np.max(freqs)
-    
-    freq_range = (freqs>=fmin)&(freqs<fmax)
-    
-    integral = np.trapz(freqs[freq_range]**(-7/3) / psd[freq_range], x=freqs[freq_range])**(1/2)
+
+    freq_range = (freqs >= fmin) & (freqs < fmax)
+
+    integral = np.trapz(
+        freqs[freq_range] ** (-7 / 3) / psd[freq_range], x=freqs[freq_range]
+    ) ** (1 / 2)
     bns_range = 1.016e-20 * integral
-    
+
     return bns_range
 
 
-def compute_detection_volume(dist, eff, err, kind='quadratic'):
+def compute_detection_volume(dist, eff, err, kind="quadratic"):
     """
     Compute the detection volume V defined as
     V = 4 pi integral(r^2 efficiency(r) dr) by interpolating the efficiency curve
@@ -344,26 +350,35 @@ def compute_detection_volume(dist, eff, err, kind='quadratic'):
         Maximal detection volume [Mpc^3].
 
     """
-    
-    if np.min(eff) > 0:
-        logger.warning("Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled.")
-    
-    if np.max(eff) < 0:
-        logger.warning("Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled.")
 
-    
+    if np.min(eff) > 0:
+        logger.warning(
+            "Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled."
+        )
+
+    if np.max(eff) < 0:
+        logger.warning(
+            "Warning: minimal efficiency is not 0. Detection efficiency may not be correctly sampled."
+        )
+
     l_dist_min = np.min(np.log10(dist))
     l_dist_max = np.max(np.log10(dist))
 
     x_array = np.logspace(l_dist_min, l_dist_max, 100)
-    
-    eff_of_dist_mean = interp1d(np.log10(dist), eff, kind=kind, bounds_error=False, fill_value=0)
+
+    eff_of_dist_mean = interp1d(
+        np.log10(dist), eff, kind=kind, bounds_error=False, fill_value=0
+    )
     y_interp_mean = eff_of_dist_mean(np.log10(x_array))
-    eff_of_dist_min = interp1d(np.log10(dist), eff-err, kind=kind, bounds_error=False, fill_value=0)
+    eff_of_dist_min = interp1d(
+        np.log10(dist), eff - err, kind=kind, bounds_error=False, fill_value=0
+    )
     y_interp_min = eff_of_dist_min(np.log10(x_array))
-    eff_of_dist_max = interp1d(np.log10(dist), eff+err, kind=kind, bounds_error=False, fill_value=0)
+    eff_of_dist_max = interp1d(
+        np.log10(dist), eff + err, kind=kind, bounds_error=False, fill_value=0
+    )
     y_interp_max = eff_of_dist_max(np.log10(x_array))
-    
+
     y_interp_min = np.clip(y_interp_min, 0, 1)
     y_interp_mean = np.clip(y_interp_mean, 0, 1)
     y_interp_max = np.clip(y_interp_max, 0, 1)
@@ -371,14 +386,14 @@ def compute_detection_volume(dist, eff, err, kind='quadratic'):
     volume = 0
     volume_min = 0
     volume_max = 0
-    
+
     for i in range(len(x_array) - 1):
-        dx = x_array[i+1] - x_array[i]
-        
-        val_mean = 4 * np.pi * x_array[i]**2 * y_interp_mean[i]
-        val_min = 4 * np.pi * x_array[i]**2 * y_interp_min[i]
-        val_max = 4 * np.pi * x_array[i]**2 * y_interp_max[i]
-    
+        dx = x_array[i + 1] - x_array[i]
+
+        val_mean = 4 * np.pi * x_array[i] ** 2 * y_interp_mean[i]
+        val_min = 4 * np.pi * x_array[i] ** 2 * y_interp_min[i]
+        val_max = 4 * np.pi * x_array[i] ** 2 * y_interp_max[i]
+
         volume += val_mean * dx
         volume_min += val_min * dx
         volume_max += val_max * dx

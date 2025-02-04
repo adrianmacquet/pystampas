@@ -149,14 +149,15 @@ def make_background_html(html_dir, report_dir):
     ftmaps = [os.path.split(f)[-1] for f in ftmaps]
     ftmaps = [report_dir + "/loudest/" + f for f in ftmaps]
 
-    loudest_triggers_u = np.load(report_dir + "/loudest_unique/loudest_triggers_allCut.npy")
+    loudest_triggers_u = np.load(
+        report_dir + "/loudest_unique/loudest_triggers_allCut.npy"
+    )
     falsealarm_u = np.load(report_dir + "/loudest_unique/falsealarm.npy")
     far_u = falsealarm_u[:, 0]
     fap_u = falsealarm_u[:, 1]
     ftmaps_u = loudest_triggers_u["ftmap"]
     ftmaps_u = [os.path.split(f)[-1] for f in ftmaps_u]
     ftmaps_u = [report_dir + "/loudest_unique/" + f for f in ftmaps_u]
-
 
     # Manage vetos
     vetos_plots = {}
@@ -189,7 +190,6 @@ def make_background_html(html_dir, report_dir):
             far_u=set_format_far(far_u),
             fap_u=set_format_far(fap_u),
             ftmaps_u=ftmaps_u,
-
         )
         os.makedirs(html_dir, exist_ok=True)
         html_page = html_dir + "/background.html"

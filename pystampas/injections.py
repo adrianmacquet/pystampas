@@ -99,6 +99,13 @@ class Injection:
         self.snr = dict()
         self.snr_characteristic = dict()
 
+        # Account for the fact that PySTAMPAS polarized filter uses the convention that the signal polarization is left-handed.
+        # In practice most waveforms have right-handed polarization
+        if self.waveform not in ["adiA", "adiB", "adiC", "adiD", "adiE"]:
+            self.handedness = "right"
+        else:
+            self.handedness = "left"
+
     def generate_time_series(self, ifo, event_id=None):
         """Generate the strain time series injected in the detector data for a given injection.
 
@@ -148,8 +155,15 @@ class Injection:
 
         c_psi = np.cos(2.0 * self.psi)
         s_psi = np.sin(2.0 * self.psi)
-        a_p = (1.0 + np.cos(self.iota) ** 2) / 2.0
-        a_x = np.cos(self.iota)
+
+        if self.handedness == "right":
+            logger.debug("Right-handed polarized waveform")
+            true_iota = self.iota - np.pi
+        else:
+            true_iota = self.iota
+
+        a_p = (1.0 + np.cos(true_iota) ** 2) / 2.0
+        a_x = np.cos(true_iota)
 
         h_p = a_p * c_psi * h[:, 0] - a_x * s_psi * h[:, 1]
         h_x = a_p * s_psi * h[:, 0] + a_x * c_psi * h[:, 1]
@@ -764,13 +778,22 @@ def job_inj(wvf, alpha, istart, params_file):
             for ifo in ifos:
                 f.write(ifo + "\t" + format(inj.snr_characteristic[ifo], ".2f") + "\n")
 
-        logger.success(
-            "Done injection number "
-            + str(i_inj)
-            + ". Triggers saved in "
-            + fname_trig
-            + ".\n"
-        )
+        if len(all_triggers) > 0:
+            max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])
+            logger.success(
+                "Done injection number "
+                + str(i_inj)
+                + ". Triggers saved in "
+                + fname_trig
+                + ".\n Loudest trigger has statistic "
+                + p["DETECTION_STATISTIC"]
+                + "="
+                + format(max_stat, ".2f")
+            )
+        else:
+            logger.success(
+                "Done injection number " + str(i_inj) + ". No trigger found."
+            )
 
     t1 = time.time()
     logger.success("Job done in " + format((t1 - t0) / 60, ".0f") + " min.")
@@ -852,25 +875,23 @@ window "
         ifo_ref = ifos[i]
         other_ifos = ifos[:i] + ifos[i + 1 :]
         other_ifos.insert(0, ifo_ref)
-
         if len(all_clusters[i]) == 0:
             continue
         for cluster in all_clusters[i]:
-            new_ftmaps = np.zeros(n_ifos, dtype=FTmap)
-            new_ftmaps[0] = cluster
+            new_ftmaps = np.zeros(n_ifos - 1, dtype=FTmap)
 
             for j in range(1, n_ifos):
                 ifo_index = ifos.index(other_ifos[j])
-                new_ftmaps[j] = ftmaps[ifo_index].copy()
-                new_ftmaps[j] = new_ftmaps[j].crop_frequencies(
-                    new_ftmaps[0].yspan[0], new_ftmaps[0].yspan[1]
+                new_ftmaps[j - 1] = ftmaps[ifo_index].copy()
+                new_ftmaps[j - 1] = new_ftmaps[j - 1].crop_frequencies(
+                    cluster.fmin, cluster.fmax + cluster.df
                 )
-                new_ftmaps[j] = new_ftmaps[j].crop(
-                    new_ftmaps[0].xspan[0], new_ftmaps[0].xspan[1]
+                new_ftmaps[j - 1] = new_ftmaps[j - 1].crop(
+                    cluster.t_start, cluster.t_end + cluster.dt
                 )
 
             # Call main function
-            triggers = stage2_for_one_cluster(new_ftmaps, other_ifos, p)
+            triggers = stage2_for_one_cluster(cluster, new_ftmaps, other_ifos, p)
 
             for trigger in triggers:
                 trigger_characs = trigger.to_tuple(n_ifos)
