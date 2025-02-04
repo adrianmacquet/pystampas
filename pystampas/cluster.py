@@ -128,7 +128,7 @@ class Cluster:
         except Exception as e:
             print(e)
 
-    def compute_snrfrac(self):
+    def compute_snrfrac(self, time_bin=1):
         """
         Compute the statistic SNRfrac that is the maximal fraction of
         power contained in a single time bin. Useful to identify glitches.
@@ -144,8 +144,13 @@ class Cluster:
         sums = np.zeros(len(u))
         np.add.at(sums, inv, np.abs(self.values))
 
-        frac = np.max(sums) / total_power
-        return frac
+        n_bins = int(time_bin / self.dt)
+
+        frac = sums / total_power
+        frac_ordered = np.sort(frac)
+        snr_frac = np.sum(frac_ordered[-n_bins:])
+
+        return snr_frac
 
     def reconstruct_ftmap(self):
         """

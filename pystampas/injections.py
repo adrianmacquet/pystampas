@@ -764,17 +764,22 @@ def job_inj(wvf, alpha, istart, params_file):
             for ifo in ifos:
                 f.write(ifo + "\t" + format(inj.snr_characteristic[ifo], ".2f") + "\n")
 
-        max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])
-        logger.success(
-            "Done injection number "
-            + str(i_inj)
-            + ". Triggers saved in "
-            + fname_trig
-            + ".\n Loudest trigger has statistic "
-            + p["DETECTION_STATISTIC"]
-            + "="
-            + format(max_stat, ".2f")
-        )
+        if len(all_triggers) > 0:
+            max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])
+            logger.success(
+                "Done injection number "
+                + str(i_inj)
+                + ". Triggers saved in "
+                + fname_trig
+                + ".\n Loudest trigger has statistic "
+                + p["DETECTION_STATISTIC"]
+                + "="
+                + format(max_stat, ".2f")
+            )
+        else:
+            logger.success(
+                "Done injection number " + str(i_inj) + ". No trigger found."
+            )
 
     t1 = time.time()
     logger.success("Job done in " + format((t1 - t0) / 60, ".0f") + " min.")
