@@ -1,0 +1,11 @@
+# Parameters for seedless clustering
+
+TRANSITION_MATRIX:
+  METHOD : fixed # fixed | hann
+  SIZE   : 3
+
+CLUSTER_RECONSTRUCTION:
+  METHOD : burstegard
+  THR    : 0.1
+
+SAVE_THRESHOLD : 20

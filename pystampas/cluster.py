@@ -72,6 +72,20 @@ class Cluster:
         self.fmin = np.min(self.freqs)
         self.fmax = np.max(self.freqs)
 
+    def compute_Lambda(self):
+        """
+        Compute ranking statistic Lambda defined as the sum of the pixels' SNR divided by the square root of the number of pixels.
+
+        Returns
+        -------
+        Lambda : float
+            Lambda statistic.
+
+        """
+        
+        Lambda = np.sum(np.abs(self.values)**2) / np.sqrt(len(self.values))
+        return Lambda
+
     def build_from_ftmap(self, ftmap):
         """
         Build a Cluster from a sparse FTmap.
