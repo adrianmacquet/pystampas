@@ -447,14 +447,14 @@ def stage1_for_one_window(ft_maps, ifo, start, stop, p):
             if Lambda > thr:
                 final_clusters.append(cl)
 
-        logger.info(str(len(all_clusters)) + " cluster(s) to be saved.")
+        logger.info(str(len(final_clusters)) + " cluster(s) to be saved.")
 
     else:
         final_clusters = all_clusters
 
     # final_clusters contains FTmap objects. We transorm them into ligther Cluster objects
     light_clusters = []
-    for cl in all_clusters:
+    for cl in final_clusters:
         light_clusters.append(Cluster(ftmap=cl))
 
     return light_clusters
