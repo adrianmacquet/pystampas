@@ -11,7 +11,7 @@ Clone the PySTAMPAS git repository somewhere in your home with
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
-or
+or to include third partie libraries listed in env.yml
 ```
 git clone git@git.ligo.org:pystamp/pystampas.git
 ```
