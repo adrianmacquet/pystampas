@@ -21,10 +21,6 @@ It is recommended to create a dedicated conda environment to use PySTAMPAS. To d
 ```
 conda create --name pystampas python=3.9
 ```
-or to include third partie libraries listed in env.yml
-```
-conda env create -f env.yml --name pystampas
-```
 
 Activate the environment with
 
@@ -66,7 +62,7 @@ Run the following command to create a working conda environment for PySTAMPAS:
 ```
 conda env create -f env.yml 
 ```
-The environment is called _pystampas_conda_ by default and should contain all the required dependencies to run at CIT.
+The environment is called _pystampas_conda_ by default and should contain all the required dependencies to run at CIT.To specify a specific name, ie pystampas, add " --name pystampas". If third partie libraris are missing install them with "pip install <libname>"
 
 Activate the environment with
 ```
