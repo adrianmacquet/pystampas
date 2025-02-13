@@ -21,6 +21,11 @@ It is recommended to create a dedicated conda environment to use PySTAMPAS. To d
 ```
 conda create --name pystampas python=3.9
 ```
+or
+```
+conda env create -f env.yml --name pystampas
+```
+
 Activate the environment with
 
     conda activate pystampas
