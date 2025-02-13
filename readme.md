@@ -11,7 +11,7 @@ Clone the PySTAMPAS git repository somewhere in your home with
 ```
 git clone git@git.ligo.org:adrian.macquet/pystampas.git
 ```
-or to include third partie libraries listed in env.yml
+or 
 ```
 git clone git@git.ligo.org:pystamp/pystampas.git
 ```
@@ -21,7 +21,7 @@ It is recommended to create a dedicated conda environment to use PySTAMPAS. To d
 ```
 conda create --name pystampas python=3.9
 ```
-or
+or to include third partie libraries listed in env.yml
 ```
 conda env create -f env.yml --name pystampas
 ```
