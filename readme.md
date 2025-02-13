@@ -62,11 +62,11 @@ Run the following command to create a working conda environment for PySTAMPAS:
 ```
 conda env create -f env.yml 
 ```
-The environment is called _pystampas_conda_ by default and should contain all the required dependencies to run at CIT.To specify a specific name, ie pystampas, add " --name pystampas". If third partie libraris are missing install them with "pip install <libname>"
+The environment is called _pystampas_conda_ by default and should contain all the required dependencies to run at CIT.To specify a specific name, ie pystampas, add " --name pystampas". If third partie libraries are missing install them with "pip install <libname>"
 
 Activate the environment with
 ```
-    conda activate pystampas
+conda activate pystampas
 ```
 
 ### 4 - Activate the pipeline
