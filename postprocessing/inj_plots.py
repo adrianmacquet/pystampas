@@ -291,7 +291,7 @@ def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     plt.figure()
     plt.scatter(ratio, stat, marker=".", c=log_snr)
     plt.xlabel(r"$E_1 / E_2$", fontsize=20)
-    plt.ylabel(r"$p_\Lambda$", fontsize=20)
+    plt.ylabel(stat_label, fontsize=20)
     #    ax.set_yscale('log')
     #    plt.grid()
     plt.colorbar(label="log network SNR")

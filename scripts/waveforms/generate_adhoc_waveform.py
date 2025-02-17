@@ -28,11 +28,15 @@ def parse_input():
     parser.add_argument("--f0", type=float, help="Central frequency.")
     parser.add_argument("--tau", type=float, help="Decay time.")
     parser.add_argument("--h0", type=float, help="Amplitude.")
-    parser.add_argument("--save", type=float,
-                        help="Save file in pystampas/waveforms/data. Default is False",
-                        default=False)
-    parser.add_argument("--fs", type=int, help="Sample rate. Default is 4096 Hz.",
-                        default=4096)
+    parser.add_argument(
+        "--save",
+        type=float,
+        help="Save file in pystampas/waveforms/data. Default is False",
+        default=False,
+    )
+    parser.add_argument(
+        "--fs", type=int, help="Sample rate. Default is 4096 Hz.", default=4096
+    )
 
     args = parser.parse_args()
 
@@ -45,12 +49,12 @@ print(args)
 
 # Parse type
 if args.type == "halfSineGaussian":
-    _ = generate_half_sine_Gaussian(args.tau, args.f0, args.h0, fs=args.fs, save=args.save)
+    _ = generate_half_sine_Gaussian(
+        args.tau, args.f0, args.h0, fs=args.fs, save=args.save
+    )
 
 if args.type == "dampedSine":
     _ = generate_damped_sine(args.tau, args.f0, args.h0, fs=args.fs, save=args.save)
 
 if args.type == "sineGaussian":
     _ = generate_sine_Gaussian(args.tau, args.f0, args.h0, fs=args.fs, save=args.save)
-
-    

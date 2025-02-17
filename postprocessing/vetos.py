@@ -204,15 +204,15 @@ def apply_SNRfrac(triggers, thr):
     SNRfrac is computed from single-dector statistic, so there is one different value for each
     detector (snrfrac1, snrfrac2...).
     """
-    #if "snrfrac3" in triggers.dtype.fields:
+    # if "snrfrac3" in triggers.dtype.fields:
     #    pass_veto = (
     #        (triggers["snrfrac1"] <= thr)
     #        & (triggers["snrfrac2"] <= thr)
     #        & (triggers["snrfrac3"] <= thr)
     #    )
-    #elif "snrfrac2" in triggers.dtype.fields:
+    # elif "snrfrac2" in triggers.dtype.fields:
     #    pass_veto = (triggers["snrfrac1"] <= thr) & (triggers["snrfrac2"] <= thr)
-    #else:
+    # else:
     pass_veto = triggers["snrfrac1"] <= thr
     surviving_triggers = triggers[pass_veto]
 

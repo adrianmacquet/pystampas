@@ -150,36 +150,30 @@ def do_injection(tsd, ifo, inj, event_id=None):
 
     # Generate injection strain amplitude in the detector
     t_inj, h_inj = inj.generate_time_series(ifo, event_id)
+
     f = interp1d(t_inj, h_inj, bounds_error=False, fill_value=0)
     new_h = f(tsd.times.value)
     tsd_inj = TimeSeries(new_h, times=tsd.times.value)
     tsd_inj.override_unit(tsd.unit)
-    # tsd_inj.write('/home/adrian.macquet/public_html/tsd_after_interp.h5', path='ABSOLUTE')
     tsd = tsd.inject(tsd_inj)
     logger.success("Waveform injected in " + ifo + " at GPS time " + str(t_inj[0]))
 
     # Compute matched filter SNR
-    psd = psd.interpolate(tsd.sample_rate.value / tsd.size)
+    tsd_inj_mf = TimeSeries(h_inj, t0=t_inj[0], sample_rate=1 / (t_inj[1] - t_inj[0]))
+    psd = psd.interpolate(tsd_inj_mf.sample_rate.value / tsd_inj_mf.size)
     snr = mf(
-        tsd_inj.to_pycbc(), tsd.to_pycbc(), psd=psd.to_pycbc(), low_frequency_cutoff=22
-    )
-    snr_max = np.abs(snr.data)[0]
-
-    snr_carac = mf(
-        tsd_inj.to_pycbc(),
-        tsd_inj.to_pycbc(),
+        tsd_inj_mf.to_pycbc(),
+        tsd_inj_mf.to_pycbc(),
         psd=psd.to_pycbc(),
         low_frequency_cutoff=22,
     )
-    snr_max_carac = np.abs(snr_carac.data)[0]
+    snr_max = np.abs(snr.data)[0]
 
-    logger.info("Nominal matched filter SNR: " + format(snr_max_carac, ".2f"))
-    logger.info("Effective matched filter SNR: " + format(snr_max, ".2f"))
+    logger.info("Matched filter SNR: " + format(snr_max, ".2f"))
 
     # Update SNR of injection
     if snr_max > inj.snr.get(ifo, 0):
         inj.snr[ifo] = snr_max
-        inj.snr_characteristic[ifo] = snr_max_carac
 
     return tsd
 

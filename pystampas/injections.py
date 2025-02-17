@@ -776,7 +776,7 @@ def job_inj(wvf, alpha, istart, params_file):
         fname_snr = output_dir + "/snr_" + str(i_inj) + ".txt"
         with open(fname_snr, "w") as f:
             for ifo in ifos:
-                f.write(ifo + "\t" + format(inj.snr_characteristic[ifo], ".2f") + "\n")
+                f.write(ifo + "\t" + format(inj.snr[ifo], ".2f") + "\n")
 
         if len(all_triggers) > 0:
             max_stat = np.max(all_triggers[p["DETECTION_STATISTIC"]])

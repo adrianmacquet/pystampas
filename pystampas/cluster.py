@@ -82,8 +82,8 @@ class Cluster:
             Lambda statistic.
 
         """
-        
-        Lambda = np.sum(np.abs(self.values)**2) / np.sqrt(len(self.values))
+
+        Lambda = np.sum(np.abs(self.values) ** 2) / np.sqrt(len(self.values))
         return Lambda
 
     def build_from_ftmap(self, ftmap):

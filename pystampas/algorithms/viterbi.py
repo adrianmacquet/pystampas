@@ -205,16 +205,17 @@ class Viterbi:
         clusters = burstegard(ftmap_arr, 0.001, 20, 20, 40)
 
         if len(clusters) > 0:
-            
-
             clusters_final = [cl.reconstruct_ftmap() for cl in clusters]
             clusters_final_light = [Cluster(ftmap=cl) for cl in clusters_final]
-    
+
             if self.save_loudest_only == True:
                 l = np.array([cl.compute_Lambda() for cl in clusters_final_light])
                 i_max = np.argmax(l)
                 clusters_final = [clusters_final[i_max]]
-                logger.debug("Return loudest cluster which has Lambda=" + format(np.max(l), ".2f"))
+                logger.debug(
+                    "Return loudest cluster which has Lambda="
+                    + format(np.max(l), ".2f")
+                )
 
         else:
             logger.debug("No cluster found by Viterbi.")
