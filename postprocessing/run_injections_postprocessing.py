@@ -76,8 +76,8 @@ import xgboost as xgb
 import yaml
 from bkg_functions import merge_triggers
 from generate_html import make_inj_html
-from inj_functions import (compute_efficiency, match_injection,
-                           update_injections, fit_efficiency, compute_value_at_eff)
+from inj_functions import (compute_efficiency, compute_value_at_eff,
+                           fit_efficiency, match_injection, update_injections)
 from inj_plots import make_diagnostic_plots_inj, plot_efficiency
 from loguru import logger
 from tqdm import tqdm
@@ -171,7 +171,6 @@ def parse_input():
         default="interpolate",
         help="Fitting or interpolation method to use for the efficiency curves. Default is a quadratic interpolation",
     )
-
 
     parser.add_argument(
         "--xgbParams", type=str, help="Name of the XGBClassifier you want to apply"
@@ -495,11 +494,17 @@ for wvf in waveforms:
     )
 
     # Interpolate or fit efficiency curve
-    x_alpha, y_mean, y_min, y_max = fit_efficiency(alphas, efficiency, errors, method=args.fit_method)
-    
+    x_alpha, y_mean, y_min, y_max = fit_efficiency(
+        alphas, efficiency, errors, method=args.fit_method
+    )
+
     # Get values at 50% and 90% detection efficiency and uncertainty on them
-    alpha50, alpha50_p, alpha50_m = compute_value_at_eff(x_alpha, y_mean, y_min, y_max, 0.5)
-    alpha90, alpha90_p, alpha90_m = compute_value_at_eff(x_alpha, y_mean, y_min, y_max, 0.9)
+    alpha50, alpha50_p, alpha50_m = compute_value_at_eff(
+        x_alpha, y_mean, y_min, y_max, 0.5
+    )
+    alpha90, alpha90_p, alpha90_m = compute_value_at_eff(
+        x_alpha, y_mean, y_min, y_max, 0.9
+    )
 
     # Get physical quantities from amplitude factors
 
@@ -537,11 +542,35 @@ for wvf in waveforms:
     mean_freqs.append(mf)
     durations.append(inj_params["DURATION"])
 
-    hrss_50.append(format(hrss50, ".2e") + "-" + format(hrss50 - hrss50_m, ".2e") + "+" + format(hrss50_p - hrss50, ".2e"))
-    dist_50.append(format(distance50, ".2e") + "-" + format(distance50 - distance50_m, ".2e") + "+" + format(distance50_p - distance50, ".2e"))
+    hrss_50.append(
+        format(hrss50, ".2e")
+        + "-"
+        + format(hrss50 - hrss50_m, ".2e")
+        + "+"
+        + format(hrss50_p - hrss50, ".2e")
+    )
+    dist_50.append(
+        format(distance50, ".2e")
+        + "-"
+        + format(distance50 - distance50_m, ".2e")
+        + "+"
+        + format(distance50_p - distance50, ".2e")
+    )
 
-    hrss_90.append(format(hrss90, ".2e") + "-" + format(hrss90 - hrss90_m, ".2e") + "+" + format(hrss90_p - hrss90, ".2e"))
-    dist_90.append(format(distance90, ".2e") + "-" + format(distance90 - distance90_m, ".2e") + "+" + format(distance90_p - distance90, ".2e"))
+    hrss_90.append(
+        format(hrss90, ".2e")
+        + "-"
+        + format(hrss90 - hrss90_m, ".2e")
+        + "+"
+        + format(hrss90_p - hrss90, ".2e")
+    )
+    dist_90.append(
+        format(distance90, ".2e")
+        + "-"
+        + format(distance90 - distance90_m, ".2e")
+        + "+"
+        + format(distance90_p - distance90, ".2e")
+    )
 
     hrss_0.append(format(hrss0, ".2e"))
     dist_0.append(format(distance0, ".2f"))
@@ -559,7 +588,7 @@ for wvf in waveforms:
     logger.debug("Make efficiency and diagnostic plots...")
     eff_dir = report_dir + "/" + wvf + "/efficiency"
     os.makedirs(eff_dir, exist_ok=True)
-    #x_values, eff, errors, x_label, title, filename
+    # x_values, eff, errors, x_label, title, filename
     plot_efficiency(
         hrss,
         efficiency,
@@ -567,16 +596,16 @@ for wvf in waveforms:
         "hrss",
         "Efficiency - " + wvf + " -threshold=" + str(threshold),
         eff_dir + "/efficiency_hrss_" + str(threshold) + ".png",
-        args.fit_method
+        args.fit_method,
     )
     plot_efficiency(
         distances,
         efficiency,
         errors,
         "distance",
-        "Efficiency - " + wvf + " -threshold=" + str(threshold), 
-       eff_dir + "/efficiency_dist_" + str(threshold) + ".png",
-       args.fit_method
+        "Efficiency - " + wvf + " -threshold=" + str(threshold),
+        eff_dir + "/efficiency_dist_" + str(threshold) + ".png",
+        args.fit_method,
     )
 
     diagnostic_dir = report_dir + "/" + wvf + "/diagnostic"

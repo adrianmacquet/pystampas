@@ -5,8 +5,9 @@
 import matplotlib.pyplot as plt
 import numpy as np
 from bkg_plots import newline
+from inj_functions import compute_value_at_eff, fit_efficiency
 from scipy.optimize import curve_fit
-from inj_functions import fit_efficiency, compute_value_at_eff
+
 # INJECTIONS plots
 
 
@@ -51,24 +52,39 @@ def plot_efficiency_old(x, eff, errors, xlabel, x50, title):
 
 
 def plot_efficiency(x_values, eff, errors, x_label, title, filename, fit_method):
-    
-    x_array, y_mean, y_min, y_max = fit_efficiency(x_values, eff, errors, method=fit_method)
+    x_array, y_mean, y_min, y_max = fit_efficiency(
+        x_values, eff, errors, method=fit_method
+    )
     x50, x50_m, x50_p = compute_value_at_eff(x_array, y_mean, y_min, y_max, 0.5)
     x90, x90_m, x90_p = compute_value_at_eff(x_array, y_mean, y_min, y_max, 0.9)
 
-    plt.figure(figsize=(9,6))
+    plt.figure(figsize=(9, 6))
     ax = plt.gca()
     ax.plot(x_array, y_mean)
     ax.errorbar(x_values, eff, errors, marker="o", linestyle="", color="C00")
     ax.fill_between(x_array, y_min, y_max, alpha=0.3)
-    ax.axvline(x50, 0, 0.5, color='royalblue',  label=x_label + '@50%: ' + format(x50, '.1e'), ls='--')
-    ax.axvspan(x50_p, x50_m, alpha=0.5, color='royalblue')
-    #ax.axhline(0.5, 0, 1, color='royalblue', ls='-.')
-    ax.axvline(x90, 0, 0.9, color='cornflowerblue', label=x_label + '@90%: ' + format(x90, '.1e'), ls='--')
-    ax.axvspan(x90_p, x90_m, alpha=0.5, color='cornflowerblue')
-    #ax.axhline(0.9, 0, 1, color='slateblue', ls='-.')
+    ax.axvline(
+        x50,
+        0,
+        0.5,
+        color="royalblue",
+        label=x_label + "@50%: " + format(x50, ".1e"),
+        ls="--",
+    )
+    ax.axvspan(x50_p, x50_m, alpha=0.5, color="royalblue")
+    # ax.axhline(0.5, 0, 1, color='royalblue', ls='-.')
+    ax.axvline(
+        x90,
+        0,
+        0.9,
+        color="cornflowerblue",
+        label=x_label + "@90%: " + format(x90, ".1e"),
+        ls="--",
+    )
+    ax.axvspan(x90_p, x90_m, alpha=0.5, color="cornflowerblue")
+    # ax.axhline(0.9, 0, 1, color='slateblue', ls='-.')
     ax.grid(which="both")
-    ax.set_xscale('log')
+    ax.set_xscale("log")
     ax.tick_params(axis="both", labelsize=15)
     ax.set_ylabel("Efficiency", fontsize=15)
     ax.set_xlabel(x_label, fontsize=15)
@@ -77,6 +93,7 @@ def plot_efficiency(x_values, eff, errors, x_label, title, filename, fit_method)
     ax.set_ylim(0, 1)
     plt.savefig(filename)
     plt.close()
+
 
 def make_diagnostic_plots_inj(triggers, injs, fname, inj_params, statistic):
     """Generate all kind of plots to visualize injections recovery."""
