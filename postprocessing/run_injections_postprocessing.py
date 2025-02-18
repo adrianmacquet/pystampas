@@ -537,11 +537,11 @@ for wvf in waveforms:
     mean_freqs.append(mf)
     durations.append(inj_params["DURATION"])
 
-    hrss_50.append(format(hrss50, ".2e") + "-" + format(hrss50_m, ".2e") + "+" + format(hrss50_p, ".2e"))
-    dist_50.append(format(distance50, ".2e") + "-" + format(distance50_m, ".2e") + "+" + format(distance50_p, ".2e"))
+    hrss_50.append(format(hrss50, ".2e") + "-" + format(hrss50 - hrss50_m, ".2e") + "+" + format(hrss50_p - hrss50, ".2e"))
+    dist_50.append(format(distance50, ".2e") + "-" + format(distance50 - distance50_m, ".2e") + "+" + format(distance50_p - distance50, ".2e"))
 
-    hrss_90.append(format(hrss90, ".2e") + "-" + format(hrss90_m, ".2e") + "+" + format(hrss90_p, ".2e"))
-    dist_90.append(format(distance90, ".2e") + "-" + format(distance90_m, ".2e") + "+" + format(distance90_p, ".2e"))
+    hrss_90.append(format(hrss90, ".2e") + "-" + format(hrss90 - hrss90_m, ".2e") + "+" + format(hrss90_p - hrss90, ".2e"))
+    dist_90.append(format(distance90, ".2e") + "-" + format(distance90 - distance90_m, ".2e") + "+" + format(distance90_p - distance90, ".2e"))
 
     hrss_0.append(format(hrss0, ".2e"))
     dist_0.append(format(distance0, ".2f"))
