@@ -50,9 +50,9 @@ def plot_efficiency_old(x, eff, errors, xlabel, x50, title):
     plt.close()
 
 
-def plot_efficiency(x_values, eff, errors, x_label, title, filename):
+def plot_efficiency(x_values, eff, errors, x_label, title, filename, fit_method):
     
-    x_array, y_mean, y_min, y_max = fit_efficiency(x_values, eff, errors)
+    x_array, y_mean, y_min, y_max = fit_efficiency(x_values, eff, errors, method=fit_method)
     x50, x50_m, x50_p = compute_value_at_eff(x_array, y_mean, y_min, y_max, 0.5)
     x90, x90_m, x90_p = compute_value_at_eff(x_array, y_mean, y_min, y_max, 0.9)
 

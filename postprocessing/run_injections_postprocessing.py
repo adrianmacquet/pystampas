@@ -58,6 +58,8 @@ params_file : str
 --minDuration : float, optional
     Remove triggers with duration lower than the value given [s].
 
+--fit_method : str, optional
+    Fitting or interpolation method to use for the efficiency curve.
 
 --xgbModel : str, optional
     Name of the XGBClassifier if you wish to apply XGBoost and evaluate its performance.
@@ -163,6 +165,13 @@ def parse_input():
         action="store_true",
         help="Remove background triggers found in dry run",
     )
+    parser.add_argument(
+        "--fit_method",
+        type=str,
+        default="interpolate",
+        help="Fitting or interpolation method to use for the efficiency curves. Default is a quadratic interpolation",
+    )
+
 
     parser.add_argument(
         "--xgbParams", type=str, help="Name of the XGBClassifier you want to apply"
@@ -486,7 +495,7 @@ for wvf in waveforms:
     )
 
     # Interpolate or fit efficiency curve
-    x_alpha, y_mean, y_min, y_max = fit_efficiency(alphas, efficiency, errors, method="interpolate")
+    x_alpha, y_mean, y_min, y_max = fit_efficiency(alphas, efficiency, errors, method=args.fit_method)
     
     # Get values at 50% and 90% detection efficiency and uncertainty on them
     alpha50, alpha50_p, alpha50_m = compute_value_at_eff(x_alpha, y_mean, y_min, y_max, 0.5)
@@ -558,6 +567,7 @@ for wvf in waveforms:
         "hrss",
         "Efficiency - " + wvf + " -threshold=" + str(threshold),
         eff_dir + "/efficiency_hrss_" + str(threshold) + ".png",
+        args.fit_method
     )
     plot_efficiency(
         distances,
@@ -566,6 +576,7 @@ for wvf in waveforms:
         "distance",
         "Efficiency - " + wvf + " -threshold=" + str(threshold), 
        eff_dir + "/efficiency_dist_" + str(threshold) + ".png",
+       args.fit_method
     )
 
     diagnostic_dir = report_dir + "/" + wvf + "/diagnostic"

@@ -7,7 +7,7 @@ from scipy.interpolate import interp1d
 from scipy.optimize import curve_fit
 from scipy.special import gamma
 from warnings import catch_warnings
-
+from loguru import logger
 def match_injection(triggers, start, stop, fmin, fmax, statistic="p_lambda"):
     """Try to associate a trigger to an injection.
     Triggers that overlap the boundix box of the injection in both time and frequency are selected.
@@ -148,6 +148,7 @@ def fit_efficiency(x_values, eff, error, method='interpolate'):
     log_x = np.log10(x_values)
     x_array = np.logspace(np.min(log_x), np.max(log_x), 100)
     log_x_array = np.log10(x_array)
+    
     if method=='interpolate':
         eff_mean = interp1d(log_x, eff, kind='quadratic', bounds_error=False, fill_value=0)
         y_interp_mean = eff_mean(log_x_array)
@@ -159,6 +160,27 @@ def fit_efficiency(x_values, eff, error, method='interpolate'):
         y_interp_min = np.clip(y_interp_min, 0, 1)
         y_interp_mean = np.clip(y_interp_mean, 0, 1)
         y_interp_max = np.clip(y_interp_max, 0, 1)
+
+    if method == "sigmoid":
+        def logistic_curve(x, k, x0, a):
+            return a / (1 + np.exp(-k * (x - x0)))
+    
+        try:
+            popt, pcov = curve_fit(
+                logistic_curve, log_x, eff, p0=[5, np.median(log_x), 1]
+            )
+        except:
+            logger.error("Sigmoid fit did not converge. Check your efficiency curve or try interpolate instead.")
+            
+        k_opt = popt[0]
+        x0_opt = popt[1]
+        a_opt = popt[2]
+        x0_min = x0_opt - np.sqrt(pcov[1,1])
+        x0_max = x0_opt + np.sqrt(pcov[1,1])
+
+        y_interp_mean = logistic_curve(log_x_array, k_opt, x0_opt, a_opt)
+        y_interp_min = logistic_curve(log_x_array, k_opt, x0_min, a_opt)
+        y_interp_max = logistic_curve(log_x_array, k_opt, x0_max, a_opt)
 
     return x_array, y_interp_mean, y_interp_min, y_interp_max
 
