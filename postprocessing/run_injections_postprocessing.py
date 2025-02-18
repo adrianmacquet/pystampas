@@ -550,13 +550,13 @@ for wvf in waveforms:
     logger.debug("Make efficiency and diagnostic plots...")
     eff_dir = report_dir + "/" + wvf + "/efficiency"
     os.makedirs(eff_dir, exist_ok=True)
-
+    #x_values, eff, errors, x_label, title, filename
     plot_efficiency(
         hrss,
         efficiency,
         errors,
         "hrss",
-        hrss50,
+        "Efficiency - " + wvf + " -threshold=" + str(threshold),
         eff_dir + "/efficiency_hrss_" + str(threshold) + ".png",
     )
     plot_efficiency(
@@ -564,8 +564,8 @@ for wvf in waveforms:
         efficiency,
         errors,
         "distance",
-        distance50,
-        eff_dir + "/efficiency_dist_" + str(threshold) + ".png",
+        "Efficiency - " + wvf + " -threshold=" + str(threshold), 
+       eff_dir + "/efficiency_dist_" + str(threshold) + ".png",
     )
 
     diagnostic_dir = report_dir + "/" + wvf + "/diagnostic"
