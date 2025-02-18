@@ -74,9 +74,8 @@ import xgboost as xgb
 import yaml
 from bkg_functions import merge_triggers
 from generate_html import make_inj_html
-from inj_functions import (compute_efficiency, compute_hrss50,
-                           compute_hrss_at_eff, match_injection,
-                           update_injections)
+from inj_functions import (compute_efficiency, match_injection,
+                           update_injections, fit_efficiency, compute_value_at_eff)
 from inj_plots import make_diagnostic_plots_inj, plot_efficiency
 from loguru import logger
 from tqdm import tqdm
@@ -486,6 +485,13 @@ for wvf in waveforms:
         injections, triggers_allCut, statistic=statistic, threshold=threshold
     )
 
+    # Interpolate or fit efficiency curve
+    x_alpha, y_mean, y_min, y_max = fit_efficiency(alphas, efficiency, errors, method="interpolate")
+    
+    # Get values at 50% and 90% detection efficiency and uncertainty on them
+    alpha50, alpha50_p, alpha50_m = compute_value_at_eff(x_alpha, y_mean, y_min, y_max, 0.5)
+    alpha90, alpha90_p, alpha90_m = compute_value_at_eff(x_alpha, y_mean, y_min, y_max, 0.9)
+
     # Get physical quantities from amplitude factors
 
     # Conversions memo :
@@ -496,12 +502,12 @@ for wvf in waveforms:
 
     hrss0 = inj_params["HRSS"]  # hrss corresponding to alpha = 1
     hrss = hrss0 * np.sqrt(alphas)
-
-    hrss50 = compute_hrss50(hrss, efficiency, errors)
-    alpha50 = (hrss50 / inj_params["HRSS"]) ** 2
-
-    hrss90 = compute_hrss_at_eff(hrss, efficiency, errors, 0.9)
-    alpha90 = (hrss90 / inj_params["HRSS"]) ** 2
+    hrss50 = hrss0 * np.sqrt(alpha50)
+    hrss50_p = hrss0 * np.sqrt(alpha50_p)
+    hrss50_m = hrss0 * np.sqrt(alpha50_m)
+    hrss90 = hrss0 * np.sqrt(alpha90)
+    hrss90_p = hrss0 * np.sqrt(alpha90_p)
+    hrss90_m = hrss0 * np.sqrt(alpha90_m)
 
     # Distance [Mpc]
     distance_adhoc = args.distance
@@ -511,18 +517,22 @@ for wvf in waveforms:
         distance0 = inj_params["DISTANCE"]  # Distance corresponding to alpha = 1
     distances = distance0 / np.sqrt(alphas)
     distance50 = distance0 / np.sqrt(alpha50)
+    distance50_p = distance0 / np.sqrt(alpha50_m)
+    distance50_m = distance0 / np.sqrt(alpha50_p)
     distance90 = distance0 / np.sqrt(alpha90)
+    distance90_p = distance0 / np.sqrt(alpha90_m)
+    distance90_m = distance0 / np.sqrt(alpha90_p)
 
     # Display and save results
     mf = 0.5 * (inj_params["FMIN"] + inj_params["FMAX"])
     mean_freqs.append(mf)
     durations.append(inj_params["DURATION"])
 
-    hrss_50.append(format(hrss50, ".2e"))
-    dist_50.append(format(distance50, ".2f"))
+    hrss_50.append(format(hrss50, ".2e") + "-" + format(hrss50_m, ".2e") + "+" + format(hrss50_p, ".2e"))
+    dist_50.append(format(distance50, ".2e") + "-" + format(distance50_m, ".2e") + "+" + format(distance50_p, ".2e"))
 
-    hrss_90.append(format(hrss90, ".2e"))
-    dist_90.append(format(distance90, ".2f"))
+    hrss_90.append(format(hrss90, ".2e") + "-" + format(hrss90_m, ".2e") + "+" + format(hrss90_p, ".2e"))
+    dist_90.append(format(distance90, ".2e") + "-" + format(distance90_m, ".2e") + "+" + format(distance90_p, ".2e"))
 
     hrss_0.append(format(hrss0, ".2e"))
     dist_0.append(format(distance0, ".2f"))

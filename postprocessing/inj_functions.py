@@ -118,6 +118,49 @@ def compute_efficiency(triggers, injections, statistic="p_lambda", threshold=0.1
 
     return alphas, efficiency, errors
 
+def fit_efficiency(x_values, eff, error, method='interpolate'):
+    """
+    Fit or interpolate efficiency curve with the requested method (a quadratic interpolation by default).
+
+    Parameters
+    ----------
+    x_values : [float]
+        Array containing amplitude factors / hrss / distance.
+    eff : [float]
+        Detection efficiency for each value of x.
+    error : [float]
+        Error on detection efficiency.
+    method : str, optional
+        Fit or interpolation method to use. The default is 'interpolate'.
+
+    Returns
+    -------
+    x_array : [float]
+        Array containing interpolated amplitude factors / hrss / distance.
+    y_interp_mean : [float]
+        Interpolated efficiency (mean).
+    y_interp_min : [float]
+        Interpolated efficiency (min).
+    y_interp_max : [float]
+        Interpolated efficiency (max).
+
+    """
+    log_x = np.log10(x_values)
+    x_array = np.logspace(np.min(log_x), np.max(log_x), 100)
+    log_x_array = np.log10(x_array)
+    if method=='interpolate':
+        eff_mean = interp1d(log_x, eff, kind='quadratic', bounds_error=False, fill_value=0)
+        y_interp_mean = eff_mean(log_x_array)
+        eff_min = interp1d(log_x, eff-error, kind='quadratic', bounds_error=False, fill_value=0)
+        y_interp_min = eff_min(log_x_array)
+        eff_max = interp1d(log_x, eff+error, kind='quadratic', bounds_error=False, fill_value=0)
+        y_interp_max = eff_max(log_x_array)
+        
+        y_interp_min = np.clip(y_interp_min, 0, 1)
+        y_interp_mean = np.clip(y_interp_mean, 0, 1)
+        y_interp_max = np.clip(y_interp_max, 0, 1)
+
+    return x_array, y_interp_mean, y_interp_min, y_interp_max
 
 def compute_hrss50(hrss, eff, err):
     """Compute hrss@50%
@@ -178,6 +221,13 @@ def compute_hrss50(hrss, eff, err):
 
     return hrss_50
 
+def compute_value_at_eff(x_array, y_mean, y_min, y_max, eff_ref):
+
+    x50 = x_array[np.argmin(np.abs(y_mean-eff_ref))]
+    x50_p = x_array[np.argmin(np.abs(y_max-eff_ref))]
+    x50_m = x_array[np.argmin(np.abs(y_min-eff_ref))]
+
+    return x50, x50_m, x50_p
 
 def compute_hrss_at_eff(hrss, eff, err, val):
     if val <= 0 or val >= 1:
