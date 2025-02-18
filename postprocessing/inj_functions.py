@@ -6,7 +6,7 @@ import numpy as np
 from scipy.interpolate import interp1d
 from scipy.optimize import curve_fit
 from scipy.special import gamma
-
+from warnings import catch_warnings
 
 def match_injection(triggers, start, stop, fmin, fmax, statistic="p_lambda"):
     """Try to associate a trigger to an injection.
@@ -51,21 +51,24 @@ def compute_errorbar(efficiency, N_inj_recovered, N_inj_total, verbose=False):
         )
         return result
 
-    p_of_eff = p(eff, N_inj_recovered, N_inj_total)
+    with catch_warnings(record=True) as w:
+        p_of_eff = p(eff, N_inj_recovered, N_inj_total)
+        s_peff = np.sort(p_of_eff)
+        res = np.cumsum(s_peff) / np.sum(p_of_eff)
+    
+        result = len(res[res > 1 - 0.685]) / len(res)  # 0.685 if for 1 sigma error bar
+        error = result / 2
 
-    s_peff = np.sort(p_of_eff)
-    res = np.cumsum(s_peff) / np.sum(p_of_eff)
-
-    result = len(res[res > 1 - 0.685]) / len(res)  # 0.685 if for 1 sigma error bar
-    error = result / 2
-
-    if verbose == True:
-        print("Compute Bayesian error bar for efficiency estimation:")
-        print("Total injections: " + str(N_inj_total))
-        print("Recovered: " + str(N_inj_recovered))
-        print("Estimator for efficiency: " + str(efficiency))
-        print("Standard deviation of estimator: " + str(error))
-
+        if verbose == True:
+            print("Compute Bayesian error bar for efficiency estimation:")
+            print("Total injections: " + str(N_inj_total))
+            print("Recovered: " + str(N_inj_recovered))
+            print("Estimator for efficiency: " + str(efficiency))
+            print("Standard deviation of estimator: " + str(error))
+        if w:
+            print("Warning: overflow in gamma function. Use binomial error instead")
+            error = np.sqrt(efficiency * (1 - efficiency) / N_inj_total)
+            
     return error
 
 
