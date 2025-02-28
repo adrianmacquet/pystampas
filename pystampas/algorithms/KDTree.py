@@ -54,7 +54,7 @@ def adaptive_thresholding_randomized(
     return denoised_coeffs
 
 
-def select_pixels_above_threshold(ft_maps):
+def select_pixels_above_threshold(ft_maps, thr=0.85):
     t = np.empty(0)
     f = np.empty(0)
     dt = np.empty(0)
@@ -90,7 +90,7 @@ def select_pixels_above_threshold(ft_maps):
             reconstructed, 0, np.inf
         )  # Clip to zero to avoid negative values
 
-        energy_threshold = 0.85 * compute_randomized_energy_threshold(denoised_image)
+        energy_threshold = thr * compute_randomized_energy_threshold(denoised_image)
 
         logger.debug("energy_threshold : " + str(energy_threshold))
 
@@ -150,7 +150,7 @@ def compute_randomized_energy_threshold(data, sample_fraction=0.1, repetitions=1
     return avg_threshold
 
 
-def KDTree(ft_maps, x_r, y_r, min_pix, context=True):
+def KDTree(ft_maps, x_r, y_r, min_pix, context=True, thr=0.85):
     logger.debug("min_pix: " + str(min_pix))
     logger.debug("x_r: " + str(x_r))
     logger.debug("y_r: " + str(y_r))
@@ -167,7 +167,7 @@ def KDTree(ft_maps, x_r, y_r, min_pix, context=True):
 
     ###############################################################################
     ##################################### SEED ####################################
-    seeds = select_pixels_above_threshold(ft_maps)  # PixelMap
+    seeds = select_pixels_above_threshold(ft_maps, thr=thr)  # PixelMap
     logger.info("Run KDTree over " + str(len(seeds)) + " seeds...")
     if context == True:
         x_metric = x_metric_1 * 2

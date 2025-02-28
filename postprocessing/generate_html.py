@@ -47,6 +47,7 @@ def set_html_dir(html_dir):
     """Set-up html directory: create directory and copy report folder in it."""
 
     os.makedirs(html_dir, exist_ok=True)
+    os.popen("rm -rf " + html_dir + "/report")
     os.popen("cp templates/style.css " + html_dir)
     os.popen("cp -r report " + html_dir)
 

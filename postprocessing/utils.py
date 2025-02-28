@@ -101,7 +101,7 @@ def get_analysis_params(p):
     result["GPS time end"] = p["STOP"]
     result["Detectors"] = p["IFOS"]
     result["Run"] = p["RUN"]
-    result["Detection statistic used"] = p["DETECTION_STATISTIC"]
+    result["Detection statistic"] = p["DETECTION_STATISTIC"]
     return result
 
 

@@ -228,12 +228,11 @@ if args.xgbParams is not None:
 
     statistic = "p_chi"
     p["DETECTION_STATISTIC"] = "p_chi"
+    analysis_params["Detection statistic"] = p["DETECTION_STATISTIC"]
 
-
-analysis_params["Detection statistic"] = p["DETECTION_STATISTIC"]
 
 with open(report_dir + "/analysis_params.yml", "w") as f:
-    yaml.dump(analysis_params, f)
+    yaml.dump(analysis_params, f, sort_keys=False)
 
 # Copy all parameter files into the report directory
 os.makedirs(report_dir + "/params", exist_ok=True)

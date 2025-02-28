@@ -3,8 +3,10 @@ output = $(scratchPath)/logs/stage1/out.$(JOB_ID)
 error = $(scratchPath)/logs/stage1/err.$(JOB_ID)
 arguments = $(CMD) $(IFO) $(START_WIN) $(STOP_WIN) $(JOB_ID) $(PARAMS_FILE)
 requirements = (OpSys == "LINUX") && (!regexp("Opteron", cpuinfo_model_name))
-request_memory = 4086
-request_disk = 1M
+# Update dynamically memory request
++InitialRequestMemory = 4086
+periodic_release = HoldReasonCode =?= 26
+request_memory = ifthenelse( LastHoldReasonCode=!=26, InitialRequestMemory, int(1.5 * MemoryUsage) )
 request_disk = 10 MB
 accounting_group = ligo.prod.o4.burst.allsky.stamp
 notification = never
