@@ -70,7 +70,7 @@ from bkg_functions import (compute_fap, compute_far_with_errorbar,
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
                        plot_FAR_curve, plot_loudest_triggers)
-from generate_html import make_background_html
+from html_pages import HTMLReport
 from loguru import logger
 from scipy.interpolate import interp1d
 from utils import (check_background_triggers, check_dag_metrics,
@@ -129,6 +129,10 @@ def parse_input():
     parser.add_argument(
         "--minDuration", type=float, help="Remove short-duration triggers"
     )
+    parser.add_argument(
+        "--split_frequency_range", type=float, help="Split frequency band in two"
+    )
+
 
     # XGBoost
     parser.add_argument("--xgbParams", type=str, help="Path to XGBoost parameters file")
@@ -411,7 +415,7 @@ if len(vetos.keys()) > 2:
 # Make FAR plots for all remaining triggers with different detection statistics
 triggers = np.load(save_dir + "/triggers_allCut.npy")
 
-stats = ["snr_gamma", "p_lambda", "L_lambda", "Lambda"]
+stats = ["p_lambda", "Lambda"]
 if withXGBoost:
     stats.append("p_chi")
 for stat in stats:
@@ -440,6 +444,32 @@ for stat in stats:
     data = np.column_stack((s, far, error))
     filename = report_dir + "/FAR_allCut_" + stat
     np.save(filename, data)
+
+# Manage split frequency option
+if args.split_frequency_range is not None:
+    stat = p["DETECTION_STATISTIC"]
+    f_boundary = args.split_frequency_range
+    f_central = (triggers["fmin"] + triggers["fmax"]) / 2
+    triggers_lowfreq = triggers[f_central <= f_boundary]
+    triggers_highfreq = triggers[f_central > f_boundary]
+
+    s1, far1, error1 = compute_far_with_errorbar(triggers_lowfreq[stat], t_bkg)
+    s2, far2, error2 = compute_far_with_errorbar(triggers_highfreq[stat], t_bkg)
+
+    fig = plot_FAR_curve(s1, far1, error1, x_label,  "f <= " + str(f_boundary))
+    filename = report_dir + "/FAR/far_allCut_" + stat + "_lowfreq.png"
+    fig.savefig(filename)
+    fig = plot_FAR_curve(s2, far2, error2, x_label, "f > " + str(f_boundary))
+    filename = report_dir + "/FAR/far_allCut_" + stat + "_highfreq.png"
+    fig.savefig(filename)
+
+    # Save values of FAR
+    data1 = np.column_stack((s1, far1, error1))
+    filename1 = report_dir + "/FAR_allCut_" + stat + "_lowfreq"
+    np.save(filename1, data1)
+    data2 = np.column_stack((s2, far2, error2))
+    filename2 = report_dir + "/FAR_allCut_" + stat + "_highfreq"
+    np.save(filename2, data2)
 
 logger.success("Done computing FAR.")
 
@@ -520,7 +550,9 @@ np.save(loudest_unique_dir + "/loudest_triggers_allCut", loudest_triggers_unique
 
 # Make HTML pages
 logger.info("Generate HTML report pages...")
-html_dir = p["HTML_DIR"] + "/background"
-make_background_html(html_dir, report_dir)
+HTMLReport(p["HTML_DIR"] , "report", analysis="bkg", ifos=p["IFOS"])
+
+#html_dir = p["HTML_DIR"] + "/background"
+#make_background_html(html_dir, report_dir)
 
 logger.success("Post-processing done. See HTML report pages in " + p["HTML_DIR"] + ".")

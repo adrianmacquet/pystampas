@@ -75,7 +75,8 @@ import numpy.lib.recfunctions as rfn
 import xgboost as xgb
 import yaml
 from bkg_functions import merge_triggers
-from generate_html import make_inj_html
+from html_pages import HTMLReport
+
 from inj_functions import (compute_efficiency, compute_value_at_eff,
                            fit_efficiency, match_injection, update_injections)
 from inj_plots import make_diagnostic_plots_inj, plot_efficiency
@@ -632,7 +633,7 @@ results = np.array(
 header = "Waveform hrss0 dist0 energy0 hrss50 dist50 hrss90 dist90 energy50 f0 dur"
 np.savetxt(report_dir + "/results.txt", np.transpose(results), fmt="%s", header=header)
 
-html_dir = p["HTML_DIR"] + "/injections"
-make_inj_html(html_dir, report_dir)
+#html_dir = p["HTML_DIR"] + "/injections"
+#make_inj_html(html_dir, report_dir)
 
-logger.success("Post-processing done. HTML report pages in: " + html_dir + ".")
+HTMLReport(p["HTML_DIR"] , "report", analysis="inj", ifos=p["IFOS"])

@@ -655,7 +655,7 @@ enough to be saved (see params/bkg.yml)."
         )
 
 
-def plot_FAR_curve(statistic, far, error, x_label=r"$p_{\Lambda}$"):
+def plot_FAR_curve(statistic, far, error, x_label=r"$p_{\Lambda}$", title_complement=""):
     """
     Generate a nice figure of the FAR as a function of the detection statistic.
     """
@@ -667,7 +667,7 @@ def plot_FAR_curve(statistic, far, error, x_label=r"$p_{\Lambda}$"):
     ax.set_ylabel(r"False-alarm rate ($\rm{s}^{-1}$)", fontsize=15)
     ax.set_xlabel(x_label, fontsize=15)
     ax.grid()
-    ax.set_title("FAR curve for detection statistic " + x_label)
+    ax.set_title("FAR curve for detection statistic " + x_label + "(" + title_complement + ")")
     # filename = report_dir + "/FAR/far_allCut_" + stat + ".png"
     # plt.savefig(filename)
     ax.tick_params(axis="both", labelsize=15)

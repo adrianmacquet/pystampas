@@ -80,7 +80,8 @@ from bkg_functions import (compute_fap, get_loudest_triggers, merge_triggers,
 from bkg_plots import (make_comparative_plots, make_detection_statistic_plots,
                        make_morphology_plots, make_sky_plots, make_tf_plots,
                        plot_loudest_triggers)
-from generate_html import make_background_html
+from html_pages import HTMLReport
+
 from loguru import logger
 from scipy.interpolate import interp1d
 from utils import (check_dag_metrics, compute_pchi, copy_parameter_files,
@@ -535,10 +536,12 @@ np.save(loudest_dir + "/loudest_triggers_allCut", loudest_triggers)
 
 # Make HTML pages
 logger.info("Generate HTML report pages...")
-if withXGBoost:
-    html_dir = p["HTML_DIR"] + "/zerolag_p_chi"
-else:
-    html_dir = p["HTML_DIR"] + "/zerolag"
-make_background_html(html_dir, report_dir)
+#if withXGBoost:
+#    html_dir = p["HTML_DIR"] + "/zerolag_p_chi"
+#else:
+#    html_dir = p["HTML_DIR"] + "/zerolag"
+#make_zerolag_html(html_dir, report_dir)
+
+HTMLReport(p["HTML_DIR"] , "report", analysis="zl", ifos=p["IFOS"])
 
 logger.success("Post-processing done. See HTML report pages in " + p["HTML_DIR"] + ".")

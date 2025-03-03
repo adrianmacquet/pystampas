@@ -29,6 +29,10 @@ from pystampas.params import read_yaml
 
 
 def set_format_triggers(triggers):
+    
+    if triggers == None:
+        return None
+    
     for i in range(0, len(triggers)):
         for key in triggers.dtype.fields:
             if (key != "ifo1") and (key != "ifo2") and (key != "ftmap"):
@@ -104,8 +108,8 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
             f.write(rendered)
 
 
-def make_background_html(html_dir, report_dir):
-    """Build HTML pages to show background estimation results.
+def make_main_html(html_dir, report_dir, analysis='bkg'):
+    """Build HTML pages to show analysis results (background or zero-lag).
 
     Parameters
     ----------
@@ -121,10 +125,7 @@ def make_background_html(html_dir, report_dir):
     """
 
     # Initiate html directory
-    os.makedirs(html_dir, exist_ok=True)
-    os.popen("cp templates/style.css " + html_dir)
-    os.popen("cp -r report/ " + html_dir)
-
+    set_html_dir(html_dir)
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask("my app")
 
@@ -150,16 +151,32 @@ def make_background_html(html_dir, report_dir):
     ftmaps = [os.path.split(f)[-1] for f in ftmaps]
     ftmaps = [report_dir + "/loudest/" + f for f in ftmaps]
 
-    loudest_triggers_u = np.load(
-        report_dir + "/loudest_unique/loudest_triggers_allCut.npy"
-    )
-    falsealarm_u = np.load(report_dir + "/loudest_unique/falsealarm.npy")
-    far_u = falsealarm_u[:, 0]
-    fap_u = falsealarm_u[:, 1]
-    ftmaps_u = loudest_triggers_u["ftmap"]
-    ftmaps_u = [os.path.split(f)[-1] for f in ftmaps_u]
-    ftmaps_u = [report_dir + "/loudest_unique/" + f for f in ftmaps_u]
+    if analysis == 'bkg':
 
+        loudest_triggers_u = np.load(
+            report_dir + "/loudest_unique/loudest_triggers_allCut.npy"
+        )
+        n_loudest_u = len(loudest_triggers_u)
+        falsealarm_u = np.load(report_dir + "/loudest_unique/falsealarm.npy")
+        far_u = falsealarm_u[:, 0]
+        fap_u = falsealarm_u[:, 1]
+        ftmaps_u = loudest_triggers_u["ftmap"]
+        ftmaps_u = [os.path.split(f)[-1] for f in ftmaps_u]
+        ftmaps_u = [report_dir + "/loudest_unique/" + f for f in ftmaps_u]
+        template = "bkg.html"
+    
+    elif analysis == "zl":
+        loudest_triggers_u = None
+        n_loudest_u = 0
+        falsealarm_u = None
+        far_u = None
+        fap_u =None
+        ftmaps_u = None
+        ftmaps_u = None
+        ftmaps_u = None
+        
+        template = "zerolag.html"
+    
     # Manage vetos
     vetos_plots = {}
     for veto in vetos.keys():
@@ -167,10 +184,11 @@ def make_background_html(html_dir, report_dir):
             continue
         veto_plots_dir = report_dir + "/" + veto
         vetos_plots[veto] = veto_plots_dir
+        
     # Generate html page from template
     with app.app_context():
         rendered = render_template(
-            "bkg.html",
+            template,
             dag_infos=dag_infos,
             stage2_infos=stage2_infos,
             far_plots=far_plots,
@@ -186,7 +204,7 @@ def make_background_html(html_dir, report_dir):
             fap=set_format_far(fap),
             ftmaps=ftmaps,
             vetos=vetos_plots,
-            n_loudest_u=len(loudest_triggers_u),
+            n_loudest_u=n_loudest_u,
             clusters_u=set_format_triggers(loudest_triggers_u),
             far_u=set_format_far(far_u),
             fap_u=set_format_far(fap_u),
@@ -202,18 +220,14 @@ def make_zerolag_html(html_dir, report_dir, ifos):
     """Generates html report pages for zero-lag analysis."""
 
     # Initiate html directory
-    set_html_dir(html_dir, ifos)
-    os.makedirs(html_dir + "/" + ifos + "/BKG", exist_ok=True)
+    set_html_dir(html_dir)
 
     # Initiate Flask instance to generate html page from a template
     app = flask.Flask("my app")
 
-    # Load informations files
-    with open(report_dir + "/dag_infos.yml", "r") as f:
-        dag_infos = yaml.load(f, Loader=yaml.FullLoader)
-
-    with open(report_dir + "/results_zl.yml", "r") as f:
-        stage2_infos = yaml.load(f, Loader=yaml.FullLoader)
+    dag_infos = read_yaml(report_dir + "/analysis_params.yml")
+    stage2_infos = read_yaml(report_dir + "/results_stage2.yml")
+    vetos = read_yaml(report_dir + "/vetos.yml")
 
     # Generate main report page
     far_plot = "report/zerolag/FARs/far_zerolag.png"
@@ -241,7 +255,7 @@ def make_zerolag_html(html_dir, report_dir, ifos):
             ftmaps=ftmaps,
         )
         os.makedirs(html_dir, exist_ok=True)
-        with open(html_dir + "/" + ifos + "/zerolag.html", "w") as f:
+        with open(html_dir + "/zerolag.html", "w") as f:
             f.write(rendered)
 
     print("html pages generated.")
