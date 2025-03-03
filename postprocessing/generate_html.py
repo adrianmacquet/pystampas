@@ -29,10 +29,9 @@ from pystampas.params import read_yaml
 
 
 def set_format_triggers(triggers):
-    
     if triggers == None:
         return None
-    
+
     for i in range(0, len(triggers)):
         for key in triggers.dtype.fields:
             if (key != "ifo1") and (key != "ifo2") and (key != "ftmap"):
@@ -108,7 +107,7 @@ def make_single_dq_html(flag, flag_dir, flag_html, ifo):
             f.write(rendered)
 
 
-def make_main_html(html_dir, report_dir, analysis='bkg'):
+def make_main_html(html_dir, report_dir, analysis="bkg"):
     """Build HTML pages to show analysis results (background or zero-lag).
 
     Parameters
@@ -151,8 +150,7 @@ def make_main_html(html_dir, report_dir, analysis='bkg'):
     ftmaps = [os.path.split(f)[-1] for f in ftmaps]
     ftmaps = [report_dir + "/loudest/" + f for f in ftmaps]
 
-    if analysis == 'bkg':
-
+    if analysis == "bkg":
         loudest_triggers_u = np.load(
             report_dir + "/loudest_unique/loudest_triggers_allCut.npy"
         )
@@ -164,19 +162,19 @@ def make_main_html(html_dir, report_dir, analysis='bkg'):
         ftmaps_u = [os.path.split(f)[-1] for f in ftmaps_u]
         ftmaps_u = [report_dir + "/loudest_unique/" + f for f in ftmaps_u]
         template = "bkg.html"
-    
+
     elif analysis == "zl":
         loudest_triggers_u = None
         n_loudest_u = 0
         falsealarm_u = None
         far_u = None
-        fap_u =None
+        fap_u = None
         ftmaps_u = None
         ftmaps_u = None
         ftmaps_u = None
-        
+
         template = "zerolag.html"
-    
+
     # Manage vetos
     vetos_plots = {}
     for veto in vetos.keys():
@@ -184,7 +182,7 @@ def make_main_html(html_dir, report_dir, analysis='bkg'):
             continue
         veto_plots_dir = report_dir + "/" + veto
         vetos_plots[veto] = veto_plots_dir
-        
+
     # Generate html page from template
     with app.app_context():
         rendered = render_template(

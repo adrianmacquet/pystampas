@@ -38,8 +38,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import yaml
 from bkg_functions import merge_stage1_clusters, remove_double_clusters
-from html_pages import HTMLReport
 from gwpy.segments import Segment
+from html_pages import HTMLReport
 from loguru import logger
 from stage1_plots import make_gating_plots, make_stage1_diag_plots
 from utils import (check_dag_metrics, copy_parameter_files,
@@ -242,8 +242,8 @@ for ifo in ifos:
             plt.close()
 
         logger.info("Generate html pages...")
-        #html_dir = p["HTML_DIR"] + "/stage1"
-        #make_stage1_html(html_dir, report_dir, ifo)
-        HTMLReport(p["HTML_DIR"] , "report", analysis="stage1", ifos=p["IFOS"])
+        # html_dir = p["HTML_DIR"] + "/stage1"
+        # make_stage1_html(html_dir, report_dir, ifo)
+        HTMLReport(p["HTML_DIR"], "report", analysis="stage1", ifos=p["IFOS"])
 
 logger.success("Done running post-processing for STAGE 1.")

@@ -133,7 +133,6 @@ def parse_input():
         "--split_frequency_range", type=float, help="Split frequency band in two"
     )
 
-
     # XGBoost
     parser.add_argument("--xgbParams", type=str, help="Path to XGBoost parameters file")
 
@@ -456,7 +455,7 @@ if args.split_frequency_range is not None:
     s1, far1, error1 = compute_far_with_errorbar(triggers_lowfreq[stat], t_bkg)
     s2, far2, error2 = compute_far_with_errorbar(triggers_highfreq[stat], t_bkg)
 
-    fig = plot_FAR_curve(s1, far1, error1, x_label,  "f <= " + str(f_boundary))
+    fig = plot_FAR_curve(s1, far1, error1, x_label, "f <= " + str(f_boundary))
     filename = report_dir + "/FAR/far_allCut_" + stat + "_lowfreq.png"
     fig.savefig(filename)
     fig = plot_FAR_curve(s2, far2, error2, x_label, "f > " + str(f_boundary))
@@ -550,9 +549,9 @@ np.save(loudest_unique_dir + "/loudest_triggers_allCut", loudest_triggers_unique
 
 # Make HTML pages
 logger.info("Generate HTML report pages...")
-HTMLReport(p["HTML_DIR"] , "report", analysis="bkg", ifos=p["IFOS"])
+HTMLReport(p["HTML_DIR"], "report", analysis="bkg", ifos=p["IFOS"])
 
-#html_dir = p["HTML_DIR"] + "/background"
-#make_background_html(html_dir, report_dir)
+# html_dir = p["HTML_DIR"] + "/background"
+# make_background_html(html_dir, report_dir)
 
 logger.success("Post-processing done. See HTML report pages in " + p["HTML_DIR"] + ".")
