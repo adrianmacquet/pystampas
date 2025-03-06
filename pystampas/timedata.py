@@ -161,14 +161,17 @@ def do_injection(tsd, ifo, inj, event_id=None):
     # Compute matched filter SNR
     tsd_inj_mf = TimeSeries(h_inj, t0=t_inj[0], sample_rate=1 / (t_inj[1] - t_inj[0]))
     psd = psd.interpolate(tsd_inj_mf.sample_rate.value / tsd_inj_mf.size)
-    snr = mf(
-        tsd_inj_mf.to_pycbc(),
-        tsd_inj_mf.to_pycbc(),
-        psd=psd.to_pycbc(),
-        low_frequency_cutoff=22,
+    try:
+        snr = mf(
+            tsd_inj_mf.to_pycbc(),
+            tsd_inj_mf.to_pycbc(),
+            psd=psd.to_pycbc(),
+            low_frequency_cutoff=22,
     )
-    snr_max = np.abs(snr.data)[0]
-
+        snr_max = np.abs(snr.data)[0]
+    except:
+        logger.warning("SNR not computed")
+        snr_max = 0
     logger.info("Matched filter SNR: " + format(snr_max, ".2f"))
 
     # Update SNR of injection
