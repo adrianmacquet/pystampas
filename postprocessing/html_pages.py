@@ -12,6 +12,7 @@ from loguru import logger
 
 from pystampas.params import read_yaml
 
+
 class HTMLReport:
     """
     Class to generate HTML report pages for different types of analyzes.

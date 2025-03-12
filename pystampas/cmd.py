@@ -48,11 +48,20 @@ def parse_command_line():
     utilities = parser.add_argument_group(title="Utilities")
     group1 = utilities.add_mutually_exclusive_group()
 
+    # group1.add_argument("--new_project", nargs=1, metavar=('<Name>'), \
+    #                     help="Create a new project directory.")
     group1.add_argument(
         "--new_project",
-        nargs=1,
+        nargs="+",
         metavar=("<Name>"),
-        help="Create a new project directory.",
+        help="Create a new project directory.\
+                        use '--osg-deploy' to configure PyStampas deployment on OSG.",
+    )
+
+    parser.add_argument(
+        "--osg_deploy",
+        action="store_true",
+        help="Deploy OSG-related files with the project setup.",
     )
 
     # group1.add_argument("--runtime", nargs=2, metavar=('<Run>', '<W>'), help="get GPS times of the runs (whole run or given week)")
