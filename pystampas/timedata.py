@@ -167,7 +167,7 @@ def do_injection(tsd, ifo, inj, event_id=None):
             tsd_inj_mf.to_pycbc(),
             psd=psd.to_pycbc(),
             low_frequency_cutoff=22,
-    )
+        )
         snr_max = np.abs(snr.data)[0]
     except:
         logger.warning("SNR not computed")

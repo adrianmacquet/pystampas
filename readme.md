@@ -94,17 +94,29 @@ To create a new project directory, type:
 stampas --new_project $name 
 ```
 
+If you plan to submit your project on OSG sites from one of the OSG submit nodes (ldas-osg, ldas-osg2 and ldas-osg3 at CIT LLO or LHO) , type:
+
+```
+stampas --new_project $name --osg_deploy
+```
+
 You will then need to customize the parameter files to set up your analysis. See the tutorials in the _documentation/_ directory for more information. 
 
 In addition to the commands accessible with the _stampas_ executable, standalone utility scripts are also available in the _scripts/_ subdirectory, which is copied into the project directory, as well as post-processing scripts.
 
-## Documentation
+## Tutorials and examples
+
+All examples and tutorials, including OSG stuff are in the _documentation/_ directory.
+
+## Bibliography
 
 * Original STAMP method: 10.1103/PhysRevD.83.083004 <https://arxiv.org/abs/1012.2150>
 * Seedless clustering: 10.1103/PhysRevD.88.083010 <https://arxiv.org/abs/1308.5292>
 * Hierarchical method: 10.1103/PhysRevLett.115.181102 <https://arxiv.org/abs/1507.00537>
 * PySTAMPAS method paper: 10.1103/PhysRevD.104.102005 <https://arxiv.org/abs/2108.10588>
 * Chapter 3 of Adrian Macquet's thesis <https://tel.archives-ouvertes.fr/tel-03416102>
+* Docker File reference: https://docs.docker.com/reference/dockerfile/
+* OSPool Documentation: Containers - Apptainer/Singularity: https://portal.osg-htc.org/documentation/htc_workloads/using_software/containers-singularity/
 
 ## Getting help
 

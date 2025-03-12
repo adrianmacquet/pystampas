@@ -13,7 +13,7 @@ import sys
 from loguru import logger
 
 
-def new_project(folder):
+def new_project(folder, osg_deploy=False):
     """
     Create a directory for a new project. Several subdirectories and default
     configuration files are copied, which can be customized by the user.
@@ -22,6 +22,9 @@ def new_project(folder):
     ----------
     folder : str
         name of the repository
+    osg_deploy : bool, optional
+        Specifies whether to include Condor OSG related files for PyStampas deployment on OSG.
+        Default is False.
     """
 
     # Create project directory
@@ -45,14 +48,22 @@ def new_project(folder):
 
     logger.info("Create project directory")
 
+    logger.info("Create project directory")
+
     logger.debug("Copy parameter files")
     src = os.environ["STAMPASDIR"] + "/params"
     os.popen("cp -r " + src + " ./")
 
-    # Copy dag .sub files
-    logger.debug("Copy Condor related files")
-    src = os.environ["STAMPASDIR"] + "/dag"
-    os.popen("cp -r " + src + " ./")
+    if osg_deploy:
+        # Copy dag .sub files for OSG
+        logger.debug("Copy Condor OSG related files")
+        src = os.environ["STAMPASDIR"] + "/dag-osg"
+        os.popen("cp -r " + src + " ./dag")
+    else:
+        # Copy dag .sub files
+        logger.debug("Copy Condor related files")
+        src = os.environ["STAMPASDIR"] + "/dag"
+        os.popen("cp -r " + src + " ./")
 
     # Copy post-processing and scripts
     logger.debug("Copy post-processing scripts")

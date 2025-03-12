@@ -1,0 +1,36 @@
+executable = $(STAMPASDIR)/bin/stampas
+universe= vanilla
+output = $(scratchPath)/logs/stage1/out.$(JOB_ID)
+error = $(scratchPath)/logs/stage1/err.$(JOB_ID)
+arguments = $(CMD) $(IFO) $(START_WIN) $(STOP_WIN) $(JOB_ID) $(PARAMS_FILE)
+
+requirements = (HAS_CVMFS_IGWN_PRIVATE_DATA =?= True)
+requirements = Machine =!= LastRemoteHost
+periodic_release = (HoldReasonCode == 12)
+
+should_transfer_files = True
+submit_event_user_notes = pool:osg
+
+use_oauth_services = scitokens
+#+OpenScienceGrid = True
+#+SingularityCleanEnv = True
+
+MY.SingularityImage = "./pystampas-light:1.0.sif"
+MY.UNDESIRED_Sites = "OSG_IN_ICTS_ALICE_HUMPTY"
+transfer_input_files = osdf:///igwn/cit/staging/$(USER)/pystampas-light:1.0.sif , $(PROJECT_DIR)/params, $(PROJECT_DIR)/dag
+transfer_output_files = stage1
+
+
+request_memory = 4096 MB
+request_disk = 2 GB
+
+accounting_group = ligo.dev.o4.burst.allsky.stamp
+accounting_group_user = $(USER)
+
+environment = "XDG_CACHE_HOME=$$(CondorScratchDir) GWDATAFIND_SERVER=datafind.igwn.org STAMPASDIR=. BEARER_TOKEN_FILE=$$(CondorScratchDir)/.condor_creds/scitokens.use LD_LIBRARY_PATH=/usr/local/lib:/.singularity.d/libs"
+
++MaxHours = 24
+queue 1
+
+
+

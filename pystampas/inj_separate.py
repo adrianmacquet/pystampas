@@ -6,6 +6,7 @@ events.
 It has been created for the November 2022 FRB search.
 """
 import os
+import socket
 import sys
 
 import numpy as np
@@ -115,9 +116,9 @@ def dag_inj_separate(params_file="params/inj.yml"):
                     f.write('ISTART="' + str(istart) + '" ')
                     f.write('JOB_ID="' + str(jobId) + '" ')
                     f.write('PARAMS_FILE="' + str(params_file) + '" ')
-
                     f.write('scratchPath="' + scratchPath + '" ')
-
+                    f.write('PROJECT_DIR="' + str(os.environ["PWD"]) + '" ')
+                    f.write('USER="' + str(os.environ["USER"]) + '" ')
                     f.write("\n \n")
 
                     jobId = jobId + 1
@@ -148,6 +149,7 @@ def job_inj_separate(wvf, alpha, istart, params_file):
     The detectors 'ifo1' and 'ifo2' are treated symmetrically.
     """
     print("Hostname: " + os.uname()[1] + "\n")
+    print("Hostname2: " + socket.getfqdn() + "\n")
 
     print("Starting INJ job for waveform " + wvf + " and alpha = " + str(alpha) + "...")
 

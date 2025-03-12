@@ -8,8 +8,8 @@ a long-duration GW counterpart around SGR 1935+2154.
 
 import gc
 import os
+import socket
 import sys
-import time
 from itertools import permutations
 
 import matplotlib.pyplot as plt
@@ -119,6 +119,8 @@ def make_dag_coincident(params_file="params/coincident.yml"):
 
 def run_job_coincident(win1, win2, jobId, params_file):
     print("Hostname: " + os.uname()[1] + "\n")
+    print("Hostname2: " + socket.getfqdn() + "\n")
+
     all_triggers = []
 
     p = read_params(params_file, analysis_type="bkg", check=False)
@@ -343,6 +345,7 @@ def generate_injection_times_coincident(N_win, N_inj, win_dur, max_duration):
 
 def run_job_inj_coincident(wvf, alpha, istart, params_file):
     print("Hostname: " + os.uname()[1] + "\n")
+    print("Hostname2: " + socket.getfqdn() + "\n")
 
     print("Starting INJ job for waveform " + wvf + " and alpha = " + str(alpha) + "...")
 

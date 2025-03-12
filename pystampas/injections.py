@@ -8,6 +8,7 @@ This module contains all the code relative to injections:
     - utility functions to generate random parameters with correct distribution.
 """
 import os
+import socket
 import sys
 import time
 
@@ -607,6 +608,12 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
                 n_alphas = int(wvf_dic[wvf]["N"])
                 alphas = 10 ** np.linspace(alpha_low, alpha_up, n_alphas)
 
+            p_wvf = read_inj_params(wvf)
+            if p_wvf["TYPE"] == "file":
+                wvf_file = p_wvf["DATA"]
+            elif p_wvf["TYPE"] == "onthefly":
+                wvf_file = "onthefly"
+
             for alpha in alphas:
                 if os.path.exists(
                     "inj/" + "".join(ifos) + "/" + wvf + "/" + str(alpha)
@@ -619,12 +626,14 @@ def dag_inj(params_file="params/inj.yml", single_det=False, windows_file=None):
                     f.write("VARS " + str(jobId) + " ")
                     f.write('CMD="' + job_cmd + '" ')
                     f.write('WVF="' + wvf + '" ')
+                    f.write('WVF_FILE="' + wvf_file + '" ')
                     f.write('ALPHA="' + str(alpha) + '" ')
                     f.write('ISTART="' + str(istart) + '" ')
                     f.write('JOB_ID="' + str(jobId) + '" ')
                     f.write('PARAMS_FILE="' + str(params_file) + '" ')
                     f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
-
+                    f.write('PROJECT_DIR="' + str(os.environ["PWD"]) + '" ')
+                    f.write('USER="' + str(os.environ["USER"]) + '" ')
                     f.write('scratchPath="' + scratchPath + '" ')
 
                     f.write("\n \n")
@@ -659,6 +668,7 @@ def job_inj(wvf, alpha, istart, params_file):
     The detectors 'ifo1' and 'ifo2' are treated symmetrically.
     """
     logger.debug("Hostname: " + os.uname()[1] + "\n")
+    logger.debug("Hostname2: " + socket.getfqdn() + "\n")
 
     t0 = time.time()
     logger.info(
@@ -961,6 +971,7 @@ def job_inj_single_det(wvf, alpha, istart, params_file):
     -----
     """
     logger.debug("Hostname: " + os.uname()[1] + "\n")
+    logger.debug("Hostname2: " + socket.getfqdn() + "\n")
     logger.info(
         "Starting INJ job for waveform " + wvf + " and alpha = " + str(alpha) + "..."
     )

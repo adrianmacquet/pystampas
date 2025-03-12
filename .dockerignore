@@ -1,0 +1,6 @@
+.git/
+waveforms/
+readme.md
+Dockerfile
+.dockerignore
+*.tar

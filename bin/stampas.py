@@ -40,9 +40,16 @@ def parse_command_line():
 
     group1.add_argument(
         "--new_project",
-        nargs=1,
+        nargs="+",
         metavar=("<Name>"),
-        help="Create a new project directory.",
+        help="Create a new project directory.\
+                        use '--osg_deploy' to configure PyStampas deployment on OSG.",
+    )
+
+    parser.add_argument(
+        "--osg_deploy",
+        action="store_true",
+        help="Deploy OSG-related files with the project setup.",
     )
 
     # FT-map commands: generation of ft-maps outside a DAG for visualization
@@ -212,7 +219,10 @@ args = parse_command_line()
 
 # Utilities
 if args.new_project:
-    project.new_project(args.new_project[0])
+    if args.osg_deploy:
+        project.new_project(args.new_project[0], osg_deploy=True)
+    else:
+        project.new_project(args.new_project[0])
 
 if args.build_ftmap:
     ifo, t_start, t_end, params_file = args.build_ftmap

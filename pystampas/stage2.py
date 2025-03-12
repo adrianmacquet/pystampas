@@ -7,6 +7,7 @@ Functions related to stage2 (Cross-correlation step).
 import gc
 import os
 import re
+import socket
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
@@ -181,9 +182,9 @@ def dag_stage2(params_file="params/bkg.yml"):
                     f.write('JOB_ID="' + str(jobId) + '" ')
                     f.write('PARAMS_FILE="' + str(params_file) + '" ')
                     f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
-
                     f.write('scratchPath="' + scratchPath + '" ')
-
+                    f.write('PROJECT_DIR="' + str(os.environ["PWD"]) + '" ')
+                    f.write('USER="' + str(os.environ["USER"]) + '" ')
                     f.write("\n \n")
                     jobId = jobId + 1
                     lag_start = lag_stop + 1
@@ -222,7 +223,8 @@ def job_stage2(ifo1, cl_start, cl_stop, lag_start, lag_stop, jobId, params_file)
         Path to parameters file.
     """
 
-    logger.debug("Hostname: " + os.uname()[1] + "\n")
+    logger.debug("Hostname: " + os.uname()[1])
+    logger.debug("Hostname2: " + socket.getfqdn() + "\n")
 
     # Read parameters file - place ifo1 at beginning of ifos array
     p = read_params(params_file, analysis_type="bkg")

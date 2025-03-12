@@ -11,6 +11,7 @@ the function 'stage1_for_one_window'.
 
 import gc
 import os
+import socket
 import sys
 import time
 
@@ -179,6 +180,8 @@ def dag_stage1(params_file="params/bkg.yml", windows_file=None):
                 f.write('PARAMS_FILE="' + str(params_file) + '" ')
                 f.write('STAMPASDIR="' + str(os.environ["STAMPASDIR"]) + '" ')
                 f.write('scratchPath="' + scratchPath + '" ')
+                f.write('PROJECT_DIR="' + str(os.environ["PWD"]) + '" ')
+                f.write('USER="' + str(os.environ["USER"]) + '" ')
 
                 f.write("\n \n")
                 jobId = jobId + 1
@@ -190,6 +193,8 @@ def dag_stage1(params_file="params/bkg.yml", windows_file=None):
         f.write('JOB_ID="' + str(jobId) + '" ')
         f.write('PARAMS_FILE="' + str(params_file) + '" ')
         f.write('scratchPath="' + scratchPath + '" ')
+        f.write('PROJECT_DIR="' + str(os.environ["PWD"]) + '" ')
+        f.write('USER="' + str(os.environ["USER"]) + '" ')
         f.write("\n \n")
 
         parents = np.arange(1, jobId, 1)
@@ -226,6 +231,7 @@ def job_stage1(ifo, start_win, stop_win, jobId, params_file):
     """
 
     logger.debug("Hostname: " + os.uname()[1] + "\n")
+    logger.debug("Hostname2: " + socket.getfqdn() + "\n")
 
     t0 = time.time()
     logger.info(
