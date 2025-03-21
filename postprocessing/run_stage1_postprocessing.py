@@ -244,6 +244,6 @@ for ifo in ifos:
         logger.info("Generate html pages...")
         # html_dir = p["HTML_DIR"] + "/stage1"
         # make_stage1_html(html_dir, report_dir, ifo)
-        HTMLReport(p["HTML_DIR"], "report", analysis="stage1", ifos=p["IFOS"])
+HTMLReport(p["HTML_DIR"], "report", analysis="stage1", ifos=p["IFOS"])
 
 logger.success("Done running post-processing for STAGE 1.")
