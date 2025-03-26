@@ -175,7 +175,7 @@ def do_injection(tsd, ifo, inj, event_id=None):
     logger.info("Matched filter SNR: " + format(snr_max, ".2f"))
 
     # Update SNR of injection
-    if snr_max > inj.snr.get(ifo, 0):
+    if snr_max >= inj.snr.get(ifo, 0):
         inj.snr[ifo] = snr_max
 
     return tsd
