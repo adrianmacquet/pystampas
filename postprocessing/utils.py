@@ -102,6 +102,8 @@ def get_analysis_params(p):
     result["Detectors"] = p["IFOS"]
     result["Run"] = p["RUN"]
     result["Detection statistic"] = p["DETECTION_STATISTIC"]
+    result["Project directory"] = os.getcwd()
+    
     return result
 
 
