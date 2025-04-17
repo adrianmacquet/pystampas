@@ -71,7 +71,7 @@ FMIN    :   22.0    # [Hz]
 DELTA_F : [0.25, 0.5, 1.0, 2.0]  # Frequency resolution of ft-maps [Hz] - Keep DELTA_F = 1 / DELTA_T to avoid numerical issues
 DELTA_T : [4.0, 2.0, 1.0, 0.5]   # Time resolution of ft-maps [s]
 
-TIME_BUFFER : 4  # Time bins loaded before and after each map to avoid border effects
+TIME_BUFFER : 1  # Time bins loaded before and after each map to avoid border effects
 
 # PSD estimation method and window
 PSD_ESTIMATION:
@@ -90,7 +90,7 @@ CLUSTER_LIST: # Path to files containing list of clusters for each detector (out
   V1 : stage1/results/clusters_V1_noCut.npy
 
 SEARCH               : allsky # Type of search (allsky | targeted)
-USE_POLARIZED_FILTER : false      # Assume that the signal is polarized or not (recommended: true)
+USE_POLARIZED_FILTER : true      # Assume that the signal is polarized or not (recommended: true)
 
 ## ::: TARGETED SEARCH PARAMS ::: ##
 RA        : random      # Right ascension [hrs]
