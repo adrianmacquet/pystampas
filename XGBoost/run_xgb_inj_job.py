@@ -303,7 +303,7 @@ class XGBInjection:
             fmin = self.waveform_params["f0"] - 10
             fmax = self.waveform_params["f0"] + 10
 
-        elif self.waveform_family == "sine_Gaussian":
+        elif self.waveform_family == "white_noise_burst":
             fmin = self.waveform_params["fmin"] - 10
             fmax = self.waveform_params["fmax"] + 10
 
@@ -335,7 +335,7 @@ for i in range(args.i_start, args.i_end):
     logger.info("Process injection #" + str(i))
     # Set injection parameters
 
-    if args.waveform_type == "white noise burst":
+    if args.waveform_type == "white_noise_burst":
         waveform_params = {
             "fmin": inj_params[i, 6],
             "fmax": inj_params[i, 7],
@@ -350,6 +350,9 @@ for i in range(args.i_start, args.i_end):
             "f0": inj_params[i, 6],
             "tau": inj_params[i, 7],
             "h0": inj_params[i, 8],
+            "fmin": inj_params[i, 6],
+            "fmax": inj_params[i, 6],
+
         }
         # Redefine fmin and fmax to save time (analyze only data around the injection)
         fmin = max(waveform_params["f0"] - 50, 20)
@@ -372,8 +375,8 @@ for i in range(args.i_start, args.i_end):
     t_end = t_start + params["MAP_DUR"]
 
     # Redefine fmin and fmax to save time (analyze only data around the injection)
-    fmin = max(waveform_params["f0"] - 50, 20)
-    fmax = min(waveform_params["f0"] + 50, 2000)
+    fmin = max(waveform_params["fmin"] - 50, 20)
+    fmax = min(waveform_params["fmax"] + 50, 2000)
 
     # params["FMIN"] = fmin
     # params["FMAX"] = fmax
