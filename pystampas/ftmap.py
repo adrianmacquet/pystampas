@@ -20,7 +20,7 @@ from pystampas.filters import (compute_delay_filter, compute_polarized_filter,
                                compute_unpolarized_filter)
 from pystampas.psd import (average_over_times, median_over_freqs,
                            median_over_map)
-from pystampas.supermap.concatenate import merge_ftmaps
+#from pystampas.supermap.concatenate import merge_ftmaps
 
 
 class FTmap(Spectrogram):
@@ -517,11 +517,49 @@ resolution lower than the inverse of its time resolution."
 
         for i in range(1, len(ftmaps)):
             # Call cython function
-            res = merge_ftmaps(res, ftmaps[i])
+            res = merge_ftmaps(res, ftmaps[i].value)
 
         supermap = FTmap(res, t0=ftmaps[0].t0, f0=ftmaps[0].f0, dt=dt, df=df)
         return supermap
 
+
+def merge_ftmaps(ftmap1: np.ndarray, ftmap2: np.ndarray) -> np.ndarray:
+
+    nt1, nf1 = ftmap1.shape
+    nt2, nf2 = ftmap2.shape
+
+    nt = max(nt1, nt2)
+    nf = max(nf1, nf2)
+
+    rt1 = nt / nt1
+    rt2 = nt / nt2
+    rf1 = nf / nf1
+    rf2 = nf / nf2
+
+    # Precompute index mappings
+    i_indices = np.arange(nt)
+    j_indices = np.arange(nf)
+
+    i1 = np.minimum((i_indices / rt1).astype(int), nt1 - 1)
+    i2 = np.minimum((i_indices / rt2).astype(int), nt2 - 1)
+    j1 = np.minimum((j_indices / rf1).astype(int), nf1 - 1)
+    j2 = np.minimum((j_indices / rf2).astype(int), nf2 - 1)
+
+    # Create index grids
+    I1, J1 = np.meshgrid(i1, j1, indexing='ij')
+    I2, J2 = np.meshgrid(i2, j2, indexing='ij')
+
+    # Extract values using advanced indexing
+    ft1_values = ftmap1[I1, J1]
+    ft2_values = ftmap2[I2, J2]
+
+    # Compare magnitudes and choose
+    abs1 = np.abs(ft1_values)
+    abs2 = np.abs(ft2_values)
+
+    merged_ftmap = np.where(abs1 >= abs2, ft1_values, ft2_values)
+
+    return merged_ftmap
 
 def coarse_grain_exact(data, coarsening_factor):
     """
