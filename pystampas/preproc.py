@@ -293,7 +293,7 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
     window = params["PSD_ESTIMATION"]["WINDOW"]
 
     logger.info("Build ft-map for each requested resolution...")
-    
+
     if params.get("DO_NOT_USE_MULTIPROCESSING", False) == False:
         with ProcessPoolExecutor() as executor:  # Parallel processing
             res = executor.map(
@@ -309,14 +309,16 @@ def preproc_for_one_window(ifo, start, stop, params, inj=None, offset=0, event_i
                 repeat(method),
                 repeat(window),
             )
-    
+
         # Manage output
         for i, ftmap in enumerate(res):
             ft_maps[i] = ftmap
 
     else:
         for i in range(n_res):
-            ft_maps[i] = FTmap.build(tsd, start, stop, dt[i], df[i], fmin, fmax, "SNR", method, window)
+            ft_maps[i] = FTmap.build(
+                tsd, start, stop, dt[i], df[i], fmin, fmax, "SNR", method, window
+            )
     # Apply frequency notch if requested
     if params.get("DO_FREQUENCY_NOTCH", False) == True:
         logger.debug("Apply frequency notch")

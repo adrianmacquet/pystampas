@@ -20,7 +20,8 @@ from pystampas.filters import (compute_delay_filter, compute_polarized_filter,
                                compute_unpolarized_filter)
 from pystampas.psd import (average_over_times, median_over_freqs,
                            median_over_map)
-#from pystampas.supermap.concatenate import merge_ftmaps
+
+# from pystampas.supermap.concatenate import merge_ftmaps
 
 
 class FTmap(Spectrogram):
@@ -524,7 +525,6 @@ resolution lower than the inverse of its time resolution."
 
 
 def merge_ftmaps(ftmap1: np.ndarray, ftmap2: np.ndarray) -> np.ndarray:
-
     nt1, nf1 = ftmap1.shape
     nt2, nf2 = ftmap2.shape
 
@@ -546,8 +546,8 @@ def merge_ftmaps(ftmap1: np.ndarray, ftmap2: np.ndarray) -> np.ndarray:
     j2 = np.minimum((j_indices / rf2).astype(int), nf2 - 1)
 
     # Create index grids
-    I1, J1 = np.meshgrid(i1, j1, indexing='ij')
-    I2, J2 = np.meshgrid(i2, j2, indexing='ij')
+    I1, J1 = np.meshgrid(i1, j1, indexing="ij")
+    I2, J2 = np.meshgrid(i2, j2, indexing="ij")
 
     # Extract values using advanced indexing
     ft1_values = ftmap1[I1, J1]
@@ -560,6 +560,7 @@ def merge_ftmaps(ftmap1: np.ndarray, ftmap2: np.ndarray) -> np.ndarray:
     merged_ftmap = np.where(abs1 >= abs2, ft1_values, ft2_values)
 
     return merged_ftmap
+
 
 def coarse_grain_exact(data, coarsening_factor):
     """
