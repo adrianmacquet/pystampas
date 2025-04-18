@@ -352,7 +352,6 @@ for i in range(args.i_start, args.i_end):
             "h0": inj_params[i, 8],
             "fmin": inj_params[i, 6],
             "fmax": inj_params[i, 6],
-
         }
         # Redefine fmin and fmax to save time (analyze only data around the injection)
         fmin = max(waveform_params["f0"] - 50, 20)
