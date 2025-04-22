@@ -75,6 +75,32 @@ class TestFTmap(unittest.TestCase):
         self.assertEqual(val_60, 0)
         self.assertEqual(val_243, 0)
 
+    def test_concatenate_ftmaps(self):
+        dt1 = 1
+        df1 = 1
+        data1 = np.reshape(
+            np.array([1, 4, 6, 2, 5, 8, 9, 6, 2, 1, 4, 7, 5, 2, 4, 1])
+            + np.array([5, 6, 5, 7, 1, 2, 4, 6, 7, 2, 3, 1, 1, 5, 6, 7]) * 1j,
+            (4, 4),
+        )
+        ftmap1 = FTmap(data1, t0=0, f0=0, dt=dt1, df=df1)
+
+        dt2 = 2
+        df2 = 0.5
+        data2 = np.reshape(
+            np.array([11, 2, 3, 8, 6, 4, 44, 6, 5, 0, 5, 2, 1, 1, 4, 7])
+            + np.array([65, 1, 2, 5, 9, 1, 4, 3, 5, 6, 4, 7, 11, 16, 1, 5]) * 1j,
+            (2, 8),
+        )
+        ftmap2 = FTmap(data2, t0=0, f0=0, dt=dt2, df=df2)
+        ftmaps = [ftmap1, ftmap2]
+        ftmap_multires = FTmap.concatenate(ftmaps)
+
+        self.assertEqual(ftmap_multires.dt.value, min(dt1, dt2))
+        self.assertEqual(ftmap_multires.df.value, min(df1, df2))
+        self.assertEqual(ftmap_multires[0, 0], ftmap2[0, 0])
+        self.assertEqual(ftmap_multires[0, 1], ftmap1[0, 0])
+
 
 if __name__ == "__main__":
     unittest.main()
