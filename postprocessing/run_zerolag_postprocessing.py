@@ -89,7 +89,7 @@ from utils import (check_dag_metrics, compute_pchi, copy_parameter_files,
 from pystampas.params import read_params, read_yaml
 from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
                    apply_minDuration, apply_Rveto, apply_SNRfrac,
-                   remove_frequency)
+                   remove_frequency, rescale_low_frequency_triggers)
 
 
 def parse_input():
@@ -146,6 +146,12 @@ def parse_input():
     )
     parser.add_argument(
         "--minDuration", type=float, help="Remove short-duration triggers"
+    )
+    parser.add_argument(
+        "--rescale_low_frequency",
+        type=float,
+        nargs=2,
+        help="Rescale detection statistic of triggers with frequency below the value",
     )
 
     parser.add_argument(
@@ -354,6 +360,11 @@ if args.maxAutopower is not None:
     np.save(filename, triggers_Rveto)  # Triggers that have passed the specific veto
     vetos["maxAutopower"] = args.maxAutopower
 # Define other custom vetos here using the same pattern #
+if args.rescale_low_frequency is not None:
+    f_cut = args.rescale_low_frequency[0]
+    value = args.rescale_low_frequency[1]
+    rescale_low_frequency_triggers(triggers_allCut, f_cut, value, statistic=statistic)
+    vetos["Rescale low frequency"] = args.rescale_low_frequency
 
 loudest = np.nanmax(triggers_allCut[statistic])
 results["Statistic of loudest trigger after all cuts"] = float(loudest)
@@ -482,7 +493,7 @@ logger.info("Make diagnostic plots...")
 # Make comparative plots for each veto vs noCut
 triggers_noCut = np.load(save_dir + "/triggers_noCut.npy")
 for veto in vetos.keys():
-    if veto == "noCut":
+    if veto == "noCut" or veto == "Rescale low frequency":
         continue
     veto_dir = report_dir + "/" + veto
     os.makedirs(veto_dir, exist_ok=True)

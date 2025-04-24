@@ -4,6 +4,54 @@
 
 import numpy as np
 from gwpy.segments import Segment, SegmentList
+from loguru import logger
+
+
+def rescale_low_frequency_triggers(triggers, freq, value, statistic="p_lambda"):
+    """
+    Rescale the detection statistic of low frequency triggers.
+
+    Parameters
+    ----------
+    triggers : numpy structured array
+        List of triggers.
+    freq : float
+        Frequency boundary.
+    statistic : str, optional
+        Detection statistic to rescale. The default is "p_lambda".
+
+    Returns
+    -------
+    None.
+
+    """
+    f_central = (triggers["fmin"] + triggers["fmax"]) / 2
+    mask_lowfreq = f_central < freq
+
+    stat_max_lowfreq = np.max(triggers[statistic][mask_lowfreq])
+    logger.debug(
+        "Max " + statistic + " below " + str(freq) + " Hz = " + str(stat_max_lowfreq)
+    )
+
+    stat_max_highfreq = np.max(triggers[statistic][~mask_lowfreq])
+    logger.debug(
+        "Max " + statistic + " above " + str(freq) + " Hz = " + str(stat_max_highfreq)
+    )
+
+    logger.debug(
+        "Rescale statistic of triggers below " + str(freq) + " Hz by " + str(value)
+    )
+    triggers[statistic][mask_lowfreq] -= value
+    new_stat_max_lowfreq = np.max(triggers[statistic][mask_lowfreq])
+
+    logger.debug(
+        "New max "
+        + statistic
+        + " below "
+        + str(freq)
+        + " Hz = "
+        + str(new_stat_max_lowfreq)
+    )
 
 
 def remove_bkg_triggers(triggers, bkg_triggers):

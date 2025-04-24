@@ -343,7 +343,7 @@ def copy_parameter_files(main_params, report_dir):
         os.popen("cp " + main_params["WINDOWS_FILE"] + " " + report_dir)
 
     if "WAVEFORM_LIST" in main_params:
-        os.popen("cp " + main_params["WAVEFORMS_FILE"] + " " + report_dir)
+        os.popen("cp " + main_params["WAVEFORM_LIST"] + " " + report_dir)
 
     if main_params.get("DO_FREQUENCY_NOTCH", False) == True:
         os.popen("cp " + main_params["FREQUENCY_NOTCH_FILE"] + " " + report_dir)

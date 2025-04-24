@@ -80,7 +80,7 @@ from utils import (check_background_triggers, check_dag_metrics,
 from pystampas.params import read_params, read_yaml
 from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
                    apply_minDuration, apply_Rveto, apply_SNRfrac,
-                   remove_frequency)
+                   remove_frequency, rescale_low_frequency_triggers)
 
 
 def parse_input():
@@ -131,6 +131,12 @@ def parse_input():
     )
     parser.add_argument(
         "--split_frequency_range", type=float, help="Split frequency band in two"
+    )
+    parser.add_argument(
+        "--rescale_low_frequency",
+        type=float,
+        nargs=2,
+        help="Rescale detection statistic of triggers with frequency below the value",
     )
 
     # XGBoost
@@ -305,7 +311,7 @@ if args.minDuration is not None:
     triggers_minDur = apply_minDuration(triggers, args.minDuration)
     triggers_allCut = apply_minDuration(triggers_allCut, args.minDuration)
 
-    filename = save_dir + "/triggers_minDur"
+    filename = save_dir + "/triggers_minDuration"
     np.save(filename, triggers_minDur)
     vetos["minDuration"] = args.minDuration
 
@@ -357,6 +363,12 @@ if args.maxAutopower is not None:
     np.save(filename, triggers_Rveto)  # Triggers that have passed the specific veto
     vetos["maxAutopower"] = args.maxAutopower
 
+if args.rescale_low_frequency is not None:
+    f_cut = args.rescale_low_frequency[0]
+    value = args.rescale_low_frequency[1]
+    rescale_low_frequency_triggers(triggers_allCut, f_cut, value, statistic=statistic)
+    vetos["Rescale low frequency"] = args.rescale_low_frequency
+
 # Define other custom vetos here using the same pattern #
 
 # Display and summary of post-processing cuts
@@ -398,6 +410,8 @@ if len(vetos.keys()) > 2:
     ax = far_plot_superimposed.gca()
 
     for veto in vetos.keys():
+        if veto == "Rescale low frequency":
+            continue
         triggers_file = p["MERGED_TRIGGERS_DIR"] + "/triggers_" + veto + ".npy"
         triggers = np.load(triggers_file)
         stat, far, _ = compute_far_with_errorbar(triggers[statistic], lifetime=t_bkg)
@@ -476,7 +490,7 @@ logger.info("Make diagnostic plots...")
 # Make comparative plots for each veto vs noCut
 triggers_noCut = np.load(save_dir + "/triggers_noCut.npy")
 for veto in vetos.keys():
-    if veto == "noCut":
+    if veto == "noCut" or veto == "Rescale low frequency":
         continue
     veto_dir = report_dir + "/" + veto
     os.makedirs(veto_dir, exist_ok=True)

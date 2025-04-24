@@ -88,7 +88,8 @@ from pystampas.params import read_inj_params, read_params, read_yaml
 from pystampas.trigger import trigger_2det_type, trigger_3det_type
 from vetos import (apply_CutLowFreq, apply_DQveto, apply_maxAutopower,
                    apply_minDuration, apply_Rveto, apply_SNRfrac,
-                   remove_bkg_triggers, remove_frequency)
+                   remove_bkg_triggers, remove_frequency,
+                   rescale_low_frequency_triggers)
 
 # Custom numpy type to store characteristics of injections
 inj_type = np.dtype(
@@ -174,6 +175,12 @@ def parse_input():
 
     parser.add_argument(
         "--xgbParams", type=str, help="Name of the XGBClassifier you want to apply"
+    )
+    parser.add_argument(
+        "--rescale_low_frequency",
+        type=float,
+        nargs=2,
+        help="Rescale detection statistic of triggers with frequency below the value",
     )
 
     args = parser.parse_args()
@@ -355,6 +362,7 @@ if args.skip_associate == False:
             if args.maxAutopower is not None:
                 triggers_allCut = apply_maxAutopower(triggers_allCut, args.maxAutopower)
                 vetos["maxAutopower"] = args.maxAutopower
+
             if args.use_dry:
                 dry_dir = wvf_dir + "/0.00e+00"
                 if os.path.exists(dry_dir):
@@ -363,7 +371,13 @@ if args.skip_associate == False:
                     vetos["Dry run"] = True
                 else:
                     logger.warning("Cannot found dry run directory " + dry_dir + ".")
-
+            if args.rescale_low_frequency is not None:
+                f_cut = args.rescale_low_frequency[0]
+                value = args.rescale_low_frequency[1]
+                rescale_low_frequency_triggers(
+                    triggers_allCut, f_cut, value, statistic=statistic
+                )
+                vetos["Rescale low frequency"] = args.rescale_low_frequency
             # Match each injection with the corresponding trigger
             for i in range(len(injections)):
                 # Read injection snr file
