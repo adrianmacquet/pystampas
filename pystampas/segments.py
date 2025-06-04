@@ -7,7 +7,57 @@ import sys
 from gwpy.segments import DataQualityDict, DataQualityFlag
 
 from pystampas.params import read_yaml
+from loguru import logger
 
+def read_veto_definer_files(veto_definer_dir, veto_definer_files):
+    """
+    Read one or several veto definer files and query the DQsegDB database for active segments.
+
+    Parameters
+    ----------
+    veto_definer_dir : str
+        Path to directory containing veto definer viles.
+    veto_definer_files : list
+        Veto definer files to read.
+
+    Returns
+    -------
+    vetos : gwpy.segments.DataQualityDict
+        DataQualityDict object containing the list of vetoes and their active segments
+
+    """
+    for veto_definer_file in veto_definer_files:
+        # Querying the database for the list of segments corresponding to each veto
+        # can be very long, so we put files in the pystampas/vetos directory that
+        # already contain the list of segments for usual veto definer files.
+
+        veto_segments_file = veto_definer_dir + "/" + veto_definer_file[:-3] + "h5"
+
+        if os.path.exists(veto_segments_file):
+            try:
+                vetos = DataQualityDict.read(veto_segments_file)
+            except Exception as e:
+                logger.error(
+                    "Error: impossible to read vetos file " + veto_segments_file + "."
+                )
+                print(e)
+                sys.exit(1)
+
+        else:
+            logger.debug(
+                "Need to query the database for active segments. This can take \
+time..."
+            )
+            vetos = DataQualityDict.from_veto_definer_file(
+                veto_definer_dir + "/" + veto_definer_file
+            )
+            try:
+                vetos.populate()
+            except RuntimeError as e:
+                print(e)
+                logger.error("Init proxy to access the database first.")
+
+    return vetos
 
 def generate_segments(ifo, run, calibration, t_start, t_end, params_file):
     """Generate segments for a (single) given detector, run and calibration.
